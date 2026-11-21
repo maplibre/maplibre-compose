@@ -54,11 +54,9 @@ kotlin {
     all { languageSettings { optIn("androidx.compose.material3.ExperimentalMaterial3Api") } }
 
     // Threaded OS platforms (Android, iOS, macOS, desktop) with filesystem offline storage.
-    val nonWebMain by creating {
-      dependsOn(commonMain.get())
-    }
-    val androidJvmMain by creating { dependsOn(nonWebMain) }
-    val nonAndroidMain by creating { dependsOn(commonMain.get()) }
+    val nonWebMain = create("nonWebMain") { dependsOn(commonMain.get()) }
+    val androidJvmMain = create("androidJvmMain") { dependsOn(nonWebMain) }
+    val nonAndroidMain = create("nonAndroidMain") { dependsOn(commonMain.get()) }
 
     androidMain { dependsOn(androidJvmMain) }
 
@@ -110,7 +108,7 @@ kotlin {
     }
 
     jvmMain.dependencies {
-      implementation(compose.desktop.common)
+      implementation(libs.jetbrains.compose.desktop)
       implementation(libs.kotlinx.coroutines.swing)
       implementation(libs.ktor.client.okhttp)
     }
