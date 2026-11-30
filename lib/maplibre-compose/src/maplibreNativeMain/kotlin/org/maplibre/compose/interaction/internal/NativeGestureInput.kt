@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.interaction.CameraAction
@@ -33,14 +34,13 @@ import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis
 import org.maplibre.nativeffi.GestureDelta
+import org.maplibre.nativeffi.GestureDeltaEnd
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureMode
-import org.maplibre.nativeffi.GesturePinch
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GestureResult
-import org.maplibre.nativeffi.PinchPhase
 import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
 
@@ -65,7 +65,7 @@ internal class NativeGestureInput(
 ) {
   private val taps = TapDispatcher(scope, captureClickPath, hasClickHandlers, options)
   private val ticker = GestureTicker(target, scope, ::answer)
-  private var settings: CameraSettings? = null
+  private var configured: Pair<CameraSettings, TapDragBinding>? = null
 
   /** The camera authority of the pointers and deltas in progress. */
   private var token: CameraInputToken? = null
@@ -103,10 +103,10 @@ internal class NativeGestureInput(
   }
 
   fun configure(value: InputConfiguration) {
-    val next = value.camera.settings
-    if (settings == next) return
-    settings = next
-    target.setGestureOptions(next.toGestureOptions())
+    val next = value.camera.settings to value.bindings.tapDrag
+    if (configured == next) return
+    configured = next
+    target.setGestureOptions(next.first.toGestureOptions(next.second))
   }
 
   fun cancel() {
@@ -409,8 +409,9 @@ internal class NativeGestureInput(
   private var pinching = false
 
   /**
-   * A trackpad pinch that the platform recognized zooms around its position and glides on when it
-   * ends. A trackpad pan comes with the platform's own inertia, so it pans as continuous deltas.
+   * A trackpad pinch that the platform recognized zooms around its position as continuous deltas,
+   * which glide on when it ends. A trackpad pan comes with the platform's own inertia, so its
+   * deltas end when they idle.
    */
   private fun onPlatformTransform(event: PointerEvent, density: androidx.compose.ui.unit.Density) {
     val change = event.changes.firstOrNull() ?: return
@@ -430,16 +431,19 @@ internal class NativeGestureInput(
           pinchToken = token
           pinching = true
           accept()
-          pinch(position, 1.0, PinchPhase.BEGIN)
+          true
         }
         PointerEventType.ScaleChange -> {
           val scale = change.scaleFactor.toDouble()
-          pinching && scale.isFinite() && scale > 0.0 && pinch(position, scale, PinchPhase.UPDATE)
+          pinching &&
+            scale.isFinite() &&
+            scale > 0.0 &&
+            pinch(GestureInput.Delta(GestureDelta(position = position, zoom = log2(scale))))
         }
         PointerEventType.ScaleEnd -> {
           if (!pinching) return
           pinching = false
-          pinch(position, 1.0, PinchPhase.END).also { endPinch() }
+          pinch(GestureInput.DeltaEnd(GestureDeltaEnd())).also { endPinch() }
         }
         PointerEventType.PanMove -> {
           // Platform pans report a scroll delta (positive = scroll down/right, like a wheel);
@@ -460,9 +464,8 @@ internal class NativeGestureInput(
 
   private var pinchToken: CameraInputToken? = null
 
-  private fun pinch(center: ScreenPoint, scale: Double, phase: PinchPhase): Boolean {
+  private fun pinch(input: GestureInput): Boolean {
     target.observeInput()
-    val input = GestureInput.Pinch(GesturePinch(center, scale, 0.0, phase))
     return handle(input, time())?.handled == true
   }
 
@@ -470,7 +473,7 @@ internal class NativeGestureInput(
   private fun cancelPinch() {
     if (!pinching) return
     pinching = false
-    target.handleGesture(GestureInput.Pinch(GesturePinch(phase = PinchPhase.CANCEL)), time())
+    target.handleGesture(GestureInput.DeltaCancel, time())
     endPinch()
   }
 

@@ -1,22 +1,36 @@
 package org.maplibre.compose.interaction.internal
 
+import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.QuickZoomDirection
 import org.maplibre.nativeffi.GestureAxisOptions
 import org.maplibre.nativeffi.GestureNotch
 import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GesturePanOptions
+import org.maplibre.nativeffi.GestureTapDragAnchor
 import org.maplibre.nativeffi.MomentumDecay as FfiMomentumDecay
 import org.maplibre.nativeffi.MomentumDecayModel
 import org.maplibre.nativeffi.MomentumSnap
 import org.maplibre.nativeffi.UnitBezier
 
 /**
- * The recognizer options for these camera settings. Taps leave their zoom to compose, which zooms
- * only when no click handler consumed the tap.
+ * The recognizer options for these camera settings and [tapDrag]. Taps leave their zoom to compose,
+ * which zooms only when no click handler consumed the tap.
  */
-internal fun CameraSettings.toGestureOptions(): GestureOptions =
+internal fun CameraSettings.toGestureOptions(tapDrag: TapDragBinding): GestureOptions =
   GestureOptions(
     doubleTapZoom = 0.0,
     twoFingerTapZoom = 0.0,
+    tapDragZoom =
+      when {
+        !tapDrag.enabled -> 0.0
+        tapDrag.direction == QuickZoomDirection.DownZoomsIn -> TapDragZoomPerDp
+        else -> -TapDragZoomPerDp
+      },
+    tapDragAnchor =
+      when (tapDrag.anchor) {
+        GestureAnchor.Input -> GestureTapDragAnchor.PRESS
+        GestureAnchor.CameraCenter -> GestureTapDragAnchor.CENTER
+      },
     pan =
       GesturePanOptions(
         enabled = pan.enabled,
@@ -35,6 +49,9 @@ internal fun CameraSettings.toGestureOptions(): GestureOptions =
       ),
     pitch = axis(pitch.enabled, pitch.momentum, pitch.snapping, emptyList()),
   )
+
+/** The recognizer's own rate: a zoom level every 128 dp. */
+private const val TapDragZoomPerDp = 1.0 / 128.0
 
 private fun axis(
   enabled: Boolean,

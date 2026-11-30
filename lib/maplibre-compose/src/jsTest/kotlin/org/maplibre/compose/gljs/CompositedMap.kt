@@ -10,6 +10,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.GlJsMapSession
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
@@ -122,6 +123,8 @@ internal class CompositedMap(style: BaseStyle, private val scaleFactor: Double =
     override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? = null
 
     override fun onGestureActive(map: MapAdapter, active: Boolean) = Unit
+
+    override fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>) = Unit
 
     override fun onViewportChanged(map: MapAdapter) = Unit
 

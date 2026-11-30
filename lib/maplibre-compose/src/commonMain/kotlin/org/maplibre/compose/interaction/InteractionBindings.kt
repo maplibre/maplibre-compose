@@ -220,13 +220,15 @@ internal class TransformPitchBuilder(from: TransformPitchBinding) {
   }
 }
 
+/** Quick zoom: a touch taps, then presses again and drags vertically to zoom. */
 @MapInteractionDsl
-internal class TapDragBuilder(from: TapDragBinding) {
+public class TapDragBuilder internal constructor(from: TapDragBinding) {
   public var enabled: Boolean = from.enabled
-  /** Android accessibility gestures may report [PointerType.Unknown]. */
-  public var pointerTypes: Set<PointerType>? = from.pointerTypes
-  public var modifiers: ModifierMatch? = from.modifiers
-  public var startSlop: Dp = from.startSlop
+  internal var pointerTypes: Set<PointerType>? = from.pointerTypes
+  internal var modifiers: ModifierMatch? = from.modifiers
+  internal var startSlop: Dp = from.startSlop
+
+  /** The point the zoom holds in place. By default, the camera's center. */
   public var anchor: GestureAnchor = from.anchor
 
   /**
@@ -235,7 +237,7 @@ internal class TapDragBuilder(from: TapDragBinding) {
    * on Android, the browser, and desktop, including macOS, as in Google Maps.
    */
   public var direction: QuickZoomDirection = from.direction
-  public var zoomLevelsPerViewport: Double = from.zoomLevelsPerViewport
+  internal var zoomLevelsPerViewport: Double = from.zoomLevelsPerViewport
 
   internal fun build(): TapDragBinding {
     requireNonnegativeFinite(startSlop.value.toDouble(), "startSlop")
@@ -500,7 +502,7 @@ public class InteractionBindingsBuilder internal constructor(from: ResolvedInter
     twoFingerTapBuilder.apply(block)
   }
 
-  internal fun tapDrag(block: TapDragBuilder.() -> Unit) {
+  public fun tapDrag(block: TapDragBuilder.() -> Unit) {
     tapDragBuilder.apply(block)
   }
 

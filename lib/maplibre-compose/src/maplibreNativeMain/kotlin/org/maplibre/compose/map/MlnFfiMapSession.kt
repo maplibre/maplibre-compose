@@ -27,6 +27,7 @@ import org.maplibre.compose.camera.internal.runCameraCommand
 import org.maplibre.compose.camera.resolveScreenPoint
 import org.maplibre.compose.expressions.ast.CompiledExpression
 import org.maplibre.compose.expressions.value.BooleanValue
+import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.interaction.internal.NativeGestureTarget
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MapRenderBackend
@@ -64,6 +65,7 @@ import org.maplibre.compose.util.toPosition
 import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.AnimationOptions
 import org.maplibre.nativeffi.BoundOptions
+import org.maplibre.nativeffi.CameraChangePartFlag
 import org.maplibre.nativeffi.CameraChangeSource
 import org.maplibre.nativeffi.CameraFitOptions
 import org.maplibre.nativeffi.CameraOptions
@@ -509,12 +511,16 @@ internal class MlnFfiMapSession(
         }
         // The start is reported before the gesture's first camera event, and the end after the
         // last one of its glide.
-        val source = (event.payload as? RuntimeEventPayload.CameraChange)?.value?.source
+        val change = (event.payload as? RuntimeEventPayload.CameraChange)?.value
         val gesturing =
-          source == CameraChangeSource.GESTURE ||
-            source == CameraChangeSource.MOMENTUM ||
+          change?.source == CameraChangeSource.GESTURE ||
+            change?.source == CameraChangeSource.MOMENTUM ||
             viewport.gestureInProgress
         if (gesturing && !gestureReported) reportGestureActive(true)
+        if (gesturing && presentationActive && change != null) {
+          val moved = change.parts.toCameraComponents()
+          if (moved.isNotEmpty()) callbacks.onGestureMoved(this, moved)
+        }
         if (presentationActive && mapEvent != null) callbacks.onEvent(this, mapEvent)
         if (!gesturing && gestureReported) reportGestureActive(false)
       }
@@ -1232,3 +1238,10 @@ private fun CameraProjection.toFfi(): ProjectionModeOptions =
     is CameraProjection.Axonometric ->
       ProjectionModeOptions(axonometric = true, xSkew = xSkew, ySkew = ySkew)
   }
+
+private fun CameraChangePartFlag.toCameraComponents(): Set<CameraComponent> = buildSet {
+  if (CameraChangePartFlag.PAN in this@toCameraComponents) add(CameraComponent.Pan)
+  if (CameraChangePartFlag.ZOOM in this@toCameraComponents) add(CameraComponent.Zoom)
+  if (CameraChangePartFlag.BEARING in this@toCameraComponents) add(CameraComponent.Rotate)
+  if (CameraChangePartFlag.PITCH in this@toCameraComponents) add(CameraComponent.Pitch)
+}

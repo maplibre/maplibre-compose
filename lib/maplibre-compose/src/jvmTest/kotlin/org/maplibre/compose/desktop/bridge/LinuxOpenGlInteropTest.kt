@@ -73,6 +73,7 @@ import org.lwjgl.system.Pointer.POINTER_SIZE
 import org.lwjgl.system.libffi.LibFFI.ffi_type_pointer
 import org.maplibre.compose.desktop.OpenGlComposeGpuContext
 import org.maplibre.compose.desktop.OpenGlPresentationHost
+import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
@@ -354,6 +355,8 @@ class LinuxOpenGlInteropTest {
         override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? = null
 
         override fun onGestureActive(map: MapAdapter, active: Boolean) {}
+
+        override fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>) {}
 
         override fun onViewportChanged(map: MapAdapter) {}
 

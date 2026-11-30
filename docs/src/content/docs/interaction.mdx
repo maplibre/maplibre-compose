@@ -43,6 +43,10 @@ map calls it each time a gesture starts to move the camera:
 
 <Code code={region(interaction, "gesture-start")} lang="kotlin" title="App.kt" />
 
+To react to one part of the camera, such as a rotation, pass a function to
+`onStart` in `pan`, `zoom`, `rotate`, or `pitch` instead. The map calls it each
+time a gesture starts to move that part.
+
 ## Respond to map clicks
 
 Use `callbacks.click` to get the geographic position that the user clicked, for

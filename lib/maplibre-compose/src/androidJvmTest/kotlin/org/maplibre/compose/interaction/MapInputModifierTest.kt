@@ -42,6 +42,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureMode
+import org.maplibre.nativeffi.GestureTapDragAnchor
 import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.nativeffi.ScreenPoint
 
@@ -91,6 +92,24 @@ class MapInputModifierTest {
       target.inputs.none { it is GestureInput.PointerMove },
       "a disabled drag binding still moved a pointer: ${target.inputs}",
     )
+  }
+
+  @Test
+  fun the_quick_zoom_binding_sets_the_recognizer_direction_and_anchor() = runPlainComposeUiTest {
+    setContent {
+      Box(
+        Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state) {
+          tapDrag {
+            direction = QuickZoomDirection.UpZoomsIn
+            anchor = GestureAnchor.Input
+          }
+        },
+      )
+    }
+    waitForIdle()
+    val options = checkNotNull(target.options)
+    assertTrue(checkNotNull(options.tapDragZoom) < 0.0, "dragging up didn't zoom in: $options")
+    assertEquals(GestureTapDragAnchor.PRESS, options.tapDragAnchor)
   }
 
   @Test

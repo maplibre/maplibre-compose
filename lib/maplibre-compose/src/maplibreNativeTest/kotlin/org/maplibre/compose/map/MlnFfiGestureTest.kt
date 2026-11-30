@@ -1,17 +1,23 @@
 package org.maplibre.compose.map
 
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.plus
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.testing.InputFrameClock
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GesturePointer
@@ -26,9 +32,16 @@ class MlnFfiGestureTest {
       fixture.loadStyle(BaseStyle.Empty)
       fixture.awaitRendered()
       fixture.bindState(fixture.state)
-      var starts = 0
+      val starts = mutableListOf<String>()
       fixture.state.gestureAuthority.updateConfiguration(
-        MapInteractions { camera { onGestureStart { starts++ } } }.camera,
+        MapInteractions {
+          camera {
+            onGestureStart { starts += "gesture" }
+            pan { onStart { starts += "pan" } }
+            zoom { onStart { starts += "zoom" } }
+          }
+        }
+          .camera,
       )
       val session = fixture.session
       session.reconcileStyleRevision(StyleSnapshot.Empty)
@@ -52,10 +65,42 @@ class MlnFfiGestureTest {
         listOf("gesture(true)", "gesture(false)"),
         fixture.events.filter { it.startsWith("gesture(") },
       )
-      assertEquals(1, starts, "the gesture start callback ran $starts times")
+      assertEquals(listOf("gesture", "pan"), starts)
       // The content moved right, so the camera moved west, and farther than the drag alone.
       val after = session.getCameraPosition().center
       assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
+    }
+  }
+
+  @Test
+  fun a_host_fling_glides_as_a_gesture() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitRendered()
+      fixture.bindState(fixture.state)
+      val session = fixture.session
+      session.reconcileStyleRevision(StyleSnapshot.Empty)
+      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
+      val before = session.getCameraPosition().center
+      // The input's click queue and glide ticks run until their scope ends, as a presentation's do.
+      val inputJob = Job(coroutineContext[Job])
+      val input =
+        RecognizedMapInput(
+          session,
+          { null },
+          { false },
+          { MapInteractions.Standard },
+          this + inputJob + InputFrameClock,
+        )
+      try {
+        input.fling(DpOffset(2000.dp, 0.dp))
+
+        fixture.awaitUntil("the glide to end") { "gesture(false)" in fixture.events }
+        val after = session.getCameraPosition().center
+        assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
+      } finally {
+        inputJob.cancel()
+      }
     }
   }
 

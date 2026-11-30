@@ -84,8 +84,11 @@ internal constructor(
   public var enabled: Boolean = from.enabled
   private val momentum = MomentumBuilder(from.momentum, MomentumDefaults.PanFriction)
 
-  /** Runs before this component begins responding to compose's own recognizers' input. */
-  internal fun onStart(block: (() -> Unit)?) {
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
+  public fun onStart(block: (() -> Unit)?) {
     start = block
   }
 
@@ -116,8 +119,11 @@ internal constructor(
   private val momentum = MomentumBuilder(from.momentum, MomentumDefaults.ZoomFriction)
   private var snapping = from.snapping
 
-  /** Runs before this component begins responding to compose's own recognizers' input. */
-  internal fun onStart(block: (() -> Unit)?) {
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
+  public fun onStart(block: (() -> Unit)?) {
     start = block
   }
 
@@ -155,8 +161,11 @@ internal constructor(
   private val momentum = MomentumBuilder(from.momentum, MomentumDefaults.PitchFriction)
   private var snapping = from.snapping
 
-  /** Runs before this component begins responding to compose's own recognizers' input. */
-  internal fun onStart(block: (() -> Unit)?) {
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
+  public fun onStart(block: (() -> Unit)?) {
     start = block
   }
 
@@ -195,8 +204,11 @@ internal constructor(
   private var snapping = from.snapping
   private var haptics = from.haptics
 
-  /** Runs before this component begins responding to compose's own recognizers' input. */
-  internal fun onStart(block: (() -> Unit)?) {
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
+  public fun onStart(block: (() -> Unit)?) {
     start = block
   }
 

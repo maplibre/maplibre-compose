@@ -3,17 +3,15 @@ package org.maplibre.compose.interaction.internal
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.isSpecified
-import kotlin.math.hypot
 import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.GestureDelta
+import org.maplibre.nativeffi.GestureDeltaEnd
+import org.maplibre.nativeffi.GestureFling
 import org.maplibre.nativeffi.GestureInput
-import org.maplibre.nativeffi.GesturePointer
-import org.maplibre.nativeffi.GesturePointerDown
-import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
 
 /**
@@ -70,43 +68,16 @@ actual constructor(
     )
   }
 
-  /**
-   * The recognizer glides only on a pointer's release, at the speed of its last moves, so this
-   * releases a pointer that moved [FlingDistance] at [velocity], after a pan that undoes that move.
-   */
-  // TODO: send the release as one input once the FFI's gesture recognizer takes a velocity.
+  /** Ends the host's deltas at [velocity], or glides on its own if none are under way. */
   actual fun fling(velocity: DpOffset) {
     velocity.requireFinite()
-    val target = this.target
-    val speed = hypot(velocity.x.value.toDouble(), velocity.y.value.toDouble())
-    if (speed == 0.0 || !target.isGestureReady) return
-    // A pointer that moves farther than this is a drag, not a tap.
-    val durationMs = FlingDistance / speed * 1000.0
-    // Slower releases than this don't glide with any momentum that compose offers.
-    if (durationMs > MaxFlingMs) return
-    val token = target.acquireGesture()
-    if (!token.acceptsCommands) return
-    try {
-      target.observeInput()
-      val dx = velocity.x.value * durationMs / 1000.0
-      val dy = velocity.y.value * durationMs / 1000.0
-      val start = target.gestureTime()
-      val end = start + durationMs
-      val center = target.viewportCenter()
-      val moved = ScreenPoint(center.x + dx, center.y + dy)
-      target.handleGesture(
-        GestureInput.Delta(GestureDelta(position = center, pan = ScreenPoint(-dx, -dy))),
-        start,
+    if (velocity == DpOffset.Zero) return
+    val fling =
+      GestureFling(
+        position = target.viewportCenter(),
+        pan = ScreenPoint(velocity.x.value.toDouble(), velocity.y.value.toDouble()),
       )
-      val down = GesturePointerDown(FlingPointer, PointerKind.MOUSE, center)
-      target.handleGesture(GestureInput.PointerDown(down), start)
-      target.handleGesture(GestureInput.PointerMove(GesturePointer(FlingPointer, moved)), end)
-      target
-        .handleGesture(GestureInput.PointerUp(GesturePointer(FlingPointer, moved)), end)
-        ?.let(ticker::schedule)
-    } finally {
-      token.complete()
-    }
+    send(GestureInput.DeltaEnd(GestureDeltaEnd(hasFling = true, fling = fling)))
   }
 
   actual fun click(offset: DpOffset) {
@@ -130,28 +101,19 @@ actual constructor(
     ticker.cancel()
   }
 
-  private fun send(delta: GestureDelta) {
+  private fun send(delta: GestureDelta) = send(GestureInput.Delta(delta))
+
+  private fun send(input: GestureInput) {
     val target = this.target
     if (!target.isGestureReady) return
     val token = target.acquireGesture()
     if (!token.acceptsCommands) return
     try {
       target.observeInput()
-      target.handleGesture(GestureInput.Delta(delta), target.gestureTime())?.let(ticker::schedule)
+      target.handleGesture(input, target.gestureTime())?.let(ticker::schedule)
     } finally {
       token.complete()
     }
-  }
-
-  private companion object {
-    /** In logical pixels, past the recognizer's 3 that a tap may move. */
-    const val FlingDistance = 4.0
-
-    /** The time the slowest fling takes to move [FlingDistance], at 40 logical pixels a second. */
-    const val MaxFlingMs = 100.0
-
-    /** A pointer id that compose's pointers never take. */
-    const val FlingPointer = UInt.MAX_VALUE
   }
 }
 

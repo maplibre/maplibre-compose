@@ -83,9 +83,18 @@ internal class CameraInputAuthority(private val owner: MapState) {
   val generation: Long
     get() = inputGeneration
 
+  private val movedComponents = mutableSetOf<CameraComponent>()
+
   /** A gesture started moving the camera. */
   fun gestureStarted() {
+    movedComponents.clear()
     configuration.onGestureStart?.invoke()
+  }
+
+  /** The gesture under way moved [components], which start once each per gesture. */
+  fun gestureMoved(components: Set<CameraComponent>) {
+    for (component in components) if (movedComponents.add(component))
+      configuration.onStart[component]?.invoke()
   }
 
   fun acquire(

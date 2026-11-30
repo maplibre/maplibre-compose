@@ -12,7 +12,7 @@ internal enum class CameraComponent {
 
 internal data class CameraConfiguration(
   val settings: CameraSettings = CameraSettings(),
-  /** For compose's own recognizers' tests: runs as each part starts responding to input. */
+  /** Runs as a gesture starts moving each part. */
   val onStart: Map<CameraComponent, () -> Unit> = emptyMap(),
   val onGestureStart: (() -> Unit)? = null,
 )
