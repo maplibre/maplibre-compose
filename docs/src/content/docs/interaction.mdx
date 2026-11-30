@@ -38,12 +38,10 @@ range instead, see
 
 Some app behavior should stop when the user moves the map, such as
 [following the user's location](/maplibre-compose/location/). Pass a function
-to <Api of="PanCameraBuilder.onStart" display="onStart" />, and the map calls it
-each time the user starts to pan:
+to <Api of="CameraBuilder.onGestureStart" display="onGestureStart" />, and the
+map calls it each time a gesture starts to move the camera:
 
-<Code code={region(interaction, "pan-start")} lang="kotlin" title="App.kt" />
-
-`zoom`, `rotate`, and `pitch` have `onStart` too.
+<Code code={region(interaction, "gesture-start")} lang="kotlin" title="App.kt" />
 
 ## Respond to map clicks
 

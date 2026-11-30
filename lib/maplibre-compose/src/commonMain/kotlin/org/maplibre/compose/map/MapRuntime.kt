@@ -934,6 +934,9 @@ internal constructor(
    * A gesture sets the reason even while an engine camera change is in flight, because the gesture
    * token decides whether a change belongs to the user.
    */
+  internal val isGestureActive: Boolean
+    get() = gestureActiveState
+
   internal fun setGestureActive(active: Boolean) {
     gestureActiveState = active
     if (active) moveReasonState = CameraMoveReason.Gesture

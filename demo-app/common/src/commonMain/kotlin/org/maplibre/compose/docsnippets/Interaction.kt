@@ -102,13 +102,13 @@ fun ClickableMap(onLocationSelected: (Position) -> Unit) {
 
 // #endregion map-click
 
-// #region pan-start
+// #region gesture-start
 @Composable
-fun TrackingMap(onUserPanned: () -> Unit) {
-  MaplibreMap(interactions = MapInteractions { camera { pan { onStart(onUserPanned) } } })
+fun TrackingMap(onUserMoved: () -> Unit) {
+  MaplibreMap(interactions = MapInteractions { camera { onGestureStart(onUserMoved) } })
 }
 
-// #endregion pan-start
+// #endregion gesture-start
 
 // #region layer-click
 @Composable

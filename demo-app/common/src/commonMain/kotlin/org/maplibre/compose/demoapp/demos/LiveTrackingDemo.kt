@@ -91,7 +91,7 @@ object LiveTrackingDemo : Demo {
   private data class Crossing(val distance: Double, val outbound: Boolean)
 
   override fun interactions(mapState: MapState, settings: MapInteractions): MapInteractions =
-    MapInteractions(settings) { camera { pan { onStart { followVehicle = false } } } }
+    MapInteractions(settings) { camera { onGestureStart { followVehicle = false } } }
 
   private val segmentLengths = route.zipWithNext { a, b -> approximateDistanceMeters(a, b) }
 

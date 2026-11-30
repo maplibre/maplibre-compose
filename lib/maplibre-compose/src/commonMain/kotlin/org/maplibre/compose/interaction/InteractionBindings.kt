@@ -24,7 +24,7 @@ import org.maplibre.compose.interaction.internal.requireNonnegativeFinite
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 @MapInteractionDsl
-public class DragPanBuilder internal constructor(from: DragPanSettings) {
+internal class DragPanBuilder(from: DragPanSettings) {
   /**
    * Recognition distance for non-mouse pointers, in dp. [Dp.Unspecified] (the default) uses
    * Compose's local touch slop.
@@ -42,7 +42,7 @@ public class DragPanBuilder internal constructor(from: DragPanSettings) {
 }
 
 @MapInteractionDsl
-public class DragRotatePitchBuilder internal constructor(from: DragRotatePitchSettings) {
+internal class DragRotatePitchBuilder(from: DragRotatePitchSettings) {
   /** Recognition distance for non-mouse pointers, in dp. */
   public var startSlop: Dp = from.startSlop
 
@@ -74,7 +74,7 @@ public class DragRotatePitchBuilder internal constructor(from: DragRotatePitchSe
 }
 
 @MapInteractionDsl
-public class DragFitBoundsBuilder internal constructor(from: DragFitBoundsSettings) {
+internal class DragFitBoundsBuilder(from: DragFitBoundsSettings) {
   /** Recognition distance for non-mouse pointers, in dp. */
   public var startSlop: Dp = from.startSlop
 
@@ -102,15 +102,15 @@ public class DragBindingBuilder internal constructor(from: DragBinding) {
     rows = DragMappingsBuilder().apply(block).build()
   }
 
-  public fun pan(block: DragPanBuilder.() -> Unit) {
+  internal fun pan(block: DragPanBuilder.() -> Unit) {
     panBuilder.apply(block)
   }
 
-  public fun rotatePitch(block: DragRotatePitchBuilder.() -> Unit) {
+  internal fun rotatePitch(block: DragRotatePitchBuilder.() -> Unit) {
     rotatePitchBuilder.apply(block)
   }
 
-  public fun fitBounds(block: DragFitBoundsBuilder.() -> Unit) {
+  internal fun fitBounds(block: DragFitBoundsBuilder.() -> Unit) {
     fitBoundsBuilder.apply(block)
   }
 
@@ -127,7 +127,7 @@ public class DragBindingBuilder internal constructor(from: DragBinding) {
 
 /** Touch-pair panning and pan gestures recognized by the Compose host. */
 @MapInteractionDsl
-public class TransformPanBuilder internal constructor(from: TransformPanBinding) {
+internal class TransformPanBuilder(from: TransformPanBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -147,7 +147,7 @@ public class TransformPanBuilder internal constructor(from: TransformPanBinding)
 }
 
 @MapInteractionDsl
-public class TransformZoomBuilder internal constructor(from: TransformZoomBinding) {
+internal class TransformZoomBuilder(from: TransformZoomBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -171,7 +171,7 @@ public class TransformZoomBuilder internal constructor(from: TransformZoomBindin
 }
 
 @MapInteractionDsl
-public class TransformRotateBuilder internal constructor(from: TransformRotateBinding) {
+internal class TransformRotateBuilder(from: TransformRotateBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -197,7 +197,7 @@ public class TransformRotateBuilder internal constructor(from: TransformRotateBi
 }
 
 @MapInteractionDsl
-public class TransformPitchBuilder internal constructor(from: TransformPitchBinding) {
+internal class TransformPitchBuilder(from: TransformPitchBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -221,7 +221,7 @@ public class TransformPitchBuilder internal constructor(from: TransformPitchBind
 }
 
 @MapInteractionDsl
-public class TapDragBuilder internal constructor(from: TapDragBinding) {
+internal class TapDragBuilder(from: TapDragBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -260,7 +260,7 @@ public class TapDragBuilder internal constructor(from: TapDragBinding) {
  * already passed host recognition.
  */
 @MapInteractionDsl
-public class TransformBuilder internal constructor(from: TransformBinding) {
+internal class TransformBuilder(from: TransformBinding) {
   private val panBuilder = TransformPanBuilder(from.pan)
   private val zoomBuilder = TransformZoomBuilder(from.zoom)
   private val rotateBuilder = TransformRotateBuilder(from.rotate)
@@ -302,8 +302,8 @@ public class ScrollBindingBuilder internal constructor(from: ScrollBinding) {
     rows = ScrollMappingsBuilder().apply(block).build()
   }
 
-  public var idleDuration: Duration = from.idleDuration
-  public var anchor: GestureAnchor = from.anchor
+  internal var idleDuration: Duration = from.idleDuration
+  internal var anchor: GestureAnchor = from.anchor
   /**
    * Zoom levels per dp of vertical scroll displacement. The default changes zoom by one level per
    * 300 dp. Positive values zoom in when scrolling up; negative values reverse that direction.
@@ -335,7 +335,7 @@ public class TapBindingBuilder internal constructor(from: TapBinding) {
     rows = TapMappingsBuilder().apply(block).build()
   }
 
-  public var anchor: GestureAnchor = from.anchor
+  internal var anchor: GestureAnchor = from.anchor
 
   /**
    * Zoom levels that one [CameraAction.ZoomIn] or [CameraAction.ZoomOut] tap changes. One zoom
@@ -413,7 +413,7 @@ public class RotaryBindingBuilder internal constructor(from: RotaryBinding) {
    * [IllegalArgumentException] for a value that is not finite.
    */
   public var zoomStepLevels: Double = from.zoomStepLevels
-  public var idleDuration: Duration = from.idleDuration
+  internal var idleDuration: Duration = from.idleDuration
 
   internal fun build(): RotaryBinding {
     require(zoomStepLevels.isFinite()) { "zoomStepLevels must be finite, was $zoomStepLevels" }
@@ -468,7 +468,7 @@ public class InteractionBindingsBuilder internal constructor(from: ResolvedInter
     dragBuilder.apply(block)
   }
 
-  public fun transform(block: TransformBuilder.() -> Unit) {
+  internal fun transform(block: TransformBuilder.() -> Unit) {
     transformBuilder.apply(block)
   }
 
@@ -500,7 +500,7 @@ public class InteractionBindingsBuilder internal constructor(from: ResolvedInter
     twoFingerTapBuilder.apply(block)
   }
 
-  public fun tapDrag(block: TapDragBuilder.() -> Unit) {
+  internal fun tapDrag(block: TapDragBuilder.() -> Unit) {
     tapDragBuilder.apply(block)
   }
 

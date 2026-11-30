@@ -24,8 +24,6 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CubicBezier
 import org.maplibre.compose.interaction.FrictionMomentumBuilder
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.interaction.MomentumGlide
-import org.maplibre.compose.interaction.MomentumPlanner
 import org.maplibre.compose.map.GestureTestFixture
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -86,14 +84,15 @@ class GestureMomentumTest {
   }
 
   @Test
-  fun the_android_fling_planner_follows_androids_spline() {
+  fun the_android_fling_curve_follows_androids_spline() {
     // OverScroller: a 1000 dp/s fling travels about 194 dp over about 555 ms.
-    val glide = assertNotNull(MomentumPlanner.AndroidFling.plan(1000.0))
+    val glide = assertNotNull(MomentumDefaults.AndroidFling.plan(1000.0))
     assertEquals(194.3, glide.distance, 0.5)
     assertEquals(555.0, glide.duration.toDouble(DurationUnit.MILLISECONDS), 2.0)
     assertEquals(CubicBezier(0.175, 0.5, 0.35, 1.0), glide.easing)
-    val faster = assertNotNull(MomentumPlanner.AndroidFling.plan(4000.0))
+    val faster = assertNotNull(MomentumDefaults.AndroidFling.plan(4000.0))
     assertTrue(faster.distance > glide.distance && faster.duration > glide.duration)
+    assertNull(MomentumDefaults.AndroidFling.plan(40.0))
   }
 
   @Test
@@ -104,20 +103,19 @@ class GestureMomentumTest {
     assertEquals(MomentumDefaults.PitchFriction, defaults.pitch.momentum.decay)
     assertEquals(PlatformPanDecay, defaults.pan.momentum.decay)
 
-    val planner = MomentumPlanner { MomentumGlide(it / 4, 300.milliseconds, CubicBezier.Linear) }
     val eased = MapInteractions {
       camera {
         pan {
           momentum {
-            ease(planner) { maxDistance = 500.0 }
+            curve { maxDistance = 500.0 }
           }
         }
         zoom { momentum { friction { halfLife = 200.milliseconds } } }
       }
     }
-    // Ease starts from the minimum speed of the part's current decay.
+    // A curve starts from the minimum speed of the part's current decay.
     assertEquals(
-      MomentumDecay.Ease(planner, PlatformPanDecay.minSpeed, 500.0),
+      MomentumDefaults.AndroidFling.copy(minSpeed = PlatformPanDecay.minSpeed, maxDistance = 500.0),
       eased.camera.settings.pan.momentum.decay,
     )
     assertEquals(
@@ -142,7 +140,9 @@ class GestureMomentumTest {
       }
     }
     assertFailsWith<IllegalArgumentException> {
-      MomentumGlide(10.0, 100.milliseconds, CubicBezier(0.5, 1.5, 0.5, 1.0))
+      MapInteractions {
+        camera { pan { momentum { curve { easing = CubicBezier(0.5, 1.5, 0.5, 1.0) } } } }
+      }
     }
   }
 
@@ -226,21 +226,18 @@ class GestureMomentumTest {
 
   @Test
   fun an_eased_part_plans_its_glide_from_the_release_speed() {
-    val planner = MomentumPlanner { MomentumGlide(it / 4, 300.milliseconds, CubicBezier.Linear) }
     val settings = MapInteractions {
-      camera { pan { momentum { ease(planner) { minSpeed = 10.0 } } } }
+      camera { pan { momentum { curve { minSpeed = 10.0 } } } }
     }
       .camera
       .settings
     val momentum =
       assertNotNull(resolve(ReleaseVelocity(pan = Offset(300f, 400f)), settings = settings))
     val decay = assertNotNull(momentum.pan).decay as GlideDecay.Ease
-    assertEquals(125.0, decay.glide.distance)
-    val declined = MapInteractions {
-      camera { pan { momentum { ease({ null }) { minSpeed = 10.0 } } } }
-    }
+    assertEquals(assertNotNull(MomentumDefaults.AndroidFling.plan(500.0)), decay.glide)
+    val slow = MapInteractions { camera { pan { momentum { curve { minSpeed = 1000.0 } } } } }
     assertNull(
-      resolve(ReleaseVelocity(pan = Offset(300f, 400f)), settings = declined.camera.settings),
+      resolve(ReleaseVelocity(pan = Offset(300f, 400f)), settings = slow.camera.settings),
     )
   }
 

@@ -24,7 +24,8 @@ public annotation class MapInteractionDsl
 @Immutable
 public data class MapInteractions
 private constructor(
-  public val animationDuration: Duration = 300.milliseconds,
+  /** How long compose's own recognizers in the browser ease a key or a tap's step. */
+  internal val animationDuration: Duration = 300.milliseconds,
   internal val camera: CameraConfiguration,
   internal val callbacks: InteractionCallbacks,
 ) {
@@ -47,7 +48,7 @@ private constructor(
     formatToString(
       "MapInteractions",
       "camera" to camera.settings,
-      "cameraStartCallbacks" to camera.onStart.keys,
+      "onGestureStart" to (camera.onGestureStart != null),
       "callbacks" to
         listOfNotNull(
           callbacks.click?.let { "click" },
@@ -64,7 +65,7 @@ private constructor(
 
   @MapInteractionDsl
   public class Builder internal constructor(from: MapInteractions) {
-    public var animationDuration: Duration = from.animationDuration
+    internal var animationDuration: Duration = from.animationDuration
     internal val cameraBuilder = CameraBuilder(from.camera)
     internal val callbacksBuilder = InteractionCallbacksBuilder(from.callbacks)
 

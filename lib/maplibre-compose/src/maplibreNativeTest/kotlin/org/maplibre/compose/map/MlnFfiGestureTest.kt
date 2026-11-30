@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleSnapshot
@@ -24,6 +25,11 @@ class MlnFfiGestureTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
       fixture.awaitRendered()
+      fixture.bindState(fixture.state)
+      var starts = 0
+      fixture.state.gestureAuthority.updateConfiguration(
+        MapInteractions { camera { onGestureStart { starts++ } } }.camera,
+      )
       val session = fixture.session
       session.reconcileStyleRevision(StyleSnapshot.Empty)
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
@@ -46,6 +52,7 @@ class MlnFfiGestureTest {
         listOf("gesture(true)", "gesture(false)"),
         fixture.events.filter { it.startsWith("gesture(") },
       )
+      assertEquals(1, starts, "the gesture start callback ran $starts times")
       // The content moved right, so the camera moved west, and farther than the drag alone.
       val after = session.getCameraPosition().center
       assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")

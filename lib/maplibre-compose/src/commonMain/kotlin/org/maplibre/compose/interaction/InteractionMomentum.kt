@@ -1,19 +1,16 @@
 package org.maplibre.compose.interaction
 
-import androidx.compose.runtime.Immutable
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CubicBezier
 import org.maplibre.compose.interaction.internal.Momentum
 import org.maplibre.compose.interaction.internal.MomentumDecay
+import org.maplibre.compose.interaction.internal.MomentumDefaults
 import org.maplibre.compose.interaction.internal.requireNonnegativeFinite
 
 /**
  * How one part of the camera keeps moving after the user releases a gesture: the pan, the zoom, the
  * rotation, or the pitch. The part starts at the speed of the release and slows down by its decay,
- * which is either [friction] or [ease].
+ * which is either [friction] or [curve].
  *
  * Speeds and distances use the part's unit: dp for pan, zoom levels for zoom, and degrees for
  * rotation and pitch. Speeds are per second.
@@ -39,16 +36,19 @@ internal constructor(from: Momentum, private val defaultFriction: MomentumDecay.
   }
 
   /**
-   * Moves the part along a glide that [planner] plans from the speed of each release, the way a
-   * platform's own fling does. The block starts from this part's ease settings, or from the minimum
-   * speed and maximum distance of its friction.
+   * Moves the part along an eased curve whose length and duration grow with the speed of each
+   * release, the way a platform's own fling does. The block starts from this part's curve settings,
+   * or from Android's fling with the minimum speed and maximum distance of its friction.
    */
-  public fun ease(planner: MomentumPlanner, block: EaseMomentumBuilder.() -> Unit = {}) {
+  public fun curve(block: CurveMomentumBuilder.() -> Unit = {}) {
     val current = decay
     val from =
-      current as? MomentumDecay.Ease
-        ?: MomentumDecay.Ease(planner, current.minSpeed, current.maxDistance)
-    decay = EaseMomentumBuilder(from.copy(planner = planner)).apply(block).build()
+      current as? MomentumDecay.Curve
+        ?: MomentumDefaults.AndroidFling.copy(
+          minSpeed = current.minSpeed,
+          maxDistance = current.maxDistance,
+        )
+    decay = CurveMomentumBuilder(from).apply(block).build()
   }
 
   internal fun build(): Momentum = Momentum(enabled, decay)
@@ -96,105 +96,74 @@ public class FrictionMomentumBuilder internal constructor(from: MomentumDecay.Fr
 }
 
 /**
- * An eased glide for one part's momentum. Speeds and distances use the part's unit; see
- * [MomentumBuilder].
+ * An eased glide for one part's momentum, as Android's `OverScroller` flings. Speeds and distances
+ * use the part's unit; see [MomentumBuilder].
  *
- * The planner chooses the distance, the duration, and the curve of each glide. A glide moves at
- * most [maxDistance]. Building the options throws [IllegalArgumentException] unless [minSpeed] is
- * finite and not negative and [maxDistance] is positive. [maxDistance] can be
- * [Double.POSITIVE_INFINITY].
+ * A release at [referenceSpeed] glides for [duration], and a release at another speed for
+ * [duration] times its ratio to [referenceSpeed] to the power [durationExponent]. The glide starts
+ * at the release speed and follows [easing], the share of the distance covered over the share of
+ * the duration. A release faster than [maxSpeed] counts as [maxSpeed], and one that would glide
+ * farther than [maxDistance] counts as the speed that glides that far.
+ *
+ * The defaults are Android's fling in dp: a reference speed of 1000, 555.182 ms, an exponent of
+ * 0.7362676, the curve (0.175, 0.5, 0.35, 1), a minimum speed of 50, and a maximum speed of 8000.
+ *
+ * Building the options throws [IllegalArgumentException] unless [referenceSpeed], [duration],
+ * [maxSpeed], and [maxDistance] are positive, [durationExponent] is finite and above -1, [minSpeed]
+ * is finite and not negative, and [easing]'s control points lie in `[0, 1]` with `x1` and `y1`
+ * above 0. [maxSpeed] and [maxDistance] can be [Double.POSITIVE_INFINITY].
  */
 @MapInteractionDsl
-public class EaseMomentumBuilder internal constructor(private val from: MomentumDecay.Ease) {
+public class CurveMomentumBuilder internal constructor(from: MomentumDecay.Curve) {
+  /** The release speed that glides for [duration]. */
+  public var referenceSpeed: Double = from.referenceSpeed
+
+  /** How long a release at [referenceSpeed] glides. */
+  public var duration: Duration = from.duration
+
+  /** How the duration grows with the release speed. */
+  public var durationExponent: Double = from.durationExponent
+
+  /** The share of the distance covered over the share of the duration. */
+  public var easing: CubicBezier = from.easing
+
   /** The slowest release that starts momentum. */
   public var minSpeed: Double = from.minSpeed
+
+  /** The fastest speed the part starts at. */
+  public var maxSpeed: Double = from.maxSpeed
 
   /** The farthest the part moves. */
   public var maxDistance: Double = from.maxDistance
 
-  internal fun build(): MomentumDecay.Ease {
-    requireNonnegativeFinite(minSpeed, "minSpeed")
-    require(maxDistance > 0.0) { "maxDistance must be positive, was $maxDistance" }
-    return from.copy(minSpeed = minSpeed, maxDistance = maxDistance)
-  }
-}
-
-/**
- * Plans the glide of an eased momentum from the speed of a release.
- *
- * The map compares interaction settings to decide whether they changed, and a change cancels input
- * in progress. Give a planner that equals itself across compositions, such as an `object` or a data
- * class, rather than a new lambda on each composition.
- */
-public fun interface MomentumPlanner {
-  /**
-   * Returns the glide for a release at [speed], in the part's unit per second, or null when the
-   * release should not move. [speed] is positive.
-   */
-  public fun plan(speed: Double): MomentumGlide?
-
-  public companion object {
-    /**
-     * Android's fling: the distance and duration that Android's `OverScroller` gives a fling at the
-     * same speed, along the curve its fling follows. Plans pans in dp.
-     */
-    public val AndroidFling: MomentumPlanner = AndroidFlingPlanner
-  }
-}
-
-/**
- * One planned glide: the part moves [distance], in the part's unit, over [duration], and [easing]
- * gives the share of the distance covered over the share of the duration.
- *
- * [distance] and [duration] must be positive and finite, and every control point of [easing] must
- * lie in `[0, 1]`, so that the glide never passes its distance. The constructor throws
- * [IllegalArgumentException] otherwise.
- */
-@Immutable
-public data class MomentumGlide(
-  val distance: Double,
-  val duration: Duration,
-  val easing: CubicBezier,
-) {
-  init {
-    require(distance.isFinite() && distance > 0.0) {
-      "distance must be positive and finite, was $distance"
+  internal fun build(): MomentumDecay.Curve {
+    require(referenceSpeed.isFinite() && referenceSpeed > 0.0) {
+      "referenceSpeed must be positive and finite, was $referenceSpeed"
     }
     require(duration.isPositive() && duration.isFinite()) {
       "duration must be positive and finite, was $duration"
     }
-    require(easing.y1 in 0.0..1.0 && easing.y2 in 0.0..1.0) {
-      "easing control point y values must lie in [0, 1]: ${easing.y1}, ${easing.y2}"
+    require(durationExponent.isFinite() && durationExponent > -1.0) {
+      "durationExponent must be finite and above -1, was $durationExponent"
     }
+    require(
+      easing.x1 > 0.0 &&
+        easing.y1 > 0.0 &&
+        listOf(easing.x1, easing.y1, easing.x2, easing.y2).all { it in 0.0..1.0 },
+    ) {
+      "easing control points must lie in [0, 1], with x1 and y1 above 0: $easing"
+    }
+    requireNonnegativeFinite(minSpeed, "minSpeed")
+    require(maxSpeed > 0.0) { "maxSpeed must be positive, was $maxSpeed" }
+    require(maxDistance > 0.0) { "maxDistance must be positive, was $maxDistance" }
+    return MomentumDecay.Curve(
+      referenceSpeed,
+      duration,
+      durationExponent,
+      easing,
+      minSpeed,
+      maxSpeed,
+      maxDistance,
+    )
   }
-}
-
-/**
- * The spline of Android's `OverScroller`, which `Scroller`, `ScrollView`, and `RecyclerView` fling
- * along, at 160 dpi so that its pixels are dp.
- */
-private data object AndroidFlingPlanner : MomentumPlanner {
-  private const val Inflexion = 0.35
-  /** `ViewConfiguration.getScrollFriction()`. */
-  private const val ScrollFriction = 0.015
-  /** Earth's gravity, in inches per second squared at 160 dpi, times Android's 0.84. */
-  private const val PhysicalCoefficient = 9.80665 * 39.37 * 160.0 * 0.84
-  private val DecelerationRate = ln(0.78) / ln(0.9)
-
-  /** Android's fling curve, which `mln_momentum_decay` documents. */
-  private val easing = CubicBezier(0.175, 0.5, 0.35, 1.0)
-
-  override fun plan(speed: Double): MomentumGlide? {
-    if (!(speed > 0.0) || !speed.isFinite()) return null
-    val deceleration = ln(Inflexion * speed / (ScrollFriction * PhysicalCoefficient))
-    val distance =
-      ScrollFriction *
-        PhysicalCoefficient *
-        exp(DecelerationRate / (DecelerationRate - 1.0) * deceleration)
-    val duration = (1000.0 * exp(deceleration / (DecelerationRate - 1.0))).milliseconds
-    if (!(distance > 0.0) || !distance.isFinite() || !duration.isPositive()) return null
-    return MomentumGlide(distance, duration, easing)
-  }
-
-  override fun toString(): String = "MomentumPlanner.AndroidFling"
 }

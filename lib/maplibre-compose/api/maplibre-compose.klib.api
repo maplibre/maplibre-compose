@@ -39,28 +39,6 @@ final enum class org.maplibre.compose.interaction/ClickResult : kotlin/Enum<org.
     final fun values(): kotlin/Array<org.maplibre.compose.interaction/ClickResult> // org.maplibre.compose.interaction/ClickResult.values|values#static(){}[0]
 }
 
-final enum class org.maplibre.compose.interaction/GestureAnchor : kotlin/Enum<org.maplibre.compose.interaction/GestureAnchor> { // org.maplibre.compose.interaction/GestureAnchor|null[0]
-    enum entry CameraCenter // org.maplibre.compose.interaction/GestureAnchor.CameraCenter|null[0]
-    enum entry Input // org.maplibre.compose.interaction/GestureAnchor.Input|null[0]
-
-    final val entries // org.maplibre.compose.interaction/GestureAnchor.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<org.maplibre.compose.interaction/GestureAnchor> // org.maplibre.compose.interaction/GestureAnchor.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): org.maplibre.compose.interaction/GestureAnchor // org.maplibre.compose.interaction/GestureAnchor.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<org.maplibre.compose.interaction/GestureAnchor> // org.maplibre.compose.interaction/GestureAnchor.values|values#static(){}[0]
-}
-
-final enum class org.maplibre.compose.interaction/QuickZoomDirection : kotlin/Enum<org.maplibre.compose.interaction/QuickZoomDirection> { // org.maplibre.compose.interaction/QuickZoomDirection|null[0]
-    enum entry DownZoomsIn // org.maplibre.compose.interaction/QuickZoomDirection.DownZoomsIn|null[0]
-    enum entry UpZoomsIn // org.maplibre.compose.interaction/QuickZoomDirection.UpZoomsIn|null[0]
-
-    final val entries // org.maplibre.compose.interaction/QuickZoomDirection.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<org.maplibre.compose.interaction/QuickZoomDirection> // org.maplibre.compose.interaction/QuickZoomDirection.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): org.maplibre.compose.interaction/QuickZoomDirection // org.maplibre.compose.interaction/QuickZoomDirection.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<org.maplibre.compose.interaction/QuickZoomDirection> // org.maplibre.compose.interaction/QuickZoomDirection.values|values#static(){}[0]
-}
-
 final enum class org.maplibre.compose.location/BearingUpdate : kotlin/Enum<org.maplibre.compose.location/BearingUpdate> { // org.maplibre.compose.location/BearingUpdate|null[0]
     enum entry AlwaysNorth // org.maplibre.compose.location/BearingUpdate.AlwaysNorth|null[0]
     enum entry Ignore // org.maplibre.compose.location/BearingUpdate.Ignore|null[0]
@@ -73,15 +51,6 @@ final enum class org.maplibre.compose.location/BearingUpdate : kotlin/Enum<org.m
 
     final fun valueOf(kotlin/String): org.maplibre.compose.location/BearingUpdate // org.maplibre.compose.location/BearingUpdate.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<org.maplibre.compose.location/BearingUpdate> // org.maplibre.compose.location/BearingUpdate.values|values#static(){}[0]
-}
-
-abstract fun interface org.maplibre.compose.interaction/MomentumPlanner { // org.maplibre.compose.interaction/MomentumPlanner|null[0]
-    abstract fun plan(kotlin/Double): org.maplibre.compose.interaction/MomentumGlide? // org.maplibre.compose.interaction/MomentumPlanner.plan|plan(kotlin.Double){}[0]
-
-    final object Companion { // org.maplibre.compose.interaction/MomentumPlanner.Companion|null[0]
-        final val AndroidFling // org.maplibre.compose.interaction/MomentumPlanner.Companion.AndroidFling|{}AndroidFling[0]
-            final fun <get-AndroidFling>(): org.maplibre.compose.interaction/MomentumPlanner // org.maplibre.compose.interaction/MomentumPlanner.Companion.AndroidFling.<get-AndroidFling>|<get-AndroidFling>(){}[0]
-    }
 }
 
 abstract fun interface org.maplibre.compose.logging/MapLogger { // org.maplibre.compose.logging/MapLogger|null[0]
@@ -1273,6 +1242,7 @@ final class org.maplibre.compose.interaction/BearingHapticsBuilder { // org.mapl
 }
 
 final class org.maplibre.compose.interaction/CameraBuilder { // org.maplibre.compose.interaction/CameraBuilder|null[0]
+    final fun onGestureStart(kotlin/Function0<kotlin/Unit>?) // org.maplibre.compose.interaction/CameraBuilder.onGestureStart|onGestureStart(kotlin.Function0<kotlin.Unit>?){}[0]
     final fun pan(kotlin/Function1<org.maplibre.compose.interaction/PanCameraBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/CameraBuilder.pan|pan(kotlin.Function1<org.maplibre.compose.interaction.PanCameraBuilder,kotlin.Unit>){}[0]
     final fun pitch(kotlin/Function1<org.maplibre.compose.interaction/PitchCameraBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/CameraBuilder.pitch|pitch(kotlin.Function1<org.maplibre.compose.interaction.PitchCameraBuilder,kotlin.Unit>){}[0]
     final fun rotate(kotlin/Function1<org.maplibre.compose.interaction/RotateCameraBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/CameraBuilder.rotate|rotate(kotlin.Function1<org.maplibre.compose.interaction.RotateCameraBuilder,kotlin.Unit>){}[0]
@@ -1299,6 +1269,30 @@ final class org.maplibre.compose.interaction/ClickEvent { // org.maplibre.compos
         final fun <get-uptimeMillis>(): kotlin/Long // org.maplibre.compose.interaction/ClickEvent.uptimeMillis.<get-uptimeMillis>|<get-uptimeMillis>(){}[0]
 }
 
+final class org.maplibre.compose.interaction/CurveMomentumBuilder { // org.maplibre.compose.interaction/CurveMomentumBuilder|null[0]
+    final var duration // org.maplibre.compose.interaction/CurveMomentumBuilder.duration|{}duration[0]
+        final fun <get-duration>(): kotlin.time/Duration // org.maplibre.compose.interaction/CurveMomentumBuilder.duration.<get-duration>|<get-duration>(){}[0]
+        final fun <set-duration>(kotlin.time/Duration) // org.maplibre.compose.interaction/CurveMomentumBuilder.duration.<set-duration>|<set-duration>(kotlin.time.Duration){}[0]
+    final var durationExponent // org.maplibre.compose.interaction/CurveMomentumBuilder.durationExponent|{}durationExponent[0]
+        final fun <get-durationExponent>(): kotlin/Double // org.maplibre.compose.interaction/CurveMomentumBuilder.durationExponent.<get-durationExponent>|<get-durationExponent>(){}[0]
+        final fun <set-durationExponent>(kotlin/Double) // org.maplibre.compose.interaction/CurveMomentumBuilder.durationExponent.<set-durationExponent>|<set-durationExponent>(kotlin.Double){}[0]
+    final var easing // org.maplibre.compose.interaction/CurveMomentumBuilder.easing|{}easing[0]
+        final fun <get-easing>(): org.maplibre.compose.camera/CubicBezier // org.maplibre.compose.interaction/CurveMomentumBuilder.easing.<get-easing>|<get-easing>(){}[0]
+        final fun <set-easing>(org.maplibre.compose.camera/CubicBezier) // org.maplibre.compose.interaction/CurveMomentumBuilder.easing.<set-easing>|<set-easing>(org.maplibre.compose.camera.CubicBezier){}[0]
+    final var maxDistance // org.maplibre.compose.interaction/CurveMomentumBuilder.maxDistance|{}maxDistance[0]
+        final fun <get-maxDistance>(): kotlin/Double // org.maplibre.compose.interaction/CurveMomentumBuilder.maxDistance.<get-maxDistance>|<get-maxDistance>(){}[0]
+        final fun <set-maxDistance>(kotlin/Double) // org.maplibre.compose.interaction/CurveMomentumBuilder.maxDistance.<set-maxDistance>|<set-maxDistance>(kotlin.Double){}[0]
+    final var maxSpeed // org.maplibre.compose.interaction/CurveMomentumBuilder.maxSpeed|{}maxSpeed[0]
+        final fun <get-maxSpeed>(): kotlin/Double // org.maplibre.compose.interaction/CurveMomentumBuilder.maxSpeed.<get-maxSpeed>|<get-maxSpeed>(){}[0]
+        final fun <set-maxSpeed>(kotlin/Double) // org.maplibre.compose.interaction/CurveMomentumBuilder.maxSpeed.<set-maxSpeed>|<set-maxSpeed>(kotlin.Double){}[0]
+    final var minSpeed // org.maplibre.compose.interaction/CurveMomentumBuilder.minSpeed|{}minSpeed[0]
+        final fun <get-minSpeed>(): kotlin/Double // org.maplibre.compose.interaction/CurveMomentumBuilder.minSpeed.<get-minSpeed>|<get-minSpeed>(){}[0]
+        final fun <set-minSpeed>(kotlin/Double) // org.maplibre.compose.interaction/CurveMomentumBuilder.minSpeed.<set-minSpeed>|<set-minSpeed>(kotlin.Double){}[0]
+    final var referenceSpeed // org.maplibre.compose.interaction/CurveMomentumBuilder.referenceSpeed|{}referenceSpeed[0]
+        final fun <get-referenceSpeed>(): kotlin/Double // org.maplibre.compose.interaction/CurveMomentumBuilder.referenceSpeed.<get-referenceSpeed>|<get-referenceSpeed>(){}[0]
+        final fun <set-referenceSpeed>(kotlin/Double) // org.maplibre.compose.interaction/CurveMomentumBuilder.referenceSpeed.<set-referenceSpeed>|<set-referenceSpeed>(kotlin.Double){}[0]
+}
+
 final class org.maplibre.compose.interaction/DoubleClickCallbackBuilder { // org.maplibre.compose.interaction/DoubleClickCallbackBuilder|null[0]
     final fun onEvent(kotlin/Function1<org.maplibre.compose.interaction/ClickEvent, org.maplibre.compose.interaction/ClickResult>?) // org.maplibre.compose.interaction/DoubleClickCallbackBuilder.onEvent|onEvent(kotlin.Function1<org.maplibre.compose.interaction.ClickEvent,org.maplibre.compose.interaction.ClickResult>?){}[0]
 }
@@ -1311,60 +1305,12 @@ final class org.maplibre.compose.interaction/DragBindingBuilder { // org.maplibr
         final fun <get-pointerTypes>(): kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? // org.maplibre.compose.interaction/DragBindingBuilder.pointerTypes.<get-pointerTypes>|<get-pointerTypes>(){}[0]
         final fun <set-pointerTypes>(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>?) // org.maplibre.compose.interaction/DragBindingBuilder.pointerTypes.<set-pointerTypes>|<set-pointerTypes>(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?){}[0]
 
-    final fun fitBounds(kotlin/Function1<org.maplibre.compose.interaction/DragFitBoundsBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/DragBindingBuilder.fitBounds|fitBounds(kotlin.Function1<org.maplibre.compose.interaction.DragFitBoundsBuilder,kotlin.Unit>){}[0]
     final fun mappings(kotlin/Function1<org.maplibre.compose.interaction/DragMappingsBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/DragBindingBuilder.mappings|mappings(kotlin.Function1<org.maplibre.compose.interaction.DragMappingsBuilder,kotlin.Unit>){}[0]
-    final fun pan(kotlin/Function1<org.maplibre.compose.interaction/DragPanBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/DragBindingBuilder.pan|pan(kotlin.Function1<org.maplibre.compose.interaction.DragPanBuilder,kotlin.Unit>){}[0]
-    final fun rotatePitch(kotlin/Function1<org.maplibre.compose.interaction/DragRotatePitchBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/DragBindingBuilder.rotatePitch|rotatePitch(kotlin.Function1<org.maplibre.compose.interaction.DragRotatePitchBuilder,kotlin.Unit>){}[0]
-}
-
-final class org.maplibre.compose.interaction/DragFitBoundsBuilder { // org.maplibre.compose.interaction/DragFitBoundsBuilder|null[0]
-    final var mouseStartSlop // org.maplibre.compose.interaction/DragFitBoundsBuilder.mouseStartSlop|{}mouseStartSlop[0]
-        final fun <get-mouseStartSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/DragFitBoundsBuilder.mouseStartSlop.<get-mouseStartSlop>|<get-mouseStartSlop>(){}[0]
-        final fun <set-mouseStartSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/DragFitBoundsBuilder.mouseStartSlop.<set-mouseStartSlop>|<set-mouseStartSlop>(androidx.compose.ui.unit.Dp){}[0]
-    final var startSlop // org.maplibre.compose.interaction/DragFitBoundsBuilder.startSlop|{}startSlop[0]
-        final fun <get-startSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/DragFitBoundsBuilder.startSlop.<get-startSlop>|<get-startSlop>(){}[0]
-        final fun <set-startSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/DragFitBoundsBuilder.startSlop.<set-startSlop>|<set-startSlop>(androidx.compose.ui.unit.Dp){}[0]
 }
 
 final class org.maplibre.compose.interaction/DragMappingsBuilder { // org.maplibre.compose.interaction/DragMappingsBuilder|null[0]
     final fun on(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? = ..., org.maplibre.compose.interaction/PointerButton? = ..., org.maplibre.compose.interaction/ModifierMatch? = ..., org.maplibre.compose.interaction/DragAction) // org.maplibre.compose.interaction/DragMappingsBuilder.on|on(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?;org.maplibre.compose.interaction.PointerButton?;org.maplibre.compose.interaction.ModifierMatch?;org.maplibre.compose.interaction.DragAction){}[0]
     final fun otherwise(org.maplibre.compose.interaction/DragAction) // org.maplibre.compose.interaction/DragMappingsBuilder.otherwise|otherwise(org.maplibre.compose.interaction.DragAction){}[0]
-}
-
-final class org.maplibre.compose.interaction/DragPanBuilder { // org.maplibre.compose.interaction/DragPanBuilder|null[0]
-    final var mouseStartSlop // org.maplibre.compose.interaction/DragPanBuilder.mouseStartSlop|{}mouseStartSlop[0]
-        final fun <get-mouseStartSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/DragPanBuilder.mouseStartSlop.<get-mouseStartSlop>|<get-mouseStartSlop>(){}[0]
-        final fun <set-mouseStartSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/DragPanBuilder.mouseStartSlop.<set-mouseStartSlop>|<set-mouseStartSlop>(androidx.compose.ui.unit.Dp){}[0]
-    final var startSlop // org.maplibre.compose.interaction/DragPanBuilder.startSlop|{}startSlop[0]
-        final fun <get-startSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/DragPanBuilder.startSlop.<get-startSlop>|<get-startSlop>(){}[0]
-        final fun <set-startSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/DragPanBuilder.startSlop.<set-startSlop>|<set-startSlop>(androidx.compose.ui.unit.Dp){}[0]
-}
-
-final class org.maplibre.compose.interaction/DragRotatePitchBuilder { // org.maplibre.compose.interaction/DragRotatePitchBuilder|null[0]
-    final var anchor // org.maplibre.compose.interaction/DragRotatePitchBuilder.anchor|{}anchor[0]
-        final fun <get-anchor>(): org.maplibre.compose.interaction/GestureAnchor // org.maplibre.compose.interaction/DragRotatePitchBuilder.anchor.<get-anchor>|<get-anchor>(){}[0]
-        final fun <set-anchor>(org.maplibre.compose.interaction/GestureAnchor) // org.maplibre.compose.interaction/DragRotatePitchBuilder.anchor.<set-anchor>|<set-anchor>(org.maplibre.compose.interaction.GestureAnchor){}[0]
-    final var bearingDegreesPerDp // org.maplibre.compose.interaction/DragRotatePitchBuilder.bearingDegreesPerDp|{}bearingDegreesPerDp[0]
-        final fun <get-bearingDegreesPerDp>(): kotlin/Double // org.maplibre.compose.interaction/DragRotatePitchBuilder.bearingDegreesPerDp.<get-bearingDegreesPerDp>|<get-bearingDegreesPerDp>(){}[0]
-        final fun <set-bearingDegreesPerDp>(kotlin/Double) // org.maplibre.compose.interaction/DragRotatePitchBuilder.bearingDegreesPerDp.<set-bearingDegreesPerDp>|<set-bearingDegreesPerDp>(kotlin.Double){}[0]
-    final var mouseStartSlop // org.maplibre.compose.interaction/DragRotatePitchBuilder.mouseStartSlop|{}mouseStartSlop[0]
-        final fun <get-mouseStartSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/DragRotatePitchBuilder.mouseStartSlop.<get-mouseStartSlop>|<get-mouseStartSlop>(){}[0]
-        final fun <set-mouseStartSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/DragRotatePitchBuilder.mouseStartSlop.<set-mouseStartSlop>|<set-mouseStartSlop>(androidx.compose.ui.unit.Dp){}[0]
-    final var pitchDegreesPerDp // org.maplibre.compose.interaction/DragRotatePitchBuilder.pitchDegreesPerDp|{}pitchDegreesPerDp[0]
-        final fun <get-pitchDegreesPerDp>(): kotlin/Double // org.maplibre.compose.interaction/DragRotatePitchBuilder.pitchDegreesPerDp.<get-pitchDegreesPerDp>|<get-pitchDegreesPerDp>(){}[0]
-        final fun <set-pitchDegreesPerDp>(kotlin/Double) // org.maplibre.compose.interaction/DragRotatePitchBuilder.pitchDegreesPerDp.<set-pitchDegreesPerDp>|<set-pitchDegreesPerDp>(kotlin.Double){}[0]
-    final var startSlop // org.maplibre.compose.interaction/DragRotatePitchBuilder.startSlop|{}startSlop[0]
-        final fun <get-startSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/DragRotatePitchBuilder.startSlop.<get-startSlop>|<get-startSlop>(){}[0]
-        final fun <set-startSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/DragRotatePitchBuilder.startSlop.<set-startSlop>|<set-startSlop>(androidx.compose.ui.unit.Dp){}[0]
-}
-
-final class org.maplibre.compose.interaction/EaseMomentumBuilder { // org.maplibre.compose.interaction/EaseMomentumBuilder|null[0]
-    final var maxDistance // org.maplibre.compose.interaction/EaseMomentumBuilder.maxDistance|{}maxDistance[0]
-        final fun <get-maxDistance>(): kotlin/Double // org.maplibre.compose.interaction/EaseMomentumBuilder.maxDistance.<get-maxDistance>|<get-maxDistance>(){}[0]
-        final fun <set-maxDistance>(kotlin/Double) // org.maplibre.compose.interaction/EaseMomentumBuilder.maxDistance.<set-maxDistance>|<set-maxDistance>(kotlin.Double){}[0]
-    final var minSpeed // org.maplibre.compose.interaction/EaseMomentumBuilder.minSpeed|{}minSpeed[0]
-        final fun <get-minSpeed>(): kotlin/Double // org.maplibre.compose.interaction/EaseMomentumBuilder.minSpeed.<get-minSpeed>|<get-minSpeed>(){}[0]
-        final fun <set-minSpeed>(kotlin/Double) // org.maplibre.compose.interaction/EaseMomentumBuilder.minSpeed.<set-minSpeed>|<set-minSpeed>(kotlin.Double){}[0]
 }
 
 final class org.maplibre.compose.interaction/FrictionMomentumBuilder { // org.maplibre.compose.interaction/FrictionMomentumBuilder|null[0]
@@ -1409,8 +1355,6 @@ final class org.maplibre.compose.interaction/InteractionBindingsBuilder { // org
     final fun scroll(kotlin/Function1<org.maplibre.compose.interaction/ScrollBindingBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/InteractionBindingsBuilder.scroll|scroll(kotlin.Function1<org.maplibre.compose.interaction.ScrollBindingBuilder,kotlin.Unit>){}[0]
     final fun secondaryClick(kotlin/Function1<org.maplibre.compose.interaction/TapBindingBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/InteractionBindingsBuilder.secondaryClick|secondaryClick(kotlin.Function1<org.maplibre.compose.interaction.TapBindingBuilder,kotlin.Unit>){}[0]
     final fun tap(kotlin/Function1<org.maplibre.compose.interaction/TapBindingBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/InteractionBindingsBuilder.tap|tap(kotlin.Function1<org.maplibre.compose.interaction.TapBindingBuilder,kotlin.Unit>){}[0]
-    final fun tapDrag(kotlin/Function1<org.maplibre.compose.interaction/TapDragBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/InteractionBindingsBuilder.tapDrag|tapDrag(kotlin.Function1<org.maplibre.compose.interaction.TapDragBuilder,kotlin.Unit>){}[0]
-    final fun transform(kotlin/Function1<org.maplibre.compose.interaction/TransformBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/InteractionBindingsBuilder.transform|transform(kotlin.Function1<org.maplibre.compose.interaction.TransformBuilder,kotlin.Unit>){}[0]
     final fun twoFingerTap(kotlin/Function1<org.maplibre.compose.interaction/TapBindingBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/InteractionBindingsBuilder.twoFingerTap|twoFingerTap(kotlin.Function1<org.maplibre.compose.interaction.TapBindingBuilder,kotlin.Unit>){}[0]
 }
 
@@ -1452,19 +1396,11 @@ final class org.maplibre.compose.interaction/LongClickCallbackBuilder { // org.m
 final class org.maplibre.compose.interaction/MapInteractions { // org.maplibre.compose.interaction/MapInteractions|null[0]
     constructor <init>(org.maplibre.compose.interaction/MapInteractions = ..., kotlin/Function1<org.maplibre.compose.interaction/MapInteractions.Builder, kotlin/Unit>) // org.maplibre.compose.interaction/MapInteractions.<init>|<init>(org.maplibre.compose.interaction.MapInteractions;kotlin.Function1<org.maplibre.compose.interaction.MapInteractions.Builder,kotlin.Unit>){}[0]
 
-    final val animationDuration // org.maplibre.compose.interaction/MapInteractions.animationDuration|{}animationDuration[0]
-        final fun <get-animationDuration>(): kotlin.time/Duration // org.maplibre.compose.interaction/MapInteractions.animationDuration.<get-animationDuration>|<get-animationDuration>(){}[0]
-
-    final fun component1(): kotlin.time/Duration // org.maplibre.compose.interaction/MapInteractions.component1|component1(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/MapInteractions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/MapInteractions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.interaction/MapInteractions.toString|toString(){}[0]
 
     final class Builder { // org.maplibre.compose.interaction/MapInteractions.Builder|null[0]
-        final var animationDuration // org.maplibre.compose.interaction/MapInteractions.Builder.animationDuration|{}animationDuration[0]
-            final fun <get-animationDuration>(): kotlin.time/Duration // org.maplibre.compose.interaction/MapInteractions.Builder.animationDuration.<get-animationDuration>|<get-animationDuration>(){}[0]
-            final fun <set-animationDuration>(kotlin.time/Duration) // org.maplibre.compose.interaction/MapInteractions.Builder.animationDuration.<set-animationDuration>|<set-animationDuration>(kotlin.time.Duration){}[0]
-
         final fun callbacks(kotlin/Function1<org.maplibre.compose.interaction/InteractionCallbacksBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/MapInteractions.Builder.callbacks|callbacks(kotlin.Function1<org.maplibre.compose.interaction.InteractionCallbacksBuilder,kotlin.Unit>){}[0]
         final fun camera(kotlin/Function1<org.maplibre.compose.interaction/CameraBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/MapInteractions.Builder.camera|camera(kotlin.Function1<org.maplibre.compose.interaction.CameraBuilder,kotlin.Unit>){}[0]
     }
@@ -1482,27 +1418,8 @@ final class org.maplibre.compose.interaction/MomentumBuilder { // org.maplibre.c
         final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/MomentumBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
         final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/MomentumBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
 
-    final fun ease(org.maplibre.compose.interaction/MomentumPlanner, kotlin/Function1<org.maplibre.compose.interaction/EaseMomentumBuilder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/MomentumBuilder.ease|ease(org.maplibre.compose.interaction.MomentumPlanner;kotlin.Function1<org.maplibre.compose.interaction.EaseMomentumBuilder,kotlin.Unit>){}[0]
+    final fun curve(kotlin/Function1<org.maplibre.compose.interaction/CurveMomentumBuilder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/MomentumBuilder.curve|curve(kotlin.Function1<org.maplibre.compose.interaction.CurveMomentumBuilder,kotlin.Unit>){}[0]
     final fun friction(kotlin/Function1<org.maplibre.compose.interaction/FrictionMomentumBuilder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/MomentumBuilder.friction|friction(kotlin.Function1<org.maplibre.compose.interaction.FrictionMomentumBuilder,kotlin.Unit>){}[0]
-}
-
-final class org.maplibre.compose.interaction/MomentumGlide { // org.maplibre.compose.interaction/MomentumGlide|null[0]
-    constructor <init>(kotlin/Double, kotlin.time/Duration, org.maplibre.compose.camera/CubicBezier) // org.maplibre.compose.interaction/MomentumGlide.<init>|<init>(kotlin.Double;kotlin.time.Duration;org.maplibre.compose.camera.CubicBezier){}[0]
-
-    final val distance // org.maplibre.compose.interaction/MomentumGlide.distance|{}distance[0]
-        final fun <get-distance>(): kotlin/Double // org.maplibre.compose.interaction/MomentumGlide.distance.<get-distance>|<get-distance>(){}[0]
-    final val duration // org.maplibre.compose.interaction/MomentumGlide.duration|{}duration[0]
-        final fun <get-duration>(): kotlin.time/Duration // org.maplibre.compose.interaction/MomentumGlide.duration.<get-duration>|<get-duration>(){}[0]
-    final val easing // org.maplibre.compose.interaction/MomentumGlide.easing|{}easing[0]
-        final fun <get-easing>(): org.maplibre.compose.camera/CubicBezier // org.maplibre.compose.interaction/MomentumGlide.easing.<get-easing>|<get-easing>(){}[0]
-
-    final fun component1(): kotlin/Double // org.maplibre.compose.interaction/MomentumGlide.component1|component1(){}[0]
-    final fun component2(): kotlin.time/Duration // org.maplibre.compose.interaction/MomentumGlide.component2|component2(){}[0]
-    final fun component3(): org.maplibre.compose.camera/CubicBezier // org.maplibre.compose.interaction/MomentumGlide.component3|component3(){}[0]
-    final fun copy(kotlin/Double = ..., kotlin.time/Duration = ..., org.maplibre.compose.camera/CubicBezier = ...): org.maplibre.compose.interaction/MomentumGlide // org.maplibre.compose.interaction/MomentumGlide.copy|copy(kotlin.Double;kotlin.time.Duration;org.maplibre.compose.camera.CubicBezier){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/MomentumGlide.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/MomentumGlide.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // org.maplibre.compose.interaction/MomentumGlide.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.interaction/PanCameraBuilder { // org.maplibre.compose.interaction/PanCameraBuilder|null[0]
@@ -1511,7 +1428,6 @@ final class org.maplibre.compose.interaction/PanCameraBuilder { // org.maplibre.
         final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/PanCameraBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
 
     final fun momentum(kotlin/Function1<org.maplibre.compose.interaction/MomentumBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/PanCameraBuilder.momentum|momentum(kotlin.Function1<org.maplibre.compose.interaction.MomentumBuilder,kotlin.Unit>){}[0]
-    final fun onStart(kotlin/Function0<kotlin/Unit>?) // org.maplibre.compose.interaction/PanCameraBuilder.onStart|onStart(kotlin.Function0<kotlin.Unit>?){}[0]
 }
 
 final class org.maplibre.compose.interaction/PitchCameraBuilder { // org.maplibre.compose.interaction/PitchCameraBuilder|null[0]
@@ -1520,7 +1436,6 @@ final class org.maplibre.compose.interaction/PitchCameraBuilder { // org.maplibr
         final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/PitchCameraBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
 
     final fun momentum(kotlin/Function1<org.maplibre.compose.interaction/MomentumBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/PitchCameraBuilder.momentum|momentum(kotlin.Function1<org.maplibre.compose.interaction.MomentumBuilder,kotlin.Unit>){}[0]
-    final fun onStart(kotlin/Function0<kotlin/Unit>?) // org.maplibre.compose.interaction/PitchCameraBuilder.onStart|onStart(kotlin.Function0<kotlin.Unit>?){}[0]
     final fun snapping(kotlin/Function1<org.maplibre.compose.interaction/SnappingBuilder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/PitchCameraBuilder.snapping|snapping(kotlin.Function1<org.maplibre.compose.interaction.SnappingBuilder,kotlin.Unit>){}[0]
 }
 
@@ -1528,9 +1443,6 @@ final class org.maplibre.compose.interaction/RotaryBindingBuilder { // org.mapli
     final var enabled // org.maplibre.compose.interaction/RotaryBindingBuilder.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/RotaryBindingBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
         final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/RotaryBindingBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
-    final var idleDuration // org.maplibre.compose.interaction/RotaryBindingBuilder.idleDuration|{}idleDuration[0]
-        final fun <get-idleDuration>(): kotlin.time/Duration // org.maplibre.compose.interaction/RotaryBindingBuilder.idleDuration.<get-idleDuration>|<get-idleDuration>(){}[0]
-        final fun <set-idleDuration>(kotlin.time/Duration) // org.maplibre.compose.interaction/RotaryBindingBuilder.idleDuration.<set-idleDuration>|<set-idleDuration>(kotlin.time.Duration){}[0]
     final var zoomStepLevels // org.maplibre.compose.interaction/RotaryBindingBuilder.zoomStepLevels|{}zoomStepLevels[0]
         final fun <get-zoomStepLevels>(): kotlin/Double // org.maplibre.compose.interaction/RotaryBindingBuilder.zoomStepLevels.<get-zoomStepLevels>|<get-zoomStepLevels>(){}[0]
         final fun <set-zoomStepLevels>(kotlin/Double) // org.maplibre.compose.interaction/RotaryBindingBuilder.zoomStepLevels.<set-zoomStepLevels>|<set-zoomStepLevels>(kotlin.Double){}[0]
@@ -1543,20 +1455,13 @@ final class org.maplibre.compose.interaction/RotateCameraBuilder { // org.maplib
 
     final fun haptics(kotlin/Function1<org.maplibre.compose.interaction/BearingHapticsBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/RotateCameraBuilder.haptics|haptics(kotlin.Function1<org.maplibre.compose.interaction.BearingHapticsBuilder,kotlin.Unit>){}[0]
     final fun momentum(kotlin/Function1<org.maplibre.compose.interaction/MomentumBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/RotateCameraBuilder.momentum|momentum(kotlin.Function1<org.maplibre.compose.interaction.MomentumBuilder,kotlin.Unit>){}[0]
-    final fun onStart(kotlin/Function0<kotlin/Unit>?) // org.maplibre.compose.interaction/RotateCameraBuilder.onStart|onStart(kotlin.Function0<kotlin.Unit>?){}[0]
     final fun snapping(kotlin/Function1<org.maplibre.compose.interaction/SnappingBuilder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/RotateCameraBuilder.snapping|snapping(kotlin.Function1<org.maplibre.compose.interaction.SnappingBuilder,kotlin.Unit>){}[0]
 }
 
 final class org.maplibre.compose.interaction/ScrollBindingBuilder { // org.maplibre.compose.interaction/ScrollBindingBuilder|null[0]
-    final var anchor // org.maplibre.compose.interaction/ScrollBindingBuilder.anchor|{}anchor[0]
-        final fun <get-anchor>(): org.maplibre.compose.interaction/GestureAnchor // org.maplibre.compose.interaction/ScrollBindingBuilder.anchor.<get-anchor>|<get-anchor>(){}[0]
-        final fun <set-anchor>(org.maplibre.compose.interaction/GestureAnchor) // org.maplibre.compose.interaction/ScrollBindingBuilder.anchor.<set-anchor>|<set-anchor>(org.maplibre.compose.interaction.GestureAnchor){}[0]
     final var enabled // org.maplibre.compose.interaction/ScrollBindingBuilder.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/ScrollBindingBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
         final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/ScrollBindingBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
-    final var idleDuration // org.maplibre.compose.interaction/ScrollBindingBuilder.idleDuration|{}idleDuration[0]
-        final fun <get-idleDuration>(): kotlin.time/Duration // org.maplibre.compose.interaction/ScrollBindingBuilder.idleDuration.<get-idleDuration>|<get-idleDuration>(){}[0]
-        final fun <set-idleDuration>(kotlin.time/Duration) // org.maplibre.compose.interaction/ScrollBindingBuilder.idleDuration.<set-idleDuration>|<set-idleDuration>(kotlin.time.Duration){}[0]
     final var pointerTypes // org.maplibre.compose.interaction/ScrollBindingBuilder.pointerTypes|{}pointerTypes[0]
         final fun <get-pointerTypes>(): kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? // org.maplibre.compose.interaction/ScrollBindingBuilder.pointerTypes.<get-pointerTypes>|<get-pointerTypes>(){}[0]
         final fun <set-pointerTypes>(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>?) // org.maplibre.compose.interaction/ScrollBindingBuilder.pointerTypes.<set-pointerTypes>|<set-pointerTypes>(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?){}[0]
@@ -1591,9 +1496,6 @@ final class org.maplibre.compose.interaction/SnappingBuilder { // org.maplibre.c
 }
 
 final class org.maplibre.compose.interaction/TapBindingBuilder { // org.maplibre.compose.interaction/TapBindingBuilder|null[0]
-    final var anchor // org.maplibre.compose.interaction/TapBindingBuilder.anchor|{}anchor[0]
-        final fun <get-anchor>(): org.maplibre.compose.interaction/GestureAnchor // org.maplibre.compose.interaction/TapBindingBuilder.anchor.<get-anchor>|<get-anchor>(){}[0]
-        final fun <set-anchor>(org.maplibre.compose.interaction/GestureAnchor) // org.maplibre.compose.interaction/TapBindingBuilder.anchor.<set-anchor>|<set-anchor>(org.maplibre.compose.interaction.GestureAnchor){}[0]
     final var enabled // org.maplibre.compose.interaction/TapBindingBuilder.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/TapBindingBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
         final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/TapBindingBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
@@ -1607,118 +1509,9 @@ final class org.maplibre.compose.interaction/TapBindingBuilder { // org.maplibre
     final fun mappings(kotlin/Function1<org.maplibre.compose.interaction/TapMappingsBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/TapBindingBuilder.mappings|mappings(kotlin.Function1<org.maplibre.compose.interaction.TapMappingsBuilder,kotlin.Unit>){}[0]
 }
 
-final class org.maplibre.compose.interaction/TapDragBuilder { // org.maplibre.compose.interaction/TapDragBuilder|null[0]
-    final var anchor // org.maplibre.compose.interaction/TapDragBuilder.anchor|{}anchor[0]
-        final fun <get-anchor>(): org.maplibre.compose.interaction/GestureAnchor // org.maplibre.compose.interaction/TapDragBuilder.anchor.<get-anchor>|<get-anchor>(){}[0]
-        final fun <set-anchor>(org.maplibre.compose.interaction/GestureAnchor) // org.maplibre.compose.interaction/TapDragBuilder.anchor.<set-anchor>|<set-anchor>(org.maplibre.compose.interaction.GestureAnchor){}[0]
-    final var direction // org.maplibre.compose.interaction/TapDragBuilder.direction|{}direction[0]
-        final fun <get-direction>(): org.maplibre.compose.interaction/QuickZoomDirection // org.maplibre.compose.interaction/TapDragBuilder.direction.<get-direction>|<get-direction>(){}[0]
-        final fun <set-direction>(org.maplibre.compose.interaction/QuickZoomDirection) // org.maplibre.compose.interaction/TapDragBuilder.direction.<set-direction>|<set-direction>(org.maplibre.compose.interaction.QuickZoomDirection){}[0]
-    final var enabled // org.maplibre.compose.interaction/TapDragBuilder.enabled|{}enabled[0]
-        final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/TapDragBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
-        final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/TapDragBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
-    final var modifiers // org.maplibre.compose.interaction/TapDragBuilder.modifiers|{}modifiers[0]
-        final fun <get-modifiers>(): org.maplibre.compose.interaction/ModifierMatch? // org.maplibre.compose.interaction/TapDragBuilder.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
-        final fun <set-modifiers>(org.maplibre.compose.interaction/ModifierMatch?) // org.maplibre.compose.interaction/TapDragBuilder.modifiers.<set-modifiers>|<set-modifiers>(org.maplibre.compose.interaction.ModifierMatch?){}[0]
-    final var pointerTypes // org.maplibre.compose.interaction/TapDragBuilder.pointerTypes|{}pointerTypes[0]
-        final fun <get-pointerTypes>(): kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? // org.maplibre.compose.interaction/TapDragBuilder.pointerTypes.<get-pointerTypes>|<get-pointerTypes>(){}[0]
-        final fun <set-pointerTypes>(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>?) // org.maplibre.compose.interaction/TapDragBuilder.pointerTypes.<set-pointerTypes>|<set-pointerTypes>(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?){}[0]
-    final var startSlop // org.maplibre.compose.interaction/TapDragBuilder.startSlop|{}startSlop[0]
-        final fun <get-startSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/TapDragBuilder.startSlop.<get-startSlop>|<get-startSlop>(){}[0]
-        final fun <set-startSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/TapDragBuilder.startSlop.<set-startSlop>|<set-startSlop>(androidx.compose.ui.unit.Dp){}[0]
-    final var zoomLevelsPerViewport // org.maplibre.compose.interaction/TapDragBuilder.zoomLevelsPerViewport|{}zoomLevelsPerViewport[0]
-        final fun <get-zoomLevelsPerViewport>(): kotlin/Double // org.maplibre.compose.interaction/TapDragBuilder.zoomLevelsPerViewport.<get-zoomLevelsPerViewport>|<get-zoomLevelsPerViewport>(){}[0]
-        final fun <set-zoomLevelsPerViewport>(kotlin/Double) // org.maplibre.compose.interaction/TapDragBuilder.zoomLevelsPerViewport.<set-zoomLevelsPerViewport>|<set-zoomLevelsPerViewport>(kotlin.Double){}[0]
-}
-
 final class org.maplibre.compose.interaction/TapMappingsBuilder { // org.maplibre.compose.interaction/TapMappingsBuilder|null[0]
     final fun on(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? = ..., org.maplibre.compose.interaction/ModifierMatch? = ..., org.maplibre.compose.interaction/TapAction) // org.maplibre.compose.interaction/TapMappingsBuilder.on|on(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?;org.maplibre.compose.interaction.ModifierMatch?;org.maplibre.compose.interaction.TapAction){}[0]
     final fun otherwise(org.maplibre.compose.interaction/TapAction) // org.maplibre.compose.interaction/TapMappingsBuilder.otherwise|otherwise(org.maplibre.compose.interaction.TapAction){}[0]
-}
-
-final class org.maplibre.compose.interaction/TransformBuilder { // org.maplibre.compose.interaction/TransformBuilder|null[0]
-    final fun pan(kotlin/Function1<org.maplibre.compose.interaction/TransformPanBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/TransformBuilder.pan|pan(kotlin.Function1<org.maplibre.compose.interaction.TransformPanBuilder,kotlin.Unit>){}[0]
-    final fun pitch(kotlin/Function1<org.maplibre.compose.interaction/TransformPitchBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/TransformBuilder.pitch|pitch(kotlin.Function1<org.maplibre.compose.interaction.TransformPitchBuilder,kotlin.Unit>){}[0]
-    final fun rotate(kotlin/Function1<org.maplibre.compose.interaction/TransformRotateBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/TransformBuilder.rotate|rotate(kotlin.Function1<org.maplibre.compose.interaction.TransformRotateBuilder,kotlin.Unit>){}[0]
-    final fun zoom(kotlin/Function1<org.maplibre.compose.interaction/TransformZoomBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/TransformBuilder.zoom|zoom(kotlin.Function1<org.maplibre.compose.interaction.TransformZoomBuilder,kotlin.Unit>){}[0]
-}
-
-final class org.maplibre.compose.interaction/TransformPanBuilder { // org.maplibre.compose.interaction/TransformPanBuilder|null[0]
-    final var enabled // org.maplibre.compose.interaction/TransformPanBuilder.enabled|{}enabled[0]
-        final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/TransformPanBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
-        final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/TransformPanBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
-    final var modifiers // org.maplibre.compose.interaction/TransformPanBuilder.modifiers|{}modifiers[0]
-        final fun <get-modifiers>(): org.maplibre.compose.interaction/ModifierMatch? // org.maplibre.compose.interaction/TransformPanBuilder.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
-        final fun <set-modifiers>(org.maplibre.compose.interaction/ModifierMatch?) // org.maplibre.compose.interaction/TransformPanBuilder.modifiers.<set-modifiers>|<set-modifiers>(org.maplibre.compose.interaction.ModifierMatch?){}[0]
-    final var pointerTypes // org.maplibre.compose.interaction/TransformPanBuilder.pointerTypes|{}pointerTypes[0]
-        final fun <get-pointerTypes>(): kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? // org.maplibre.compose.interaction/TransformPanBuilder.pointerTypes.<get-pointerTypes>|<get-pointerTypes>(){}[0]
-        final fun <set-pointerTypes>(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>?) // org.maplibre.compose.interaction/TransformPanBuilder.pointerTypes.<set-pointerTypes>|<set-pointerTypes>(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?){}[0]
-    final var startSlop // org.maplibre.compose.interaction/TransformPanBuilder.startSlop|{}startSlop[0]
-        final fun <get-startSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/TransformPanBuilder.startSlop.<get-startSlop>|<get-startSlop>(){}[0]
-        final fun <set-startSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/TransformPanBuilder.startSlop.<set-startSlop>|<set-startSlop>(androidx.compose.ui.unit.Dp){}[0]
-}
-
-final class org.maplibre.compose.interaction/TransformPitchBuilder { // org.maplibre.compose.interaction/TransformPitchBuilder|null[0]
-    final var enabled // org.maplibre.compose.interaction/TransformPitchBuilder.enabled|{}enabled[0]
-        final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/TransformPitchBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
-        final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/TransformPitchBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
-    final var modifiers // org.maplibre.compose.interaction/TransformPitchBuilder.modifiers|{}modifiers[0]
-        final fun <get-modifiers>(): org.maplibre.compose.interaction/ModifierMatch? // org.maplibre.compose.interaction/TransformPitchBuilder.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
-        final fun <set-modifiers>(org.maplibre.compose.interaction/ModifierMatch?) // org.maplibre.compose.interaction/TransformPitchBuilder.modifiers.<set-modifiers>|<set-modifiers>(org.maplibre.compose.interaction.ModifierMatch?){}[0]
-    final var pitchDegreesPerDp // org.maplibre.compose.interaction/TransformPitchBuilder.pitchDegreesPerDp|{}pitchDegreesPerDp[0]
-        final fun <get-pitchDegreesPerDp>(): kotlin/Double // org.maplibre.compose.interaction/TransformPitchBuilder.pitchDegreesPerDp.<get-pitchDegreesPerDp>|<get-pitchDegreesPerDp>(){}[0]
-        final fun <set-pitchDegreesPerDp>(kotlin/Double) // org.maplibre.compose.interaction/TransformPitchBuilder.pitchDegreesPerDp.<set-pitchDegreesPerDp>|<set-pitchDegreesPerDp>(kotlin.Double){}[0]
-    final var pointerTypes // org.maplibre.compose.interaction/TransformPitchBuilder.pointerTypes|{}pointerTypes[0]
-        final fun <get-pointerTypes>(): kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? // org.maplibre.compose.interaction/TransformPitchBuilder.pointerTypes.<get-pointerTypes>|<get-pointerTypes>(){}[0]
-        final fun <set-pointerTypes>(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>?) // org.maplibre.compose.interaction/TransformPitchBuilder.pointerTypes.<set-pointerTypes>|<set-pointerTypes>(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?){}[0]
-    final var startSlop // org.maplibre.compose.interaction/TransformPitchBuilder.startSlop|{}startSlop[0]
-        final fun <get-startSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/TransformPitchBuilder.startSlop.<get-startSlop>|<get-startSlop>(){}[0]
-        final fun <set-startSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/TransformPitchBuilder.startSlop.<set-startSlop>|<set-startSlop>(androidx.compose.ui.unit.Dp){}[0]
-}
-
-final class org.maplibre.compose.interaction/TransformRotateBuilder { // org.maplibre.compose.interaction/TransformRotateBuilder|null[0]
-    final var allowDuringZoom // org.maplibre.compose.interaction/TransformRotateBuilder.allowDuringZoom|{}allowDuringZoom[0]
-        final fun <get-allowDuringZoom>(): kotlin/Boolean // org.maplibre.compose.interaction/TransformRotateBuilder.allowDuringZoom.<get-allowDuringZoom>|<get-allowDuringZoom>(){}[0]
-        final fun <set-allowDuringZoom>(kotlin/Boolean) // org.maplibre.compose.interaction/TransformRotateBuilder.allowDuringZoom.<set-allowDuringZoom>|<set-allowDuringZoom>(kotlin.Boolean){}[0]
-    final var anchor // org.maplibre.compose.interaction/TransformRotateBuilder.anchor|{}anchor[0]
-        final fun <get-anchor>(): org.maplibre.compose.interaction/GestureAnchor // org.maplibre.compose.interaction/TransformRotateBuilder.anchor.<get-anchor>|<get-anchor>(){}[0]
-        final fun <set-anchor>(org.maplibre.compose.interaction/GestureAnchor) // org.maplibre.compose.interaction/TransformRotateBuilder.anchor.<set-anchor>|<set-anchor>(org.maplibre.compose.interaction.GestureAnchor){}[0]
-    final var enabled // org.maplibre.compose.interaction/TransformRotateBuilder.enabled|{}enabled[0]
-        final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/TransformRotateBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
-        final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/TransformRotateBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
-    final var modifiers // org.maplibre.compose.interaction/TransformRotateBuilder.modifiers|{}modifiers[0]
-        final fun <get-modifiers>(): org.maplibre.compose.interaction/ModifierMatch? // org.maplibre.compose.interaction/TransformRotateBuilder.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
-        final fun <set-modifiers>(org.maplibre.compose.interaction/ModifierMatch?) // org.maplibre.compose.interaction/TransformRotateBuilder.modifiers.<set-modifiers>|<set-modifiers>(org.maplibre.compose.interaction.ModifierMatch?){}[0]
-    final var pointerTypes // org.maplibre.compose.interaction/TransformRotateBuilder.pointerTypes|{}pointerTypes[0]
-        final fun <get-pointerTypes>(): kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? // org.maplibre.compose.interaction/TransformRotateBuilder.pointerTypes.<get-pointerTypes>|<get-pointerTypes>(){}[0]
-        final fun <set-pointerTypes>(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>?) // org.maplibre.compose.interaction/TransformRotateBuilder.pointerTypes.<set-pointerTypes>|<set-pointerTypes>(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?){}[0]
-    final var rotationScale // org.maplibre.compose.interaction/TransformRotateBuilder.rotationScale|{}rotationScale[0]
-        final fun <get-rotationScale>(): kotlin/Double // org.maplibre.compose.interaction/TransformRotateBuilder.rotationScale.<get-rotationScale>|<get-rotationScale>(){}[0]
-        final fun <set-rotationScale>(kotlin/Double) // org.maplibre.compose.interaction/TransformRotateBuilder.rotationScale.<set-rotationScale>|<set-rotationScale>(kotlin.Double){}[0]
-    final var startAngle // org.maplibre.compose.interaction/TransformRotateBuilder.startAngle|{}startAngle[0]
-        final fun <get-startAngle>(): kotlin/Double // org.maplibre.compose.interaction/TransformRotateBuilder.startAngle.<get-startAngle>|<get-startAngle>(){}[0]
-        final fun <set-startAngle>(kotlin/Double) // org.maplibre.compose.interaction/TransformRotateBuilder.startAngle.<set-startAngle>|<set-startAngle>(kotlin.Double){}[0]
-}
-
-final class org.maplibre.compose.interaction/TransformZoomBuilder { // org.maplibre.compose.interaction/TransformZoomBuilder|null[0]
-    final var anchor // org.maplibre.compose.interaction/TransformZoomBuilder.anchor|{}anchor[0]
-        final fun <get-anchor>(): org.maplibre.compose.interaction/GestureAnchor // org.maplibre.compose.interaction/TransformZoomBuilder.anchor.<get-anchor>|<get-anchor>(){}[0]
-        final fun <set-anchor>(org.maplibre.compose.interaction/GestureAnchor) // org.maplibre.compose.interaction/TransformZoomBuilder.anchor.<set-anchor>|<set-anchor>(org.maplibre.compose.interaction.GestureAnchor){}[0]
-    final var enabled // org.maplibre.compose.interaction/TransformZoomBuilder.enabled|{}enabled[0]
-        final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/TransformZoomBuilder.enabled.<get-enabled>|<get-enabled>(){}[0]
-        final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/TransformZoomBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
-    final var modifiers // org.maplibre.compose.interaction/TransformZoomBuilder.modifiers|{}modifiers[0]
-        final fun <get-modifiers>(): org.maplibre.compose.interaction/ModifierMatch? // org.maplibre.compose.interaction/TransformZoomBuilder.modifiers.<get-modifiers>|<get-modifiers>(){}[0]
-        final fun <set-modifiers>(org.maplibre.compose.interaction/ModifierMatch?) // org.maplibre.compose.interaction/TransformZoomBuilder.modifiers.<set-modifiers>|<set-modifiers>(org.maplibre.compose.interaction.ModifierMatch?){}[0]
-    final var pointerTypes // org.maplibre.compose.interaction/TransformZoomBuilder.pointerTypes|{}pointerTypes[0]
-        final fun <get-pointerTypes>(): kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>? // org.maplibre.compose.interaction/TransformZoomBuilder.pointerTypes.<get-pointerTypes>|<get-pointerTypes>(){}[0]
-        final fun <set-pointerTypes>(kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>?) // org.maplibre.compose.interaction/TransformZoomBuilder.pointerTypes.<set-pointerTypes>|<set-pointerTypes>(kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>?){}[0]
-    final var startSpanSlop // org.maplibre.compose.interaction/TransformZoomBuilder.startSpanSlop|{}startSpanSlop[0]
-        final fun <get-startSpanSlop>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/TransformZoomBuilder.startSpanSlop.<get-startSpanSlop>|<get-startSpanSlop>(){}[0]
-        final fun <set-startSpanSlop>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/TransformZoomBuilder.startSpanSlop.<set-startSpanSlop>|<set-startSpanSlop>(androidx.compose.ui.unit.Dp){}[0]
-    final var zoomScale // org.maplibre.compose.interaction/TransformZoomBuilder.zoomScale|{}zoomScale[0]
-        final fun <get-zoomScale>(): kotlin/Double // org.maplibre.compose.interaction/TransformZoomBuilder.zoomScale.<get-zoomScale>|<get-zoomScale>(){}[0]
-        final fun <set-zoomScale>(kotlin/Double) // org.maplibre.compose.interaction/TransformZoomBuilder.zoomScale.<set-zoomScale>|<set-zoomScale>(kotlin.Double){}[0]
 }
 
 final class org.maplibre.compose.interaction/ZoomCameraBuilder { // org.maplibre.compose.interaction/ZoomCameraBuilder|null[0]
@@ -1727,7 +1520,6 @@ final class org.maplibre.compose.interaction/ZoomCameraBuilder { // org.maplibre
         final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/ZoomCameraBuilder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
 
     final fun momentum(kotlin/Function1<org.maplibre.compose.interaction/MomentumBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/ZoomCameraBuilder.momentum|momentum(kotlin.Function1<org.maplibre.compose.interaction.MomentumBuilder,kotlin.Unit>){}[0]
-    final fun onStart(kotlin/Function0<kotlin/Unit>?) // org.maplibre.compose.interaction/ZoomCameraBuilder.onStart|onStart(kotlin.Function0<kotlin.Unit>?){}[0]
     final fun snapping(kotlin/Function1<org.maplibre.compose.interaction/SnappingBuilder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/ZoomCameraBuilder.snapping|snapping(kotlin.Function1<org.maplibre.compose.interaction.SnappingBuilder,kotlin.Unit>){}[0]
 }
 
@@ -4019,7 +3811,7 @@ final val org.maplibre.compose.generated/org_maplibre_compose_generated_Res_plur
 final val org.maplibre.compose.generated/org_maplibre_compose_generated_Res_string$stableprop // org.maplibre.compose.generated/org_maplibre_compose_generated_Res_string$stableprop|#static{}org_maplibre_compose_generated_Res_string$stableprop[0]
 final val org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Ease$stableprop // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Ease$stableprop|#static{}org_maplibre_compose_interaction_internal_GlideDecay_Ease$stableprop[0]
 final val org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Friction$stableprop // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Friction$stableprop|#static{}org_maplibre_compose_interaction_internal_GlideDecay_Friction$stableprop[0]
-final val org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Ease$stableprop // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Ease$stableprop|#static{}org_maplibre_compose_interaction_internal_MomentumDecay_Ease$stableprop[0]
+final val org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Curve$stableprop // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Curve$stableprop|#static{}org_maplibre_compose_interaction_internal_MomentumDecay_Curve$stableprop[0]
 final val org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Friction$stableprop // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Friction$stableprop|#static{}org_maplibre_compose_interaction_internal_MomentumDecay_Friction$stableprop[0]
 final val org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerDrag_Motion$stableprop // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerDrag_Motion$stableprop|#static{}org_maplibre_compose_interaction_internal_PointerDrag_Motion$stableprop[0]
 final val org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerGesture_Contact_Idle$stableprop // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerGesture_Contact_Idle$stableprop|#static{}org_maplibre_compose_interaction_internal_PointerGesture_Contact_Idle$stableprop[0]
@@ -4050,13 +3842,10 @@ final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_Came
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_CameraBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_CameraBuilder$stableprop|#static{}org_maplibre_compose_interaction_CameraBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickCallbackBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickCallbackBuilder$stableprop|#static{}org_maplibre_compose_interaction_ClickCallbackBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickEvent$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickEvent$stableprop|#static{}org_maplibre_compose_interaction_ClickEvent$stableprop[0]
+final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_CurveMomentumBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_CurveMomentumBuilder$stableprop|#static{}org_maplibre_compose_interaction_CurveMomentumBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_DoubleClickCallbackBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DoubleClickCallbackBuilder$stableprop|#static{}org_maplibre_compose_interaction_DoubleClickCallbackBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragBindingBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragBindingBuilder$stableprop|#static{}org_maplibre_compose_interaction_DragBindingBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragFitBoundsBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragFitBoundsBuilder$stableprop|#static{}org_maplibre_compose_interaction_DragFitBoundsBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragMappingsBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragMappingsBuilder$stableprop|#static{}org_maplibre_compose_interaction_DragMappingsBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragPanBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragPanBuilder$stableprop|#static{}org_maplibre_compose_interaction_DragPanBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragRotatePitchBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragRotatePitchBuilder$stableprop|#static{}org_maplibre_compose_interaction_DragRotatePitchBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_EaseMomentumBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_EaseMomentumBuilder$stableprop|#static{}org_maplibre_compose_interaction_EaseMomentumBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Back$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Back$stableprop|#static{}org_maplibre_compose_interaction_FocusAction_Back$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Disengage$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Disengage$stableprop|#static{}org_maplibre_compose_interaction_FocusAction_Disengage$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Engage$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Engage$stableprop|#static{}org_maplibre_compose_interaction_FocusAction_Engage$stableprop[0]
@@ -4078,7 +3867,6 @@ final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_Modi
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Containing$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Containing$stableprop|#static{}org_maplibre_compose_interaction_ModifierMatch_Containing$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Exactly$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Exactly$stableprop|#static{}org_maplibre_compose_interaction_ModifierMatch_Exactly$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumBuilder$stableprop|#static{}org_maplibre_compose_interaction_MomentumBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumGlide$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumGlide$stableprop|#static{}org_maplibre_compose_interaction_MomentumGlide$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_PanCameraBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_PanCameraBuilder$stableprop|#static{}org_maplibre_compose_interaction_PanCameraBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_PitchCameraBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_PitchCameraBuilder$stableprop|#static{}org_maplibre_compose_interaction_PitchCameraBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_PointerButton_Back$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_PointerButton_Back$stableprop|#static{}org_maplibre_compose_interaction_PointerButton_Back$stableprop[0]
@@ -4092,13 +3880,7 @@ final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_Scro
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_ScrollMappingsBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ScrollMappingsBuilder$stableprop|#static{}org_maplibre_compose_interaction_ScrollMappingsBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_SnappingBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_SnappingBuilder$stableprop|#static{}org_maplibre_compose_interaction_SnappingBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapBindingBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapBindingBuilder$stableprop|#static{}org_maplibre_compose_interaction_TapBindingBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapDragBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapDragBuilder$stableprop|#static{}org_maplibre_compose_interaction_TapDragBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapMappingsBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapMappingsBuilder$stableprop|#static{}org_maplibre_compose_interaction_TapMappingsBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformBuilder$stableprop|#static{}org_maplibre_compose_interaction_TransformBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPanBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPanBuilder$stableprop|#static{}org_maplibre_compose_interaction_TransformPanBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPitchBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPitchBuilder$stableprop|#static{}org_maplibre_compose_interaction_TransformPitchBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformRotateBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformRotateBuilder$stableprop|#static{}org_maplibre_compose_interaction_TransformRotateBuilder$stableprop[0]
-final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformZoomBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformZoomBuilder$stableprop|#static{}org_maplibre_compose_interaction_TransformZoomBuilder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_ZoomCameraBuilder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ZoomCameraBuilder$stableprop|#static{}org_maplibre_compose_interaction_ZoomCameraBuilder$stableprop[0]
 final val org.maplibre.compose.layers/org_maplibre_compose_layers_Anchor_Above$stableprop // org.maplibre.compose.layers/org_maplibre_compose_layers_Anchor_Above$stableprop|#static{}org_maplibre_compose_layers_Anchor_Above$stableprop[0]
 final val org.maplibre.compose.layers/org_maplibre_compose_layers_Anchor_Below$stableprop // org.maplibre.compose.layers/org_maplibre_compose_layers_Anchor_Below$stableprop|#static{}org_maplibre_compose_layers_Anchor_Below$stableprop[0]
@@ -4463,7 +4245,7 @@ final fun org.maplibre.compose.generated/org_maplibre_compose_generated_Res_plur
 final fun org.maplibre.compose.generated/org_maplibre_compose_generated_Res_string$stableprop_getter(): kotlin/Int // org.maplibre.compose.generated/org_maplibre_compose_generated_Res_string$stableprop_getter|org_maplibre_compose_generated_Res_string$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Ease$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Ease$stableprop_getter|org_maplibre_compose_interaction_internal_GlideDecay_Ease$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Friction$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_GlideDecay_Friction$stableprop_getter|org_maplibre_compose_interaction_internal_GlideDecay_Friction$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Ease$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Ease$stableprop_getter|org_maplibre_compose_interaction_internal_MomentumDecay_Ease$stableprop_getter(){}[0]
+final fun org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Curve$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Curve$stableprop_getter|org_maplibre_compose_interaction_internal_MomentumDecay_Curve$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Friction$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_MomentumDecay_Friction$stableprop_getter|org_maplibre_compose_interaction_internal_MomentumDecay_Friction$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerDrag_Motion$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerDrag_Motion$stableprop_getter|org_maplibre_compose_interaction_internal_PointerDrag_Motion$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerGesture_Contact_Idle$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction.internal/org_maplibre_compose_interaction_internal_PointerGesture_Contact_Idle$stableprop_getter|org_maplibre_compose_interaction_internal_PointerGesture_Contact_Idle$stableprop_getter(){}[0]
@@ -4494,13 +4276,10 @@ final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_Came
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_CameraBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_CameraBuilder$stableprop_getter|org_maplibre_compose_interaction_CameraBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickCallbackBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickCallbackBuilder$stableprop_getter|org_maplibre_compose_interaction_ClickCallbackBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickEvent$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ClickEvent$stableprop_getter|org_maplibre_compose_interaction_ClickEvent$stableprop_getter(){}[0]
+final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_CurveMomentumBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_CurveMomentumBuilder$stableprop_getter|org_maplibre_compose_interaction_CurveMomentumBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_DoubleClickCallbackBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DoubleClickCallbackBuilder$stableprop_getter|org_maplibre_compose_interaction_DoubleClickCallbackBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragBindingBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragBindingBuilder$stableprop_getter|org_maplibre_compose_interaction_DragBindingBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragFitBoundsBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragFitBoundsBuilder$stableprop_getter|org_maplibre_compose_interaction_DragFitBoundsBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragMappingsBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragMappingsBuilder$stableprop_getter|org_maplibre_compose_interaction_DragMappingsBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragPanBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragPanBuilder$stableprop_getter|org_maplibre_compose_interaction_DragPanBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragRotatePitchBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_DragRotatePitchBuilder$stableprop_getter|org_maplibre_compose_interaction_DragRotatePitchBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_EaseMomentumBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_EaseMomentumBuilder$stableprop_getter|org_maplibre_compose_interaction_EaseMomentumBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Back$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Back$stableprop_getter|org_maplibre_compose_interaction_FocusAction_Back$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Disengage$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Disengage$stableprop_getter|org_maplibre_compose_interaction_FocusAction_Disengage$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Engage$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_FocusAction_Engage$stableprop_getter|org_maplibre_compose_interaction_FocusAction_Engage$stableprop_getter(){}[0]
@@ -4522,7 +4301,6 @@ final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_Modi
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Containing$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Containing$stableprop_getter|org_maplibre_compose_interaction_ModifierMatch_Containing$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Exactly$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ModifierMatch_Exactly$stableprop_getter|org_maplibre_compose_interaction_ModifierMatch_Exactly$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumBuilder$stableprop_getter|org_maplibre_compose_interaction_MomentumBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumGlide$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_MomentumGlide$stableprop_getter|org_maplibre_compose_interaction_MomentumGlide$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_PanCameraBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_PanCameraBuilder$stableprop_getter|org_maplibre_compose_interaction_PanCameraBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_PitchCameraBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_PitchCameraBuilder$stableprop_getter|org_maplibre_compose_interaction_PitchCameraBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_PointerButton_Back$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_PointerButton_Back$stableprop_getter|org_maplibre_compose_interaction_PointerButton_Back$stableprop_getter(){}[0]
@@ -4536,13 +4314,7 @@ final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_Scro
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_ScrollMappingsBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ScrollMappingsBuilder$stableprop_getter|org_maplibre_compose_interaction_ScrollMappingsBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_SnappingBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_SnappingBuilder$stableprop_getter|org_maplibre_compose_interaction_SnappingBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapBindingBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapBindingBuilder$stableprop_getter|org_maplibre_compose_interaction_TapBindingBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapDragBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapDragBuilder$stableprop_getter|org_maplibre_compose_interaction_TapDragBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapMappingsBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TapMappingsBuilder$stableprop_getter|org_maplibre_compose_interaction_TapMappingsBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformBuilder$stableprop_getter|org_maplibre_compose_interaction_TransformBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPanBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPanBuilder$stableprop_getter|org_maplibre_compose_interaction_TransformPanBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPitchBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformPitchBuilder$stableprop_getter|org_maplibre_compose_interaction_TransformPitchBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformRotateBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformRotateBuilder$stableprop_getter|org_maplibre_compose_interaction_TransformRotateBuilder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformZoomBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_TransformZoomBuilder$stableprop_getter|org_maplibre_compose_interaction_TransformZoomBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_ZoomCameraBuilder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_ZoomCameraBuilder$stableprop_getter|org_maplibre_compose_interaction_ZoomCameraBuilder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.layers/BackgroundLayer(kotlin/String, kotlin/Float, kotlin/Float, kotlin/Boolean, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/NumberValue<kotlin/Number>>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/ColorValue>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/ImageValue?>?, org.maplibre.compose.style/TransitionOptions?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // org.maplibre.compose.layers/BackgroundLayer|BackgroundLayer(kotlin.String;kotlin.Float;kotlin.Float;kotlin.Boolean;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.NumberValue<kotlin.Number>>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.ColorValue>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.ImageValue?>?;org.maplibre.compose.style.TransitionOptions?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun org.maplibre.compose.layers/CircleLayer(kotlin/String, org.maplibre.compose.sources/VectorSource, kotlin/String?, kotlin/Float, kotlin/Float, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/BooleanValue>?, kotlin/Boolean, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/NumberValue<kotlin/Number>>?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/OffsetValue<androidx.compose.ui.unit/Dp>>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/TranslateAnchor>?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/NumberValue<kotlin/Number>>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/ColorValue>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/NumberValue<kotlin/Number>>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/NumberValue<androidx.compose.ui.unit/Dp>>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/NumberValue<kotlin/Number>>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/ColorValue>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/NumberValue<androidx.compose.ui.unit/Dp>>?, org.maplibre.compose.style/TransitionOptions?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/CirclePitchScale>?, org.maplibre.compose.expressions.ast/Expression<org.maplibre.compose.expressions.value/CirclePitchAlignment>?, kotlin/Function2<org.maplibre.compose.interaction/ClickEvent, kotlin.collections/List<org.maplibre.spatialk.geojson/Feature<org.maplibre.spatialk.geojson/Geometry, kotlinx.serialization.json/JsonObject?>>, org.maplibre.compose.interaction/ClickResult>?, kotlin/Function2<org.maplibre.compose.interaction/ClickEvent, kotlin.collections/List<org.maplibre.spatialk.geojson/Feature<org.maplibre.spatialk.geojson/Geometry, kotlinx.serialization.json/JsonObject?>>, org.maplibre.compose.interaction/ClickResult>?, kotlin/Function2<org.maplibre.compose.interaction/ClickEvent, kotlin.collections/List<org.maplibre.spatialk.geojson/Feature<org.maplibre.spatialk.geojson/Geometry, kotlinx.serialization.json/JsonObject?>>, org.maplibre.compose.interaction/ClickResult>?, androidx.compose.ui.unit/Dp, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int) // org.maplibre.compose.layers/CircleLayer|CircleLayer(kotlin.String;org.maplibre.compose.sources.VectorSource;kotlin.String?;kotlin.Float;kotlin.Float;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.BooleanValue>?;kotlin.Boolean;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.NumberValue<kotlin.Number>>?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.OffsetValue<androidx.compose.ui.unit.Dp>>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.TranslateAnchor>?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.NumberValue<kotlin.Number>>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.ColorValue>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.NumberValue<kotlin.Number>>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.NumberValue<androidx.compose.ui.unit.Dp>>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.NumberValue<kotlin.Number>>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.ColorValue>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.NumberValue<androidx.compose.ui.unit.Dp>>?;org.maplibre.compose.style.TransitionOptions?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.CirclePitchScale>?;org.maplibre.compose.expressions.ast.Expression<org.maplibre.compose.expressions.value.CirclePitchAlignment>?;kotlin.Function2<org.maplibre.compose.interaction.ClickEvent,kotlin.collections.List<org.maplibre.spatialk.geojson.Feature<org.maplibre.spatialk.geojson.Geometry,kotlinx.serialization.json.JsonObject?>>,org.maplibre.compose.interaction.ClickResult>?;kotlin.Function2<org.maplibre.compose.interaction.ClickEvent,kotlin.collections.List<org.maplibre.spatialk.geojson.Feature<org.maplibre.spatialk.geojson.Geometry,kotlinx.serialization.json.JsonObject?>>,org.maplibre.compose.interaction.ClickResult>?;kotlin.Function2<org.maplibre.compose.interaction.ClickEvent,kotlin.collections.List<org.maplibre.spatialk.geojson.Feature<org.maplibre.spatialk.geojson.Geometry,kotlinx.serialization.json.JsonObject?>>,org.maplibre.compose.interaction.ClickResult>?;androidx.compose.ui.unit.Dp;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]

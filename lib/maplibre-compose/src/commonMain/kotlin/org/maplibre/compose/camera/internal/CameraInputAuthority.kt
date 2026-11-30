@@ -83,6 +83,11 @@ internal class CameraInputAuthority(private val owner: MapState) {
   val generation: Long
     get() = inputGeneration
 
+  /** A gesture started moving the camera. */
+  fun gestureStarted() {
+    configuration.onGestureStart?.invoke()
+  }
+
   fun acquire(
     adapter: MapAdapter,
     expectedInputGeneration: Long? = null,

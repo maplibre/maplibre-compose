@@ -1,6 +1,5 @@
 package org.maplibre.compose.interaction.internal
 
-import org.maplibre.compose.interaction.MomentumPlanner
 import org.maplibre.nativeffi.GestureAxisOptions
 import org.maplibre.nativeffi.GestureNotch
 import org.maplibre.nativeffi.GestureOptions
@@ -8,6 +7,7 @@ import org.maplibre.nativeffi.GesturePanOptions
 import org.maplibre.nativeffi.MomentumDecay as FfiMomentumDecay
 import org.maplibre.nativeffi.MomentumDecayModel
 import org.maplibre.nativeffi.MomentumSnap
+import org.maplibre.nativeffi.UnitBezier
 
 /**
  * The recognizer options for these camera settings. Taps leave their zoom to compose, which zooms
@@ -69,15 +69,15 @@ private fun MomentumDecay.toFfi(): FfiMomentumDecay =
         maxSpeed = maxSpeed,
         maxDistance = maxDistance,
       )
-    // The recognizer's curve starts from Android's fling, which is the only planner it has.
-    is MomentumDecay.Ease -> {
-      check(planner == MomentumPlanner.AndroidFling) {
-        "MapLibre Native glides only along MomentumPlanner.AndroidFling, not $planner"
-      }
+    is MomentumDecay.Curve ->
       FfiMomentumDecay(
         model = MomentumDecayModel.CURVE,
+        referenceSpeed = referenceSpeed,
+        durationMs = duration.inWholeMicroseconds / 1000.0,
+        durationExponent = durationExponent,
+        easing = UnitBezier(easing.x1, easing.y1, easing.x2, easing.y2),
         minSpeed = minSpeed,
+        maxSpeed = maxSpeed,
         maxDistance = maxDistance,
       )
-    }
   }

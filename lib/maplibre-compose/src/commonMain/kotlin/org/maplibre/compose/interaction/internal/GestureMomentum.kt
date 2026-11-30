@@ -16,7 +16,6 @@ import kotlin.time.DurationUnit
 import org.maplibre.compose.camera.CubicBezier
 import org.maplibre.compose.camera.internal.CameraInputTarget
 import org.maplibre.compose.camera.internal.CameraInputToken
-import org.maplibre.compose.interaction.MomentumGlide
 import org.maplibre.compose.style.scaledBy
 
 /**
@@ -196,18 +195,18 @@ internal fun resolveGestureMomentum(
   return GestureMomentum(pan, zoom, bearing, pitch)
 }
 
-/** Plans an eased glide from [speed]; friction plans itself. Null when the planner declines. */
+/** Plans an eased glide from [speed]; friction plans itself. Null when the glide wouldn't move. */
 private fun MomentumDecay.planned(speed: Double): GlideDecay? =
   when (this) {
     is MomentumDecay.Friction -> GlideDecay.Friction(this)
-    is MomentumDecay.Ease -> planner.plan(speed)?.let { GlideDecay.Ease(it, minSpeed, maxDistance) }
+    is MomentumDecay.Curve -> plan(speed)?.let { GlideDecay.Ease(it, minSpeed, maxDistance) }
   }
 
 /** The decay of a part that only settles; its glide parameters go unused. */
 private fun MomentumDecay.unplanned(): GlideDecay =
   when (this) {
     is MomentumDecay.Friction -> GlideDecay.Friction(this)
-    is MomentumDecay.Ease -> GlideDecay.Friction(MomentumDefaults.PanFriction)
+    is MomentumDecay.Curve -> GlideDecay.Friction(MomentumDefaults.PanFriction)
   }
 
 /**

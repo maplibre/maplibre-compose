@@ -146,8 +146,10 @@ internal class MapAttachmentAuthority(
   internal fun setGestureActive(adapter: MapAdapter, active: Boolean) {
     lifecycle.requireMain()
     val attachment = presentedAttachment(adapter) ?: return
+    val started = active && !attachment.isGestureActive
     attachment.setGestureActive(active)
     if (!active) attachment.setEngineMoving(adapter.isCameraMoving())
+    if (started) gestureAuthority.gestureStarted()
   }
 
   /** Reports the engagement of the input node over [adapter]. */
