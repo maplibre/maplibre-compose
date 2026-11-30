@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.resume
-import kotlin.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -21,15 +21,13 @@ import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.camera.internal.BoxZoomFit
 import org.maplibre.compose.camera.internal.CameraCommandGuard
-import org.maplibre.compose.camera.internal.CameraInputTarget
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.camera.internal.runCameraCommand
 import org.maplibre.compose.camera.resolveScreenPoint
 import org.maplibre.compose.expressions.ast.CompiledExpression
 import org.maplibre.compose.expressions.value.BooleanValue
-import org.maplibre.compose.interaction.internal.GestureMomentum
+import org.maplibre.compose.interaction.internal.NativeGestureTarget
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
@@ -52,9 +50,9 @@ import org.maplibre.compose.style.UnspecifiedBaseStyle
 import org.maplibre.compose.util.DelicateMaplibreComposeApi
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
+import org.maplibre.compose.util.inside
 import org.maplibre.compose.util.renderedQueryOptions
 import org.maplibre.compose.util.toCameraOptions
-import org.maplibre.compose.util.toCameraPadding
 import org.maplibre.compose.util.toCameraPosition
 import org.maplibre.compose.util.toDpOffset
 import org.maplibre.compose.util.toDpPadding
@@ -67,22 +65,19 @@ import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.AnimationOptions
 import org.maplibre.nativeffi.BoundOptions
 import org.maplibre.nativeffi.CameraChangeSource
-import org.maplibre.nativeffi.CameraDelta
 import org.maplibre.nativeffi.CameraFitOptions
 import org.maplibre.nativeffi.CameraOptions
-import org.maplibre.nativeffi.CameraTransitionEnd
-import org.maplibre.nativeffi.CameraTransitionHandler
-import org.maplibre.nativeffi.CameraTransitionOutcome
 import org.maplibre.nativeffi.CameraUpdate as FfiCameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.EdgeInsets
-import org.maplibre.nativeffi.GesturePhase
+import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.GestureOptions
+import org.maplibre.nativeffi.GestureRecognizerHandle
+import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.LogicalExtent
-import org.maplibre.nativeffi.MapDebugFlag
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapOptions
-import org.maplibre.nativeffi.MapProjectionHandle
 import org.maplibre.nativeffi.MapTileOptions
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.ProjectionModeOptions
@@ -94,7 +89,6 @@ import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.RuntimeEventPayload
 import org.maplibre.nativeffi.RuntimeEventType
 import org.maplibre.nativeffi.ScreenBox
-import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.UnitBezier
 import org.maplibre.spatialk.geojson.BoundingBox
@@ -127,7 +121,7 @@ internal class MlnFfiMapSession(
   scaleFactor: Double = 1.0,
   internal var layoutDirection: LayoutDirection,
   private val owner: MlnFfiRuntime,
-) : MapAdapter, MlnFfiMapRenderer, MlnFfiRenderSessions, CameraInputTarget {
+) : MapAdapter, MlnFfiMapRenderer, MlnFfiRenderSessions, NativeGestureTarget {
 
   internal var callbacks: MapAdapter.Callbacks = callbacks
   internal var durableCallbacks: MapAdapter.Callbacks = EmptyMapAdapterCallbacks
@@ -190,13 +184,15 @@ internal class MlnFfiMapSession(
   /** The style request whose load command has not completed yet. Main only. */
   private var loadingStyleRequest: StyleRequestId? = null
   private var styleCommandGroupOpen = false
-  private var activeGestureToken: CameraInputToken? = null
-  private var gestureBearing: Double? = null
 
-  /** The momentum that continues an ended gesture, until the core reports its end. Main only. */
-  private var glide: Glide? = null
+  /** The map's gesture recognizer, while the map exists. Main only. */
+  private var recognizer: GestureRecognizerHandle? = null
+  private var gestureOptions: GestureOptions? = null
+  private val gestureClock = TimeSource.Monotonic.markNow()
+  private var lastGestureTime = 0.0
 
-  private class Glide(val token: CameraInputToken, val transitionId: ULong, var bearing: Double)
+  /** Whether the snapshot last reported a gesture, including its glide. Main only. */
+  private var gestureReported = false
 
   private var styleBinding: MlnFfiStyleBinding? = null
 
@@ -404,6 +400,7 @@ internal class MlnFfiMapSession(
       check(owner.register(created, child)) { "The map runtime is closed" }
       created.ready.await()
       this@MlnFfiMapSession.map = created
+      recognizer = created.gestureRecognizerCreate(gestureOptions)
     } catch (error: Throwable) {
       this@MlnFfiMapSession.map = null
       owner.unregister(created)
@@ -437,6 +434,8 @@ internal class MlnFfiMapSession(
     presentation.release(keepHost = keepHost)
     viewport.retire()
     val stopping = map.also { map = null }
+    recognizer?.release()
+    recognizer = null
     styleCommandGroupOpen = false
     try {
       if (stopping != null) {
@@ -460,11 +459,7 @@ internal class MlnFfiMapSession(
   /** Only after the map is unregistered, so events no longer visit this state. */
   private fun retireOwnerState() {
     viewport.retire()
-    activeGestureToken?.complete()
-    activeGestureToken = null
-    gestureBearing = null
-    glide?.token?.complete()
-    glide = null
+    if (gestureReported) reportGestureActive(false)
   }
 
   // endregion
@@ -483,7 +478,14 @@ internal class MlnFfiMapSession(
   private fun handleEvent(map: MapHandle, event: RuntimeEvent) {
     val mapEvent = event.toMapEvent()
     when (event.type) {
-      RuntimeEventType.MAP_IDLE -> mapEvent?.let { callbacks.onEvent(this, it) }
+      RuntimeEventType.MAP_IDLE -> {
+        // A glide that moves nothing raises no camera event.
+        if (gestureReported) {
+          viewport.refresh(map)
+          if (!viewport.gestureInProgress) reportGestureActive(false)
+        }
+        mapEvent?.let { callbacks.onEvent(this, it) }
+      }
 
       RuntimeEventType.MAP_SOURCE_CHANGED -> {
         val changed = event.payload as? RuntimeEventPayload.SourceChanged ?: return
@@ -504,16 +506,16 @@ internal class MlnFfiMapSession(
             if (viewport.hasViewport) notifyViewportChanged()
           }
         }
-        if (
-          (event.payload as? RuntimeEventPayload.CameraChange)?.value?.source ==
-            CameraChangeSource.MOMENTUM
-        )
-          glide?.let { current ->
-            val bearing = viewport.camera.bearing
-            current.token.reportRotation(current.bearing, bearing)
-            current.bearing = bearing
-          }
+        // The start is reported before the gesture's first camera event, and the end after the
+        // last one of its glide.
+        val source = (event.payload as? RuntimeEventPayload.CameraChange)?.value?.source
+        val gesturing =
+          source == CameraChangeSource.GESTURE ||
+            source == CameraChangeSource.MOMENTUM ||
+            viewport.gestureInProgress
+        if (gesturing && !gestureReported) reportGestureActive(true)
         if (presentationActive && mapEvent != null) callbacks.onEvent(this, mapEvent)
+        if (!gesturing && gestureReported) reportGestureActive(false)
       }
 
       RuntimeEventType.MAP_RENDER_FRAME_FINISHED ->
@@ -783,6 +785,11 @@ internal class MlnFfiMapSession(
       map.cameraForLatLngBounds(bounds = boundingBox.toLatLngBounds(), fitOptions = it).await()
     }
 
+  /**
+   * The camera that [fit] finds for the area, with [cameraPadding] inside the viewport insets as
+   * its padding, or the padding that the camera heads for when it is null, and [fitPadding] as the
+   * margin around the area. Null when the padding leaves no room for the area.
+   */
   internal suspend fun fitCamera(
     map: MapHandle,
     bearing: Double,
@@ -792,13 +799,16 @@ internal class MlnFfiMapSession(
     insets: EdgeInsets = viewport.appliedViewportInsets,
     fit: suspend (CameraFitOptions) -> CameraOptions,
   ): CameraOptions? {
-    val current = map.getSnapshot().view.camera.toCameraPosition(insets)
-    val destination = current.copy(padding = cameraPadding ?: current.padding)
-    val persistent = checkNotNull(destination.toCameraOptions(insets).padding)
-    val total = (persistent.toCameraPadding() + fitPadding).toEdgeInsets()
+    val options =
+      CameraFitOptions(
+        margin = fitPadding.toEdgeInsets(),
+        padding = cameraPadding?.inside(insets),
+        bearing = bearing,
+        pitch = pitch,
+      )
     val camera =
       try {
-        fit(CameraFitOptions(padding = total, bearing = bearing, pitch = pitch))
+        fit(options)
       } catch (error: MaplibreException) {
         // Padding that leaves no room for the fit.
         if (error.status != Status.INVALID_ARGUMENT) throw error
@@ -806,23 +816,7 @@ internal class MlnFfiMapSession(
       }
     if (this.map !== map || isClosing)
       throw CancellationException("The fitted map is no longer current")
-
-    // Native returns the fit padding as persistent camera state. Preserve the fitted transform
-    // while retaining only the viewport insets and destination camera padding.
-    // One view, so the projection and its extent describe the same viewport.
-    val view = map.getSnapshot().view
-    val center =
-      MapProjectionHandle.create(view).use { projection ->
-        projection.setCamera(camera)
-        val size = view.extent
-        projection.latLngForPixel(
-          ScreenPoint(
-            x = (size.width.toDouble() + persistent.left - persistent.right) / 2.0,
-            y = (size.height.toDouble() + persistent.top - persistent.bottom) / 2.0,
-          ),
-        )
-      }
-    return camera.copy(center = center, padding = persistent)
+    return camera
   }
 
   override suspend fun animateCamera(
@@ -834,7 +828,7 @@ internal class MlnFfiMapSession(
       animation.toAnimationOptions(),
       guard = guard,
       fields = update.fields(),
-    ) { map, options, _ ->
+    ) { map, options ->
       map.discarding.updateCamera(
         FfiCameraUpdate(
           mode = animation.updateMode,
@@ -863,11 +857,11 @@ internal class MlnFfiMapSession(
           if (bearing != null) add(TransitionField.Bearing)
           if (pitch != null) add(TransitionField.Pitch)
         },
-    ) { map, options, _ ->
+    ) { map, options ->
       val view = map.getSnapshot().view
       val size = view.extent
       val point =
-        MapProjectionHandle.create(view).use { projection ->
+        map.projectionCreate(view).use { projection ->
           anchor.resolveScreenPoint(
             DpSize(size.width.toInt().dp, size.height.toInt().dp),
             centerLongitude = projection.getCamera().camera.center.longitude,
@@ -908,10 +902,8 @@ internal class MlnFfiMapSession(
       cameraForBounds(it, boundingBox, bearing, pitch, cameraPadding, fitPadding)
     }
     if (map != null && camera == null) return logNoFittingCamera()
-    startTransitionAwaitingRelease(animation.toAnimationOptions(), guard = guard) {
-      target,
-      options,
-      _ ->
+    startTransitionAwaitingRelease(animation.toAnimationOptions(), guard = guard) { target, options
+      ->
       target.updateCamera(
         FfiCameraUpdate(
           mode = animation.updateMode,
@@ -952,12 +944,10 @@ internal class MlnFfiMapSession(
   /** Resumes normally however the transition ended. */
   private suspend fun startTransitionAwaitingRelease(
     animation: AnimationOptions,
-    gestureToken: CameraInputToken? = null,
     guard: CameraCommandGuard? = null,
     anchored: Boolean = false,
     fields: Set<TransitionField> = TransitionField.entries.toSet(),
-    /** Sends the transition, with the phase of [gestureToken]'s gesture or none. */
-    start: (MapHandle, AnimationOptions, GesturePhase) -> Unit,
+    start: (MapHandle, AnimationOptions) -> Unit,
   ) {
     var transition: MlnFfiCameraTransitions.Transition? = null
     try {
@@ -967,22 +957,11 @@ internal class MlnFfiMapSession(
         if (isClosing || map == null) {
           release()
         } else {
-          // A gesture's transition carries its phase, so the core counts what it changes for the
-          // gesture's snapping.
-          var phase = GesturePhase.NONE
           val started =
             continuation.isActive &&
-              runCameraCommand(
-                gestureToken,
-                guard,
-                activate = { gestureToken?.let { phase = activateGesture(it) } },
-              ) {
+              runCameraCommand(null, guard, activate = {}) {
                 transition =
-                  cameraTransitions.start(map, animation, continuation, anchored, fields) {
-                    target,
-                    options ->
-                    start(target, options, phase)
-                  }
+                  cameraTransitions.start(map, animation, continuation, anchored, fields, start)
               }
           if (!started) release()
         }
@@ -1031,12 +1010,6 @@ internal class MlnFfiMapSession(
   }
 
   private fun MapHandle.applyRenderSettings(value: RenderOptions, projectionChanged: Boolean) {
-    var options = MapDebugFlag(0u)
-    if (value.debug.tileBorders) options = options or MapDebugFlag.TILE_BORDERS
-    if (value.debug.tileTimestamps) options = options or MapDebugFlag.TIMESTAMPS
-    if (value.debug.collisionBoxes) options = options or MapDebugFlag.COLLISION
-    if (value.debug.tileParseStatus) options = options or MapDebugFlag.PARSE_STATUS
-    discarding.setDebugFlags(options)
     if (projectionChanged) {
       // The projection reshapes the viewport without a camera event.
       owner.inEventOrder(setProjectionMode(value.cameraProjection.toFfi())).invokeOnCompletion {
@@ -1074,31 +1047,6 @@ internal class MlnFfiMapSession(
       }
     }
     return result
-  }
-
-  override suspend fun fitBoundsAwaitingTransition(
-    fit: BoxZoomFit,
-    duration: Duration,
-    gestureToken: CameraInputToken,
-  ) {
-    if (!acceptsGestures) return
-    val map = map ?: return
-    // A box too small to fit within the viewport insets leaves the camera where it is.
-    val camera =
-      cameraForBounds(map, fit.bounds, fit.bearing, fit.pitch, null, DpPadding.Zero) ?: return
-    startTransitionAwaitingRelease(duration.toAnimationOptions(), gestureToken = gestureToken) {
-      target,
-      animation,
-      phase ->
-      target.updateCamera(
-        FfiCameraUpdate(
-          mode = CameraUpdateMode.EASE,
-          camera = camera,
-          animation = animation,
-          gesturePhase = phase,
-        ),
-      )
-    }
   }
 
   override suspend fun queryRenderedFeatures(
@@ -1190,8 +1138,6 @@ internal class MlnFfiMapSession(
   override fun positionFromScreenLocation(offset: DpOffset) =
     viewport.positionFromScreenLocation(offset)
 
-  override fun boxZoomFit(rect: DpRect) = viewport.boxZoomFit(rect)
-
   override fun screenLocationFromPosition(position: Position) =
     viewport.screenLocationFromPosition(position)
 
@@ -1205,309 +1151,56 @@ internal class MlnFfiMapSession(
   // region input, called from Compose
 
   override val isGestureReady: Boolean
-    get() = canPresentFrames && owner.failure == null && viewport.hasViewport
+    get() = canPresentFrames && owner.failure == null && viewport.hasViewport && recognizer != null
+
+  override val viewportSize: DpSize
+    get() = viewport.size
 
   override fun observeInput(): Long = lifecycleAuthority.gestureCamera.observeInput()
 
   override val inputGeneration: Long
     get() = lifecycleAuthority.gestureCamera.generation
 
-  override fun onGestureStartedIfCurrent(generation: Long): CameraInputToken? =
-    lifecycleAuthority.gestureCamera.acquireIfCurrent(this, generation)
+  override fun acquireGesture(): CameraInputToken = lifecycleAuthority.gestureCamera.acquire(this)
 
-  override fun onGestureStarted(): CameraInputToken =
-    lifecycleAuthority.gestureCamera.acquire(this).also { token ->
-      // Recognition takes over an existing transition even before the first movement.
-      submitCameraInput(token) { phase ->
-        discarding.updateCamera(FfiCameraUpdate(gesturePhase = phase))
-      }
-    }
-
-  override val runsMomentum: Boolean
-    get() = true
-
-  override fun onGestureEnded(token: CameraInputToken, momentum: GestureMomentum?) =
-    lifecycleAuthority.postToMain {
-      if (momentum == null) finishGesture(token, cancelled = false) else glide(token, momentum)
-    }
+  override var onGestureCancelled: (() -> Unit)? = null
 
   override fun cancelGesture(token: CameraInputToken) = lifecycleAuthority.postToMain {
-    finishGesture(token, cancelled = true)
+    onGestureCancelled?.invoke()
+  }
+
+  override fun gestureNow(): Double = gestureClock.elapsedNow().inWholeMicroseconds / 1000.0
+
+  override fun gestureTime(ageMillis: Double): Double {
+    lastGestureTime = maxOf(lastGestureTime, gestureNow() - ageMillis)
+    return lastGestureTime
+  }
+
+  override fun setGestureOptions(options: GestureOptions) {
+    if (options == gestureOptions) return
+    gestureOptions = options
+    recognizer?.setOptions(options)
+  }
+
+  override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult? {
+    val recognizer = recognizer ?: return null
+    lastGestureTime = maxOf(lastGestureTime, timeMs)
+    return recognizer.handle(input, lastGestureTime)
+  }
+
+  override fun tickGestures(timeMs: Double): GestureResult? {
+    val recognizer = recognizer ?: return null
+    lastGestureTime = maxOf(lastGestureTime, timeMs)
+    return recognizer.tick(lastGestureTime)
   }
 
   /**
-   * Ends [token]'s gesture with [momentum], which the core runs. The gesture lasts until the
-   * momentum ends: the snapshot keeps `gestureInProgress`, and [token] stays active, so the camera
-   * keeps reporting a gesture as its reason for moving.
-   */
-  private fun glide(token: CameraInputToken, momentum: GestureMomentum) {
-    token.finish(cancelled = false) {
-      val map = map
-      if (map == null || activeGestureToken !== token) {
-        token.complete()
-        return@finish
-      }
-      activeGestureToken = null
-      val current =
-        Glide(token, cameraTransitions.reserveId(), gestureBearing ?: viewport.camera.bearing)
-      gestureBearing = null
-      glide = current
-      try {
-        map.discarding.applyCameraDelta(
-          CameraDelta(
-            momentum = momentum.toFfi(),
-            animation =
-              AnimationOptions(
-                transitionId = current.transitionId,
-                // Completes the token even after the runtime closes, so its input can finish.
-                endHandler =
-                  CameraTransitionHandler { end ->
-                    owner.completeOnMain { glideEnded(current, end) }
-                  },
-              ),
-            gesturePhase = GesturePhase.END,
-          ),
-        )
-      } catch (error: Throwable) {
-        // A rejected command never runs its end handler.
-        glideEnded(current, null)
-        throw error
-      }
-    }
-  }
-
-  /**
-   * The core reports the end of [ended]'s momentum after its final camera events. A cancelled glide
-   * reports how fast it still moved, which the next release adds to its own.
-   */
-  private fun glideEnded(ended: Glide, end: CameraTransitionEnd?) {
-    try {
-      if (glide === ended) {
-        glide = null
-        // A momentum that moves nothing raises no camera event, so read the snapshot that shows
-        // the gesture ended.
-        map?.let { if (!isClosing) viewport.refresh(it) }
-        if (activeGestureToken == null) reportGestureActive(false)
-      }
-      if (end?.outcome == CameraTransitionOutcome.CANCELLED)
-        ended.token.glideCancelled(end.velocity.toGlideVelocity())
-    } finally {
-      ended.token.complete()
-    }
-  }
-
-  private fun finishGesture(token: CameraInputToken, cancelled: Boolean) {
-    val gliding = glide
-    if (cancelled && gliding?.token === token) {
-      // Newer input or a camera command stops the momentum. Its end handler completes the token.
-      glide = null
-      map?.discarding?.cancelCameraTransitionsWithId(gliding.transitionId)
-      if (activeGestureToken == null) reportGestureActive(false)
-      return
-    }
-    token.finish(cancelled) {
-      val map = map
-      if (map == null) {
-        token.complete()
-        return@finish
-      }
-      if (activeGestureToken !== token) {
-        token.complete()
-        return@finish
-      }
-      activeGestureToken = null
-      gestureBearing = null
-      // A cancelled gesture also stops the camera animations it left running.
-      val phase = if (cancelled) GesturePhase.CANCEL else GesturePhase.END
-      val last = map.updateCamera(FfiCameraUpdate(gesturePhase = phase))
-      // Runs after the gesture's final camera events and before any later ones.
-      owner.inEventOrder(last).invokeOnCompletion {
-        try {
-          if (activeGestureToken == null) reportGestureActive(false)
-        } finally {
-          token.complete()
-        }
-      }
-    }
-  }
-
-  /**
-   * Makes [token] the gesture that owns the camera, and returns the phase its command carries. A
-   * command that begins a gesture cancels the running camera animations. Reports on every camera
-   * command, because a report made before presentation attachment is dropped.
-   */
-  private fun activateGesture(token: CameraInputToken): GesturePhase {
-    val phase =
-      if (activeGestureToken !== token) {
-        activeGestureToken = token
-        gestureBearing = null
-        GesturePhase.BEGIN
-      } else GesturePhase.UPDATE
-    reportGestureActive(true)
-    return phase
-  }
-
-  /**
-   * Reports whether a gesture holds the camera. The start is reported before the gesture's first
-   * command is submitted, so it precedes that command's camera events; the end waits for the
-   * gesture's final camera events.
+   * Reports whether a gesture holds the camera, from the camera events and snapshots that the
+   * recognizer's commands raise. A report made before presentation attachment is dropped.
    */
   private fun reportGestureActive(active: Boolean) {
+    gestureReported = active
     if (presentationActive) callbacks.onGestureActive(this, active)
-  }
-
-  /**
-   * Before the presentation is visible the map has only its bootstrap viewport, and a camera
-   * command projected through it jumps the camera. Gestures are dropped until then.
-   */
-  private val acceptsGestures: Boolean
-    get() = canPresentFrames
-
-  private fun submitCameraInput(
-    gestureToken: CameraInputToken?,
-    command: MapHandle.(GesturePhase) -> Unit,
-  ) {
-    if (!acceptsGestures) return
-    val map = map ?: return
-    var phase = GesturePhase.NONE
-    runCameraCommand(
-      gestureToken,
-      activate = { gestureToken?.let { phase = activateGesture(it) } },
-    ) {
-      map.command(phase)
-    }
-  }
-
-  override fun moveBy(deltaX: Double, deltaY: Double, gestureToken: CameraInputToken?) {
-    submitCameraInput(gestureToken) { phase ->
-      discarding.applyCameraDelta(
-        CameraDelta(offset = ScreenPoint(deltaX, deltaY), gesturePhase = phase),
-      )
-    }
-  }
-
-  override suspend fun moveByAwaitingTransition(
-    deltaX: Double,
-    deltaY: Double,
-    duration: Duration,
-    gestureToken: CameraInputToken,
-  ) {
-    if (!acceptsGestures) return
-    startTransitionAwaitingRelease(
-      duration.toAnimationOptions(),
-      gestureToken = gestureToken,
-      fields = setOf(TransitionField.Center),
-    ) { map, animation, phase ->
-      map.discarding.applyCameraDelta(
-        CameraDelta(
-          offset = ScreenPoint(deltaX, deltaY),
-          animation = animation,
-          gesturePhase = phase,
-        ),
-      )
-    }
-  }
-
-  override fun scaleBy(scale: Double, anchor: DpOffset?, gestureToken: CameraInputToken?) {
-    submitCameraInput(gestureToken) { phase ->
-      discarding.applyCameraDelta(
-        CameraDelta(scale = scale, anchor = anchor?.toScreenPoint(), gesturePhase = phase),
-      )
-    }
-  }
-
-  override suspend fun scaleByAwaitingTransition(
-    scale: Double,
-    anchor: DpOffset?,
-    duration: Duration,
-    gestureToken: CameraInputToken,
-  ) {
-    if (!acceptsGestures) return
-    startTransitionAwaitingRelease(
-      duration.toAnimationOptions(),
-      gestureToken = gestureToken,
-      fields = setOf(TransitionField.Center, TransitionField.Zoom),
-    ) { map, animation, phase ->
-      map.discarding.applyCameraDelta(
-        CameraDelta(
-          scale = scale,
-          anchor = anchor?.toScreenPoint(),
-          animation = animation,
-          gesturePhase = phase,
-        ),
-      )
-    }
-  }
-
-  private fun Duration.toAnimationOptions() =
-    AnimationOptions(durationMs = inWholeMilliseconds.toDouble())
-
-  /**
-   * One relative command, so a burst of rotations never reads a camera that its own earlier
-   * rotations have not reached yet. Not the FFI's two-point rotation, which derives an angle
-   * between two pointer positions and would rotate around the wrong centre here.
-   */
-  override fun rotateAndPitchBy(
-    bearingDelta: Double,
-    pitchDelta: Double,
-    anchor: DpOffset?,
-    gestureToken: CameraInputToken?,
-    feedback: Boolean,
-  ) {
-    submitCameraInput(gestureToken) { phase ->
-      // Every rotation moves the bearing that haptics, here and through the momentum, start from.
-      if (bearingDelta != 0.0 && gestureToken != null) {
-        val from = gestureBearing ?: getSnapshot().view.camera.bearing
-        val to = from + bearingDelta
-        gestureBearing = to
-        if (feedback) gestureToken.reportRotation(from, to)
-      }
-      val bearing = bearingDelta.takeIf { it != 0.0 }
-      val pitch = pitchDelta.takeIf { it != 0.0 }
-      if (bearing == null && pitch == null) {
-        // Nothing moves, but a gesture boundary still reaches the map.
-        if (phase != GesturePhase.NONE)
-          discarding.updateCamera(FfiCameraUpdate(gesturePhase = phase))
-      } else {
-        discarding.applyCameraDelta(
-          CameraDelta(
-            bearing = bearing,
-            pitch = pitch,
-            anchor = anchor?.toScreenPoint(),
-            gesturePhase = phase,
-          ),
-        )
-      }
-    }
-  }
-
-  override suspend fun rotateAndPitchByAwaitingTransition(
-    bearingDelta: Double,
-    pitchDelta: Double,
-    duration: Duration,
-    gestureToken: CameraInputToken,
-    anchor: DpOffset?,
-  ) {
-    if (!acceptsGestures) return
-    startTransitionAwaitingRelease(
-      duration.toAnimationOptions(),
-      gestureToken = gestureToken,
-      fields = setOf(TransitionField.Center, TransitionField.Bearing, TransitionField.Pitch),
-    ) { map, animation, phase ->
-      map.discarding.applyCameraDelta(
-        CameraDelta(
-          bearing = bearingDelta.takeIf { it != 0.0 },
-          pitch = pitchDelta.takeIf { it != 0.0 },
-          anchor = anchor?.toScreenPoint(),
-          animation = animation,
-          gesturePhase = phase,
-        ),
-      )
-    }
-  }
-
-  override fun interruptCamera() {
-    stopCameraMovement(lifecycleAuthority.gestureCamera.beginProgrammatic())
   }
 
   override fun stopCameraMovement(guard: CameraCommandGuard) {

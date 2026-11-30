@@ -38,6 +38,7 @@ import org.maplibre.compose.testing.InputFrameClock
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
+import org.maplibre.compose.testing.gestures
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.Position
 

@@ -18,6 +18,7 @@ import org.maplibre.compose.camera.internal.boxZoomFit
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
+import org.maplibre.compose.testing.gestures
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.Position
 

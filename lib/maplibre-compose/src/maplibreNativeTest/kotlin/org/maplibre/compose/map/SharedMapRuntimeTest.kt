@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -33,6 +34,9 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest
+import org.maplibre.nativeffi.GestureDelta
+import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.spatialk.geojson.BoundingBox
 
 class SharedMapRuntimeTest {
@@ -108,18 +112,18 @@ class SharedMapRuntimeTest {
           assertEquals(5.0, second.state.cameraPosition.zoom, 0.001)
           val beforeGesture = first.state.cameraPosition.center
           val otherTarget = second.state.cameraPosition.center
-          val gesture = first.session.onGestureStarted()
-          assertTrue(
-            gesture.acceptsCommands,
-            "the fixture did not publish a gesture-ready viewport",
-          )
           val gestureCapture =
             async(start = CoroutineStart.UNDISPATCHED) { snapshot.capture(DpSize(32.dp, 32.dp)) }
           val metadata =
             async(start = CoroutineStart.UNDISPATCHED) { pack.setMetadata(byteArrayOf(1)) }
-          first.session.moveBy(16.0, 0.0, gesture)
-          first.session.onGestureEnded(gesture)
+          val pan = GestureDelta(pan = ScreenPoint(16.0, 0.0))
+          assertNotNull(
+            first.session.handleGesture(GestureInput.Delta(pan), first.session.gestureTime()),
+            "the fixture's map has no gesture recognizer",
+          )
           first.awaitUntil("capture and offline update during a gesture") {
+            // The pan's gesture ends once a tick finds it idle.
+            first.session.tickGestures(first.session.gestureTime())
             gestureCapture.isCompleted &&
               metadata.isCompleted &&
               first.state.cameraPosition.center != beforeGesture &&

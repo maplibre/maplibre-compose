@@ -34,7 +34,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.mlnffi.AndroidFramePacing
 import org.maplibre.compose.mlnffi.AndroidMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
 
@@ -93,8 +92,6 @@ public class AndroidMapPresentation(
   private var binding: SurfaceBinding? by mutableStateOf(null)
   private var active by mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
   private var controller: AndroidMlnFfiSurfaceController? = null
-  /** The display frames that pace map rendering. Read when a style can first be presented. */
-  internal var vsync: AndroidVsync = ChoreographerVsync
   private var composition: PresentationComposition? = null
   private var closed = false
   private val lifecycleObserver = LifecycleEventObserver { _, event ->
@@ -295,10 +292,6 @@ public class AndroidMapPresentation(
           backend,
           logger,
           maximumFps,
-          // Car screens keep showing the map while the phone display, and so its Choreographer, is
-          // off, which a frame pacer would wait for.
-          pacing = AndroidFramePacing.RedrawClock,
-          vsync = vsync,
         ) { error ->
           mainHandler.post { fail(error) }
         }

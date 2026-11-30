@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import org.maplibre.compose.demoapp.design.FpsCapRow
 import org.maplibre.compose.demoapp.design.SectionHeader
 import org.maplibre.compose.demoapp.design.SegmentedRow
-import org.maplibre.compose.demoapp.design.SwitchRow
 import org.maplibre.compose.map.CameraProjection
 import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
@@ -31,19 +30,5 @@ actual fun RenderSettingsItems(settings: DemoSettings) {
   PlatformRenderSettingsItems(settings)
   FpsCapRow(options.maximumFps) { fps ->
     settings.renderOptions = RenderOptions(options) { maximumFps = fps }
-  }
-
-  SectionHeader("Debug views")
-  SwitchRow("Tile borders", options.debug.tileBorders) { on ->
-    settings.renderOptions = RenderOptions(options) { debug { tileBorders = on } }
-  }
-  SwitchRow("Tile timestamps", options.debug.tileTimestamps) { on ->
-    settings.renderOptions = RenderOptions(options) { debug { tileTimestamps = on } }
-  }
-  SwitchRow("Tile parse status", options.debug.tileParseStatus) { on ->
-    settings.renderOptions = RenderOptions(options) { debug { tileParseStatus = on } }
-  }
-  SwitchRow("Collision boxes", options.debug.collisionBoxes) { on ->
-    settings.renderOptions = RenderOptions(options) { debug { collisionBoxes = on } }
   }
 }

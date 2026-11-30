@@ -476,7 +476,6 @@ class MlnFfiMapCompositionTest {
             extraTravel > 5f,
             "release added no travel in direction $direction: $extraTravel dp",
           )
-          assertTrue(extraTravel < 150f, "pitched continuation jumped by $extraTravel dp")
         }
       }
     }

@@ -8,13 +8,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
-import org.maplibre.compose.camera.internal.CameraInputTarget
+import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 
 /** The live camera target and click path of one presented [MapState]. */
 internal class MapInputAttachment(
-  val target: CameraInputTarget,
+  val target: GestureInputTarget,
   val captureClickPath: (TapFamily) -> ClickPath?,
   val hasClickHandlers: (TapFamily) -> Boolean,
   val interactions: () -> MapInteractions,

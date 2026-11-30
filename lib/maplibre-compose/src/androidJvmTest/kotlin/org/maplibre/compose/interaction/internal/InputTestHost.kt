@@ -168,7 +168,7 @@ internal fun GestureHost(
     Modifier.fillMaxSize()
       .testTag(RecognitionMapTag)
       .drawBoxZoom(boxZoom)
-      .mapInput(
+      .composeMapInput(
         target,
         target::capture,
         { it in target.clickFamilies },

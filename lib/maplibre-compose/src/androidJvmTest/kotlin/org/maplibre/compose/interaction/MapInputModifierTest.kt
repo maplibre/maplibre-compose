@@ -34,24 +34,31 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.internal.RecognitionMapTag
-import org.maplibre.compose.interaction.internal.composeGestureFixture
 import org.maplibre.compose.interaction.internal.mapNode
 import org.maplibre.compose.map.UnconfinedMain
 import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.mlnffi.runPlainComposeUiTest
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
-import org.maplibre.spatialk.geojson.Position
+import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.GestureMode
+import org.maplibre.nativeffi.ScreenBox
+import org.maplibre.nativeffi.ScreenPoint
 
 class MapInputModifierTest {
-  private val fixture = composeGestureFixture()
+  private val runtime = mapRuntimeForTest(mainDispatcher = UnconfinedMain)
+  private val state = runtime.createMapState(BaseStyle.Empty)
+  private val target = RecordingRecognizerTarget(state)
 
-  @AfterTest fun closeMap() = fixture.close()
+  @AfterTest
+  fun closeMap() {
+    state.close()
+    runtime.close()
+  }
 
   @Test
   fun a_presented_map_pans_when_the_modifier_recognizes_a_drag() = runPlainComposeUiTest {
-    val target = fixture.target
-    setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(fixture.state)) }
+    setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state)) }
     waitForIdle()
     mapNode().performTouchInput {
       down(center)
@@ -59,15 +66,16 @@ class MapInputModifierTest {
       up()
     }
     waitForIdle()
-    assertTrue(target.moveCalls.isNotEmpty(), "the recognized drag did not pan the presented map")
+    assertTrue(target.inputs.first() is GestureInput.PointerDown, "inputs: ${target.inputs}")
+    assertTrue(target.inputs.any { it is GestureInput.PointerMove }, "inputs: ${target.inputs}")
+    assertTrue(target.inputs.last() is GestureInput.PointerUp, "inputs: ${target.inputs}")
   }
 
   @Test
   fun a_disabled_drag_binding_does_not_pan() = runPlainComposeUiTest {
-    val target = fixture.target
     setContent {
       Box(
-        Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(fixture.state) {
+        Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state) {
           drag { enabled = false }
         },
       )
@@ -79,17 +87,17 @@ class MapInputModifierTest {
       up()
     }
     waitForIdle()
-    assertTrue(target.moveCalls.isEmpty(), "a disabled drag binding still panned the map")
+    assertTrue(
+      target.inputs.none { it is GestureInput.PointerMove },
+      "a disabled drag binding still moved a pointer: ${target.inputs}",
+    )
   }
 
   @Test
   fun starting_from_no_bindings_ignores_a_drag() = runPlainComposeUiTest {
-    val target = fixture.target
     setContent {
       Box(
-        Modifier.fillMaxSize()
-          .testTag(RecognitionMapTag)
-          .mapInput(fixture.state, InteractionBindings.None),
+        Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state, InteractionBindings.None),
       )
     }
     waitForIdle()
@@ -99,7 +107,7 @@ class MapInputModifierTest {
       up()
     }
     waitForIdle()
-    assertTrue(target.moveCalls.isEmpty(), "a drag panned the map without bindings")
+    assertEquals(emptyList(), target.inputs, "a drag reached the map without bindings")
   }
 
   @Test
@@ -123,9 +131,13 @@ class MapInputModifierTest {
 
   @Test
   fun a_shift_drag_draws_the_selection_over_the_presented_map() = runPlainComposeUiTest {
-    val target = fixture.target
-    target.project = { Position(it.x.value.toDouble(), -it.y.value.toDouble()) }
-    setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(fixture.state)) }
+    target.result = { input ->
+      RecordingRecognizerTarget.NoResult.copy(
+        boxZoomActive = input is GestureInput.PointerMove,
+        boxZoom = ScreenBox(ScreenPoint(20.0, 20.0), ScreenPoint(120.0, 80.0)),
+      )
+    }
+    setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state)) }
     waitForIdle()
     val map = mapNode()
     val before = map.captureToImage().toPixelMap()[50, 50]
@@ -136,12 +148,13 @@ class MapInputModifierTest {
       moveTo(Offset(120f, 80f))
     }
     waitForIdle()
+    val down = target.inputs.filterIsInstance<GestureInput.PointerDown>().single()
+    assertEquals(GestureMode.BOX_ZOOM, down.value.modes)
     assertTrue(before != map.captureToImage().toPixelMap()[50, 50], "no selection was drawn")
     map.performMouseInput { release() }
     map.performKeyInput { keyUp(Key.ShiftLeft) }
     waitForIdle()
     assertEquals(before, map.captureToImage().toPixelMap()[50, 50])
-    assertEquals(1, target.fitCalls.size)
   }
 
   @Test
@@ -149,7 +162,7 @@ class MapInputModifierTest {
     val indication = RecordingIndication()
     setContent {
       CompositionLocalProvider(LocalIndication provides indication) {
-        Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(fixture.state))
+        Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state))
       }
     }
     waitForIdle()

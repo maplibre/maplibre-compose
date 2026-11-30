@@ -26,7 +26,7 @@ import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.FrameDemand
 import org.maplibre.nativeffi.FrameDemandFlag
-import org.maplibre.nativeffi.FramePacerHandle
+import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
@@ -45,9 +45,9 @@ import org.maplibre.nativeffi.Wake
 /**
  * One host attachment owns its render session and every borrow of its GPU target.
  *
- * A frame pacer demands the session's frames, or the session's redraw wake asks the host for a
- * frame pass, which demands one, as [MlnFfiFrameDemands] describes. Acquired frames stay acquired
- * until the host has finished reading them.
+ * The session paces its own frames to the display, or its redraw wake asks the host for a frame
+ * pass, which demands one, as [MlnFfiFrameDemands] describes. Acquired frames stay acquired until
+ * the host has finished reading them.
  *
  * A host that presents to a [PlatformWindowTarget] or a [MetalSurfaceTarget] can keep its session
  * when its window or layer goes away: [releaseTarget] lets go of it, and the next frame gives the
@@ -75,8 +75,8 @@ internal class NativePresentation(
     @Volatile var ready = false
     @Volatile var target: MlnFfiRenderTarget? = null
     var demandPending = false
-    /** The frame pacer that demands the session's frames, when the host has one. */
-    var pacer: FramePacerHandle? = null
+    /** The pacing that the session demands its frames with, when the host paces them. */
+    var pacing: FramePacingOptions? = null
     /**
      * The host's GPU objects that [session] renders on, wrapped, or null for a device that the
      * session created. It outlives the session.
@@ -88,7 +88,7 @@ internal class NativePresentation(
     var targetReleased = false
     /**
      * Set by the redraw wake, and for each new target, which has nothing on it until a demand. The
-     * next frame pass of a host without a pacer takes it and demands a frame.
+     * next frame pass of a host that doesn't pace the session takes it and demands a frame.
      */
     val redrawRequested = AtomicBoolean(false)
     @Volatile var releaseRequested = false
@@ -189,7 +189,7 @@ internal class NativePresentation(
       session = null
       ready = false
       demandPending = false
-      pacer = null
+      pacing = null
       targetReleased = false
       redrawRequested.store(false)
       try {
@@ -389,7 +389,7 @@ internal class NativePresentation(
     val session = attachment.session ?: return MlnFfiFrameResult.AwaitUpdate
     val demands = host.frameDemands
     if (demands is MlnFfiFrameDemands.Paced) {
-      return takePacedFrames(attachment, session, demands, frame, captureProjection)
+      return takePacedFrames(attachment, map, session, demands, frame, captureProjection)
     }
     val completed =
       try {
@@ -406,7 +406,7 @@ internal class NativePresentation(
       }
     val outcome =
       if (completed == null) MlnFfiFrameResult.AwaitUpdate
-      else presentResult(attachment, session, frame, completed, captureProjection)
+      else presentResult(attachment, map, session, frame, completed, captureProjection)
     // After the acquisition, so that a single borrowed texture keeps the completed frame until the
     // host holds it.
     demandAfterRedraw(attachment, session)
@@ -429,6 +429,7 @@ internal class NativePresentation(
 
   private fun presentResult(
     attachment: RendererAttachment,
+    map: MapHandle,
     session: RenderSessionHandle,
     frame: MlnFfiMapFrame,
     result: RenderFrameResult,
@@ -475,12 +476,13 @@ internal class NativePresentation(
     } catch (error: MaplibreException) {
       throw MlnFfiRecoverableFrameException("The MapLibre render session failed", error)
     }
-    return presented(attachment, frame, presentedView, captureProjection)
+    return presented(attachment, map, frame, presentedView, captureProjection)
   }
 
-  /** Renderer thread. Takes the frames that the host's frame pacer demanded. */
+  /** Renderer thread. Takes the frames that the session's pacing demanded. */
   private fun takePacedFrames(
     attachment: RendererAttachment,
+    map: MapHandle,
     session: RenderSessionHandle,
     demands: MlnFfiFrameDemands.Paced,
     frame: MlnFfiMapFrame,
@@ -488,9 +490,9 @@ internal class NativePresentation(
   ): MlnFfiFrameResult {
     val rendered =
       try {
-        if (attachment.pacer !== demands.pacer) {
-          session.setFramePacer(demands.pacer)
-          attachment.pacer = demands.pacer
+        if (attachment.pacing != demands.options) {
+          session.setFramePacing(demands.options)
+          attachment.pacing = demands.options
         }
         val results = session.drainFrameResults()
         if (results.any { it.disposition == RenderResult.FAILED })
@@ -505,7 +507,7 @@ internal class NativePresentation(
       } catch (error: MaplibreException) {
         throw sessionFailed(session, error)
       }
-    return presented(attachment, frame, rendered.view, captureProjection)
+    return presented(attachment, map, frame, rendered.view, captureProjection)
   }
 
   /** A frame to ask for again, which this pass demands. */
@@ -516,6 +518,7 @@ internal class NativePresentation(
 
   private fun presented(
     attachment: RendererAttachment,
+    map: MapHandle,
     frame: MlnFfiMapFrame,
     presentedView: MapView,
     captureProjection: Boolean,
@@ -530,7 +533,8 @@ internal class NativePresentation(
       }
     }
     return MlnFfiFrameResult.Rendered(
-      if (captureProjection) viewport.captureFrameProjection(presentedView, frame.target.extent)
+      if (captureProjection)
+        viewport.captureFrameProjection(map, presentedView, frame.target.extent)
       else null,
     )
   }
@@ -639,8 +643,8 @@ internal class NativePresentation(
     attachment.target = target
     try {
       if (demands is MlnFfiFrameDemands.Paced) {
-        started.setFramePacer(demands.pacer)
-        attachment.pacer = demands.pacer
+        started.setFramePacing(demands.options)
+        attachment.pacing = demands.options
       }
       attachment.await(started, started.ready)
       attachment.acquiresFrames =
@@ -673,7 +677,7 @@ internal class NativePresentation(
               // The session resizes its window's surface and the map in order with its frames.
               session.discarding.resize(extent.toLogicalExtent())
               // The resized window has no image yet, but a Vulkan session has nothing new to draw
-              // until the map changes, so a pacer would leave the window black.
+              // until the map changes, so paced frames would leave the window black.
               session.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
               null
             } else session.replaceTarget(target, extent)

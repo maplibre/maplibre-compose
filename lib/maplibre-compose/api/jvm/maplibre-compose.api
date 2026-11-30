@@ -2391,35 +2391,6 @@ public final class org/maplibre/compose/map/CameraProjection$Perspective : org/m
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/map/DebugOverlays {
-	public static final field $stable I
-	public fun <init> (Lorg/maplibre/compose/map/DebugOverlays;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lorg/maplibre/compose/map/DebugOverlays;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Z
-	public final fun component2 ()Z
-	public final fun component3 ()Z
-	public final fun component4 ()Z
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCollisionBoxes ()Z
-	public final fun getTileBorders ()Z
-	public final fun getTileParseStatus ()Z
-	public final fun getTileTimestamps ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/map/DebugOverlays$Builder {
-	public static final field $stable I
-	public final fun getCollisionBoxes ()Z
-	public final fun getTileBorders ()Z
-	public final fun getTileParseStatus ()Z
-	public final fun getTileTimestamps ()Z
-	public final fun setCollisionBoxes (Z)V
-	public final fun setTileBorders (Z)V
-	public final fun setTileParseStatus (Z)V
-	public final fun setTileTimestamps (Z)V
-}
-
 public final class org/maplibre/compose/map/DefaultMapRuntime {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/map/DefaultMapRuntime;
@@ -2744,11 +2715,9 @@ public final class org/maplibre/compose/map/RenderOptions {
 	public synthetic fun <init> (Lorg/maplibre/compose/map/RenderOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()Lorg/maplibre/compose/map/TileLodOptions;
-	public final fun component3 ()Lorg/maplibre/compose/map/DebugOverlays;
-	public final fun component4 ()Lorg/maplibre/compose/map/CameraProjection;
+	public final fun component3 ()Lorg/maplibre/compose/map/CameraProjection;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCameraProjection ()Lorg/maplibre/compose/map/CameraProjection;
-	public final fun getDebug ()Lorg/maplibre/compose/map/DebugOverlays;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
 	public fun hashCode ()I
@@ -2757,7 +2726,6 @@ public final class org/maplibre/compose/map/RenderOptions {
 
 public final class org/maplibre/compose/map/RenderOptions$Builder {
 	public static final field $stable I
-	public final fun debug (Lkotlin/jvm/functions/Function1;)V
 	public final fun getCameraProjection ()Lorg/maplibre/compose/map/CameraProjection;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
@@ -2767,7 +2735,6 @@ public final class org/maplibre/compose/map/RenderOptions$Builder {
 }
 
 public final class org/maplibre/compose/map/RenderOptions$Companion {
-	public final fun getDebug ()Lorg/maplibre/compose/map/RenderOptions;
 	public final fun getStandard ()Lorg/maplibre/compose/map/RenderOptions;
 }
 

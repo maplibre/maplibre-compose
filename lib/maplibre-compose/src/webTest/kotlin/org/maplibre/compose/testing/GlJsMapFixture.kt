@@ -56,7 +56,8 @@ internal class GlJsMapFixture(private var extent: MapExtent) : MapFixture {
   override val session: MapAdapter
     get() = glJsSession
 
-  override val gestures: CameraInputTarget
+  /** The compose recognizers' camera target, which the browser's map takes its input through. */
+  val gestures: CameraInputTarget
     get() = glJsSession
 
   override val style: StyleBinding?
@@ -248,3 +249,7 @@ private fun readCanvasPixel(canvas: HTMLCanvasElement, x: Int, y: Int): JsArray<
   js(
     "{ const gl = canvas.getContext('webgl2'); const pixels = new Uint8Array(4); gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels); return Array.from(pixels); }",
   )
+
+/** The browser map's camera target for compose's own recognizers. */
+internal val MapFixture.gestures: CameraInputTarget
+  get() = (this as GlJsMapFixture).gestures

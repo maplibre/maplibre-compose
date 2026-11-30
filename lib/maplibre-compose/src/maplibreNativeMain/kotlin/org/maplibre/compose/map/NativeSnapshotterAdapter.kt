@@ -25,7 +25,6 @@ import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.MapOptions
-import org.maplibre.nativeffi.MapProjectionHandle
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OffscreenTarget
 import org.maplibre.nativeffi.RenderDriverKind
@@ -223,7 +222,7 @@ private class NativeSnapshotterAdapter(
     // A snapshot is read once and never republished, so its extents are read with its camera.
     val geometry = current.map.getSnapshot().viewportGeometry(EdgeInsets())
     val (extents, metersPerDpAtCenter) =
-      MapProjectionHandle.create(current.map.getSnapshot().view).use { projection ->
+      current.map.projectionCreate(current.map.getSnapshot().view).use { projection ->
         MapViewportExtents(unprojectedCorners(projection, geometry.size)) to
           projection.metersPerPixelAtLatitude(geometry.camera.center.latitude.coerceIn(-90.0, 90.0))
       }
@@ -241,7 +240,7 @@ private class NativeSnapshotterAdapter(
         visibleRegion = extents.region,
         metersPerDpAtCenter = metersPerDpAtCenter,
       )
-      .withProjection(MapViewProjection(current.map.getSnapshot().view))
+      .withProjection(MapViewProjection(current.map, current.map.getSnapshot().view))
   }
 
   private fun createStyleBinding(

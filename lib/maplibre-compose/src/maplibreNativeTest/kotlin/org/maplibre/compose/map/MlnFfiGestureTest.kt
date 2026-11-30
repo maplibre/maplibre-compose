@@ -1,0 +1,77 @@
+package org.maplibre.compose.map
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.mlnffi.BridgeMapFixture
+import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.testing.runMapTest
+import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.GesturePointer
+import org.maplibre.nativeffi.GesturePointerDown
+import org.maplibre.nativeffi.PointerKind
+import org.maplibre.nativeffi.ScreenPoint
+
+class MlnFfiGestureTest {
+  @Test
+  fun a_drag_pans_the_camera_and_reports_one_gesture_through_its_glide() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitRendered()
+      val session = fixture.session
+      session.reconcileStyleRevision(StyleSnapshot.Empty)
+      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
+      val before = session.getCameraPosition().center
+      val y = session.viewportSize.height.value / 2.0
+
+      // A fast drag to the right, released while it still moves, so it glides on.
+      val start = session.gestureTime()
+      val down = GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(20.0, y))
+      assertNotNull(session.handleGesture(GestureInput.PointerDown(down), start))
+      for (step in 1..5) {
+        val moved = GesturePointer(1u, ScreenPoint(20.0 + step * 10.0, y))
+        session.handleGesture(GestureInput.PointerMove(moved), start + step * 10.0)
+      }
+      val up = GesturePointer(1u, ScreenPoint(70.0, y))
+      session.handleGesture(GestureInput.PointerUp(up), start + 50.0)
+
+      fixture.awaitUntil("the drag and its glide to end") { "gesture(false)" in fixture.events }
+      assertEquals(
+        listOf("gesture(true)", "gesture(false)"),
+        fixture.events.filter { it.startsWith("gesture(") },
+      )
+      // The content moved right, so the camera moved west, and farther than the drag alone.
+      val after = session.getCameraPosition().center
+      assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
+    }
+  }
+
+  @Test
+  fun a_camera_command_takes_the_camera_from_a_held_pointer() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitRendered()
+      fixture.bindState(fixture.state)
+      val session = fixture.session
+      session.reconcileStyleRevision(StyleSnapshot.Empty)
+      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
+      var cancelled = 0
+      session.onGestureCancelled = { cancelled++ }
+      val token = session.acquireGesture()
+      assertTrue(token.acceptsCommands, "the fixture's map took no gesture")
+
+      val animation =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          fixture.state.animateCamera(CameraUpdate(zoom = 3.0), CameraAnimation.Ease.Standard)
+        }
+      fixture.awaitUntil("the held pointer to be cancelled") { cancelled == 1 }
+      animation.cancel()
+    }
+  }
+}

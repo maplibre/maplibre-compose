@@ -15,7 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.interaction.internal.RecognizedMapInput
+import org.maplibre.compose.interaction.internal.ComposeRecognizedMapInput
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecognizedMapInputTest {
@@ -24,7 +24,13 @@ class RecognizedMapInputTest {
   @AfterTest fun closeMap() = map.close()
 
   private fun input(scope: CoroutineScope, target: RecordingGestureTarget = map.target) =
-    RecognizedMapInput(target, target::capture, { true }, { MapInteractions.Standard }, scope)
+    ComposeRecognizedMapInput(
+      target,
+      target::capture,
+      { true },
+      { MapInteractions.Standard },
+      scope,
+    )
 
   @Test
   fun host_callbacks_preserve_logical_units_and_scale_and_dispatch_clicks() = runTest {

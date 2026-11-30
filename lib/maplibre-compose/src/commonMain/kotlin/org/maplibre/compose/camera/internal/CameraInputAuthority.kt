@@ -89,7 +89,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
   ): CameraInputToken {
     owner.lifecycle.requireMain()
     val attachment = owner.currentMapAttachment
-    val target = attachment?.adapter as? CameraInputTarget
+    val target = attachment?.adapter as? GestureInputTarget
     val ready =
       attachment != null &&
         owner.attachmentAuthority.isCurrent(attachment) &&
@@ -175,7 +175,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
   inner class Token
   internal constructor(
     val attachment: MapAttachment?,
-    private val target: CameraInputTarget?,
+    private val target: GestureInputTarget?,
     ready: Boolean,
   ) {
     private var status = if (ready) Status.Open else Status.Cancelled

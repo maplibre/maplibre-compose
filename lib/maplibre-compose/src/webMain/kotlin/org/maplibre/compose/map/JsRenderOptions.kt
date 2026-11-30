@@ -8,7 +8,8 @@ public actual data class RenderOptions
 private constructor(
   public actual val maximumFps: Int?,
   public actual val tileLod: TileLodOptions,
-  public actual val debug: DebugOverlays,
+  /** Overlays that show how the map renders. */
+  public val debug: DebugOverlays,
 ) {
   public actual constructor(
     from: RenderOptions,
@@ -29,7 +30,8 @@ private constructor(
     public actual var tileLod: TileLodOptions = from.tileLod
     internal val debugBuilder = DebugOverlays.Builder(from.debug)
 
-    public actual fun debug(block: DebugOverlays.Builder.() -> Unit) {
+    /** See [RenderOptions.debug]. */
+    public fun debug(block: DebugOverlays.Builder.() -> Unit) {
       debugBuilder.apply(block)
     }
   }
@@ -38,7 +40,8 @@ private constructor(
     public actual val Standard: RenderOptions =
       RenderOptions(null, TileLodOptions.Standard, DebugOverlays.None)
 
-    public actual val Debug: RenderOptions =
+    /** [Standard] with tile borders and collision boxes drawn. */
+    public val Debug: RenderOptions =
       RenderOptions(Standard) {
         debug {
           tileBorders = true
@@ -48,18 +51,22 @@ private constructor(
   }
 }
 
+/** Overlays that show how the map renders. */
 @Immutable
-public actual data class DebugOverlays
+public data class DebugOverlays
 private constructor(
-  public actual val tileBorders: Boolean,
-  public actual val collisionBoxes: Boolean,
+  /** Draws the boundary of every tile the map is built from. */
+  public val tileBorders: Boolean,
+  /** Draws the boxes symbol placement uses to decide what to hide. */
+  public val collisionBoxes: Boolean,
   /** Draws the camera's padding, which is where it considers its center to be. */
   public val padding: Boolean,
   /** Shades the map by how many times each pixel was drawn. */
   public val overdrawInspector: Boolean,
 ) {
-  public actual constructor(
-    from: DebugOverlays,
+  /** Edits [from]; omitted overlays inherit. */
+  public constructor(
+    from: DebugOverlays = None,
     block: Builder.() -> Unit,
   ) : this(Builder(from).apply(block))
 
@@ -73,19 +80,21 @@ private constructor(
   )
 
   @MapOptionsDsl
-  public actual class Builder internal actual constructor(from: DebugOverlays) {
-    public actual var tileBorders: Boolean = from.tileBorders
-    public actual var collisionBoxes: Boolean = from.collisionBoxes
+  public class Builder internal constructor(from: DebugOverlays) {
+    /** See [DebugOverlays.tileBorders]. */
+    public var tileBorders: Boolean = from.tileBorders
+    /** See [DebugOverlays.collisionBoxes]. */
+    public var collisionBoxes: Boolean = from.collisionBoxes
     /** See [DebugOverlays.padding]. */
     public var padding: Boolean = from.padding
     /** See [DebugOverlays.overdrawInspector]. */
     public var overdrawInspector: Boolean = from.overdrawInspector
 
-    internal actual fun build(): DebugOverlays =
+    internal fun build(): DebugOverlays =
       DebugOverlays(tileBorders, collisionBoxes, padding, overdrawInspector)
   }
 
-  internal actual companion object {
-    actual val None: DebugOverlays = DebugOverlays(false, false, false, false)
+  internal companion object {
+    val None: DebugOverlays = DebugOverlays(false, false, false, false)
   }
 }

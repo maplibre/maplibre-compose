@@ -2,7 +2,7 @@ package org.maplibre.compose.mlnffi
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.nativeffi.FramePacerHandle
+import org.maplibre.nativeffi.FramePacingOptions
 
 /** Pixel-aligned destination for a completed render target in a Compose draw scope. */
 internal data class MlnFfiMapDestination(
@@ -44,10 +44,11 @@ internal sealed interface MlnFfiMapFrameAcquisition {
 /** How a render session's frames are demanded. */
 internal sealed interface MlnFfiFrameDemands {
   /**
-   * [pacer] demands frames at display refreshes. Frame passes only take frame results. A pass that
-   * finds another pacer than the session's gives the session the new one.
+   * The session demands its own frames at display refreshes, paced with [options]. Frame passes
+   * only take frame results. A pass that finds other options than the session's gives the session
+   * the new ones.
    */
-  class Paced(val pacer: FramePacerHandle) : MlnFfiFrameDemands
+  data class Paced(val options: FramePacingOptions) : MlnFfiFrameDemands
 
   /**
    * The session's redraw wake asks the host for a frame pass, which demands one frame. The host

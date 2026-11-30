@@ -13,6 +13,7 @@ import org.maplibre.compose.util.toLatLng
 import org.maplibre.compose.util.toPosition
 import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapProjectionHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
@@ -84,22 +85,34 @@ internal fun unprojectedCorners(
 }
 
 /**
- * Projects for one frozen [view]. A view is plain data, so this holds no native resource and stays
- * valid after the map moves; each call opens a short-lived projection.
+ * Projects for one [view] of [map]. A view is plain data, so this holds no native resource and
+ * stays valid after the map moves; each call opens a short-lived projection, which converts over
+ * the terrain that the map has loaded by then. Once [map] is released, every call returns null.
  */
-internal class MapViewProjection(private val view: MapView) : ViewportProjection {
-  override fun screenLocationFromPosition(position: Position): DpOffset =
-    MapProjectionHandle.create(view).use {
-      it.pixelForLatLng(position.toLatLng()).toDpOffset()
-    }
+internal class MapViewProjection(private val map: MapHandle, private val view: MapView) :
+  ViewportProjection {
+  override fun screenLocationFromPosition(position: Position): DpOffset? = project {
+    it.pixelForLatLng(position.toLatLng()).toDpOffset()
+  }
 
-  override fun positionFromScreenLocation(offset: DpOffset): Position =
-    MapProjectionHandle.create(view).use {
-      it.latLngForPixelUnwrapped(offset.toScreenPoint()).toPosition()
-    }
+  override fun positionFromScreenLocation(offset: DpOffset): Position? = project {
+    it.latLngForPixelUnwrapped(offset.toScreenPoint()).toPosition()
+  }
 
-  override fun metersPerDpAtLatitude(latitude: Double): Double =
-    MapProjectionHandle.create(view).use {
-      it.metersPerPixelAtLatitude(latitude.coerceIn(-90.0, 90.0))
-    }
+  override fun metersPerDpAtLatitude(latitude: Double): Double? = project {
+    it.metersPerPixelAtLatitude(latitude.coerceIn(-90.0, 90.0))
+  }
+
+  private inline fun <T> project(block: (MapProjectionHandle) -> T): T? {
+    if (map.isClosed) return null
+    val projection =
+      try {
+        map.projectionCreate(view)
+      } catch (error: IllegalStateException) {
+        // The map was released after the check.
+        if (map.isClosed) return null
+        throw error
+      }
+    return projection.use(block)
+  }
 }

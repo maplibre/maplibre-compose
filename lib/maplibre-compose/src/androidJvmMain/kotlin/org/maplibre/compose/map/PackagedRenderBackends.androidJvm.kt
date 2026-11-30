@@ -3,9 +3,7 @@ package org.maplibre.compose.map
 import org.maplibre.compose.mlnffi.MapRenderBackend
 
 internal actual fun packagedRenderBackends(): Set<MapRenderBackend> =
-  MapRenderBackend::class
-    .java
-    .classLoader
+  checkNotNull(MapRenderBackend::class.java.classLoader) { "The library has no class loader" }
     .getResources(PackagedRenderBackendResource)
     .toList()
     .flatMapTo(mutableSetOf()) { url ->

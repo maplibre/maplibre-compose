@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import org.maplibre.compose.camera.internal.CameraInputTarget
+import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
 import org.maplibre.compose.interaction.internal.MapInputAttachment
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
@@ -112,7 +112,7 @@ internal fun <T> MapPresentationContent(
   val inputScope = rememberCoroutineScope()
   DisposableEffect(mapAttachment, clickDispatcher) {
     val presented = mapAttachment ?: return@DisposableEffect onDispose {}
-    val target = presented.adapter as? CameraInputTarget ?: return@DisposableEffect onDispose {}
+    val target = presented.adapter as? GestureInputTarget ?: return@DisposableEffect onDispose {}
     val input =
       RecognizedMapInput(
         target,

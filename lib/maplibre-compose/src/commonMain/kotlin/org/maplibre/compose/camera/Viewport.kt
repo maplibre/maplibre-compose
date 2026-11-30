@@ -16,9 +16,9 @@ import org.maplibre.spatialk.geojson.Position
  * applies a new camera or size, and draws that transform in its next frame, so the screen can lag
  * the newest instance by a frame. Every property and method of one instance answers for the
  * transform it describes, even after the camera has moved on, so read `viewport` again for the
- * latest one. One exception: in the browser, on a map with terrain, the conversions between
- * positions and screen offsets read the live elevation data, so their results can change as
- * elevation tiles load.
+ * latest one. One exception: on a map with terrain, the conversions between positions and screen
+ * offsets read the elevation data that the map has loaded, so their results can change as elevation
+ * tiles load.
  */
 @Immutable
 public data class Viewport
@@ -60,7 +60,7 @@ internal constructor(
    * viewport's transform places it, even after the camera has moved on.
    *
    * Longitudes equivalent modulo 360° project onto the world copy nearest the camera center.
-   * Returns null for a viewport that did not come from the map.
+   * Returns null for a viewport that did not come from the map, or once the map is released.
    */
   public fun screenLocationFromPosition(position: Position): DpOffset? =
     projection?.screenLocationFromPosition(position)
@@ -70,14 +70,14 @@ internal constructor(
    * this viewport's transform places it, even after the camera has moved on.
    *
    * Longitude preserves the visible world copy and may extend past ±180°. Returns null for a
-   * viewport that did not come from the map.
+   * viewport that did not come from the map, or once the map is released.
    */
   public fun positionFromScreenLocation(offset: DpOffset): Position? =
     projection?.positionFromScreenLocation(offset)
 
   /**
    * The ground distance that one dp covers at [latitude] in this viewport's transform. Returns null
-   * for a viewport that did not come from the map.
+   * for a viewport that did not come from the map, or once the map is released.
    */
   public fun metersPerDpAtLatitude(latitude: Double): Double? =
     projection?.metersPerDpAtLatitude(latitude)
@@ -85,9 +85,9 @@ internal constructor(
 
 /** The projection of one transform, independent of later camera changes. */
 internal interface ViewportProjection {
-  fun screenLocationFromPosition(position: Position): DpOffset
+  fun screenLocationFromPosition(position: Position): DpOffset?
 
-  fun positionFromScreenLocation(offset: DpOffset): Position
+  fun positionFromScreenLocation(offset: DpOffset): Position?
 
-  fun metersPerDpAtLatitude(latitude: Double): Double
+  fun metersPerDpAtLatitude(latitude: Double): Double?
 }

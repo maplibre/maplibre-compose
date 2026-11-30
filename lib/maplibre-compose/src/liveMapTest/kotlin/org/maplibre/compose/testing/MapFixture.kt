@@ -10,7 +10,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import org.maplibre.compose.camera.internal.CameraInputTarget
 import org.maplibre.compose.map.DefaultStyleCompositionEvaluator
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
@@ -34,8 +33,6 @@ internal interface MapFixture : AutoCloseable {
 
   /** Public logical-map surface exercised by style-handle tests. */
   val state: MapState
-
-  val gestures: CameraInputTarget
 
   val style: StyleBinding?
 
