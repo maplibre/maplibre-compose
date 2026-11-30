@@ -38,9 +38,9 @@ import org.maplibre.spatialk.units.extensions.degrees
 import org.maplibre.spatialk.units.extensions.meters
 
 @OptIn(ExperimentalTestApi::class)
-class LocationIndicatorCompositionTest {
+class LocationPuckCompositionTest {
   @Test
-  fun nativeUpdatesWrapAndResetWithoutSourcesOrViewportReads() = runComposeUiTest {
+  fun updatesAnimateAndResetWithoutSourcesOrViewportReads() = runComposeUiTest {
     val style = RecordingStyleBinding()
     val reconciler = StyleReconciler()
     var location by mutableStateOf<Position?>(Position(179.0, 52.0))
@@ -59,7 +59,7 @@ class LocationIndicatorCompositionTest {
                   null
                 },
             ) {
-              LocationIndicatorLayer(
+              LocationPuckLayer(
                 id = "user",
                 location = location,
                 bearing = bearing,
@@ -78,11 +78,11 @@ class LocationIndicatorCompositionTest {
     assertEquals(setOf("user"), style.layers.keys)
     assertTrue(style.sources.isEmpty())
     assertEquals(0, viewportReads)
-    assertEquals(0.0, paint("bearing-accuracy").jsonPrimitive.double)
-    assertEquals(20.0, paint("accuracy-radius").jsonPrimitive.double)
+    assertEquals(0.0, paint("puck-bearing-accuracy").jsonPrimitive.double)
+    assertEquals(20.0, paint("puck-accuracy-radius").jsonPrimitive.double)
     assertEquals(
       2000.0,
-      paint("location-transition").jsonObject.getValue("duration").jsonPrimitive.double,
+      paint("puck-position-transition").jsonObject.getValue("duration").jsonPrimitive.double,
     )
 
     runOnIdle {
@@ -90,48 +90,61 @@ class LocationIndicatorCompositionTest {
       bearing = Bearing.North + 350.degrees
     }
     waitForIdle()
-    assertEquals(181.0, paint("location").jsonArray[1].jsonPrimitive.double)
+    // The puck itself moves the shorter way, across the antimeridian.
+    assertEquals(-179.0, paint("puck-position").jsonArray[0].jsonPrimitive.double)
     assertEquals(
       0.0,
-      paint("bearing-transition").jsonObject.getValue("duration").jsonPrimitive.double,
+      paint("puck-bearing-transition").jsonObject.getValue("duration").jsonPrimitive.double,
     )
     runOnIdle { bearing = Bearing.North + 10.degrees }
     waitForIdle()
     assertEquals(
       2000.0,
-      paint("bearing-transition").jsonObject.getValue("duration").jsonPrimitive.double,
+      paint("puck-bearing-transition").jsonObject.getValue("duration").jsonPrimitive.double,
     )
-    assertEquals(15.0, paint("bearing-accuracy").jsonPrimitive.double)
+    assertEquals(15.0, paint("puck-bearing-accuracy").jsonPrimitive.double)
     runOnIdle { accuracy = 25.degrees }
     waitForIdle()
-    assertEquals(25.0, paint("bearing-accuracy").jsonPrimitive.double)
+    assertEquals(25.0, paint("puck-bearing-accuracy").jsonPrimitive.double)
     assertEquals(
       2000.0,
-      paint("bearing-accuracy-transition").jsonObject.getValue("duration").jsonPrimitive.double,
+      paint("puck-bearing-accuracy-transition")
+        .jsonObject
+        .getValue("duration")
+        .jsonPrimitive
+        .double,
     )
     runOnIdle { accuracy = null }
     waitForIdle()
-    assertEquals(0.0, paint("bearing-accuracy").jsonPrimitive.double)
+    assertEquals(0.0, paint("puck-bearing-accuracy").jsonPrimitive.double)
     assertEquals(
       0.0,
-      paint("bearing-accuracy-transition").jsonObject.getValue("duration").jsonPrimitive.double,
+      paint("puck-bearing-accuracy-transition")
+        .jsonObject
+        .getValue("duration")
+        .jsonPrimitive
+        .double,
     )
     runOnIdle { accuracy = 250.degrees }
     waitForIdle()
-    assertEquals(180.0, paint("bearing-accuracy").jsonPrimitive.double)
+    assertEquals(180.0, paint("puck-bearing-accuracy").jsonPrimitive.double)
     assertEquals(
       0.0,
-      paint("bearing-accuracy-transition").jsonObject.getValue("duration").jsonPrimitive.double,
+      paint("puck-bearing-accuracy-transition")
+        .jsonObject
+        .getValue("duration")
+        .jsonPrimitive
+        .double,
     )
     runOnIdle { location = null }
     waitForIdle()
     assertTrue(style.layers.isEmpty())
     runOnIdle { location = Position(-178.0, 52.0) }
     waitForIdle()
-    assertEquals(-178.0, paint("location").jsonArray[1].jsonPrimitive.double)
+    assertEquals(-178.0, paint("puck-position").jsonArray[0].jsonPrimitive.double)
     assertEquals(
       0.0,
-      paint("bearing-transition").jsonObject.getValue("duration").jsonPrimitive.double,
+      paint("puck-bearing-transition").jsonObject.getValue("duration").jsonPrimitive.double,
     )
   }
 
@@ -162,29 +175,29 @@ class LocationIndicatorCompositionTest {
         rememberStyleComposition(
           maybeStyle = style,
           content = {
-            LocationIndicatorLayer(id = "user", locationState = state)
+            LocationPuckLayer(id = "user", locationState = state)
           },
         )
       LaunchedEffect(revision) { revision?.let { reconciler.apply(style, it) } }
     }
     waitForIdle()
     val paint = style.layers.getValue("user").getValue("paint").jsonObject
-    assertEquals(90.0, paint.getValue("bearing").jsonPrimitive.double)
-    assertEquals(12.0, paint.getValue("accuracy-radius").jsonPrimitive.double)
-    assertEquals(5.0, paint.getValue("bearing-accuracy").jsonPrimitive.double)
+    assertEquals(90.0, paint.getValue("puck-bearing").jsonPrimitive.double)
+    assertEquals(12.0, paint.getValue("puck-accuracy-radius").jsonPrimitive.double)
+    assertEquals(5.0, paint.getValue("puck-bearing-accuracy").jsonPrimitive.double)
     runOnIdle { state.lastHeading = state.lastHeading!!.copy(accuracy = 40.degrees) }
     waitForIdle()
     val course = style.layers.getValue("user").getValue("paint").jsonObject
-    assertEquals(60.0, course.getValue("bearing").jsonPrimitive.double)
-    assertEquals(30.0, course.getValue("bearing-accuracy").jsonPrimitive.double)
+    assertEquals(60.0, course.getValue("puck-bearing").jsonPrimitive.double)
+    assertEquals(30.0, course.getValue("puck-bearing-accuracy").jsonPrimitive.double)
     runOnIdle {
       state.lastHeading = null
       state.lastLocation = state.lastLocation!!.copy(courseAccuracy = null)
     }
     waitForIdle()
     val unknown = style.layers.getValue("user").getValue("paint").jsonObject
-    assertEquals(60.0, unknown.getValue("bearing").jsonPrimitive.double)
-    assertEquals(0.0, unknown.getValue("bearing-accuracy").jsonPrimitive.double)
+    assertEquals(60.0, unknown.getValue("puck-bearing").jsonPrimitive.double)
+    assertEquals(0.0, unknown.getValue("puck-bearing-accuracy").jsonPrimitive.double)
   }
 
   @Test
@@ -203,7 +216,7 @@ class LocationIndicatorCompositionTest {
         rememberStyleComposition(
           maybeStyle = style,
           content = {
-            LocationIndicatorLayer(
+            LocationPuckLayer(
               id = "user",
               locationState = locationState,
               onClick =
@@ -240,12 +253,5 @@ class LocationIndicatorCompositionTest {
     runOnIdle { enabled = false }
     waitForIdle()
     assertEquals(null, checkNotNull(latest).layers.single().onClick)
-  }
-
-  @Test
-  fun longitudeTargetsStayInTheNearestWorld() {
-    assertEquals(-181.0, unwrapLongitude(179.0, -179.0))
-    assertEquals(541.0, unwrapLongitude(-179.0, 539.0))
-    assertEquals(-179.0, unwrapLongitude(-179.0, null))
   }
 }

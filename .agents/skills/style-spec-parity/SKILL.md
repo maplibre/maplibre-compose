@@ -114,12 +114,11 @@ move the test from the `glJsOnly*` list into the shared cases.
 A whole type has no binding filter like a property does. Put the public
 composable in the source set that has the engine:
 
-- Native only: `maplibreNativeMain`, as `LocationIndicatorLayer` does.
+- Native only: `maplibreNativeMain`.
 - GL JS only: `webMain`.
 
 The other platform's demo or helper uses `expect`/`actual` when it needs a
-stand-in, the way `NativeLocationIndicator` falls back to nothing on the
-browser.
+stand-in.
 
 ## Verify
 

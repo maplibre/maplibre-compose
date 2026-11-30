@@ -1870,17 +1870,56 @@ public final class org/maplibre/compose/layers/LineLayerKt {
 	public static final fun LineLayer-eqlZw5w (Ljava/lang/String;Lorg/maplibre/compose/sources/VectorSource;Ljava/lang/String;FFLorg/maplibre/compose/expressions/ast/Expression;ZLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLandroidx/compose/runtime/Composer;IIIIII)V
 }
 
-public final class org/maplibre/compose/layers/LocationIndicatorDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/layers/LocationIndicatorDefaults;
-	public final fun bearingImage-Iv8Zu3U (JLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/expressions/ast/Expression;
-	public final fun shadowImage-Iv8Zu3U (JLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/expressions/ast/Expression;
-	public final fun topImage-dgg9oW8 (JJLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/expressions/ast/Expression;
+public final class org/maplibre/compose/layers/LocationPuckLayerKt {
+	public static final fun LocationPuckLayer-2CZ--a4 (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;FFZLorg/maplibre/compose/layers/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
+	public static final fun LocationPuckLayer-6m4wxSo (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;FFZLorg/maplibre/compose/layers/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
 }
 
-public final class org/maplibre/compose/layers/LocationIndicatorLayerComposableKt {
-	public static final fun LocationIndicatorLayer-Ni5awnM (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;FFZLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;JJLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;FFFFFLorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;IIII)V
-	public static final fun LocationIndicatorLayer-Y1F1E78 (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;FFZLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;JJLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;FFFFFLorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;IIII)V
+public final class org/maplibre/compose/layers/LocationPuckStyle {
+	public static final field $stable I
+	public static final field Companion Lorg/maplibre/compose/layers/LocationPuckStyle$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (FJFJFJFJFJJFJFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FJFJFJFJFJJFJFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-D9Ej5fM ()F
+	public final fun component10-0d7_KjU ()J
+	public final fun component11-0d7_KjU ()J
+	public final fun component12-D9Ej5fM ()F
+	public final fun component13-0d7_KjU ()J
+	public final fun component14 ()F
+	public final fun component15-D9Ej5fM ()F
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-D9Ej5fM ()F
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-D9Ej5fM ()F
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-D9Ej5fM ()F
+	public final fun component8-0d7_KjU ()J
+	public final fun component9-D9Ej5fM ()F
+	public final fun copy-ccXvd0M (FJFJFJFJFJJFJFF)Lorg/maplibre/compose/layers/LocationPuckStyle;
+	public static synthetic fun copy-ccXvd0M$default (Lorg/maplibre/compose/layers/LocationPuckStyle;FJFJFJFJFJJFJFFILjava/lang/Object;)Lorg/maplibre/compose/layers/LocationPuckStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccuracyBorderColor-0d7_KjU ()J
+	public final fun getAccuracyBorderWidth-D9Ej5fM ()F
+	public final fun getAccuracyColor-0d7_KjU ()J
+	public final fun getBearingAccuracyColor-0d7_KjU ()J
+	public final fun getBearingAccuracyRadius-D9Ej5fM ()F
+	public final fun getBearingArrowColor-0d7_KjU ()J
+	public final fun getBearingRadius-D9Ej5fM ()F
+	public final fun getBorderColor-0d7_KjU ()J
+	public final fun getBorderWidth-D9Ej5fM ()F
+	public final fun getColor-0d7_KjU ()J
+	public final fun getPerspectiveCompensation ()F
+	public final fun getRadius-D9Ej5fM ()F
+	public final fun getShadowColor-0d7_KjU ()J
+	public final fun getShadowRadius-D9Ej5fM ()F
+	public final fun getTiltDisplacement-D9Ej5fM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/layers/LocationPuckStyle$Companion {
+	public final fun getStandard ()Lorg/maplibre/compose/layers/LocationPuckStyle;
 }
 
 public abstract interface class org/maplibre/compose/layers/MutableLayerHandle : org/maplibre/compose/layers/LayerHandle {

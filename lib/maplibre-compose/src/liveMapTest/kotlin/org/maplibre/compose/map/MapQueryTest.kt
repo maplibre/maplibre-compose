@@ -24,7 +24,7 @@ import org.maplibre.compose.expressions.dsl.Feature
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
 import org.maplibre.compose.expressions.value.StringValue
-import org.maplibre.compose.layers.LocationIndicatorLayer
+import org.maplibre.compose.layers.LocationPuckLayer
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.LayerPropertyKind
 import org.maplibre.compose.testing.MapFixture
@@ -268,69 +268,67 @@ class MapQueryTest {
   }
 
   @Test
-  fun location_indicator_queries_return_one_point_and_follow_visibility(): MapTestResult =
-    runMapTest {
-      createMapFixture().use { fixture ->
-        fixture.loadStyle(BaseStyle.Json(OverlappingFillStyle))
-        fixture.awaitMapReady()
-        fixture.declare {
-          LocationIndicatorLayer(
-            id = "indicator",
-            location = Position(0.0, 0.0),
-            bearing = Bearing.North,
-          )
-        }
-        val style = assertNotNull(fixture.style)
-        suspend fun indicatorHits() =
-          fixture.state.queryRenderedFeatures(Center, setOf("indicator"))
-        fixture.pumpUntil("indicator and source features") {
-          fixture.state.queryRenderedFeatures(Center).size == 3
-        }
-        val hit = indicatorHits().single()
-        assertEquals(Position(0.0, 0.0), assertIs<Point>(hit.geometry).coordinates)
-        assertTrue(hit.properties.orEmpty().isEmpty())
-        assertEquals(
-          1,
-          fixture.state
-            .queryRenderedFeatures(DpRect(250.dp, 250.dp, 262.dp, 262.dp), setOf("indicator"))
-            .size,
+  fun location_puck_queries_return_one_point_and_follow_visibility(): MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(BaseStyle.Json(OverlappingFillStyle))
+      fixture.awaitMapReady()
+      fixture.declare {
+        LocationPuckLayer(
+          id = "indicator",
+          location = Position(0.0, 0.0),
+          bearing = Bearing.North,
         )
-        assertTrue(
-          fixture.state.queryRenderedFeatures(DpOffset(20.dp, 20.dp), setOf("indicator")).isEmpty(),
-        )
-        assertTrue(fixture.state.queryRenderedFeatures(Center, emptySet()).isEmpty())
-        // Native's dynamic feature index does not apply source-feature predicates to indicators.
-        assertIs<Point>(
-          fixture.state
-            .queryRenderedFeatures(
-              Center,
-              predicate = Feature["name"].cast<StringValue>() eq const("missing"),
-            )
-            .single()
-            .geometry,
-        )
-        style.run {
-          style.setLayerProperty(
-            "indicator",
-            "visibility",
-            JsonPrimitive("none"),
-            LayerPropertyKind.Layout,
-          )
-        }
-        fixture.pumpUntil("hidden indicator") { indicatorHits().isEmpty() }
-        style.run {
-          style.setLayerProperty(
-            "indicator",
-            "visibility",
-            JsonPrimitive("visible"),
-            LayerPropertyKind.Layout,
-          )
-        }
-        fixture.pumpUntil("visible indicator") { indicatorHits().size == 1 }
-        style.run { style.removeLayer("indicator") }
-        fixture.pumpUntil("removed indicator") { indicatorHits().isEmpty() }
       }
+      val style = assertNotNull(fixture.style)
+      suspend fun indicatorHits() = fixture.state.queryRenderedFeatures(Center, setOf("indicator"))
+      fixture.pumpUntil("indicator and source features") {
+        fixture.state.queryRenderedFeatures(Center).size == 3
+      }
+      val hit = indicatorHits().single()
+      assertEquals(Position(0.0, 0.0), assertIs<Point>(hit.geometry).coordinates)
+      assertTrue(hit.properties.orEmpty().isEmpty())
+      assertEquals(
+        1,
+        fixture.state
+          .queryRenderedFeatures(DpRect(250.dp, 250.dp, 262.dp, 262.dp), setOf("indicator"))
+          .size,
+      )
+      assertTrue(
+        fixture.state.queryRenderedFeatures(DpOffset(20.dp, 20.dp), setOf("indicator")).isEmpty(),
+      )
+      assertTrue(fixture.state.queryRenderedFeatures(Center, emptySet()).isEmpty())
+      // The puck's point has no properties, so a predicate on one leaves it out.
+      assertTrue(
+        fixture.state
+          .queryRenderedFeatures(
+            Center,
+            setOf("indicator"),
+            predicate = Feature["name"].cast<StringValue>() eq const("missing"),
+          )
+          .isEmpty(),
+      )
+      style.run {
+        style.setLayerProperty(
+          "indicator",
+          "visibility",
+          JsonPrimitive("none"),
+          LayerPropertyKind.Layout,
+        )
+      }
+      fixture.pumpUntil("hidden indicator") { indicatorHits().isEmpty() }
+      style.run {
+        style.setLayerProperty(
+          "indicator",
+          "visibility",
+          JsonPrimitive("visible"),
+          LayerPropertyKind.Layout,
+        )
+      }
+      fixture.pumpUntil("visible indicator") { indicatorHits().size == 1 }
+      style.run { style.removeLayer("indicator") }
+      fixture.pumpUntil("removed indicator") { indicatorHits().isEmpty() }
     }
+  }
 
   private companion object {
     /** The center of [MapFixture.DefaultExtent], in the logical pixels a query takes. */
