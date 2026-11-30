@@ -32,8 +32,8 @@ class DesktopPackagedStyleTest {
   }
 
   /**
-   * mbgl routes `file:` styles to its local file source. This tests that source's handling of
-   * percent-encoded non-ASCII paths.
+   * MapLibre Native routes `file:` styles to its local file source. This tests that source's
+   * handling of percent-encoded non-ASCII paths.
    */
   @Test
   fun `a style beside the application loads from a path with spaces and no ASCII`() = runMapTest {

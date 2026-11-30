@@ -243,8 +243,6 @@ internal class GlJsStyleBinding(
     geometryAttachments.forEach { it.close() }
   }
 
-  override val supportsCustomDemEncoding: Boolean = true
-
   /** GL JS rejects a raster-dem source that carries a `scheme`, and reads only XYZ tiles. */
   override val supportsRasterDemScheme: Boolean = false
 
@@ -973,8 +971,6 @@ internal class GlJsStyleBinding(
     }
   }
 
-  override val supportsSky: Boolean = true
-
   override suspend fun skyProperty(name: String): JsonElement? {
     requireCurrent()
     val sky = map.getSky() ?: return null
@@ -993,8 +989,6 @@ internal class GlJsStyleBinding(
       }
     }
   }
-
-  override val supportsProjection: Boolean = true
 
   override suspend fun projectionProperty(name: String): JsonElement? {
     requireCurrent()

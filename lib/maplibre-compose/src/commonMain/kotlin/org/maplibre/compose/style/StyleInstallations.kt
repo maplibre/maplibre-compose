@@ -115,8 +115,7 @@ internal class LayerInstallation(
     private set
 
   private var durationScale = animatorDurationScale
-  private var current = definition.resolveFor(style, animatorDurationScale)
-  private val reportedUnsupported = mutableSetOf<String>()
+  private var current = definition.resolveFor(animatorDurationScale)
 
   /** The engine's outcome for adding this layer. */
   val added: StyleCommand
@@ -124,7 +123,6 @@ internal class LayerInstallation(
   init {
     style.requireCurrent()
     added = style.addLayer(current, beforeLayerId)
-    reportUnsupported(definition)
   }
 
   /**
@@ -136,11 +134,10 @@ internal class LayerInstallation(
     style.requireCurrent()
     require(definition.id == id) { "A layer handle cannot change resource identity" }
     if (definition == this.definition && animatorDurationScale == durationScale) return
-    val next = definition.resolveFor(style, animatorDurationScale)
+    val next = definition.resolveFor(animatorDurationScale)
     if (next == current) {
       this.definition = definition
       durationScale = animatorDurationScale
-      reportUnsupported(definition)
       return
     }
     val writes = buildList {
@@ -173,7 +170,6 @@ internal class LayerInstallation(
     current = next
     this.definition = definition
     durationScale = animatorDurationScale
-    reportUnsupported(definition)
   }
 
   fun remove(): StyleCommand {
@@ -218,25 +214,6 @@ internal class LayerInstallation(
       }
   }
 
-  private fun reportUnsupported(definition: LayerDefinition) {
-    definition.unsupportedProperties.forEach { (name, reason) ->
-      if (reportedUnsupported.add(name)) {
-        style.logger?.w { "Layer '$id' of type '${definition.type}' cannot set '$name': $reason" }
-      }
-    }
-    if (!definition.filterUnsupportedProperties) return
-    listOf("layout", "paint").forEach { section ->
-      (definition.value[section] as? JsonObject)?.forEach { (name, value) ->
-        val reason = style.unsupportedLayerPropertyReason(definition.type, name)
-        if (reason != null && value !is JsonNull && reportedUnsupported.add(name)) {
-          style.logger?.w {
-            "Layer '$id' of type '${definition.type}' cannot set '$name': $reason"
-          }
-        }
-      }
-    }
-  }
-
   private companion object {
     val RootPropertyNames = setOf("source-layer", "minzoom", "maxzoom", "filter")
   }
@@ -254,27 +231,9 @@ private fun clearingValue(kind: LayerPropertyKind, name: String): JsonElement =
     else -> JsonNull
   }
 
-/** Applies compatibility filtering and the system animation-duration scale. */
-private fun LayerDefinition.resolveFor(
-  style: StyleBinding,
-  animatorDurationScale: Float,
-): JsonObject {
-  fun JsonObject.withoutUnsupported(): JsonObject =
-    if (filterUnsupportedProperties)
-      JsonObject(filterKeys { style.unsupportedLayerPropertyReason(type, it) == null })
-    else this
-
-  val resolved = value.toMutableMap()
-  (resolved["layout"] as? JsonObject)?.withoutUnsupported()?.let {
-    if (it.isEmpty() && filterUnsupportedProperties) resolved.remove("layout")
-    else resolved["layout"] = it
-  }
-  (resolved["paint"] as? JsonObject)
-    ?.withoutUnsupported()
-    ?.withScaledTransitions(animatorDurationScale)
-    ?.let {
-      if (it.isEmpty() && filterUnsupportedProperties) resolved.remove("paint")
-      else resolved["paint"] = it
-    }
-  return JsonObject(resolved)
+/** Applies the system animation-duration scale. */
+private fun LayerDefinition.resolveFor(animatorDurationScale: Float): JsonObject {
+  val paint = value["paint"] as? JsonObject ?: return value
+  val scaled = paint.withScaledTransitions(animatorDurationScale)
+  return if (scaled === paint) value else JsonObject(value + ("paint" to scaled))
 }

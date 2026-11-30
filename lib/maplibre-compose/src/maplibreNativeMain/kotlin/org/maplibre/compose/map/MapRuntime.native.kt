@@ -22,8 +22,11 @@ internal constructor(
    */
   // Exposes kotlinx-io Path, which is not yet stable.
   @ExperimentalMaplibreComposeApi public val cacheFile: Path?,
-  /** Maximum ambient cache size in bytes. Defaults to 50 MiB, the MapLibre Native default. */
-  public val maximumCacheSizeBytes: Long,
+  /**
+   * Maximum ambient cache size in bytes. Offline packs don't count toward it. Null keeps MapLibre's
+   * default of 50 MB.
+   */
+  public val maximumCacheSizeBytes: Long?,
   public actual val requestInterceptor: MapRequestInterceptor?,
   public actual val resourceProvider: MapResourceProvider?,
   public actual val mainDispatcher: CoroutineDispatcher,
@@ -50,7 +53,7 @@ internal constructor(
     @ExperimentalMaplibreComposeApi public var cacheFile: Path? = from.cacheFile
 
     /** See [MapRuntimeOptions.maximumCacheSizeBytes]. */
-    public var maximumCacheSizeBytes: Long = from.maximumCacheSizeBytes
+    public var maximumCacheSizeBytes: Long? = from.maximumCacheSizeBytes
 
     public actual var requestInterceptor: MapRequestInterceptor? = from.requestInterceptor
     public actual var resourceProvider: MapResourceProvider? = from.resourceProvider
@@ -61,16 +64,13 @@ internal constructor(
     public actual val Standard: MapRuntimeOptions =
       MapRuntimeOptions(
         cacheFile = null,
-        maximumCacheSizeBytes = DefaultMaximumCacheSizeBytes,
+        maximumCacheSizeBytes = null,
         requestInterceptor = null,
         resourceProvider = null,
         mainDispatcher = Dispatchers.Main,
       )
   }
 }
-
-// MapLibre Native util::DEFAULT_MAX_CACHE_SIZE.
-private const val DefaultMaximumCacheSizeBytes: Long = 50L * 1024 * 1024
 
 /** The cache file that a null [MapRuntimeOptions.cacheFile] selects. */
 internal expect fun defaultCacheFile(): Path

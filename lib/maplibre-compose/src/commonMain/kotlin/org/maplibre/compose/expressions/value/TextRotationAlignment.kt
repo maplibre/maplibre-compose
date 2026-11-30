@@ -29,9 +29,6 @@ public value class TextRotationAlignment private constructor(override val value:
     /**
      * For [SymbolPlacement.Point], this is equivalent to [TextRotationAlignment.Viewport].
      * Otherwise, aligns glyphs to the x-axis of the viewport and places them along the line.
-     *
-     * Not yet supported on native
-     * ([maplibre-native#250](https://github.com/maplibre/maplibre-native/issues/250)).
      */
     public val ViewportGlyph: TextRotationAlignment = TextRotationAlignment("viewport-glyph")
 

@@ -15,9 +15,6 @@ import org.maplibre.compose.expressions.value.FloatValue
  * The defaults match the style spec's `sky` object. Each expression may use the zoom level. The fog
  * properties apply only with 3D terrain, which this library does not yet expose.
  *
- * MapLibre Native does not implement the sky; see
- * [maplibre-native#4414](https://github.com/maplibre/maplibre-native/issues/4414).
- *
  * @property skyColor The base color for the sky.
  * @property horizonColor The base color at the horizon.
  * @property fogColor The base color for the fog.
@@ -28,8 +25,8 @@ import org.maplibre.compose.expressions.value.FloatValue
  * @property skyHorizonBlend How to blend the sky color and the horizon color. A value in the range
  *   of `[0..1]`, where 1 blends the color at the middle of the sky and 0 uses the sky color only.
  * @property atmosphereBlend How visible the atmosphere around a globe is. A value in the range of
- *   `[0..1]`, where 1 shows the atmosphere and 0 hides it. MapLibre GL JS draws the atmosphere only
- *   while the projection shows a globe, and fades it as the camera nears the surface and as the
+ *   `[0..1]`, where 1 shows the atmosphere and 0 hides it. MapLibre draws the atmosphere only while
+ *   the projection shows a globe, and fades it as the camera nears the surface and as the
  *   projection changes to Mercator.
  * @property skyColorTransition Timing for changes to [skyColor]. Null uses the style's global
  *   transition.

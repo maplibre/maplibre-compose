@@ -99,16 +99,12 @@ private fun rememberEmContext(textSize: Expression<TextUnitValue>): LayerExpress
  * @param heightOffset Height in meters above [heightAnchor] at which the symbol is placed. Only
  *   applicable when [placement] is [SymbolPlacement.Point]. The expression may use feature
  *   properties.
- *
- *   Not yet supported on native
- *   ([maplibre-native#1929](https://github.com/maplibre/maplibre-native/issues/1929)).
- *
  * @param heightAnchor What [heightOffset] is measured from. [SymbolHeightAnchor.Ground] measures
  *   from the terrain surface below the symbol, or from zero when terrain is off.
  *   [SymbolHeightAnchor.Absolute] measures from sea level and ignores terrain.
  *
- *   Not yet supported on native
- *   ([maplibre-native#1929](https://github.com/maplibre/maplibre-native/issues/1929)).
+ *   The browser ignores it
+ *   ([maplibre-gl-js#644](https://github.com/maplibre/maplibre-gl-js/issues/644)).
  *
  * @param iconImage Image to use for drawing an image background. The expression may use feature
  *   properties.
@@ -212,9 +208,6 @@ private fun rememberEmContext(textSize: Expression<TextUnitValue>): LayerExpress
  * @param iconOverlap Controls whether to show an icon when it overlaps other symbols on the map.
  *
  *   Ignored if [iconImage] is not specified.
- *
- *   Not yet supported on native
- *   ([maplibre-native#251](https://github.com/maplibre/maplibre-native/issues/251)).
  *
  * @param iconIgnorePlacement If true, other symbols can be visible even if they collide with the
  *   icon.
@@ -430,9 +423,6 @@ private fun rememberEmContext(textSize: Expression<TextUnitValue>): LayerExpress
  *
  *   Ignored if [textField] is not specified.
  *
- *   Not yet supported on native
- *   ([maplibre-native#251](https://github.com/maplibre/maplibre-native/issues/251)).
- *
  * @param textIgnorePlacement If true, other symbols can be visible even if they collide with the
  *   text.
  *
@@ -580,7 +570,6 @@ public fun SymbolLayer(
     id = id,
     source = source,
     type = "symbol",
-    filterUnsupportedProperties = true,
     onClick = onClick,
     onLongClick = onLongClick,
     onDoubleClick = onDoubleClick,

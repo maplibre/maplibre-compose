@@ -5,12 +5,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
 
-class BrowserStyleSkyTest {
+class StyleSkyTest {
   @Test
   fun a_sky_write_replaces_every_property_and_a_null_write_removes_the_sky(): MapTestResult =
     runMapTest {
@@ -25,7 +27,12 @@ class BrowserStyleSkyTest {
 
         sky.set(Sky())
         assertNotNull(sky.getProperty("sky-color"))
-        assertEquals(JsonPrimitive(0.8), sky.getProperty("atmosphere-blend"))
+        // MapLibre Native stores the blend as a 32-bit float and reads it back widened.
+        assertEquals(
+          0.8,
+          assertNotNull(sky.getProperty("atmosphere-blend")).jsonPrimitive.double,
+          1e-6,
+        )
 
         sky.set(null)
         assertNull(sky.getProperty("sky-color"))

@@ -2373,14 +2373,14 @@ public final class org/maplibre/compose/map/MapRuntimeOptions {
 	public fun <init> (Lorg/maplibre/compose/map/MapRuntimeOptions;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/map/MapRuntimeOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlinx/io/files/Path;
-	public final fun component2 ()J
+	public final fun component2 ()Ljava/lang/Long;
 	public final fun component3 ()Lorg/maplibre/compose/resource/MapRequestInterceptor;
 	public final fun component4 ()Lorg/maplibre/compose/resource/MapResourceProvider;
 	public final fun component5 ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
-	public final fun getMaximumCacheSizeBytes ()J
+	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
 	public final fun getRequestInterceptor ()Lorg/maplibre/compose/resource/MapRequestInterceptor;
 	public final fun getResourceProvider ()Lorg/maplibre/compose/resource/MapResourceProvider;
 	public fun hashCode ()I
@@ -2391,12 +2391,12 @@ public final class org/maplibre/compose/map/MapRuntimeOptions$Builder {
 	public static final field $stable I
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
-	public final fun getMaximumCacheSizeBytes ()J
+	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
 	public final fun getRequestInterceptor ()Lorg/maplibre/compose/resource/MapRequestInterceptor;
 	public final fun getResourceProvider ()Lorg/maplibre/compose/resource/MapResourceProvider;
 	public final fun setCacheFile (Lkotlinx/io/files/Path;)V
 	public final fun setMainDispatcher (Lkotlinx/coroutines/CoroutineDispatcher;)V
-	public final fun setMaximumCacheSizeBytes (J)V
+	public final fun setMaximumCacheSizeBytes (Ljava/lang/Long;)V
 	public final fun setRequestInterceptor (Lorg/maplibre/compose/resource/MapRequestInterceptor;)V
 	public final fun setResourceProvider (Lorg/maplibre/compose/resource/MapResourceProvider;)V
 }

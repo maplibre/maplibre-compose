@@ -136,6 +136,6 @@ internal data class Snapping(
   }
 }
 
-/** C++'s `std::round`, which Native's snap uses: halfway values round away from zero. */
+/** Rust's `f64::round`, which Native's snap uses: halfway values round away from zero. */
 private fun roundHalfAwayFromZero(value: Double): Double =
   if (value < 0.0) -floor(-value + 0.5) else floor(value + 0.5)

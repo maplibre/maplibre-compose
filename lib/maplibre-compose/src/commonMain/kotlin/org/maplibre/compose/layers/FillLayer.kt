@@ -53,16 +53,8 @@ import org.maplibre.compose.util.MaplibreComposable
  * @param layerOpacity Opacity applied to the layer as a whole. Unlike [opacity] and the alpha of
  *   [color], which apply per feature and accumulate where fills overlap, this value is applied once
  *   so overlapping fills appear as a single surface. A value in range `[0..1]`.
- *
- *   Not yet supported on native
- *   ([maplibre-native#4298](https://github.com/maplibre/maplibre-native/issues/4298)).
- *
  * @param layerOpacityTransition Timing for changes to [layerOpacity]. Null uses the style's global
  *   transition.
- *
- *   Not yet supported on native
- *   ([maplibre-native#4298](https://github.com/maplibre/maplibre-native/issues/4298)).
- *
  * @param color Fill color. The expression may use feature properties and feature state.
  *
  *   Ignored if [pattern] is specified.
@@ -122,7 +114,6 @@ public fun FillLayer(
     id = id,
     source = source,
     type = "fill",
-    filterUnsupportedProperties = true,
     onClick = onClick,
     onLongClick = onLongClick,
     onDoubleClick = onDoubleClick,

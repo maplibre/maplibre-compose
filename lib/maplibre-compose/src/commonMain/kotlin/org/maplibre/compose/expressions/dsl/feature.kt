@@ -50,9 +50,9 @@ public object Feature {
    * tile data.
    *
    * Features are identified by their `id`, which must be an integer or a string that can be cast to
-   * an integer. In the browser, a base-style source that sets `promoteId` identifies its features
-   * by that property instead; MapLibre Native ignores `promoteId`. Only data-driven paint
-   * properties documented as supporting feature state accept [state].
+   * an integer. A base-style source that sets `promoteId` identifies its features by that property
+   * instead. Only data-driven paint properties documented as supporting feature state accept
+   * [state].
    */
   public fun state(key: Expression<StringValue>): Expression<AnyValue?> = call("feature-state", key)
 
@@ -65,9 +65,9 @@ public object Feature {
    * tile data.
    *
    * Features are identified by their `id`, which must be an integer or a string that can be cast to
-   * an integer. In the browser, a base-style source that sets `promoteId` identifies its features
-   * by that property instead; MapLibre Native ignores `promoteId`. Only data-driven paint
-   * properties documented as supporting feature state accept [state].
+   * an integer. A base-style source that sets `promoteId` identifies its features by that property
+   * instead. Only data-driven paint properties documented as supporting feature state accept
+   * [state].
    */
   public fun state(key: String): Expression<AnyValue?> = state(const(key))
 

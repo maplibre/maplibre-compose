@@ -54,23 +54,6 @@ public fun Layer(
   hitPadding: Dp = 0.dp,
   properties: LayerProperties.() -> Unit = {},
 ) {
-  Layer(id, type, source, onClick, onLongClick, onDoubleClick, hitPadding, false, properties)
-}
-
-// Built-ins retain their documented cross-engine filtering; preparation and ownership are shared.
-@Composable
-@MaplibreComposable
-internal fun Layer(
-  id: String,
-  type: String,
-  source: Source? = null,
-  onClick: FeaturesClickHandler? = null,
-  onLongClick: FeaturesClickHandler? = null,
-  onDoubleClick: FeaturesClickHandler? = null,
-  hitPadding: Dp = 0.dp,
-  filterUnsupportedProperties: Boolean,
-  properties: LayerProperties.() -> Unit,
-) {
   validateLayer(id, type, hitPadding)
   val density = LocalDensity.current
   val direction = LocalLayoutDirection.current
@@ -88,7 +71,7 @@ internal fun Layer(
   val snapshot =
     try {
       builder.properties()
-      builder.finish(id, type, source?.id, filterUnsupportedProperties)
+      builder.finish(id, type, source?.id)
     } finally {
       builder.close()
       cache.end()

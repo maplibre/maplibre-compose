@@ -162,7 +162,6 @@ kotlin {
         implementation(libs.lwjgl.core)
         implementation(libs.lwjgl.egl)
         implementation(libs.lwjgl.opengl)
-        implementation(libs.lwjgl.opengles)
         implementation(libs.lwjgl.vulkan)
       }
     }

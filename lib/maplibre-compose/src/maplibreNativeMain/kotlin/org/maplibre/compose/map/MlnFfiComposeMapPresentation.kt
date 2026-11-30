@@ -81,12 +81,11 @@ internal fun tryLoadRuntimeBackends(): Result<Set<MapRenderBackend>> =
     val supported = supportedRenderBackendMask()
     Result.success(
       buildSet {
-          if (RenderBackendFlag.METAL in supported) add(MapRenderBackend.Metal)
-          if (RenderBackendFlag.VULKAN in supported) add(MapRenderBackend.Vulkan)
-          if (RenderBackendFlag.OPEN_GL in supported) add(MapRenderBackend.OpenGl)
-          // WebGPU is currently supported only by the browser FFI runtime, which no host here uses.
-        }
-        .also(::initializePlatformGraphics),
+        if (RenderBackendFlag.METAL in supported) add(MapRenderBackend.Metal)
+        if (RenderBackendFlag.VULKAN in supported) add(MapRenderBackend.Vulkan)
+        if (RenderBackendFlag.OPEN_GL in supported) add(MapRenderBackend.OpenGl)
+        // WebGPU is currently supported only by the browser FFI runtime, which no host here uses.
+      },
     )
   } catch (error: Throwable) {
     rethrowIfFatal(error)

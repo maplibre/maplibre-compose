@@ -22,16 +22,11 @@ SPEC_URL_TEMPLATE = (
 )
 VERSIONS_TOML = pathlib.Path("gradle/libs.versions.toml")
 MODULE = pathlib.Path("lib/maplibre-compose/src")
-NATIVE_BINDING = pathlib.Path(
-    "lib/maplibre-compose/src/maplibreNativeMain/kotlin/"
-    "org/maplibre/compose/style/MlnFfiStyleBinding.kt"
-)
 
 LAYER_TYPE = re.compile(r'\bLayer\([^)]*?\btype\s*=\s*(?:"([^"]+)"|([A-Z]\w*))')
 STRING_CONSTANT = re.compile(r'\bconst val (\w+)\s*=\s*"([^"]+)"')
 PROPERTY_WRITE = re.compile(r'\b(?P<kind>layout|paint|root)\(\s*"(?P<name>[^"]+)"')
 TRANSITION_WRITE = re.compile(r'\bpaintTransition\(\s*"(?P<name>[^"]+)"')
-UNSUPPORTED_PAIR = re.compile(r'\("([^"]+)"\s+to\s+"([^"]+)"\)')
 TRANSITION_SUFFIX = "-transition"
 SOURCE_TYPE_WRITE = re.compile(r'put\("type",\s*"([^"]+)"\)')
 TOML_STRING = re.compile(r'^([A-Za-z0-9_-]+)\s*=\s*"([^"]+)"')
@@ -80,7 +75,7 @@ ROOT_OBJECT_WRITE = re.compile(r'putExpression\(\s*"(?P<name>[^"]+)"')
 
 
 class Version:
-    """A dotted release number from sdk-support or a pin."""
+    """A dotted release number from GL JS sdk-support or a pin."""
 
     def __init__(self, major: int, minor: int, patch: int) -> None:
         self.major = major
@@ -163,20 +158,18 @@ class SpecProperty:
         return (self.layer, self.kind, self.name)
 
     def engines(self, pins: Pins) -> set[Engine]:
-        """Engines whose pinned release implements this property."""
+        """Engines whose pinned release implements this property.
+
+        The spec's Android and iOS `sdk-support` entries describe the C++
+        MapLibre Native, not mln-rs, which maplibre-native-ffi builds on.
+        mln-rs implements the whole pinned spec release, so native always
+        counts.
+        """
         basic = (self.entry.get("sdk-support") or {}).get("basic functionality") or {}
-        found: set[Engine] = set()
+        found: set[Engine] = {"native"}
         js = Version.parse(basic.get("js"))
         if js is not None and js <= pins.js:
             found.add("js")
-        if (
-            Version.parse(basic.get("android")) is not None
-            or Version.parse(basic.get("ios")) is not None
-        ):
-            # The FFI pin is a date stamp, not an Android or iOS SDK version, so
-            # a recorded native release counts as implemented. The pinned spec
-            # release keeps this from running ahead of the shipped engines.
-            found.add("native")
         return found
 
 
@@ -412,14 +405,6 @@ def scan_root_objects(root: pathlib.Path) -> dict[str, set[str]]:
     return found
 
 
-def native_unsupported(root: pathlib.Path) -> set[tuple[str, str]]:
-    """Layer properties the native binding refuses to write."""
-    path = root / NATIVE_BINDING
-    if not path.is_file():
-        return set()
-    return set(UNSUPPORTED_PAIR.findall(path.read_text()))
-
-
 def _format_engines(engines: set[Engine]) -> str:
     return (
         "+".join(engine for engine in ("js", "native") if engine in engines) or "none"
@@ -445,19 +430,17 @@ def audit(
     properties = spec_properties(spec)
     api = scan_layers(root)
     api.source_types = scan_sources(root)
-    unsupported = native_unsupported(root)
 
     report.note(f"Pinned MapLibre GL JS: {pins.js}")
     if pins.native_ffi:
         report.note(
             f"Pinned maplibre-native-ffi: {pins.native_ffi} "
-            "(native sdk-support is a recorded release, not a version comparison)"
+            "(native implements the whole pinned spec)"
         )
 
     _audit_layer_types(report, types, api, pins)
     _audit_properties(report, properties, api, pins)
-    _audit_transitions(report, properties, api, unsupported, pins)
-    _audit_native_table(report, properties, api, unsupported, pins)
+    _audit_transitions(report, properties, api, pins)
     _audit_sources(report, spec, api)
     _audit_root_objects(report, spec, scan_root_objects(root), pins)
     return report
@@ -494,8 +477,6 @@ def _audit_properties(
     pins: Pins,
 ) -> None:
     report.note("Layer properties")
-    beyond_pin: list[str] = []
-    js_only: list[str] = []
     inert_on_js: list[str] = []
     aliases: list[str] = []
     property_errors = 0
@@ -511,11 +492,6 @@ def _audit_properties(
             # parses and stores the property; it renders nothing until a later
             # release implements it.
             inert_on_js.append(_label(*prop.key))
-        if not required:
-            beyond_pin.append(_label(*prop.key))
-            continue
-        if required == {"js"} and "js" in written and prop.key == target:
-            js_only.append(_label(*prop.key))
 
         other_kinds = [
             kind
@@ -541,15 +517,11 @@ def _audit_properties(
         property_errors += 1
     for line in aliases:
         report.note(f"  alias: {line}")
-    if js_only:
-        report.note("  js-only at the pins (exposed): " + ", ".join(js_only))
     if inert_on_js:
         report.note(
             "  native-only at the pins (stored but not rendered on js): "
             + ", ".join(inert_on_js)
         )
-    if beyond_pin:
-        report.note("  beyond the JS pin (not required): " + ", ".join(beyond_pin))
     if property_errors == 0:
         report.note("  spec properties: complete at the pinned engines")
 
@@ -558,25 +530,16 @@ def _audit_transitions(
     report: Audit,
     properties: dict[PropKey, SpecProperty],
     api: KotlinApi,
-    unsupported: set[tuple[str, str]],
     pins: Pins,
 ) -> None:
     report.note("Layer transitions")
-    beyond_pin: list[str] = []
-    filtered: list[str] = []
     transition_errors = 0
 
     for prop in sorted(properties.values(), key=lambda item: item.key):
         if prop.kind != "paint" or not prop.entry.get("transition"):
             continue
         required = prop.engines(pins)
-        if not required:
-            beyond_pin.append(f"{_label(*prop.key)}{TRANSITION_SUFFIX}")
-            continue
         layer, _, name = _resolved_key(prop)
-        if (layer, name) in unsupported:
-            required = required - {"native"}
-            filtered.append(f"{layer}.{name}{TRANSITION_SUFFIX}")
         missing = required - api.transition_writers(layer, name)
         if missing:
             report.error(
@@ -589,10 +552,6 @@ def _audit_transitions(
     if extras:
         report.error("unexpected extra transitions: " + ", ".join(extras))
         transition_errors += 1
-    if filtered:
-        report.note("  filtered on native: " + ", ".join(filtered))
-    if beyond_pin:
-        report.note("  beyond the JS pin (not required): " + ", ".join(beyond_pin))
     if transition_errors == 0:
         report.note("  spec transitions: complete at the pinned engines")
 
@@ -636,57 +595,6 @@ def _extra_properties(
             continue
         extras.append(f"{_label(layer, kind, name)} ({_format_engines(engines)})")
     return extras
-
-
-def _audit_native_table(
-    report: Audit,
-    properties: dict[PropKey, SpecProperty],
-    api: KotlinApi,
-    unsupported: set[tuple[str, str]],
-    pins: Pins,
-) -> None:
-    report.note("Native unsupported table")
-    by_name = {(prop.layer, prop.name): prop for prop in properties.values()}
-    listed: list[str] = []
-    missing_rows: list[str] = []
-    stale: list[str] = []
-
-    for prop in sorted(properties.values(), key=lambda item: item.key):
-        if ALIASES.get(prop.key):
-            continue
-        required = prop.engines(pins)
-        written = api.writers(*prop.key)
-        in_table = (prop.layer, prop.name) in unsupported
-        if "native" in required and in_table:
-            stale.append(f"{prop.layer}.{prop.name}")
-        elif "native" not in required and "js" in required and "native" in written:
-            if in_table:
-                listed.append(f"{prop.layer}.{prop.name}")
-            else:
-                missing_rows.append(f"{prop.layer}.{prop.name}")
-
-    extra_rows = sorted(
-        f"{layer}.{name}" for layer, name in unsupported if (layer, name) not in by_name
-    )
-    if listed:
-        report.note("  filtered on native: " + ", ".join(listed))
-    if missing_rows:
-        report.error(
-            "js-only properties missing from the native table: "
-            + ", ".join(missing_rows)
-        )
-    if stale:
-        report.error(
-            "native table still lists properties the spec says native implements: "
-            + ", ".join(stale)
-        )
-    if extra_rows:
-        report.error(
-            "native table lists properties the spec does not define: "
-            + ", ".join(extra_rows)
-        )
-    if not missing_rows and not stale and not extra_rows:
-        report.note("  table matches pinned support")
 
 
 def _audit_root_objects(
@@ -762,7 +670,7 @@ def main(argv: list[str] | None = None) -> int:
         "--check",
         action="store_true",
         help="Exit 1 when an in-scope layer type, property, source type, or "
-        "native table row is out of date.",
+        "style-root property is out of date.",
     )
     args = parser.parse_args(argv)
 

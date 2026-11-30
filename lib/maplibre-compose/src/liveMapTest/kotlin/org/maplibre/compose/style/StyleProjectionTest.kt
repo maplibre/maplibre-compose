@@ -14,7 +14,7 @@ import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
 
-class BrowserStyleProjectionTest {
+class StyleProjectionTest {
   @Test
   fun every_projection_form_writes_and_reads_back(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->

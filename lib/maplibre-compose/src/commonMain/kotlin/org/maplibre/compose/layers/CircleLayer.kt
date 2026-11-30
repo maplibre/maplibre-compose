@@ -118,7 +118,6 @@ public fun CircleLayer(
     id = id,
     source = source,
     type = "circle",
-    filterUnsupportedProperties = true,
     onClick = onClick,
     onLongClick = onLongClick,
     onDoubleClick = onDoubleClick,

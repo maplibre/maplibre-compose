@@ -1,7 +1,6 @@
 package org.maplibre.compose.map
 
 import org.maplibre.compose.mlnffi.EglContextHandles
-import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MetalSurfaceTarget
 import org.maplibre.compose.mlnffi.MetalTextureTarget
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
@@ -207,6 +206,3 @@ internal fun OpenGlContextHandles.toFfi(): OpenGlContextDescriptor =
         ),
       )
   }
-
-/** Loads platform graphics libraries before the FFI resolves their entry points. */
-internal expect fun initializePlatformGraphics(backends: Set<MapRenderBackend>)

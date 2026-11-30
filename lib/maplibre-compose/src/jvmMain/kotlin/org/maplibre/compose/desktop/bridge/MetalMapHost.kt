@@ -14,19 +14,15 @@ import org.maplibre.compose.mlnffi.MlnFfiHostException
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureOrigin
 
-/** All map producers share Metal allocation, presentation, and frame ownership. */
-internal class MetalMapHost(
-  presentationHost: MetalPresentationHost,
-  producer: MapRenderBackend = MapRenderBackend.Metal,
-) :
-  SharedTextureMapHost<MetalComposeGpuContext, MetalMapHost.SharedTexture>(
+/** MapLibre renders with Metal into a texture that Compose draws with Metal. */
+internal class MetalMapHost(presentationHost: MetalPresentationHost) :
+  SharedTextureMapHost<MetalComposeGpuContext, MetalTextureTarget>(
     presentationHost,
-    RenderBackendPair(producer, ComposeRenderBackend.Metal),
+    RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal),
     "maplibre-metal-host-renderer",
   ) {
   private val presenter = SkiaTexturePresenter(MetalTextureWrapper)
@@ -36,58 +32,35 @@ internal class MetalMapHost(
   private val deviceChange =
     DeviceChangeRecovery<NativeHandle>("Compose changed Metal devices; recreating the map renderer")
   private var device = NativeHandle(0)
-  private var vulkan: VulkanDevice? = null
-  private var angle: DesktopEglContext? = null
 
   override fun acquireFrame(extent: MapExtent): MlnFfiMapFrameAcquisition =
     withPreparedContext { context ->
       if (deviceChange.changed(device.takeUnless { it.isNull }, context.device)) {
         // Recovery closes the FFI session before we release its borrowed device and images.
         textures.releaseAll()
-        rendererThread.run(::closeProducers)
       }
       device = context.device
       val previous = textures.current
-      if (previous == null || previous.presentation.extent != extent) {
+      if (previous == null || previous.extent != extent) {
         val nextGeneration = textures.generation + 1
         textures.replaceCurrent(rendererThread.run { allocate(extent, nextGeneration) })
       }
-      MlnFfiMapFrameAcquisition.Acquired(MlnFfiMapFrame(checkNotNull(textures.current).target))
+      MlnFfiMapFrameAcquisition.Acquired(MlnFfiMapFrame(checkNotNull(textures.current)))
     } ?: MlnFfiMapFrameAcquisition.NotReady
 
-  private fun allocate(extent: MapExtent, generation: Long): SharedTexture {
+  private fun allocate(extent: MapExtent, generation: Long): MetalTextureTarget {
     val texture =
       NativeHandle(
         MetalTexture.create(device.address, 0, extent.physicalWidth, extent.physicalHeight),
       )
-    val presentation =
-      MetalTextureTarget(
-        device,
-        texture,
-        MetalTexture.pixelFormat(texture.address),
-        if (producer == MapRenderBackend.OpenGl) TextureOrigin.BottomLeft
-        else TextureOrigin.TopLeft,
-        extent,
-        generation,
-      )
-    try {
-      return when (producer) {
-        MapRenderBackend.Metal -> SharedTexture(presentation, presentation) {}
-        MapRenderBackend.Vulkan -> {
-          val context = vulkan ?: VulkanDevice.forMetalDevice(device.address).also { vulkan = it }
-          val imported = context.importMetalTexture(texture, extent)
-          SharedTexture(imported.target(generation), presentation, imported::close)
-        }
-        MapRenderBackend.OpenGl -> {
-          val context = angle ?: DesktopEglContext.create(device.address).also { angle = it }
-          val imported = context.createImportedTexture(texture, extent)
-          SharedTexture(imported.target(generation), presentation, imported::close)
-        }
-      }
-    } catch (error: Throwable) {
-      MetalTexture.dispose(texture.address)
-      throw error
-    }
+    return MetalTextureTarget(
+      device,
+      texture,
+      MetalTexture.pixelFormat(texture.address),
+      TextureOrigin.TopLeft,
+      extent,
+      generation,
+    )
   }
 
   override fun <R> onRendererThread(action: () -> R): R = ObjectiveC.runInAutoreleasePool(action)
@@ -95,24 +68,23 @@ internal class MetalMapHost(
   override fun present(
     scope: DrawScope,
     context: MetalComposeGpuContext,
-    texture: SharedTexture,
+    texture: MetalTextureTarget,
     generation: Long,
     destination: MlnFfiMapDestination,
   ): Boolean {
-    disposePendingMetalTextures(keepAlive = texture.presentation.texture.address)
+    disposePendingMetalTextures(keepAlive = texture.texture.address)
     return presenter.draw(
       scope,
       context.skiaContext,
-      texture.presentation,
+      texture,
       destination,
       frameCompletion,
     )
   }
 
   /** Hands a texture back once nothing will render into it again. Safe from any thread. */
-  override fun release(texture: SharedTexture) {
-    rendererThread.run(texture.closeProducer)
-    val metalTexture = texture.presentation.texture
+  override fun release(texture: MetalTextureTarget) {
+    val metalTexture = texture.texture
     if (!metalTexture.isNull) pendingMetalDisposals.add(metalTexture.address)
   }
 
@@ -151,18 +123,7 @@ internal class MetalMapHost(
     }
   }
 
-  override fun closeProducers() {
-    vulkan?.close()
-    vulkan = null
-    angle?.close()
-    angle = null
-  }
-
-  internal class SharedTexture(
-    val target: MlnFfiRenderTarget,
-    val presentation: MetalTextureTarget,
-    val closeProducer: () -> Unit,
-  )
+  override fun closeProducers() = Unit
 }
 
 /**

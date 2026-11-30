@@ -198,8 +198,9 @@ internal class MlnFfiMapSession(
 
   /**
    * Missing images that the engine reported while the current style request had no binding yet,
-   * with each event's generation. MapLibre reports a missing image once per tile parse, so these
-   * are replayed once the binding is published. Main only.
+   * with each event's generation. MapLibre asks for a missing image once, then lays the tile out
+   * without it and asks again only for a new tile, so these are replayed once the binding is
+   * published. Main only.
    */
   private val pendingMissingImages = mutableListOf<Pair<String, ULong>>()
 
@@ -524,7 +525,7 @@ internal class MlnFfiMapSession(
       RuntimeEventType.MAP_RENDER_ERROR ->
         logger?.e { "MapLibre render error: ${event.message.ifBlank { "unknown" }}" }
 
-      // mbgl re-checks its image set at the next placement after setStyleImage, so a resolution
+      // MapLibre lays out again each tile that missed an image once it is added, so a resolution
       // that finishes after this batch still reaches a later frame.
       RuntimeEventType.MAP_STYLE_IMAGE_MISSING -> {
         val imageId = (event.payload as? RuntimeEventPayload.StyleImage)?.value?.imageId ?: return

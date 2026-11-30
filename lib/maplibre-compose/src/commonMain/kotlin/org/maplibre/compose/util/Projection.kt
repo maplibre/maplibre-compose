@@ -11,19 +11,17 @@ private const val TileSize = 512.0
 
 private const val EarthCircumferenceMeters = 2.0 * PI * 6378137.0
 
-/**
- * Latitude beyond which Web Mercator is undefined; mbgl's `util::LATITUDE_MAX` to full precision.
- */
+/** Latitude beyond which Web Mercator is undefined; MapLibre Native's `LATITUDE_MAX`. */
 private const val MercatorMaxLatitude = 85.051128779806604
 
-/** Zoom bounds mbgl clamps to before projecting; `util::MIN_ZOOM` and `util::MAX_ZOOM`. */
+/** Zoom bounds MapLibre Native clamps to before projecting; its `MIN_ZOOM` and `MAX_ZOOM`. */
 private const val MinProjectionZoom = 0.0
 
 private const val MaxProjectionZoom = 25.5
 
 /**
- * Meters per logical pixel at [latitude] and [zoom]. Transcribed from
- * `mbgl::Projection::getMetersPerPixelAtLatitude`, clamps included.
+ * Meters per logical pixel at [latitude] and [zoom]. Transcribed from MapLibre Native's
+ * `Projection::meters_per_pixel_at_latitude`, clamps included.
  */
 internal fun metersPerDpAtLatitude(zoom: Double, latitude: Double): Double {
   val clampedZoom = zoom.coerceIn(MinProjectionZoom, MaxProjectionZoom)

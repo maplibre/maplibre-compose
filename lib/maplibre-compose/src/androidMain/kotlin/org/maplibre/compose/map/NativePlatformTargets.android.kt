@@ -58,5 +58,3 @@ internal actual fun wrapPlatformDevice(target: MlnFfiRenderTarget): GpuDeviceHan
       GpuDeviceHandle.wrapVulkan(VulkanDeviceDescriptor(context = target.context.toFfi()))
     else -> null
   }
-
-internal actual fun initializePlatformGraphics(backends: Set<MapRenderBackend>) {}

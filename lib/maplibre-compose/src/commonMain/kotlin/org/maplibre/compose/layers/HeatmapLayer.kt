@@ -80,7 +80,6 @@ public fun HeatmapLayer(
     id = id,
     source = source,
     type = "heatmap",
-    filterUnsupportedProperties = true,
     onClick = onClick,
     onLongClick = onLongClick,
     onDoubleClick = onDoubleClick,

@@ -260,12 +260,7 @@ class LayerPropertyRoundTripTest {
         Case("icon-image", """["image","marker"]""") {
           it.layout("icon-image", (image("marker").c()).asLayerProperty())
         },
-        Case(
-          "text-field",
-          """{"sections":[{"text":"Hello","fontStack":null,"textColor":null,"scale":null,
-             "image":null}]}""",
-          """["format","Hello",{}]""",
-        ) {
+        Case("text-field", """["format","Hello",{}]""") {
           it.layout("text-field", (format(span("Hello")).c()).asLayerProperty())
         },
         Case(

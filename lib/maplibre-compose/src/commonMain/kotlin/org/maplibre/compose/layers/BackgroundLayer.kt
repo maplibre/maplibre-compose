@@ -52,7 +52,6 @@ public fun BackgroundLayer(
   Layer(
     id = id,
     type = "background",
-    filterUnsupportedProperties = true,
     onClick = null,
     onLongClick = null,
   ) {

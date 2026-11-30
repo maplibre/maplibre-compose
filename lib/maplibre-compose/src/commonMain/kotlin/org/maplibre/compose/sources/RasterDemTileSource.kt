@@ -7,7 +7,6 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.maplibre.compose.style.RasterDemCapabilities
 import org.maplibre.compose.style.SourceDefinition
 import org.maplibre.compose.style.StyleMutationException
 
@@ -85,11 +84,7 @@ public class RasterDemTileSource : Source {
         options = tileSet.options,
         tileSize = tileSet.tileSize,
         decoding = tileSet.decoding,
-        capabilities =
-          RasterDemCapabilities(
-            supportsCustomDemEncoding = true,
-            supportsRasterDemScheme = true,
-          ),
+        includeScheme = true,
       )
   }
 
@@ -133,27 +128,21 @@ internal fun rasterDemSourceJson(
   options: TileSetOptions,
   tileSize: Int,
   decoding: RasterDemDecoding,
-  capabilities: RasterDemCapabilities,
+  includeScheme: Boolean,
 ): JsonObject {
-  if (!capabilities.supportsRasterDemScheme && options.scheme != TileScheme.Xyz) {
+  if (!includeScheme && options.scheme != TileScheme.Xyz) {
     throw StyleMutationException(
       "this engine has no scheme on a raster-dem source and reads only XYZ tiles; use " +
         "TileScheme.Xyz",
       null,
     )
   }
-  val includeScheme = capabilities.supportsRasterDemScheme
-  val custom = decoding.encoding == RasterDemEncoding.Custom
-  val customSupported = capabilities.supportsCustomDemEncoding
   return buildJsonObject {
     put("type", "raster-dem")
     putJsonArray("tiles") { tiles.forEach { add(it) } }
     put("tileSize", tileSize)
-    put(
-      "encoding",
-      if (custom && !customSupported) RasterDemEncoding.Mapbox.value else decoding.encoding.value,
-    )
-    if (custom && customSupported) {
+    put("encoding", decoding.encoding.value)
+    if (decoding.encoding == RasterDemEncoding.Custom) {
       put("redFactor", decoding.redFactor)
       put("greenFactor", decoding.greenFactor)
       put("blueFactor", decoding.blueFactor)

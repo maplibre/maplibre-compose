@@ -13,11 +13,8 @@ import org.maplibre.spatialk.geojson.GeometryCollection
 import org.maplibre.spatialk.geojson.toJson
 
 /**
- * Whether downloaded packs include CJK glyphs.
- *
- * True here, unlike Android and iOS, because those platforms render ideographs from a local system
- * font. MapLibre Native's renderer takes a local font family too, but maplibre-native-ffi does not
- * expose it, so the glyphs have to come down with the pack.
+ * Whether downloaded packs include CJK glyphs. The library's maps leave `localIdeographsEnabled`
+ * off and draw ideographs from the style's glyphs, so the glyphs have to come down with the pack.
  */
 private const val IncludeIdeographs = true
 

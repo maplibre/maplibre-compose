@@ -61,32 +61,20 @@ class StyleReconcilerTest {
   }
 
   @Test
-  fun unchanged_layers_skip_preparation_but_duration_scale_changes_still_apply() = runTest {
+  fun unchanged_layers_write_nothing_but_duration_scale_changes_still_apply() = runTest {
     val delegate = RecordingStyleBinding()
-    var propertyChecks = 0
-    val style =
-      object : StyleBinding by delegate {
-        override fun unsupportedLayerPropertyReason(layerType: String, name: String): String? {
-          propertyChecks++
-          return null
-        }
-      }
     val source = source("tiles")
     val layer =
       TestLayer("raster", "raster", source).apply {
-        filterUnsupportedProperties = true
         paint("raster-opacity", JsonPrimitive(0.5))
         paintTransition("raster-opacity", TransitionOptions(200.milliseconds))
       }
     val reconciler = StyleReconciler()
-    reconciler.apply(style, revision(source, layer))
-    val initialChecks = propertyChecks
-    reconciler.apply(style, revision(source, layer))
-    assertEquals(initialChecks, propertyChecks)
+    reconciler.apply(delegate, revision(source, layer))
+    reconciler.apply(delegate, revision(source, layer))
     assertTrue(delegate.layerPropertyWrites.isEmpty())
 
-    reconciler.apply(style, revision(source, layer).copy(animatorDurationScale = 0f))
-    assertTrue(propertyChecks > initialChecks)
+    reconciler.apply(delegate, revision(source, layer).copy(animatorDurationScale = 0f))
     assertEquals(
       0f,
       delegate.layers

@@ -13,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
@@ -349,13 +350,6 @@ internal open class MlnFfiStyleBinding(
     it.getStyleSource(sourceId)
   }
     ?.isVolatile
-
-  /**
-   * MapLibre Native implements no encoding but mapbox and terrarium.
-   * [#2783](https://github.com/maplibre/maplibre-native/issues/2783)
-   */
-  final override val supportsCustomDemEncoding: Boolean
-    get() = false
 
   final override val supportsRasterDemScheme: Boolean
     get() = true
@@ -887,58 +881,25 @@ internal open class MlnFfiStyleBinding(
     write("The light", light) { it.setStyleRootProperty("light", json) }
   }
 
-  override val supportsSky: Boolean = false
+  override suspend fun skyProperty(name: String): JsonElement? = rootObjectProperty("sky", name)
 
-  override suspend fun skyProperty(name: String): JsonElement? {
-    requireCurrent()
-    return null
-  }
-
+  /** A null sky removes it. */
   override fun setSky(sky: JsonObject?) {
-    requireCurrent()
-    if (sky != null) logger?.w { "MapLibre Native does not support the sky" }
+    val json = (sky ?: JsonNull).toString()
+    write("The sky", sky) { it.setStyleRootProperty("sky", json) }
   }
 
-  override val supportsProjection: Boolean = false
-
-  override suspend fun projectionProperty(name: String): JsonElement? {
-    requireCurrent()
-    return null
-  }
+  override suspend fun projectionProperty(name: String): JsonElement? =
+    rootObjectProperty("projection", name)
 
   override fun setProjection(projection: JsonObject) {
-    requireCurrent()
-    if (projection["type"] != JsonPrimitive("mercator")) {
-      logger?.w { "MapLibre Native supports only the Mercator projection" }
-    }
+    val json = projection.toString()
+    write("The projection", projection) { it.setStyleRootProperty("projection", json) }
   }
 
-  // A property's transition travels the same write path, and native refuses it as hard as the
-  // property itself.
-  override fun unsupportedLayerPropertyReason(layerType: String, name: String): String? =
-    UnsupportedLayerProperties[layerType to name.removeSuffix(TransitionSuffix)]
-
-  companion object {
-    /**
-     * Style-spec properties MapLibre Native does not implement; writing one makes it refuse the
-     * entire layer. Revisit when bumping the maplibre-native-ffi pin.
-     */
-    private val UnsupportedLayerProperties: Map<Pair<String, String>, String> =
-      mapOf(
-        ("symbol" to "icon-overlap") to
-          "MapLibre Native does not implement it. Use iconAllowOverlap instead; note that it " +
-            "cannot express the 'cooperative' value.",
-        ("symbol" to "text-overlap") to
-          "MapLibre Native does not implement it. Use textAllowOverlap instead; note that it " +
-            "cannot express the 'cooperative' value.",
-        ("symbol" to "symbol-height-offset") to "MapLibre Native does not implement it.",
-        ("symbol" to "symbol-height-anchor") to "MapLibre Native does not implement it.",
-        ("fill" to "fill-layer-opacity") to "MapLibre Native does not implement it.",
-        ("line" to "line-layer-opacity") to "MapLibre Native does not implement it.",
-        ("hillshade" to "resampling") to "MapLibre Native does not implement it.",
-        ("color-relief" to "resampling") to "MapLibre Native does not implement it.",
-      )
-  }
+  /** The engine reads a root object with only the properties it sets. */
+  private suspend fun rootObjectProperty(root: String, name: String): JsonElement? =
+    (query { it.getStyleRootProperty(root) }?.toJsonElement() as? JsonObject)?.get(name)
 }
 
 /** The same options that the definition writes into source JSON, as the typed adder takes them. */

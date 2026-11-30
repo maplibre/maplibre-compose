@@ -1,12 +1,6 @@
 package org.maplibre.compose.desktop.bridge
 
 import org.lwjgl.system.MemoryStack
-import org.lwjgl.vulkan.EXTMetalObjects.VK_EXPORT_METAL_OBJECT_TYPE_METAL_DEVICE_BIT_EXT
-import org.lwjgl.vulkan.EXTMetalObjects.VK_EXT_METAL_OBJECTS_EXTENSION_NAME
-import org.lwjgl.vulkan.EXTMetalObjects.VK_STRUCTURE_TYPE_EXPORT_METAL_OBJECT_CREATE_INFO_EXT
-import org.lwjgl.vulkan.KHRPortabilityEnumeration.VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR
-import org.lwjgl.vulkan.KHRPortabilityEnumeration.VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
-import org.lwjgl.vulkan.KHRPortabilitySubset.VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME
 import org.lwjgl.vulkan.VK10.VK_STRUCTURE_TYPE_APPLICATION_INFO
 import org.lwjgl.vulkan.VK10.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO
 import org.lwjgl.vulkan.VK10.VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO
@@ -28,7 +22,6 @@ import org.lwjgl.vulkan.VkApplicationInfo
 import org.lwjgl.vulkan.VkDevice
 import org.lwjgl.vulkan.VkDeviceCreateInfo
 import org.lwjgl.vulkan.VkDeviceQueueCreateInfo
-import org.lwjgl.vulkan.VkExportMetalObjectCreateInfoEXT
 import org.lwjgl.vulkan.VkInstance
 import org.lwjgl.vulkan.VkInstanceCreateInfo
 import org.lwjgl.vulkan.VkPhysicalDevice
@@ -74,10 +67,6 @@ internal class VulkanDevice private constructor() : AutoCloseable {
   ) {
     ensureVulkanFunctionProvider()
     MemoryStack.stackPush().use { stack ->
-      val available = stack.vulkanInstanceExtensions()
-      val portability = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME in available
-      val instanceExtensions =
-        if (portability) setOf(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) else emptySet()
       val app =
         VkApplicationInfo.calloc(stack)
           .sType(VK_STRUCTURE_TYPE_APPLICATION_INFO)
@@ -87,16 +76,6 @@ internal class VulkanDevice private constructor() : AutoCloseable {
         VkInstanceCreateInfo.calloc(stack)
           .sType(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
           .pApplicationInfo(app)
-          .ppEnabledExtensionNames(stack.vulkanStringBuffer(instanceExtensions))
-      if (portability) info.flags(VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR)
-      if (VK_EXT_METAL_OBJECTS_EXTENSION_NAME in extensions) {
-        info.pNext(
-          VkExportMetalObjectCreateInfoEXT.calloc(stack)
-            .sType(VK_STRUCTURE_TYPE_EXPORT_METAL_OBJECT_CREATE_INFO_EXT)
-            .exportObjectType(VK_EXPORT_METAL_OBJECT_TYPE_METAL_DEVICE_BIT_EXT)
-            .address(),
-        )
-      }
       val out = stack.mallocPointer(1)
       checkVulkan(vkCreateInstance(info, null, out), "vkCreateInstance")
       val instance = VkInstance(out[0], info).also { this.instance = it }
@@ -113,9 +92,6 @@ internal class VulkanDevice private constructor() : AutoCloseable {
         if (!supported.containsAll(extensions)) continue
         val family = stack.findVulkanGraphicsQueueFamily(physical)
         if (family < 0) continue
-        val enabled = extensions.toMutableSet()
-        if (VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME in supported)
-          enabled.add(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME)
         val queues =
           VkDeviceQueueCreateInfo.calloc(1, stack)
             .sType(VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO)
@@ -125,7 +101,7 @@ internal class VulkanDevice private constructor() : AutoCloseable {
           VkDeviceCreateInfo.calloc(stack)
             .sType(VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO)
             .pQueueCreateInfos(queues)
-            .ppEnabledExtensionNames(stack.vulkanStringBuffer(enabled))
+            .ppEnabledExtensionNames(stack.vulkanStringBuffer(extensions))
         if (vkCreateDevice(physical, deviceInfo, null, out) != VK_SUCCESS) continue
         val candidate = VkDevice(out[0], physical, deviceInfo)
         var accepted = false

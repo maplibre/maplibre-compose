@@ -221,7 +221,6 @@ private fun ComposeLocationPuck(
   Layer(
     id = id,
     type = LocationPuckLayerType,
-    filterUnsupportedProperties = false,
     onClick = onClick?.asFeaturesClickHandler(),
     onLongClick = onLongClick?.asFeaturesClickHandler(),
     onDoubleClick = onDoubleClick?.asFeaturesClickHandler(),

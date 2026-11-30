@@ -2,7 +2,6 @@ package org.maplibre.compose.desktop.bridge
 
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.NULL
-import org.lwjgl.vulkan.EXTMetalObjects.VK_STRUCTURE_TYPE_IMPORT_METAL_TEXTURE_INFO_EXT
 import org.lwjgl.vulkan.KHRExternalMemoryWin32.VK_STRUCTURE_TYPE_IMPORT_MEMORY_WIN32_HANDLE_INFO_KHR
 import org.lwjgl.vulkan.KHRExternalMemoryWin32.VK_STRUCTURE_TYPE_MEMORY_WIN32_HANDLE_PROPERTIES_KHR
 import org.lwjgl.vulkan.KHRExternalMemoryWin32.vkGetMemoryWin32HandlePropertiesKHR
@@ -36,7 +35,6 @@ import org.lwjgl.vulkan.VkImageCreateInfo
 import org.lwjgl.vulkan.VkImageSubresourceRange
 import org.lwjgl.vulkan.VkImageViewCreateInfo
 import org.lwjgl.vulkan.VkImportMemoryWin32HandleInfoKHR
-import org.lwjgl.vulkan.VkImportMetalTextureInfoEXT
 import org.lwjgl.vulkan.VkMemoryAllocateInfo
 import org.lwjgl.vulkan.VkMemoryDedicatedAllocateInfo
 import org.lwjgl.vulkan.VkMemoryRequirements
@@ -57,15 +55,12 @@ internal sealed interface VulkanImageMemory {
    */
   data class ImportedWin32(val handleType: Int, val handle: Long, val resource: String) :
     VulkanImageMemory
-
-  /** The storage of an `MTLTexture`, which the image aliases without memory of its own. */
-  data class MetalTexture(val texture: NativeHandle) : VulkanImageMemory
 }
 
 /**
  * A single-sampled 2D color `VkImage` MapLibre renders into, with its view and any memory it owns.
- * The Windows and macOS hosts access and dispose it on the renderer thread; the Linux host, which
- * exports its memory to Compose, creates and closes it on Compose's GPU thread.
+ * The Windows hosts access and dispose it on the renderer thread; the Linux host, which exports its
+ * memory to Compose, creates and closes it on Compose's GPU thread.
  */
 internal class VulkanImage
 private constructor(
@@ -77,7 +72,7 @@ private constructor(
   private var image = NULL
   private var view = NULL
 
-  /** The `VkDeviceMemory` bound to the image, or [NULL] when it aliases a Metal texture. */
+  /** The `VkDeviceMemory` bound to the image. */
   var memory = NULL
     private set
 
@@ -102,12 +97,6 @@ private constructor(
         when (source) {
           is VulkanImageMemory.Exported -> externalMemoryImageInfo(stack, source.handleType)
           is VulkanImageMemory.ImportedWin32 -> externalMemoryImageInfo(stack, source.handleType)
-          is VulkanImageMemory.MetalTexture ->
-            VkImportMetalTextureInfoEXT.calloc(stack)
-              .sType(VK_STRUCTURE_TYPE_IMPORT_METAL_TEXTURE_INFO_EXT)
-              .plane(VK_IMAGE_ASPECT_COLOR_BIT)
-              .mtlTexture(source.texture.address)
-              .address()
         }
       val imageInfo =
         VkImageCreateInfo.calloc(stack)
@@ -132,7 +121,7 @@ private constructor(
       checkVulkan(vkCreateImage(vulkan.device, imageInfo, null, imageOut), "vkCreateImage")
       image = imageOut[0]
 
-      if (source !is VulkanImageMemory.MetalTexture) allocateMemory(stack, source)
+      allocateMemory(stack, source)
 
       val viewInfo =
         VkImageViewCreateInfo.calloc(stack)
@@ -199,8 +188,6 @@ private constructor(
         memoryTypeBits = requirements.memoryTypeBits() and handleProperties.memoryTypeBits()
         noMemoryType = "No compatible Vulkan memory type found for imported ${source.resource}"
       }
-      is VulkanImageMemory.MetalTexture ->
-        error("A Metal texture's image has no memory to allocate")
     }
     val allocateInfo =
       VkMemoryAllocateInfo.calloc(stack)

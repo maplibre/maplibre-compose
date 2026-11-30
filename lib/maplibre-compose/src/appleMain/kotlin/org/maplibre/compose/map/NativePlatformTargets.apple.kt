@@ -1,6 +1,5 @@
 package org.maplibre.compose.map
 
-import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MetalSurfaceTarget
 import org.maplibre.compose.mlnffi.MetalTextureTarget
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
@@ -43,5 +42,3 @@ private fun wrapMetalDevice(device: NativeHandle) =
       commandQueue = NativePointer.NULL_POINTER,
     ),
   )
-
-internal actual fun initializePlatformGraphics(backends: Set<MapRenderBackend>) {}
