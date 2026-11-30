@@ -27,7 +27,8 @@ NATIVE_BINDING = pathlib.Path(
     "org/maplibre/compose/style/MlnFfiStyleBinding.kt"
 )
 
-LAYER_TYPE = re.compile(r'\bLayer\([^)]*?\btype\s*=\s*"([^"]+)"')
+LAYER_TYPE = re.compile(r'\bLayer\([^)]*?\btype\s*=\s*(?:"([^"]+)"|([A-Z]\w*))')
+STRING_CONSTANT = re.compile(r'\bconst val (\w+)\s*=\s*"([^"]+)"')
 PROPERTY_WRITE = re.compile(r'\b(?P<kind>layout|paint|root)\(\s*"(?P<name>[^"]+)"')
 TRANSITION_WRITE = re.compile(r'\bpaintTransition\(\s*"(?P<name>[^"]+)"')
 UNSUPPORTED_PAIR = re.compile(r'\("([^"]+)"\s+to\s+"([^"]+)"\)')
@@ -63,7 +64,7 @@ ALIASES: dict[PropKey, PropKey] = {
 }
 
 # Types this API exposes that the published spec does not list.
-EXTRA_LAYER_TYPES = frozenset({"location-indicator"})
+EXTRA_LAYER_TYPES = frozenset({"org.maplibre.location-puck"})
 EXTRA_SOURCE_TYPES = frozenset({"custom-geometry"})
 
 # Spec source types this API does not construct.
@@ -353,7 +354,11 @@ def scan_layers(root: pathlib.Path) -> KotlinApi:
 
     for engines, path in _kotlin_files(root, "layers"):
         text = path.read_text()
-        types = LAYER_TYPE.findall(text)
+        constants = dict(STRING_CONSTANT.findall(text))
+        # A type is a string literal, or a string constant declared in the same file.
+        types = [
+            literal or constants[name] for literal, name in LAYER_TYPE.findall(text)
+        ]
         writes = (_writes_in(text), _transitions_in(text))
         if types:
             typed.append((engines, types, writes))

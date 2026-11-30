@@ -10,3 +10,10 @@ internal external fun createPropertyExpression(
   rootKey: String,
   specification: JsAny,
 ): JsAny
+
+/** Compiles a layer filter, as GL JS does for each layer it queries. */
+internal external fun featureFilter(
+  filter: JsAny,
+  rootKey: String,
+  globalState: JsAny?,
+): JsAny

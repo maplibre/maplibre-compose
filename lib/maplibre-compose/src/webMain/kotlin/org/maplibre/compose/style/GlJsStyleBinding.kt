@@ -52,6 +52,7 @@ import org.maplibre.compose.gljs.StyleLayer
 import org.maplibre.compose.gljs.StyleSetterOptions
 import org.maplibre.compose.gljs.TransitionSpecification
 import org.maplibre.compose.gljs.UpdateImageOptions
+import org.maplibre.compose.gljs.featureFilter
 import org.maplibre.compose.gljs.jsGet
 import org.maplibre.compose.gljs.jsNumberToDouble
 import org.maplibre.compose.gljs.jsPair
@@ -62,9 +63,9 @@ import org.maplibre.compose.gljs.keys
 import org.maplibre.compose.gljs.subscribe
 import org.maplibre.compose.gljs.toJsStringArray
 import org.maplibre.compose.gljs.toKotlinStrings
-import org.maplibre.compose.layers.GlJsLocationIndicator
-import org.maplibre.compose.layers.IndicatorImage
+import org.maplibre.compose.layers.GlJsLocationPuck
 import org.maplibre.compose.layers.LayerSummary
+import org.maplibre.compose.layers.LocationPuckLayerType
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.sources.ClusterIdProperty
 import org.maplibre.compose.sources.CustomGeometrySourceOptions
@@ -105,8 +106,7 @@ internal class GlJsStyleBinding(
   override val animatorDurationScale: Float
     get() = systemAnimatorDurationScale()
 
-  private val indicators = mutableMapOf<String, GlJsLocationIndicator>()
-  private val indicatorImages = mutableMapOf<String, IndicatorImage>()
+  private val pucks = mutableMapOf<String, GlJsLocationPuck>()
 
   /**
    * The latest prepared pixels of each image source until a URL replacement succeeds. GL JS
@@ -130,7 +130,7 @@ internal class GlJsStyleBinding(
       }
     }
 
-  internal fun indicator(id: String): GlJsLocationIndicator? = indicators[id]
+  internal fun puck(id: String): GlJsLocationPuck? = pucks[id]
 
   private var loaded = true
   private val customVectorAttachments = mutableMapOf<String, GlJsProtocolTileAttachment>()
@@ -201,7 +201,7 @@ internal class GlJsStyleBinding(
         val order = layerOrder
         var before: String? = null
         for (id in order.asReversed()) {
-          val renderer = indicators[id]
+          val renderer = pucks[id]
           if (renderer != null && map.getLayer(id) == null) {
             if (before == null) map.addLayer(renderer.layer)
             else map.addLayer(renderer.layer, before)
@@ -224,9 +224,8 @@ internal class GlJsStyleBinding(
   override fun invalidate() {
     if (!loaded) return
     loaded = false
-    indicators.values.forEach { it.close() }
-    indicators.clear()
-    indicatorImages.clear()
+    pucks.values.forEach { it.close() }
+    pucks.clear()
     imageSourceImages.clear()
     pendingImageSourceUrls.clear()
     imageSourceLoads.cancel()
@@ -299,18 +298,12 @@ internal class GlJsStyleBinding(
             map.addImage(id, previous.data, previous.unsafeCast<StyleImageMetadata>())
           }
         }
-        if (errorCount == before) {
-          indicatorImages[id] = IndicatorImage(pixels, scale.toDouble())
-          indicators.values.forEach { it.resourceChanged() }
-        }
       }
     }
   }
 
   override fun removeImage(id: String): StyleCommand {
     requireCurrent()
-    indicatorImages.remove(id)
-    indicators.values.forEach { it.resourceChanged() }
     if (!map.hasImage(id)) return acceptedStyleCommand()
     return inlineStyleCommand { mutate("remove image '$id'") { map.removeImage(id) } }
   }
@@ -333,7 +326,7 @@ internal class GlJsStyleBinding(
   override suspend fun layerSummaries(): List<LayerSummary> {
     requireCurrent()
     return layerIds().mapNotNull { id ->
-      indicators[id]?.let {
+      pucks[id]?.let {
         return@mapNotNull layerDefinitionFromJson(id, it.definition).summary()
       }
       map.getLayer(id)?.let { LayerSummary(id, it.type, it.source, it.sourceLayer) }
@@ -342,15 +335,17 @@ internal class GlJsStyleBinding(
 
   override suspend fun getLayer(id: String): LayerDefinition? {
     requireCurrent()
-    indicators[id]?.let {
+    pucks[id]?.let {
       return layerDefinitionFromJson(id, it.definition)
     }
     return map.getLayer(id)?.let(::reconstructLayer)
   }
 
-  internal fun indicatorFeatures(rect: DpRect, layerIds: Set<String>?) =
-    indicators.mapNotNull { (id, renderer) ->
+  /** The point of each puck that [rect] hits and that passes [filter]. */
+  internal fun puckFeatures(rect: DpRect, layerIds: Set<String>?, filter: FilterSpecification?) =
+    pucks.mapNotNull { (id, renderer) ->
       if (layerIds != null && id !in layerIds) return@mapNotNull null
+      if (filter != null && !puckPasses(filter)) return@mapNotNull null
       if (
         !renderer.hitTest(
           rect.left.value.toDouble(),
@@ -367,6 +362,14 @@ internal class GlJsStyleBinding(
           JsonObject(emptyMap()),
         )
     }
+
+  /** Whether the puck's point, which has no properties, passes [filter], as GL JS evaluates it. */
+  private fun puckPasses(filter: FilterSpecification): Boolean {
+    val compiled =
+      runCatching { featureFilter(filter, "filter", map.getGlobalState()) }.getOrNull()
+        ?: return false
+    return runCatching { pointPassesFilter(compiled, map.getZoom()) }.getOrDefault(false)
+  }
 
   override suspend fun layerIds(): List<String> {
     requireCurrent()
@@ -795,21 +798,14 @@ internal class GlJsStyleBinding(
     mutate("add layer") {
       val id = layer.getValue("id").jsonPrimitive.content
       val renderer =
-        if (layer["type"]?.jsonPrimitive?.content == "location-indicator")
-          GlJsLocationIndicator(layer, map) { imageId ->
-            indicatorImages[imageId]
-              ?: map.getImage(imageId)?.let { sprite ->
-                IndicatorImage(sprite.data, sprite.pixelRatio).also {
-                  indicatorImages[imageId] = it
-                }
-              }
-          }
+        if (layer["type"]?.jsonPrimitive?.content == LocationPuckLayerType)
+          GlJsLocationPuck(layer, map)
         else null
       val spec = renderer?.layer ?: normalizeSourceLayer(layer).toJsValue<LayerSpecification>()
       // MapLibre reads an absent `beforeId` as "on top"; an empty string is a layer id it will not
       // find.
       if (beforeLayerId.isEmpty()) map.addLayer(spec) else map.addLayer(spec, beforeLayerId)
-      if (renderer != null) indicators[id] = renderer
+      if (renderer != null) pucks[id] = renderer
       layerOrder = map.getLayersOrder().toKotlinStrings()
     }
   }
@@ -830,7 +826,7 @@ internal class GlJsStyleBinding(
     requireCurrent()
     return inlineStyleCommand {
       mutate("remove layer '$layerId'") { map.removeLayer(layerId) }
-      indicators.remove(layerId)?.close()
+      pucks.remove(layerId)?.close()
       layerOrder = map.getLayersOrder().toKotlinStrings()
     }
   }
@@ -853,7 +849,7 @@ internal class GlJsStyleBinding(
     kind: LayerPropertyKind,
   ) {
     requireCurrent()
-    indicators[layerId]?.let {
+    pucks[layerId]?.let {
       it.update(name, value, kind)
       return
     }
@@ -895,7 +891,7 @@ internal class GlJsStyleBinding(
    */
   override suspend fun layerProperty(layerId: String, name: String): JsonElement? {
     requireCurrent()
-    indicators[layerId]?.let {
+    pucks[layerId]?.let {
       return it.propertyValue(name)
     }
     val layer = map.getLayer(layerId) ?: return null
@@ -1071,6 +1067,10 @@ private fun <T : JsAny> clusterResult(promise: Promise<T?>): Promise<ClusterResu
   js(
     "promise.then(function(value) { return {value: value, error: null}; }, function(error) { return {value: null, error: String(error && error.message || error)}; })",
   )
+
+/** Evaluates a compiled [filter] against a point with no properties at [zoom]. */
+private fun pointPassesFilter(filter: JsAny, zoom: Double): Boolean =
+  js("filter.filter({zoom}, {type: 1, properties: {}, geometry: []}) === true")
 
 private fun missingClusterMessage(id: Double): String =
   js("'No cluster with the specified id: ' + id")

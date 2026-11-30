@@ -1,28 +1,16 @@
 package org.maplibre.compose.layers
 
-import kotlin.js.JsAny
+internal data class PuckPoint(val x: Double, val y: Double)
 
-internal data class IndicatorPoint(val x: Double, val y: Double)
-
-/** Clips the two captured strip triangles to the viewport and the globe horizon in clip space. */
-internal fun indicatorClipTriangles(
-  corners: JsAny,
-  width: Double,
-  height: Double,
-): List<List<IndicatorPoint>> =
-  listOf(0, 3).map { start ->
-    clipTriangle(
-      (start until start + 3).map { i -> DoubleArray(4) { j -> clipFloatAt(corners, i * 4 + j) } },
-      width,
-      height,
-    )
-  }
-
-private fun clipTriangle(
+/**
+ * Clips a convex polygon of clip-space [vertices] to the viewport and the globe horizon, and
+ * returns where what is left shows on a [width] by [height] screen.
+ */
+internal fun puckClipPolygon(
   vertices: List<DoubleArray>,
   width: Double,
   height: Double,
-): List<IndicatorPoint> {
+): List<PuckPoint> {
   var polygon = vertices
   val planes: List<(DoubleArray) -> Double> =
     listOf(
@@ -52,13 +40,13 @@ private fun clipTriangle(
     polygon = output
   }
   return polygon.map {
-    IndicatorPoint((it[0] / it[3] + 1) * width / 2, (1 - it[1] / it[3]) * height / 2)
+    PuckPoint((it[0] / it[3] + 1) * width / 2, (1 - it[1] / it[3]) * height / 2)
   }
 }
 
 /** Separating-axis test, including degenerate point queries and padded rectangular queries. */
-internal fun indicatorIntersects(
-  polygon: List<IndicatorPoint>,
+internal fun puckIntersects(
+  polygon: List<PuckPoint>,
   left: Double,
   top: Double,
   right: Double,
@@ -67,16 +55,16 @@ internal fun indicatorIntersects(
   if (polygon.size < 3) return false
   val box =
     listOf(
-      IndicatorPoint(left, top),
-      IndicatorPoint(right, top),
-      IndicatorPoint(right, bottom),
-      IndicatorPoint(left, bottom),
+      PuckPoint(left, top),
+      PuckPoint(right, top),
+      PuckPoint(right, bottom),
+      PuckPoint(left, bottom),
     )
-  val axes = mutableListOf(IndicatorPoint(1.0, 0.0), IndicatorPoint(0.0, 1.0))
+  val axes = mutableListOf(PuckPoint(1.0, 0.0), PuckPoint(0.0, 1.0))
   polygon.indices.forEach { i ->
     val a = polygon[i]
     val b = polygon[(i + 1) % polygon.size]
-    axes += IndicatorPoint(a.y - b.y, b.x - a.x)
+    axes += PuckPoint(a.y - b.y, b.x - a.x)
   }
   return axes.all { axis ->
     val p = polygon.map { it.x * axis.x + it.y * axis.y }
@@ -84,5 +72,3 @@ internal fun indicatorIntersects(
     p.max() >= q.min() && q.max() >= p.min()
   }
 }
-
-private fun clipFloatAt(values: JsAny, index: Int): Double = js("values[index]")

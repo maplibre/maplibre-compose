@@ -3,8 +3,8 @@ package org.maplibre.compose.layers
 import androidx.compose.animation.core.CubicBezierEasing
 import kotlin.math.abs
 
-/** A measurement channel. Retargeting samples the running transition, including its delay. */
-internal class IndicatorAnimation(initial: Double) {
+/** A transitioning number. Retargeting samples the running transition, including its delay. */
+internal class PuckAnimation(initial: Double) {
   private var start = initial
   var target = initial
     private set
@@ -36,6 +36,34 @@ internal class IndicatorAnimation(initial: Double) {
   }
 
   fun active(now: Double): Boolean = start != target && now < startTime + duration
+}
+
+/**
+ * A value that does not interpolate. As in MapLibre Native, it keeps the value it transitions from
+ * until the transition ends.
+ */
+internal class PuckSwitch<T>(initial: T) {
+  private var start = initial
+  var target = initial
+    private set
+
+  private var end = 0.0
+
+  fun value(now: Double): T = if (now < end) start else target
+
+  fun retarget(next: T, now: Double, delay: Double, duration: Double) {
+    if (next == target) return
+    start = value(now)
+    target = next
+    end = now + delay + duration
+  }
+
+  fun finish() {
+    start = target
+    end = 0.0
+  }
+
+  fun active(now: Double): Boolean = start != target && now < end
 }
 
 // MapLibre Native util::DEFAULT_TRANSITION_EASE.

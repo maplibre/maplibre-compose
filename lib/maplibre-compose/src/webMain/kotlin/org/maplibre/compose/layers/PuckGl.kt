@@ -2,47 +2,33 @@ package org.maplibre.compose.layers
 
 import kotlin.js.JsAny
 
-/** WebGL calls used by the location indicator, with JavaScript numeric arguments. */
-internal external interface IndicatorGl : JsAny {
-  val ACTIVE_TEXTURE: Int
+/** WebGL calls used by the location puck, with JavaScript numeric arguments. */
+internal external interface PuckGl : JsAny {
   val ARRAY_BUFFER: Int
   val BLEND: Int
-  val CLAMP_TO_EDGE: Int
   val COMPILE_STATUS: Int
   val COPY_READ_BUFFER: Int
   val COPY_READ_BUFFER_BINDING: Int
   val CULL_FACE: Int
   val DEPTH_TEST: Int
-  val DYNAMIC_DRAW: Int
   val DYNAMIC_READ: Int
   val FLOAT: Int
   val FRAGMENT_SHADER: Int
   val FUNC_ADD: Int
   val INTERLEAVED_ATTRIBS: Int
-  val LINEAR: Int
   val LINK_STATUS: Int
-  val NEAREST: Int
   val ONE: Int
   val ONE_MINUS_SRC_ALPHA: Int
-  val RGBA: Int
-  val SAMPLER_BINDING: Int
+  val POINTS: Int
+  val RASTERIZER_DISCARD: Int
+  val STATIC_DRAW: Int
   val STENCIL_TEST: Int
-  val TEXTURE0: Int
-  val TEXTURE_2D: Int
-  val TEXTURE_BINDING_2D: Int
-  val TEXTURE_MAG_FILTER: Int
-  val TEXTURE_MIN_FILTER: Int
-  val TEXTURE_WRAP_S: Int
-  val TEXTURE_WRAP_T: Int
   val TRANSFORM_FEEDBACK: Int
   val TRANSFORM_FEEDBACK_BINDING: Int
   val TRANSFORM_FEEDBACK_BUFFER: Int
-  val TRIANGLES: Int
-  val UNPACK_PREMULTIPLY_ALPHA_WEBGL: Int
-  val UNSIGNED_BYTE: Int
+  val TRIANGLE_STRIP: Int
   val VERTEX_ARRAY_BINDING: Int
   val VERTEX_SHADER: Int
-  val VIEWPORT: Int
 
   fun isContextLost(): Boolean
 
@@ -54,8 +40,6 @@ internal external interface IndicatorGl : JsAny {
 
   fun createTransformFeedback(): JsAny?
 
-  fun createTexture(): JsAny?
-
   fun createShader(type: Int): JsAny?
 
   fun createProgram(): JsAny?
@@ -63,8 +47,6 @@ internal external interface IndicatorGl : JsAny {
   fun getUniformLocation(program: JsAny?, name: String): JsAny?
 
   fun deleteProgram(program: JsAny?)
-
-  fun deleteTexture(texture: JsAny?)
 
   fun deleteBuffer(buffer: JsAny?)
 
@@ -87,14 +69,6 @@ internal external interface IndicatorGl : JsAny {
   fun blendEquation(mode: Int)
 
   fun blendFunc(source: Int, destination: Int)
-
-  fun bindSampler(unit: Int, sampler: JsAny?)
-
-  fun activeTexture(texture: Int)
-
-  fun bindTexture(target: Int, texture: JsAny?)
-
-  fun pixelStorei(parameter: Int, value: Boolean)
 
   fun bindTransformFeedback(target: Int, feedback: JsAny?)
 
@@ -125,25 +99,9 @@ internal external interface IndicatorGl : JsAny {
 
   fun drawArrays(mode: Int, first: Int, count: Int)
 
-  fun texImage2D(
-    target: Int,
-    level: Int,
-    internalFormat: Int,
-    width: Int,
-    height: Int,
-    border: Int,
-    format: Int,
-    type: Int,
-    pixels: JsAny?,
-  )
-
-  fun texParameteri(target: Int, parameter: Int, value: Int)
-
-  fun uniform1i(location: JsAny?, value: Int)
-
   fun uniform1f(location: JsAny?, value: Double)
 
-  fun uniform3f(location: JsAny?, x: Double, y: Double, z: Double)
+  fun uniform2f(location: JsAny?, x: Double, y: Double)
 
   fun uniform4f(location: JsAny?, x: Double, y: Double, z: Double, w: Double)
 

@@ -14,7 +14,7 @@ import org.maplibre.compose.style.StyleMutationException
  * A data-constant paint property. Zoom and global-state changes evaluate both ends of a running
  * transition.
  */
-internal class IndicatorPaint(
+internal class PuckPaint(
   private val name: String,
   initial: JsonElement,
   private val color: Boolean = false,
@@ -22,7 +22,7 @@ internal class IndicatorPaint(
   private class Transition(
     val target: (Double, JsAny?) -> DoubleArray,
     var prior: Transition? = null,
-    val progress: IndicatorAnimation = IndicatorAnimation(1.0),
+    val progress: PuckAnimation = PuckAnimation(1.0),
   ) {
     fun trim(now: Double) {
       if (!progress.active(now)) prior = null else prior?.trim(now)
@@ -48,7 +48,7 @@ internal class IndicatorPaint(
     // Native evaluates a still-running prior transition recursively at the current time and
     // zoom. Prune completed history even while hidden, so repeated updates cannot retain it.
     transition.trim(now)
-    val progress = IndicatorAnimation(0.0)
+    val progress = PuckAnimation(0.0)
     progress.retarget(1.0, now, delay, duration)
     transition = Transition(next, transition, progress)
   }
@@ -66,7 +66,7 @@ internal class IndicatorPaint(
       createPropertyExpression(parseJson(value.toString())!!, "paint.$name", specification)
     if (expressionResult(result) != "success") {
       throw StyleMutationException(
-        "Invalid location indicator paint: ${stringifyJson(jsGet(result, "value"))}",
+        "Invalid location puck paint: ${stringifyJson(jsGet(result, "value"))}",
         null,
       )
     }

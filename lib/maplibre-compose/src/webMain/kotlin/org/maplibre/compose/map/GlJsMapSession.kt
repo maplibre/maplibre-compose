@@ -1186,12 +1186,10 @@ internal class GlJsMapSession(
             .toList()
             .map { it.layer.id to it.toGeoJsonFeature() }
             .toMutableList()
-      // Native's dynamic indicator index also bypasses source-feature predicates.
-      val indicators = styleBinding?.indicatorFeatures(rect, layerIds).orEmpty()
-      if (indicators.isEmpty()) return@withMap features.map { it.second }
-      val order =
-        map.getLayersOrder().toKotlinStrings().withIndex().associate { it.value to it.index }
-      for (hit in indicators) {
+      val pucks = styleBinding?.puckFeatures(rect, layerIds, options.filter).orEmpty()
+      if (pucks.isEmpty()) return@withMap features.map { it.second }
+      val order = map.getLayersOrder().toKotlinStrings().withIndex().associate { it.value to it.index }
+      for (hit in pucks) {
         val index = features.indexOfFirst { order.getValue(it.first) < order.getValue(hit.first) }
         features.add(if (index < 0) features.size else index, hit)
       }
