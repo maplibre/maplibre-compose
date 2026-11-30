@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 import org.maplibre.compose.benchmark.BenchmarkScenario
 import org.maplibre.compose.benchmark.allBenchmarkScenarios
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.map.RenderOptions
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -18,20 +19,24 @@ data class DemoLaunch(
   val camera: CameraPosition? = null,
   /** The window size in dp. Only windowed launchers read it. */
   val windowSize: DpSize? = null,
+  /** The render options the map starts with, which choose the render backend. */
+  val renderOptions: RenderOptions = RenderOptions.Standard,
 ) {
   companion object {
     val None = DemoLaunch()
 
     /**
-     * Reads the `route`, `camera`, and `extent` arguments through [argument], which returns the
-     * value for a name or null when absent. Throws [IllegalArgumentException] for a value it cannot
-     * read.
+     * Reads the `route`, `camera`, `extent`, and `backend` arguments through [argument], which
+     * returns the value for a name or null when absent. Throws [IllegalArgumentException] for a
+     * value it cannot read.
      */
     fun parse(argument: (name: String) -> String?): DemoLaunch =
       DemoLaunch(
         route = argument("route")?.let(DemoLaunchRoute::parse),
         camera = argument("camera")?.let(::parseCamera),
         windowSize = argument("extent")?.let(::parseExtent),
+        renderOptions =
+          argument("backend")?.let(::renderOptionsWithBackend) ?: RenderOptions.Standard,
       )
 
     /** Reads `--name=value` and `--name value` pairs from command-line [arguments]. */
@@ -69,6 +74,12 @@ data class DemoLaunch(
     }
   }
 }
+
+/**
+ * Render options that render with the backend [name]s, such as `vulkan` or `opengl`. Throws
+ * [IllegalArgumentException] for a backend the platform can't choose.
+ */
+expect fun renderOptionsWithBackend(name: String): RenderOptions
 
 /** A panel screen a launcher can open. The parsed forms mirror [DemoRoute]. */
 sealed interface DemoLaunchRoute {

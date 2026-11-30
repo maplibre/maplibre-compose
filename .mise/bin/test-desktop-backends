@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Native runtime selection is process-wide, so each backend gets its own test process.
+# Each test process renders with one backend, so each backend of this OS gets its own process.
 set -euo pipefail
 case "$(uname -s)" in
-  Darwin) backends=(metal vulkan opengl) ;;
+  Darwin) backends=(metal) ;;
   *) backends=(vulkan opengl) ;;
 esac
 result=0

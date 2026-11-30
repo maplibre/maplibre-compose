@@ -44,7 +44,7 @@ fun main(args: Array<String>) {
       title = "MapLibre Compose on Nucleus Tao",
       state = rememberWindowState(size = launch.windowSize ?: DpSize(960.dp, 640.dp)),
     ) {
-      val state = rememberDemoAppState(launch.camera)
+      val state = rememberDemoAppState(launch.camera, launch.renderOptions)
       DemoAppTheme(state) {
         WindowBackground(MaterialTheme.colorScheme.background)
         WindowAppearance(

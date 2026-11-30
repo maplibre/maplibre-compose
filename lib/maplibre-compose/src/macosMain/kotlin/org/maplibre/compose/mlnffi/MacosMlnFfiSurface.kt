@@ -31,13 +31,20 @@ import platform.QuartzCore.CAMetalLayer
 @Composable
 internal fun MacosMlnFfiSurface(
   renderer: MlnFfiMapRenderer,
-  runtimeBackends: Set<MapRenderBackend>,
+  unavailable: String?,
   maximumFps: Int?,
   modifier: Modifier,
   logger: MapLog?,
   presentWindow: Boolean,
 ) {
-  check(MapRenderBackend.Metal in runtimeBackends) { "macOS Native requires the Metal FFI runtime" }
+  if (unavailable != null) {
+    DisposableEffect(unavailable) {
+      logger?.e { "macOS MapLibre Compose cannot present a map\n$unavailable" }
+      onDispose {}
+    }
+    Box(modifier)
+    return
+  }
   val host = LocalAppKitMapHost.current
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val controller =

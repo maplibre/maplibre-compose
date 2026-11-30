@@ -69,12 +69,15 @@ enum class FlightStyle(val title: String) {
   Ease("Ease"),
 }
 
-/** App-wide diagnostics and toggles, available regardless of which demo is open. */
+/**
+ * App-wide diagnostics and toggles, available regardless of which demo is open.
+ * [launchRenderOptions] are the render options the launcher chose, which benchmarks start from too.
+ */
 @Stable
-class DemoSettings {
+class DemoSettings(val launchRenderOptions: RenderOptions = RenderOptions.Standard) {
   var mapStyleMode by mutableStateOf(MapStyleMode.System)
   var paletteMode by mutableStateOf(defaultPaletteMode)
-  var renderOptions by mutableStateOf(RenderOptions.Standard)
+  var renderOptions by mutableStateOf(launchRenderOptions)
   var uiOptions by mutableStateOf(MapUiOptions.Standard)
   var showFpsOverlay by mutableStateOf(false)
   var showCameraOverlay by mutableStateOf(false)
@@ -134,7 +137,10 @@ class DemoSettings {
       }
 }
 
-@Composable fun rememberDemoSettings() = remember { DemoSettings() }
+@Composable
+fun rememberDemoSettings(launchRenderOptions: RenderOptions = RenderOptions.Standard) = remember {
+  DemoSettings(launchRenderOptions)
+}
 
 /** Settings for the platform's debug flags, frame rate cap, and render mode. */
 @Composable expect fun RenderSettingsItems(settings: DemoSettings)

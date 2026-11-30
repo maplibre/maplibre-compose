@@ -2580,6 +2580,15 @@ public final class org/maplibre/compose/map/PlatformMapScope {
 	public final fun getMap ()Lorg/maplibre/nativeffi/MapHandle;
 }
 
+public final class org/maplibre/compose/map/RenderBackend : java/lang/Enum {
+	public static final field Metal Lorg/maplibre/compose/map/RenderBackend;
+	public static final field OpenGl Lorg/maplibre/compose/map/RenderBackend;
+	public static final field Vulkan Lorg/maplibre/compose/map/RenderBackend;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/maplibre/compose/map/RenderBackend;
+	public static fun values ()[Lorg/maplibre/compose/map/RenderBackend;
+}
+
 public final class org/maplibre/compose/map/RenderOptions {
 	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/map/RenderOptions$Companion;
@@ -2588,9 +2597,11 @@ public final class org/maplibre/compose/map/RenderOptions {
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()Lorg/maplibre/compose/map/TileLodOptions;
 	public final fun component3 ()Lorg/maplibre/compose/map/CameraProjection;
+	public final fun component4 ()Lorg/maplibre/compose/map/RenderBackend;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCameraProjection ()Lorg/maplibre/compose/map/CameraProjection;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
+	public final fun getRenderBackend ()Lorg/maplibre/compose/map/RenderBackend;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2600,9 +2611,11 @@ public final class org/maplibre/compose/map/RenderOptions$Builder {
 	public static final field $stable I
 	public final fun getCameraProjection ()Lorg/maplibre/compose/map/CameraProjection;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
+	public final fun getRenderBackend ()Lorg/maplibre/compose/map/RenderBackend;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
 	public final fun setCameraProjection (Lorg/maplibre/compose/map/CameraProjection;)V
 	public final fun setMaximumFps (Ljava/lang/Integer;)V
+	public final fun setRenderBackend (Lorg/maplibre/compose/map/RenderBackend;)V
 	public final fun setTileLod (Lorg/maplibre/compose/map/TileLodOptions;)V
 }
 

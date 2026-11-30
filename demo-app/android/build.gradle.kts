@@ -22,7 +22,14 @@ android {
     ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
     versionCode = 1
     versionName = project.version.toString()
+    // opengl or vulkan: the render backend the app chooses at startup.
+    buildConfigField(
+      "String",
+      "RENDER_BACKEND",
+      "\"${providers.gradleProperty("maplibre.android.backend").getOrElse("opengl")}\"",
+    )
   }
+  buildFeatures { buildConfig = true }
   packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
   buildTypes {
     getByName("release") {
@@ -43,14 +50,11 @@ kotlin {
   compilerOptions { jvmTarget = project.getAndroidJvmTarget() }
 }
 
-// opengl or vulkan: the backend of the runtime artifact the APK packages.
-val androidBackend = providers.gradleProperty("maplibre.android.backend").getOrElse("opengl")
-
 dependencies {
   implementation(project(":demo-app:common"))
   implementation(libs.androidx.activity.compose)
   implementation(libs.jetbrains.compose.ui.tooling)
   screenshotTestImplementation(libs.android.screenshotValidationApi)
 
-  runtimeOnly(project(":lib:maplibre-compose-runtime-$androidBackend-android"))
+  runtimeOnly(project(":lib:maplibre-compose-runtime-android"))
 }

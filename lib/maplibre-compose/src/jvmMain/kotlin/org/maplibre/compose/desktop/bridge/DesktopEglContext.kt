@@ -484,7 +484,7 @@ internal object MacAngleLibraries {
       val resource = "/META-INF/maplibre-compose/angle/macos-arm64/$name"
       val stream =
         checkNotNull(MacAngleLibraries::class.java.getResourceAsStream(resource)) {
-          "ANGLE is missing. Package maplibre-compose-runtime-opengl-macos-arm64."
+          "ANGLE for macOS is not on the classpath"
         }
       val path = root.resolve(name)
       stream.use { Files.copy(it, path) }

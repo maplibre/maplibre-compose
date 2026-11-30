@@ -31,6 +31,7 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
 import org.maplibre.compose.mlnffi.AppleMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
+import org.maplibre.compose.mlnffi.appleRenderBackendDiagnostic
 import org.maplibre.compose.util.throwCleanupFailures
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSThread
@@ -260,12 +261,13 @@ internal constructor(
     content: @Composable (MlnFfiMapSession, FeatureClickDispatcher, Boolean) -> T,
   ): T? {
     if (isClosed || state.isClosed) return null
-    val available = remember { MapRenderBackend.Metal in loadRuntimeBackends(logger) }
-    DisposableEffect(available) {
-      if (!available)
-        postAppleMain {
-          fail(IllegalStateException("No Apple Metal map render backend is available"))
-        }
+    val runtimeBackends = remember { loadRuntimeBackends(logger) }
+    val requestedBackend = options.renderOptions.renderBackend
+    val unavailable =
+      remember(requestedBackend) { appleRenderBackendDiagnostic(runtimeBackends, requestedBackend) }
+    val available = unavailable == null
+    DisposableEffect(unavailable) {
+      if (unavailable != null) postAppleMain { fail(IllegalStateException(unavailable)) }
       onDispose {}
     }
     return MlnFfiMapPresentation(MapRenderBackend.Metal, state, owner, options) {

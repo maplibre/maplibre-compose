@@ -113,7 +113,7 @@ internal fun BenchmarkMap(state: DemoAppState, viewportInsets: MapViewportInsets
       )
     else
       key(runId) {
-        BenchmarkRun(config) { status, running ->
+        BenchmarkRun(config, state.settings.launchRenderOptions) { status, running ->
           if (ui.runId == runId) {
             ui.status = status
             ui.running = running

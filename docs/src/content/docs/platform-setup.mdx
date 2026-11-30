@@ -9,30 +9,44 @@ import { region } from "../../snippets";
 import versions from "../../generated/versions.json";
 
 import desktopGettingStarted from "../../../../demo-app/common/src/jvmMain/kotlin/org/maplibre/compose/docsnippets/GettingStartedDesktop.kt?raw";
+import renderBackends from "../../../../demo-app/common/src/maplibreNativeMain/kotlin/org/maplibre/compose/docsnippets/RenderBackends.kt?raw";
 import nucleusMain from "../../../../demo-app/desktop-nucleus/src/main/kotlin/org/maplibre/compose/nucleus/Main.kt?raw";
 
 [Getting started](/maplibre-compose/getting-started/) picks one setup for each
-target. Read the section for a target when you need a different runtime, want to
-know its limits, or are preparing a release.
+target. Read the section for a target when you want to choose its graphics API,
+know its limits, or prepare a release.
+
+## Render backends
+
+Each runtime contains every graphics API that MapLibre Native renders with on
+its platform, and maps use the platform's default unless you choose another:
+
+| Platform       | Graphics APIs     | Default |
+| -------------- | ----------------- | ------- |
+| Android        | Vulkan, OpenGL ES | Vulkan  |
+| iOS and macOS  | Metal             | Metal   |
+| Linux, Windows | Vulkan, OpenGL    | Vulkan  |
+
+To choose one, set <Api of="RenderOptions.renderBackend" /> in the map's render
+options:
+
+<Code code={region(renderBackends, "render-backend")} lang="kotlin" />
+
+A map doesn't fall back to another graphics API when the device can't use the
+one it renders with. Instead, the map doesn't render, and the map runtime's logger
+reports why.
 
 ## Android
 
-Android apps require Android 7.0 (API 24) or later and must compile with
-`compileSdk` 37.2 or later.
+Android apps require Android 7.0 (API 24) or later, must compile with
+`compileSdk` 37.2 or later, and package the `maplibre-compose-runtime-android`
+runtime.
 
-Android apps package one runtime. Each runtime renders with one graphics API:
+Maps render with Vulkan by default. Choose OpenGL ES if your app needs to support
+devices without a Vulkan driver.
 
-| Graphics API | Runtime                                   |
-| ------------ | ----------------------------------------- |
-| OpenGL ES    | `maplibre-compose-runtime-opengl-android` |
-| Vulkan       | `maplibre-compose-runtime-vulkan-android` |
-
-We recommend Vulkan. Use OpenGL ES if your app needs to support devices without a
-Vulkan driver.
-
-Both runtimes contain native code for the `armeabi-v7a`, `arm64-v8a`, and
-`x86_64` ABIs. They have none for `x86`, so 32-bit x86 emulators can't show a
-map.
+The runtime contains native code for the `armeabi-v7a`, `arm64-v8a`, and
+`x86_64` ABIs. It has none for `x86`, so 32-bit x86 emulators can't show a map.
 
 ## iOS
 
@@ -66,22 +80,19 @@ system and CPU. Each window that shows a map also needs a window host.
 
 Desktop apps package one runtime for each operating system and CPU they ship to.
 
-| Platform      | Metal                                        | Vulkan                                          | OpenGL                                          |
-| ------------- | -------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
-| Linux x64     | —                                            | `maplibre-compose-runtime-vulkan-linux-x64`     | `maplibre-compose-runtime-opengl-linux-x64`     |
-| Linux arm64   | —                                            | `maplibre-compose-runtime-vulkan-linux-arm64`   | `maplibre-compose-runtime-opengl-linux-arm64`   |
-| macOS arm64   | `maplibre-compose-runtime-metal-macos-arm64` | `maplibre-compose-runtime-vulkan-macos-arm64`   | `maplibre-compose-runtime-opengl-macos-arm64`   |
-| Windows x64   | —                                            | `maplibre-compose-runtime-vulkan-windows-x64`   | `maplibre-compose-runtime-opengl-windows-x64`   |
-| Windows arm64 | —                                            | `maplibre-compose-runtime-vulkan-windows-arm64` | `maplibre-compose-runtime-opengl-windows-arm64` |
+| Platform      | Runtime                                  |
+| ------------- | ---------------------------------------- |
+| Linux x64     | `maplibre-compose-runtime-linux-x64`     |
+| Linux arm64   | `maplibre-compose-runtime-linux-arm64`   |
+| macOS arm64   | `maplibre-compose-runtime-macos-arm64`   |
+| Windows x64   | `maplibre-compose-runtime-windows-x64`   |
+| Windows arm64 | `maplibre-compose-runtime-windows-arm64` |
 
-We recommend Metal on macOS and Vulkan on Linux and Windows. The demo app
-packages these by default. Intel Macs are not supported. On Windows, the OpenGL
-runtime shows maps but cannot capture
-[snapshots](/maplibre-compose/snapshotter/).
+Intel Macs are not supported.
 
 For local development and Compose Desktop installers, select the runtime for the
 machine running Gradle. Build each installer on its target operating system. This
-example selects the recommended backend and uses the same version as the library:
+example uses the same version as the library:
 
 ```kotlin title="build.gradle.kts"
 val osName = providers.systemProperty("os.name").get()
@@ -92,10 +103,9 @@ val architecture = when (archName.lowercase()) {
   else -> error("Unsupported desktop architecture: $archName")
 }
 val runtime = when {
-  osName.startsWith("Mac", ignoreCase = true) && architecture == "arm64" ->
-    "metal-macos-arm64"
-  osName.startsWith("Linux", ignoreCase = true) -> "vulkan-linux-$architecture"
-  osName.startsWith("Windows", ignoreCase = true) -> "vulkan-windows-$architecture"
+  osName.startsWith("Mac", ignoreCase = true) && architecture == "arm64" -> "macos-arm64"
+  osName.startsWith("Linux", ignoreCase = true) -> "linux-$architecture"
+  osName.startsWith("Windows", ignoreCase = true) -> "windows-$architecture"
   else -> error("Unsupported desktop platform: $osName $archName")
 }
 
@@ -108,7 +118,7 @@ kotlin {
 }
 ```
 
-The OpenGL runtimes need more from the graphics driver:
+The OpenGL backend needs more from the graphics driver:
 
 - On Linux and Windows, OpenGL must be able to share GPU memory with other
   graphics APIs (the `GL_EXT_memory_object` extensions).

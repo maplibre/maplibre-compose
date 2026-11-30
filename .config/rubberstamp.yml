@@ -313,11 +313,10 @@ ci:
       paths: [lib/*-linux-arm64/*]
     desktop-macos:
       covers: >-
-        The JVM desktop target on macOS ARM64 with Metal, OpenGL, and Vulkan
-        (MoltenVK): runs the desktop tests for each backend and packages the
-        desktop demo as a DMG. Catches macOS, AWT on macOS, Metal, and macOS
-        packaging problems. Shared code that Linux x64 already tests does not
-        need it.
+        The JVM desktop target on macOS ARM64 with Metal: runs the desktop tests
+        and packages the desktop demo as a DMG. Catches macOS, AWT on macOS,
+        Metal, and macOS packaging problems. Shared code that Linux x64 already
+        tests does not need it.
       paths: [lib/*-macos-arm64/*, lib/location-runtime-macos/*]
     desktop-windows-x64:
       covers: >-

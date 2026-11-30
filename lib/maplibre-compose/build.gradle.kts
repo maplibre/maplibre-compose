@@ -220,8 +220,8 @@ kotlin {
     // platform adapters instead of the Java ones in androidJvmTest.
     getByName("appleTest").dependsOn(maplibreNativeTest)
 
-    // One native runtime is loaded per test process; `maplibre.desktop.backend` selects which, and
-    // a CI matrix adds processes for additional applicable backends.
+    // Each test process renders with one backend; `maplibre.desktop.backend` selects which, and
+    // `test:desktop:all` adds a process for each other backend of the platform.
     val jvmTest by getting
     jvmTest.dependencies {
       implementation(compose.desktop.currentOs)
@@ -243,19 +243,11 @@ kotlin {
   }
 }
 
-val requestedDesktopBackend = providers.gradleProperty("maplibre.desktop.backend")
-
 configurations.named("jvmTestRuntimeOnly") {
-  dependencies.addAllLater(
+  dependencies.addLater(
     providers.provider {
-      val platform = DesktopHostPlatform.current()
-      listOf(
-        project.dependencies.project(
-          mapOf(
-            "path" to
-              ":lib:${platform.runtimeArtifactId(platform.selectedRenderBackend(requestedDesktopBackend.orNull))}",
-          ),
-        ),
+      project.dependencies.project(
+        mapOf("path" to ":lib:${DesktopHostPlatform.current().runtimeArtifactId}"),
       )
     },
   )
@@ -277,6 +269,11 @@ class ShutdownTestClasspathArguments(@get:Classpath val classpath: FileCollectio
 
 tasks.named<Test>("jvmTest") {
   jvmArgumentProviders.add(ShutdownTestClasspathArguments(classpath))
+  // The test fixtures render with this backend, as an application would choose it with
+  // RenderOptions.renderBackend. Unset, they use the platform default.
+  providers.gradleProperty("maplibre.desktop.backend").orNull?.let {
+    systemProperty("org.maplibre.compose.test.renderBackend", it)
+  }
   if (providers.environmentVariable("CI").orNull == "true") {
     // A hung process never writes its reports. Keep the active test and watchdog stacks in CI logs.
     testLogging { events("started", "failed", "skipped", "standardError") }

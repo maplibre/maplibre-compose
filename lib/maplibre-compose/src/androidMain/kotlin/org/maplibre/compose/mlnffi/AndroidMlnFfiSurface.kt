@@ -17,15 +17,37 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.AndroidRenderMode
-import org.maplibre.compose.map.mlnFfiArchitecture
-import org.maplibre.compose.map.mlnFfiOperatingSystem
+import org.maplibre.compose.map.RenderBackend
 
-/** An Android surface that the FFI runtime presents into directly. */
+/** The bridges an Android surface can present, in the order the platform default prefers them. */
+internal val AndroidMapBridges: List<RenderBackendPair> =
+  listOf(MapRenderBackend.Vulkan, MapRenderBackend.OpenGl).map {
+    RenderBackendPair(it, ComposeRenderBackend.OpenGl)
+  }
+
+/** Selects the backend an Android map renders with: [requested], or Vulkan before OpenGL ES. */
+internal fun selectAndroidRenderBackend(
+  runtimeBackends: Set<MapRenderBackend>,
+  requested: RenderBackend?,
+): RenderBackendSelection =
+  selectRenderBackend(
+    runtimeBackends = runtimeBackends,
+    hostBridges = AndroidMapBridges,
+    requested = requested,
+    hostDescription = "the Android surface host",
+  )
+
+/**
+ * An Android surface that the FFI runtime presents into directly.
+ *
+ * @param unavailable why [backend] can't render, from [selectAndroidRenderBackend]; the surface
+ *   logs it and presents nothing
+ */
 @Composable
 internal fun AndroidMlnFfiSurface(
   renderer: MlnFfiMapRenderer,
-  runtimeBackends: Set<MapRenderBackend>,
   backend: MapRenderBackend,
+  unavailable: String?,
   renderMode: AndroidRenderMode,
   maximumFps: Int? = null,
   modifier: Modifier,
@@ -38,7 +60,6 @@ internal fun AndroidMlnFfiSurface(
     remember(renderer, backend) {
       AndroidMlnFfiSurfaceController(renderer, backend, logger, maximumFps)
     }
-  val available = backend in runtimeBackends
 
   SideEffect { controller.setMaximumFps(maximumFps) }
 
@@ -57,19 +78,9 @@ internal fun AndroidMlnFfiSurface(
 
   DisposableEffect(controller) { onDispose { controller.close() } }
 
-  if (!available) {
-    DisposableEffect(runtimeBackends) {
-      logger?.e {
-        val diagnostic =
-          backendDiagnostic(
-            runtimeBackends = runtimeBackends,
-            hostBridges = listOf(RenderBackendPair(backend, ComposeRenderBackend.OpenGl)),
-            hostDescription = "the Android $backend surface host",
-            operatingSystem = mlnFfiOperatingSystem,
-            architecture = mlnFfiArchitecture,
-          )
-        "Android MapLibre Compose cannot present a map\n${diagnostic ?: "backend $backend"}"
-      }
+  if (unavailable != null) {
+    DisposableEffect(unavailable) {
+      logger?.e { "Android MapLibre Compose cannot present a map\n$unavailable" }
       onDispose {}
     }
     return

@@ -13,7 +13,6 @@ import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.LocalMlnFfiMapHostFactory
 import org.maplibre.compose.map.MapRuntimeOptions
 import org.maplibre.compose.map.resetForTest
-import org.maplibre.compose.map.tryLoadRuntimeBackends
 
 @OptIn(ExperimentalTestApi::class)
 internal actual fun runFfiComposeUiTest(block: suspend ComposeUiTest.() -> Unit) {
@@ -93,19 +92,17 @@ internal actual fun ComposeUiTest.setFfiTestMapContent(
   }
 }
 
-/** Creates a production bridge for whichever runtime this Desktop test process packages. */
+/** Creates a production bridge for the backend this Desktop test process renders with. */
 private class CurrentRuntimeTestMapHostFactory
 private constructor(private val preparedDrivers: ArrayDeque<FfiTestRenderDriver>) :
   MlnFfiMapHostFactory {
   private val initialDriverCount = preparedDrivers.size
   override val bridges: List<RenderBackendPair> =
     listOf(
-      when (val packaged = tryLoadRuntimeBackends().getOrThrow().singleOrNull()) {
-        MapRenderBackend.Metal ->
-          RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal)
-        MapRenderBackend.Vulkan -> RenderBackendPair(MapRenderBackend.Vulkan, composeBackend())
-        MapRenderBackend.OpenGl -> RenderBackendPair(MapRenderBackend.OpenGl, composeBackend())
-        else -> error("No Desktop test map host for ${packaged ?: "no packaged runtime"}")
+      when (val backend = FfiTestPlatform.renderBackend) {
+        MapRenderBackend.Metal -> RenderBackendPair(backend, ComposeRenderBackend.Metal)
+        MapRenderBackend.Vulkan,
+        MapRenderBackend.OpenGl -> RenderBackendPair(backend, composeBackend())
       },
     )
 

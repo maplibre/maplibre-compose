@@ -25,10 +25,14 @@ import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.include
 
-/** Wait for the scene and viewport, warm up, reset, measure the workload, then close the map. */
+/**
+ * Wait for the scene and viewport, warm up, reset, measure the workload, then close the map. The
+ * map renders with [renderOptions] and the configuration's frame rate cap.
+ */
 @Composable
 internal fun BenchmarkRun(
   config: BenchmarkConfig,
+  renderOptions: RenderOptions,
   onStatus: (String, Boolean) -> Unit = { _, _ -> },
 ) {
   if (config.scenario == BenchmarkScenario.RuntimeStartup) {
@@ -53,13 +57,17 @@ internal fun BenchmarkRun(
     }
   }
   fixture?.let {
-    if (config.scenario == BenchmarkScenario.MapReturn) BenchmarkReturn(it, onStatus)
-    else BenchmarkPresentation(it, onStatus)
+    if (config.scenario == BenchmarkScenario.MapReturn) BenchmarkReturn(it, renderOptions, onStatus)
+    else BenchmarkPresentation(it, renderOptions, onStatus)
   }
 }
 
 @Composable
-private fun BenchmarkPresentation(fixture: BenchmarkFixture, onStatus: (String, Boolean) -> Unit) {
+private fun BenchmarkPresentation(
+  fixture: BenchmarkFixture,
+  renderOptions: RenderOptions,
+  onStatus: (String, Boolean) -> Unit,
+) {
   val config = fixture.config
   val driver = remember(fixture) { ComposeBenchmarkDriver(fixture) }
   val state =
@@ -94,7 +102,7 @@ private fun BenchmarkPresentation(fixture: BenchmarkFixture, onStatus: (String, 
         state = state,
         viewportInsets = driver.viewportInsets,
         uiOptions = benchmarkMapOptions(config),
-        renderOptions = RenderOptions { maximumFps = config.maximumFps },
+        renderOptions = RenderOptions(renderOptions) { maximumFps = config.maximumFps },
         overlay = {
           if (config.scenario == BenchmarkScenario.Overlays) include(MapOverlay.Default)
           else if (config.scene == BenchmarkScene.Basemap) include(MapOverlay.AttributionOnly)

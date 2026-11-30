@@ -12,7 +12,10 @@ class MainActivity : ComponentActivity() {
     // A benchmark run's output goes to a file the runner reads; logcat drops lines.
     if (intent.getStringExtra("benchmark") != null) recordBenchmarkOutput(this)
     enableEdgeToEdge()
-    val launch = DemoLaunch.parse { intent.getStringExtra(it) }
+    // The backend extra overrides the one the APK was built with.
+    val launch = DemoLaunch.parse { name ->
+      intent.getStringExtra(name) ?: BuildConfig.RENDER_BACKEND.takeIf { name == "backend" }
+    }
     setContent { DemoApp(launch) }
   }
 }

@@ -731,7 +731,7 @@ class MlnFfiMapCompositionTest {
     runFfiComposeUiTest {
       withTestRuntime(runtimeOptions) { runtime ->
         val state = runtime.createMapState(baseStyle = BaseStyle.Empty)
-        val backend = loadRuntimeBackends(null).single()
+        val backend = FfiTestPlatform.renderBackend
         val firstReveals = RecordingList<Boolean>()
         val canPresent = AtomicBoolean(false)
         var scale by mutableStateOf(1f)

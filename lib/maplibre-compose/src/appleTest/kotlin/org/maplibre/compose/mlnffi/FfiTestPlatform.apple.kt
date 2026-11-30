@@ -37,6 +37,8 @@ internal actual object FfiTestPlatform {
     NSFileManager.defaultManager.removeItemAtPath(directory.toString(), error = null)
   }
 
+  actual val renderBackend: MapRenderBackend = MapRenderBackend.Metal
+
   actual fun createRenderDriver(): FfiTestRenderDriver {
     initialize()
     return AppleMetalTestRenderDriver.create()

@@ -10,6 +10,18 @@ private constructor(
   public actual val tileLod: TileLodOptions,
   /** The camera projection MapLibre Native renders with. */
   public val cameraProjection: CameraProjection,
+  /**
+   * The graphics API the map renders with, or null for the platform default: Metal on iOS and
+   * macOS, and Vulkan on Android, Linux, and Windows.
+   *
+   * The map doesn't fall back to another backend. When the platform or the window host can't use
+   * the chosen or default backend, the map doesn't render, the map runtime's logger reports why,
+   * and a presentation such as `AndroidMapPresentation` records it as its failure. Choose
+   * [RenderBackend.OpenGl] on Android devices without a Vulkan driver.
+   *
+   * Changing this setting re-creates the map's renderer; the map state and its camera are kept.
+   */
+  public val renderBackend: RenderBackend?,
 ) {
   public actual constructor(
     from: RenderOptions,
@@ -22,6 +34,7 @@ private constructor(
     builder.maximumFps,
     builder.tileLod,
     builder.cameraProjection,
+    builder.renderBackend,
   )
 
   init {
@@ -35,10 +48,13 @@ private constructor(
 
     /** See [RenderOptions.cameraProjection]. */
     public var cameraProjection: CameraProjection = from.cameraProjection
+
+    /** See [RenderOptions.renderBackend]. */
+    public var renderBackend: RenderBackend? = from.renderBackend
   }
 
   public actual companion object {
     public actual val Standard: RenderOptions =
-      RenderOptions(null, TileLodOptions.Standard, CameraProjection.Perspective)
+      RenderOptions(null, TileLodOptions.Standard, CameraProjection.Perspective, null)
   }
 }

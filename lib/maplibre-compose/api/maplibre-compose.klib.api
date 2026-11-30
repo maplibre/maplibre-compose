@@ -1989,6 +1989,11 @@ final class org.maplibre.compose.map/RenderOptions { // org.maplibre.compose.map
             final fun <get-cameraProjection>(): org.maplibre.compose.map/CameraProjection // org.maplibre.compose.map/RenderOptions.Builder.cameraProjection.<get-cameraProjection>|<get-cameraProjection>(){}[0]
             final fun <set-cameraProjection>(org.maplibre.compose.map/CameraProjection) // org.maplibre.compose.map/RenderOptions.Builder.cameraProjection.<set-cameraProjection>|<set-cameraProjection>(org.maplibre.compose.map.CameraProjection){}[0]
 
+        // Targets: [apple]
+        final var renderBackend // org.maplibre.compose.map/RenderOptions.Builder.renderBackend|{}renderBackend[0]
+            final fun <get-renderBackend>(): org.maplibre.compose.map/RenderBackend? // org.maplibre.compose.map/RenderOptions.Builder.renderBackend.<get-renderBackend>|<get-renderBackend>(){}[0]
+            final fun <set-renderBackend>(org.maplibre.compose.map/RenderBackend?) // org.maplibre.compose.map/RenderOptions.Builder.renderBackend.<set-renderBackend>|<set-renderBackend>(org.maplibre.compose.map.RenderBackend?){}[0]
+
         // Targets: [js]
         final fun debug(kotlin/Function1<org.maplibre.compose.map/DebugOverlays.Builder, kotlin/Unit>) // org.maplibre.compose.map/RenderOptions.Builder.debug|debug(kotlin.Function1<org.maplibre.compose.map.DebugOverlays.Builder,kotlin.Unit>){}[0]
     }
@@ -2007,7 +2012,14 @@ final class org.maplibre.compose.map/RenderOptions { // org.maplibre.compose.map
         final fun <get-cameraProjection>(): org.maplibre.compose.map/CameraProjection // org.maplibre.compose.map/RenderOptions.cameraProjection.<get-cameraProjection>|<get-cameraProjection>(){}[0]
 
     // Targets: [apple]
+    final val renderBackend // org.maplibre.compose.map/RenderOptions.renderBackend|{}renderBackend[0]
+        final fun <get-renderBackend>(): org.maplibre.compose.map/RenderBackend? // org.maplibre.compose.map/RenderOptions.renderBackend.<get-renderBackend>|<get-renderBackend>(){}[0]
+
+    // Targets: [apple]
     final fun component3(): org.maplibre.compose.map/CameraProjection // org.maplibre.compose.map/RenderOptions.component3|component3(){}[0]
+
+    // Targets: [apple]
+    final fun component4(): org.maplibre.compose.map/RenderBackend? // org.maplibre.compose.map/RenderOptions.component4|component4(){}[0]
 
     // Targets: [js]
     final val debug // org.maplibre.compose.map/RenderOptions.debug|{}debug[0]
@@ -4574,6 +4586,19 @@ final fun org.maplibre.compose.util/org_maplibre_compose_util_VisibleRegion$stab
 final inline fun <#A: reified org.maplibre.compose.sources/Source> org.maplibre.compose.sources/getBaseSource(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): #A? // org.maplibre.compose.sources/getBaseSource|getBaseSource(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){0§<org.maplibre.compose.sources.Source>}[0]
 final suspend fun (org.maplibre.compose.location/LocationChangeScope).org.maplibre.compose.location/updateCamera(org.maplibre.compose.map/MapState, org.maplibre.compose.camera/CameraAnimation? = ..., org.maplibre.compose.location/BearingUpdate = ...) // org.maplibre.compose.location/updateCamera|updateCamera@org.maplibre.compose.location.LocationChangeScope(org.maplibre.compose.map.MapState;org.maplibre.compose.camera.CameraAnimation?;org.maplibre.compose.location.BearingUpdate){}[0]
 final suspend fun <#A: kotlin/Any?> (org.maplibre.compose.map/MapState).org.maplibre.compose.map/withPlatformMap(kotlin/Function1<org.maplibre.compose.map/PlatformMapScope, #A>): #A // org.maplibre.compose.map/withPlatformMap|withPlatformMap@org.maplibre.compose.map.MapState(kotlin.Function1<org.maplibre.compose.map.PlatformMapScope,0:0>){0§<kotlin.Any?>}[0]
+
+// Targets: [apple]
+final enum class org.maplibre.compose.map/RenderBackend : kotlin/Enum<org.maplibre.compose.map/RenderBackend> { // org.maplibre.compose.map/RenderBackend|null[0]
+    enum entry Metal // org.maplibre.compose.map/RenderBackend.Metal|null[0]
+    enum entry OpenGl // org.maplibre.compose.map/RenderBackend.OpenGl|null[0]
+    enum entry Vulkan // org.maplibre.compose.map/RenderBackend.Vulkan|null[0]
+
+    final val entries // org.maplibre.compose.map/RenderBackend.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<org.maplibre.compose.map/RenderBackend> // org.maplibre.compose.map/RenderBackend.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): org.maplibre.compose.map/RenderBackend // org.maplibre.compose.map/RenderBackend.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<org.maplibre.compose.map/RenderBackend> // org.maplibre.compose.map/RenderBackend.values|values#static(){}[0]
+}
 
 // Targets: [apple]
 sealed interface org.maplibre.compose.map/CameraProjection { // org.maplibre.compose.map/CameraProjection|null[0]

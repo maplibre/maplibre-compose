@@ -30,7 +30,10 @@ actual fun PlatformRenderSettingsItems(settings: DemoSettings) {
   }
   val host = LocalComposeMapPresentationHost.current
   ListItem(
-    supportingContent = { Text("MapLibre $mapBackends → ${host.description}") },
+    supportingContent = {
+      val backend = settings.renderOptions.renderBackend?.name ?: "default backend"
+      Text("MapLibre $backend of $mapBackends → ${host.description}")
+    },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   ) {
     Text("Rendering bridge")
