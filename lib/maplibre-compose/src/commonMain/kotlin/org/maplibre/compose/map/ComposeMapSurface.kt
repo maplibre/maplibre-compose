@@ -22,11 +22,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** The platform transaction behind a Compose map surface. Accessed on the Compose thread. */
 internal interface ComposeMapSurface {
@@ -77,6 +75,52 @@ internal class MapFramePacer(private val followsFrameClock: Boolean = false) {
   }
 }
 
+/**
+ * Frame rate caps for drivers that follow a display frame clock. Each display frame asks [allows]
+ * with its frame time, so a cap never makes a map miss a frame that it could draw on.
+ *
+ * Allowed frames fall on a grid of the cap's period, so that over any span the map draws no more
+ * than the cap's rate, give or take one frame. A frame up to a tenth of a period early takes the
+ * grid's next point, since frame times carry jitter at the display cadence. A frame a whole period
+ * past it, as after an idle spell, starts the grid again.
+ */
+internal class FrameClockPacer {
+  private var next: Long? = null
+  private var drewBetweenFrames = false
+
+  fun allows(frameTimeNanos: Long, maximumFps: Int?): Boolean {
+    val fps = maximumFps?.takeIf { it > 0 }
+    if (fps == null) {
+      next = null
+      drewBetweenFrames = false
+      return true
+    }
+    val period = 1_000_000_000L / fps
+    if (drewBetweenFrames) {
+      // That drawing took this frame's place on a new grid.
+      drewBetweenFrames = false
+      next = frameTimeNanos + period
+      return false
+    }
+    val point = next
+    next =
+      when {
+        point == null || frameTimeNanos >= point + period -> frameTimeNanos + period
+        frameTimeNanos >= point - period / 10 -> point + period
+        else -> return false
+      }
+    return true
+  }
+
+  /**
+   * Counts a frame that the driver drew without asking [allows], such as for a resize, which has no
+   * frame time of its own: the next frame starts the grid in its place.
+   */
+  fun drewBetweenFrames() {
+    drewBetweenFrames = true
+  }
+}
+
 /** A wake-up channel carries no work count. Dirtiness is consumed only when preparation starts. */
 private class MapFrameRequests : AutoCloseable {
   private val dirty = AtomicBoolean(true)
@@ -124,14 +168,14 @@ private class MapSurfaceNode(
   private var presentFrames: Boolean,
 ) : Modifier.Node(), LayoutModifierNode, DrawModifierNode {
   private var requests = MapFrameRequests()
-  private var pacer = MapFramePacer(followsFrameClock = true)
+  private var pacer = FrameClockPacer()
   private var wakeJob: Job? = null
   private var extent = MapExtent.Empty
   private var framePermitted = false
 
   override fun onAttach() {
     requests = MapFrameRequests()
-    pacer = MapFramePacer(followsFrameClock = true)
+    pacer = FrameClockPacer()
     extent = MapExtent.Empty
     framePermitted = false
     val currentRequests = requests
@@ -139,28 +183,23 @@ private class MapSurfaceNode(
     surface.attach(currentRequests::request)
     wakeJob = coroutineScope.launch {
       while (currentRequests.awaitWake()) {
-        if (!currentRequests.pending || framePermitted) continue
-        while (currentRequests.pending) {
-          val remaining = pacer.remaining(surface.maximumFps)
-          if (remaining == Duration.ZERO) break
-          // A setting change or a new request can shorten the deadline while we are waiting.
-          withTimeoutOrNull(remaining) { currentRequests.awaitWake() }
-        }
-        withFrameNanos {
-          if (currentRequests.pending) {
-            if (surface.preparesOnFrame) {
-              if (!extent.isEmpty) {
-                currentRequests.consume()
-                val start = TimeSource.Monotonic.markNow()
-                if (Snapshot.withoutReadObservation { surface.prepare(extent) }) {
-                  pacer.rendered(start)
+        // Draws on the first display frame that the frame rate cap allows.
+        while (currentRequests.pending && !framePermitted) {
+          // A surface that prepares on the frame waits for a size first.
+          if (surface.preparesOnFrame && extent.isEmpty) break
+          withFrameNanos { frameTimeNanos ->
+            if (currentRequests.pending && pacer.allows(frameTimeNanos, surface.maximumFps)) {
+              if (surface.preparesOnFrame) {
+                if (!extent.isEmpty) {
+                  currentRequests.consume()
+                  Snapshot.withoutReadObservation { surface.prepare(extent) }
                 }
+              } else {
+                framePermitted = true
               }
-            } else {
-              framePermitted = true
+              invalidateMeasurement()
+              if (surface.preparesOnFrame) invalidateDraw()
             }
-            invalidateMeasurement()
-            if (surface.preparesOnFrame) invalidateDraw()
           }
         }
       }
@@ -195,17 +234,16 @@ private class MapSurfaceNode(
     extent = next
     if (resized) requests.request()
     var attempted = false
+    // A resize draws at once, so that the image keeps up with the layout.
     if (
       !surface.preparesOnFrame && !next.isEmpty && (framePermitted || resized) && requests.pending
     ) {
+      if (!framePermitted) pacer.drewBetweenFrames()
       framePermitted = false
-      if (pacer.remaining(surface.maximumFps) == Duration.ZERO) {
-        requests.consume()
-        attempted = true
-        val start = TimeSource.Monotonic.markNow()
-        // Publish before sibling overlays are placed; drawing would be too late.
-        if (Snapshot.withoutReadObservation { surface.prepare(next) }) pacer.rendered(start)
-      } else requests.request()
+      requests.consume()
+      attempted = true
+      // Publish before sibling overlays are placed; drawing would be too late.
+      Snapshot.withoutReadObservation { surface.prepare(next) }
     }
     Snapshot.withoutReadObservation { surface.present(next) }
     // Placement readers must observe the projection published during this measurement.
