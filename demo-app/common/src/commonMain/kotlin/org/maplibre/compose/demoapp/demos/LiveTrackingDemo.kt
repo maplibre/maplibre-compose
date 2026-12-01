@@ -228,10 +228,9 @@ object LiveTrackingDemo : Demo {
     val distanceLabel =
       if (remainingMeters < 1000) "${remainingMeters.roundToInt()} m"
       else "${(remainingMeters / 100).roundToInt() / 10.0} km"
-    ListItem(
-      headlineContent = { Text(if (crossing.outbound) "To Bainbridge Island" else "To Seattle") },
-      supportingContent = { Text("$distanceLabel remaining") },
-    )
+    ListItem(supportingContent = { Text("$distanceLabel remaining") }) {
+      Text(if (crossing.outbound) "To Bainbridge Island" else "To Seattle")
+    }
     SwitchRow(
       label = "Show remaining crossing",
       checked = showRemainingCrossing,

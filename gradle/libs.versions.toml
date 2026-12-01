@@ -2,8 +2,9 @@
 angle = "chromium-7151_rev1"
 angle-macosArm64Sha256 = "fea89ee72ebb3426ef8fd5ec90db463f9b06beb74ea858a1091bcef5a2e99b73"
 # Platform floors and toolchain levels.
-# Compile against API 37; targetSdk retains Android 16 behavior.
+# Compile against API 37.2; targetSdk retains Android 16 behavior.
 android-compileSdk = "37"
+android-compileSdkMinor = "2"
 # The Build-Tools release the current AGP consumes. Read by
 # .mise/bin/sync-android-packages, not by Gradle.
 android-buildTools = "36.0.0"
@@ -69,12 +70,11 @@ gradle-mavenPublish = "0.37.0"
 
 # Libraries coupled to Compose: keep Compose up to date and set others accordingly.
 # https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-compatibility-and-versioning.html#jetpack-compose-artifacts-used
-gradle-compose = "1.12.2"
-androidx-compose = "1.12.0"
-jetbrains-compose-material3 = "1.12.0-alpha03"
-# 1.3.x is still beta.
+gradle-compose = "1.13.0"
+androidx-compose = "1.13.0"
+jetbrains-compose-material3 = "1.13.0"
 jetbrains-compose-material3-adaptive = "1.3.0"
-jetbrains-navigation = "2.10.0-alpha02"
+jetbrains-navigation = "2.10.0"
 # Wear OS Compose. Android-only; the wearos demo module is its only consumer.
 androidx-wear-compose = "1.6.2"
 

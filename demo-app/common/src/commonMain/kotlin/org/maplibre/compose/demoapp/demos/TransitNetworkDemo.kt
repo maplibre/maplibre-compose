@@ -177,7 +177,6 @@ object TransitNetworkDemo : Demo {
           val isSelected = route.id == selectedRouteId
           val departures = selectedDepartures?.takeIf { it.routeId == route.id }
           ListItem(
-            headlineContent = { Text(route.displayName) },
             leadingContent = { Box(Modifier.size(12.dp).background(route.color, CircleShape)) },
             supportingContent =
               if (isSelected && departures != null) {
@@ -195,7 +194,9 @@ object TransitNetworkDemo : Demo {
                   else Color.Transparent,
               ),
             modifier = Modifier.clickable { selectedRouteId = if (isSelected) null else route.id },
-          )
+          ) {
+            Text(route.displayName)
+          }
         }
       }
     }

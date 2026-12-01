@@ -18,6 +18,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,20 +55,22 @@ fun SectionHeader(text: String) {
 @Composable
 fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
   ListItem(
-    headlineContent = { Text(label) },
     trailingContent = { Switch(checked = checked, onCheckedChange = null) },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     modifier = Modifier.clickable(role = Role.Switch, onClick = { onCheckedChange(!checked) }),
-  )
+  ) {
+    Text(label)
+  }
 }
 
 @Composable
 fun ButtonRow(label: String, onClick: () -> Unit) {
   ListItem(
-    headlineContent = { Text(label, color = MaterialTheme.colorScheme.primary) },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-  )
+  ) {
+    Text(label, color = MaterialTheme.colorScheme.primary)
+  }
 }
 
 /** A settings list item that opens a single-choice menu. */
@@ -84,7 +87,6 @@ fun <T> DropdownRow(
   val menuWidth = with(LocalDensity.current) { anchorWidth.toDp() }
   Box(Modifier.fillMaxWidth()) {
     ListItem(
-      headlineContent = { Text(label) },
       supportingContent = { Text(optionLabel(selected)) },
       trailingContent = {
         Icon(
@@ -100,7 +102,9 @@ fun <T> DropdownRow(
           .clickable(role = Role.Button) {
             expanded = !expanded
           },
-    )
+    ) {
+      Text(label)
+    }
     DropdownMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },
@@ -193,6 +197,8 @@ fun SliderRow(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    Slider(value = value, onValueChange = onChange, valueRange = range)
+    val sliderState = remember(range) { SliderState(value = value, trackRange = range) }
+    sliderState.value = value
+    Slider(state = sliderState, onValueChange = onChange)
   }
 }

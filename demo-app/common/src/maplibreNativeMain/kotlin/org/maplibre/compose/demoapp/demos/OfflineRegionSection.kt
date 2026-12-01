@@ -44,7 +44,6 @@ actual fun OfflineRegionSection(region: BoundingBox, styleUrl: String, packName:
     OfflinePackListItem(pack = pack, offlineStorage = offlineStorage) { Text(packName) }
   } else {
     ListItem(
-      headlineContent = { Text("Download this region") },
       supportingContent = {
         Text(
           text =
@@ -89,6 +88,8 @@ actual fun OfflineRegionSection(region: BoundingBox, styleUrl: String, packName:
             }
           }
         },
-    )
+    ) {
+      Text("Download this region")
+    }
   }
 }

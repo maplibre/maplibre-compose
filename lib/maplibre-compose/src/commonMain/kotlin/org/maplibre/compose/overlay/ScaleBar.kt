@@ -16,9 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,7 +74,7 @@ public fun ScaleBar(
   val textMeasurer = rememberTextMeasurer()
 
   // longest possible text
-  val formatter = rememberNumberFormatter(Locale.current)
+  val formatter = rememberNumberFormatter(LocalLocale.current)
   val maxTextSizePx =
     remember(textMeasurer, textStyle, formatter) {
       textMeasurer.measure("${formatter.format(50000)}\u202Fkm", textStyle).size
@@ -253,7 +253,7 @@ public object ScaleBarDefaults {
   /** Uses the system measurement settings, with the user's locale as a fallback. */
   @Composable
   public fun measures(): ScaleBarMeasures {
-    val region = Locale.current.region
+    val region = LocalLocale.current.region
     val system = systemDefaultPrimaryMeasure()
     return remember(system, region) {
       val primary = system ?: fallbackDefaultPrimaryMeasure(region)

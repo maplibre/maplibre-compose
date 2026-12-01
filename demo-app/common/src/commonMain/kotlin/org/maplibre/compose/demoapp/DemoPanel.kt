@@ -344,11 +344,12 @@ private fun SettingsScreen(
 @Composable
 internal fun SubmenuRow(label: String, description: String, onClick: () -> Unit) {
   ListItem(
-    headlineContent = { Text(label) },
     supportingContent = { Text(description) },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     modifier = Modifier.clickable(onClick = onClick),
-  )
+  ) {
+    Text(label)
+  }
 }
 
 @Composable

@@ -3,14 +3,10 @@ package org.maplibre.compose.desktop.skiko
 import java.awt.Component
 import java.awt.Container
 import java.awt.Window
-import java.lang.foreign.MemorySegment
-import java.lang.foreign.ValueLayout
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.SwingUtilities
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MlnFfiHostException
 
 /**
@@ -28,23 +24,14 @@ internal object SkikoReflection {
 
   const val SkiaLayerClass = "org.jetbrains.skiko.SkiaLayer"
   const val ComposeWindowClass = "androidx.compose.ui.awt.ComposeWindow"
-  const val MetalRedrawerClass = "org.jetbrains.skiko.redrawer.MetalRedrawer"
-  const val Direct3dRedrawerClass = "org.jetbrains.skiko.redrawer.Direct3DRedrawer"
-  const val LinuxOpenGlRedrawerClass = "org.jetbrains.skiko.redrawer.LinuxOpenGLRedrawer"
-  const val LinuxOpenGlRedrawerHelpersClass = "org.jetbrains.skiko.redrawer.LinuxOpenGLRedrawerKt"
+  const val RenderApiFallbackManagerClass = "org.jetbrains.skiko.renderer.RenderApiFallbackManager"
+  const val FrameDriverClass = "org.jetbrains.skiko.renderer.FrameDriver"
+  const val FrameProducerClass = "org.jetbrains.skiko.renderer.FrameProducer"
+  const val MetalRendererClass = "org.jetbrains.skiko.renderer.MetalRenderer"
+  const val Direct3dRendererClass = "org.jetbrains.skiko.renderer.Direct3DRenderer"
+  const val LinuxOpenGlRendererClass = "org.jetbrains.skiko.renderer.LinuxOpenGLRenderer"
+  const val LinuxOpenGlRendererHelpersClass = "org.jetbrains.skiko.renderer.LinuxOpenGLRendererKt"
   const val AwtLinuxDrawingSurfaceHelpersClass = "org.jetbrains.skiko.AWTLinuxDrawingSurfaceKt"
-  const val Direct3dContextHandlerClass = "org.jetbrains.skiko.context.Direct3DContextHandler"
-  const val MetalContextHandlerClass = "org.jetbrains.skiko.context.MetalContextHandler"
-  const val ContextHandlerClass = "org.jetbrains.skiko.context.ContextHandler"
-
-  /**
-   * Skiko's Objective-C wrapper around the Metal device, and the selector on it that answers with
-   * the `id<MTLDevice>` underneath. Neither is published API (private to Skiko's
-   * `MetalRedrawer.mm`), so both are pinned by `SkikoMetalDeviceContractTest`.
-   */
-  const val SkikoMetalDeviceClass: String = "MetalDevice"
-
-  const val SkikoMetalDeviceAdapter: String = "adapter"
 
   /** Finds only the Skia layer owned by [window], once that window is displayable. */
   fun findSkiaLayer(window: Window): Any? {
@@ -58,51 +45,53 @@ internal object SkikoReflection {
     (layer.invokeNoArg("getWindowHandle") as? Long)?.takeIf { it != 0L }
   }
 
-  fun requireRedrawer(layer: Any, expectedClass: String): Any {
-    val redrawer =
-      layer.invokeNoArg("getRedrawer\$skiko")
-        ?: throw MlnFfiHostException("$SkiaLayerClass.getRedrawer\$skiko returned null")
-    if (!Class.forName(expectedClass).isAssignableFrom(redrawer.javaClass)) {
+  fun requireRenderer(layer: Any, expectedClass: String): Any {
+    val frameDriverManager =
+      layer.getField("frameDriverManager")
+        ?: throw MlnFfiHostException("$SkiaLayerClass.frameDriverManager was null")
+    val frameDriver =
+      frameDriverManager.getField("current")
+        ?: throw MlnFfiHostException("$RenderApiFallbackManagerClass.current was null")
+    val producer =
+      frameDriver.getField("producer")
+        ?: throw MlnFfiHostException("$FrameDriverClass.producer was null")
+    val renderer =
+      producer.getField("renderer")
+        ?: throw MlnFfiHostException("$FrameProducerClass.renderer was null")
+    if (!Class.forName(expectedClass).isAssignableFrom(renderer.javaClass)) {
       throw MlnFfiHostException(
-        "Skiko redrawer was ${redrawer.javaClass.name}, expected $expectedClass. " +
+        "Skiko renderer was ${renderer.javaClass.name}, expected $expectedClass. " +
           "Compose is probably rendering with a different backend than the map host assumed.",
       )
     }
-    return redrawer
+    return renderer
   }
-
-  fun requireContextHandler(redrawer: Any, redrawerClass: String): Any =
-    redrawer.getField("contextHandler")
-      ?: throw MlnFfiHostException("$redrawerClass.contextHandler was null")
 
   /** The monitor Skiko holds while Metal or Direct3D replays and submits a frame. */
-  fun requireRenderLock(layer: Any, redrawerClass: String): Any =
-    requireRedrawer(layer, redrawerClass).getField("drawLock")
-      ?: throw MlnFfiHostException("$redrawerClass.drawLock was null")
+  fun requireRenderLock(layer: Any, rendererClass: String): Any =
+    requireRenderer(layer, rendererClass).getField("drawLock")
+      ?: throw MlnFfiHostException("$rendererClass.drawLock was null")
 
   /**
-   * The Direct3D device Compose renders with on Windows. Skiko stores it on the redrawer after the
-   * first frame initializes the swap chain. Returns null until then.
+   * The `ID3D12Device` Compose renders with on Windows. Returns null before Skiko has initialized
+   * its device or after disposal.
    */
-  fun findDirect3DDevice(redrawer: Any): SkikoDirect3DDevice? {
-    val ptr = redrawer.getField("device") as? Long ?: return null
+  fun findDirect3DDevice(renderer: Any): Long? {
+    val ptr = renderer.getField("device") as? Long ?: return null
     if (ptr == 0L) return null
-    return SkikoDirect3DDevice(ptr)
+    return (renderer.invokeDeclaredLong("getDirectXDevice", ptr) as? Long)?.takeIf { it != 0L }
   }
 
-  fun requireMetalContextHandler(layer: Any): Any =
-    requireContextHandler(requireRedrawer(layer, MetalRedrawerClass), MetalRedrawerClass)
-
   /**
-   * The Metal device Compose renders with on macOS; MapLibre must allocate its texture on the same
-   * device Skia samples from. Skiko's `MetalDevice` value class inlines to a `long`, but the boxed
-   * shape is handled too.
+   * The `id<MTLDevice>` Compose renders with on macOS; MapLibre must allocate its texture on the
+   * same device Skia samples from. Skiko's `MetalDevice` value class inlines to a `long`, but the
+   * boxed shape is handled too.
    *
-   * Null before Skiko has created it, which the caller reports as a context that does not exist yet
-   * rather than as a failure.
+   * Null before Skiko has created it or after disposal, which the caller reports as a context that
+   * does not exist yet rather than as a failure.
    */
-  fun findMetalDevice(contextHandler: Any): SkikoMetalDevice? {
-    val device = contextHandler.getField("device") ?: return null
+  fun findMetalDevice(renderer: Any): Long? {
+    val device = renderer.getField("_device") ?: return null
     val ptr =
       when (device) {
         is Long -> device
@@ -114,7 +103,7 @@ internal object SkikoReflection {
             )
       }
     if (ptr == 0L) return null
-    return SkikoMetalDevice(ptr)
+    return (renderer.invokeDeclaredLong("getMtlDevice", ptr) as? Long)?.takeIf { it != 0L }
   }
 
   /** Runs [block] on the AWT event thread, where Skiko's internals are safe to touch. */
@@ -155,6 +144,12 @@ internal object SkikoReflection {
     javaClass.findMethod(name).let {
       it.isAccessible = true
       it.invoke(this)
+    }
+
+  fun Any.invokeDeclaredLong(name: String, arg: Long): Any? =
+    javaClass.findMethod(name, Long::class.javaPrimitiveType!!).let {
+      it.isAccessible = true
+      it.invoke(this, arg)
     }
 
   fun Any.getField(name: String): Any? =
@@ -200,100 +195,5 @@ internal object SkikoReflection {
       }
     }
     throw NoSuchMethodException("${this.name}.$name(${parameterTypes.joinToString { it.name }})")
-  }
-}
-
-/**
- * Skiko's own Metal device wrapper (not the `id<MTLDevice>`, which is reached by sending
- * `adapter`), as a borrowed pointer. Skiko owns it; never retain or release it here.
- */
-internal data class SkikoMetalDevice(val ptr: Long)
-
-/**
- * Skiko's own `DirectXDevice` wrapper (not the `ID3D12Device`, which [SkikoDirect3DDeviceLayout]
- * reads out of it), as a borrowed pointer. Skiko owns it; never addref or release it here.
- */
-internal data class SkikoDirect3DDevice(val ptr: Long)
-
-/**
- * Reads the `ID3D12Device` out of Skiko's native `DirectXDevice`, which has no Java form, so its
- * fields must be located by byte offset.
- *
- * Offsets were read off Skiko's `skiko/src/awtMain/cpp/windows/directXRedrawer.cc` and Skia's
- * `include/gpu/ganesh/d3d/GrD3DBackendContext.h` at [VerifiedSkikoVersion]: `DirectXDevice` is
- * non-virtual, `HWND hWnd` at 0, `GrD3DBackendContext` at 8 (`fAdapter`, `fDevice`, `fQueue`,
- * `fMemoryAllocator`, `fProtectedContext`, one pointer each), `device` at 48.
- *
- * Skiko assigns both copies of the device from the same local, so reading both and requiring
- * agreement detects a layout change. The first read also compares the classpath Skiko version to
- * [VerifiedSkikoVersion] and warns when they differ; `WindowsDirect3DDeviceLayoutTest` fails the
- * build on that same mismatch.
- */
-internal object SkikoDirect3DDeviceLayout {
-  /** The Skiko version whose sources these offsets were read from. */
-  const val VerifiedSkikoVersion: String = "0.150.2"
-
-  /** `DirectXDevice::backendContext::fDevice`. */
-  const val BackendContextDeviceOffset: Long = 16L
-
-  /** `DirectXDevice::device`, the second copy of the same `ID3D12Device`. */
-  const val DeviceOffset: Long = 48L
-
-  /** How much of the object has to be addressable for both reads; the real one is far larger. */
-  const val ReadSize: Long = DeviceOffset + Long.SIZE_BYTES
-
-  private val warnedAboutSkikoVersion = AtomicBoolean(false)
-  private val logger = MapLog
-
-  /**
-   * Skiko's own version string from `org.jetbrains.skiko.Version`, or null if it is unavailable.
-   */
-  fun classpathSkikoVersion(): String? = runCatching {
-    val version = Class.forName("org.jetbrains.skiko.Version")
-    version.getMethod("getSkiko").invoke(version.getField("INSTANCE").get(null)) as String
-  }
-    .getOrNull()
-
-  /**
-   * Warns once when the classpath Skiko differs from [VerifiedSkikoVersion]. The offsets may still
-   * be right; the two-pointer cross-check below catches a moved layout.
-   */
-  fun warnIfUnverifiedSkiko() {
-    if (!warnedAboutSkikoVersion.compareAndSet(false, true)) return
-    val skiko = classpathSkikoVersion() ?: return
-    if (skiko == VerifiedSkikoVersion) return
-    logger.w {
-      "Skiko $skiko is on the classpath; the Windows Direct3D host verified its DirectXDevice " +
-        "layout against $VerifiedSkikoVersion. Re-read " +
-        "skiko/src/awtMain/cpp/windows/directXRedrawer.cc and update SkikoDirect3DDeviceLayout if " +
-        "the struct moved."
-    }
-  }
-
-  /** The `ID3D12Device` inside the `DirectXDevice` [device] points at. */
-  fun rawDevice(device: SkikoDirect3DDevice): Long =
-    read(MemorySegment.ofAddress(device.ptr).reinterpret(ReadSize))
-
-  /** Reads both copies out of [struct] and returns them if they agree. */
-  fun read(struct: MemorySegment): Long {
-    warnIfUnverifiedSkiko()
-    val fromBackendContext = struct.get(ValueLayout.ADDRESS, BackendContextDeviceOffset).address()
-    val fromDeviceField = struct.get(ValueLayout.ADDRESS, DeviceOffset).address()
-    if (fromBackendContext == 0L && fromDeviceField == 0L) {
-      throw MlnFfiHostException(
-        "Skiko's DirectXDevice holds no ID3D12Device. The host was probably asked for the " +
-          "Direct3D device before Compose finished creating it.",
-      )
-    }
-    if (fromBackendContext != fromDeviceField) {
-      throw MlnFfiHostException(
-        "Skiko's DirectXDevice gave two different ID3D12Device pointers: " +
-          "0x${fromBackendContext.toULong().toString(16)} at $BackendContextDeviceOffset and " +
-          "0x${fromDeviceField.toULong().toString(16)} at $DeviceOffset. Skiko has changed the " +
-          "layout of DirectXDevice since $VerifiedSkikoVersion; re-read " +
-          "skiko/src/awtMain/cpp/windows/directXRedrawer.cc and update SkikoDirect3DDeviceLayout.",
-      )
-    }
-    return fromBackendContext
   }
 }

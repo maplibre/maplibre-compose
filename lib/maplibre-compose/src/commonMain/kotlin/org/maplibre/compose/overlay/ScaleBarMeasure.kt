@@ -1,7 +1,7 @@
 package org.maplibre.compose.overlay
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import kotlin.math.pow
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.generated.Res
@@ -100,7 +100,7 @@ public interface ScaleBarMeasure {
     /** Get the formatted text to show for a given generated stop and length. */
     @Composable
     protected open fun getText(stop: Double, unit: LengthUnit): String {
-      val formatter = rememberNumberFormatter(Locale.current)
+      val formatter = rememberNumberFormatter(LocalLocale.current)
       return "${formatter.format(stop)}\u202F${unit.symbol}"
     }
   }
@@ -108,7 +108,7 @@ public interface ScaleBarMeasure {
   public data object Metric : Default(Meters, Kilometers) {
     @Composable
     override fun getText(stop: Double, unit: LengthUnit): String {
-      val formatter = rememberNumberFormatter(Locale.current)
+      val formatter = rememberNumberFormatter(LocalLocale.current)
       val symbol =
         when (unit) {
           Meters -> stringResource(Res.string.meters_symbol)
@@ -122,7 +122,7 @@ public interface ScaleBarMeasure {
   public data object FeetAndMiles : Default(Feet, Miles) {
     @Composable
     override fun getText(stop: Double, unit: LengthUnit): String {
-      val formatter = rememberNumberFormatter(Locale.current)
+      val formatter = rememberNumberFormatter(LocalLocale.current)
       val symbol =
         when (unit) {
           Feet -> stringResource(Res.string.feet_symbol)
@@ -136,7 +136,7 @@ public interface ScaleBarMeasure {
   public data object YardsAndMiles : Default(Yards, Miles) {
     @Composable
     override fun getText(stop: Double, unit: LengthUnit): String {
-      val formatter = rememberNumberFormatter(Locale.current)
+      val formatter = rememberNumberFormatter(LocalLocale.current)
       val symbol =
         when (unit) {
           Yards -> stringResource(Res.string.yards_symbol)

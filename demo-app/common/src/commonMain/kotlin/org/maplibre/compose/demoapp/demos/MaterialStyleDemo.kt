@@ -698,9 +698,10 @@ object MaterialStyleDemo : Demo {
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         )
       },
-      headlineContent = { Text(use.role) },
       supportingContent = { Text(use.token) },
       colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
+    ) {
+      Text(use.role)
+    }
   }
 }
