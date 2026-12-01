@@ -22,19 +22,25 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -231,15 +237,24 @@ private fun MarkerNameField(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val textState = rememberTextFieldState(marker.label)
+  LaunchedEffect(marker.label) {
+    if (textState.text.toString() != marker.label) {
+      textState.setTextAndPlaceCursorAtEnd(marker.label)
+    }
+  }
+  LaunchedEffect(marker, textState) {
+    snapshotFlow { textState.text.toString() }.collect { marker.label = it }
+  }
   BasicTextField(
-    value = marker.label,
-    onValueChange = { marker.label = it.take(60) },
-    singleLine = true,
+    state = textState,
+    inputTransformation = InputTransformation.maxLengthTrim(60),
+    lineLimits = TextFieldLineLimits.SingleLine,
     textStyle =
       MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-    keyboardActions = KeyboardActions(onDone = { onClose() }),
+    onKeyboardAction = { onClose() },
     modifier =
       modifier
         .padding(start = 16.dp, top = 16.dp, bottom = 16.dp)
@@ -250,9 +265,9 @@ private fun MarkerNameField(
             true
           } else false
         },
-    decorationBox = { field ->
+    decorator = { field ->
       Box {
-        if (marker.label.isEmpty())
+        if (textState.text.isEmpty())
           Text("Place name", color = MaterialTheme.colorScheme.onSurfaceVariant)
         field()
       }

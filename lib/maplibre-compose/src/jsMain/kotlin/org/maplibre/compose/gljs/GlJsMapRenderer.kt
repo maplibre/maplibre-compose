@@ -7,6 +7,12 @@ internal interface GlJsMapRenderer : AutoCloseable {
   val maximumFps: Int?
     get() = null
 
+  /**
+   * True while the renderer is displaying the previous frame and must not reallocate its target.
+   */
+  val isRetainingFrame: Boolean
+    get() = false
+
   /** Geometry used to display a retained composited image before overlay placement. */
   fun presentFrame(target: GlJsRenderTarget?, extent: MapExtent) {}
 

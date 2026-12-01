@@ -10,14 +10,12 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -138,16 +136,17 @@ internal fun EditingPanel(editor: FeatureEditingState, app: DemoAppState) {
     }
   }
   SectionHeader("Transform")
-  var amount by remember(editor.shape, editor.draft) { mutableFloatStateOf(0f) }
+  val sliderState = remember(editor.shape, editor.draft) { SliderState(value = 0f) }
+  if (!editor.simplifying) sliderState.value = 0f
   Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(
       "Simplify the outline. The faint line shows the original shape.",
       style = MaterialTheme.typography.bodyMedium,
     )
     Slider(
-      value = if (editor.simplifying) amount else 0f,
+      state = sliderState,
       onValueChange = {
-        amount = it
+        sliderState.value = it
         editor.simplify(it)
       },
       enabled = !editor.busy || editor.simplifying,

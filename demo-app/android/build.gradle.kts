@@ -8,11 +8,16 @@ plugins {
 android {
   namespace = "org.maplibre.compose.demoapp"
   experimentalProperties["android.experimental.enableScreenshotTest"] = true
+  compileSdk {
+    version =
+      release(libs.versions.android.compileSdk.get().toInt()) {
+        minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+      }
+  }
 
   defaultConfig {
     applicationId = "org.maplibre.compose.demoapp"
     minSdk = libs.versions.android.minSdk.get().toInt()
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
     targetSdk = libs.versions.android.targetSdk.get().toInt()
     ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
     versionCode = 1

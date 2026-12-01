@@ -34,9 +34,9 @@ class SkikoReflectionContractTest {
   }
 
   @Test
-  fun `SkiaLayer exposes the redrawer and backing layer the host needs`() {
+  fun `SkiaLayer exposes the frame driver manager and backing layer the host needs`() {
     val skiaLayer = Class.forName(SkikoReflection.SkiaLayerClass)
-    assertMethod(skiaLayer, "getRedrawer\$skiko")
+    assertField(skiaLayer, "frameDriverManager")
     assertMethod(skiaLayer, "getWindowHandle")
     assertField(skiaLayer, "backedLayer")
   }
@@ -47,36 +47,35 @@ class SkikoReflectionContractTest {
   }
 
   @Test
-  fun `each redrawer exposes its context handler`() {
-    for (redrawer in
-      listOf(
-        SkikoReflection.LinuxOpenGlRedrawerClass,
-        SkikoReflection.MetalRedrawerClass,
-        SkikoReflection.Direct3dRedrawerClass,
-      )) {
-      assertField(Class.forName(redrawer), "contextHandler")
-    }
+  fun `the frame pipeline exposes the active backend renderer`() {
+    assertField(Class.forName(SkikoReflection.RenderApiFallbackManagerClass), "current")
+    assertField(Class.forName(SkikoReflection.FrameDriverClass), "producer")
+    assertField(Class.forName(SkikoReflection.FrameProducerClass), "renderer")
   }
 
   @Test
-  fun `the Linux OpenGL redrawer exposes its native context`() {
-    assertField(Class.forName(SkikoReflection.LinuxOpenGlRedrawerClass), "context")
+  fun `the Linux OpenGL renderer exposes its native and Skia contexts`() {
+    val renderer = Class.forName(SkikoReflection.LinuxOpenGlRendererClass)
+    assertField(renderer, "context")
+    assertField(renderer, "glContext")
   }
 
   @Test
-  fun `the Direct3D redrawer exposes its device and context factory`() {
-    assertField(Class.forName(SkikoReflection.Direct3dRedrawerClass), "device")
-    assertMethod(Class.forName(SkikoReflection.Direct3dContextHandlerClass), "makeContext")
+  fun `the Direct3D renderer exposes its device context render lock and native getter`() {
+    val renderer = Class.forName(SkikoReflection.Direct3dRendererClass)
+    assertField(renderer, "device")
+    assertField(renderer, "context")
+    assertField(renderer, "drawLock")
+    assertLongMethod(renderer, "getDirectXDevice")
   }
 
   @Test
-  fun `the Metal context handler exposes the device and context the host reads`() {
-    assertField(Class.forName(SkikoReflection.MetalContextHandlerClass), "device")
-    assertField(Class.forName(SkikoReflection.ContextHandlerClass), "context")
-    assertMethod(Class.forName(SkikoReflection.ContextHandlerClass), "getContext")
-    // Declared abstract on ContextHandler and implemented on ContextBasedContextHandler; the
-    // lookup walks superclasses, so asserting on the base is enough.
-    assertMethod(Class.forName(SkikoReflection.ContextHandlerClass), "initContext")
+  fun `the Metal renderer exposes its device context render lock and native getter`() {
+    val renderer = Class.forName(SkikoReflection.MetalRendererClass)
+    assertField(renderer, "_device")
+    assertField(renderer, "context")
+    assertField(renderer, "drawLock")
+    assertLongMethod(renderer, "getMtlDevice")
   }
 
   @Test
@@ -88,7 +87,7 @@ class SkikoReflectionContractTest {
     // Skiko generates this synthetic accessor for an internal member; it is the only way to make
     // the window's GL context current from outside Skiko.
     assertStaticMethod(
-      Class.forName(SkikoReflection.LinuxOpenGlRedrawerHelpersClass),
+      Class.forName(SkikoReflection.LinuxOpenGlRendererHelpersClass),
       "access\$makeCurrent",
       parameterCount = 2,
     )
@@ -102,6 +101,19 @@ class SkikoReflectionContractTest {
   private fun assertMethod(owner: Class<*>, name: String) {
     val found = runCatching { with(SkikoReflection) { owner.findMethod(name) } }.getOrNull()
     assertNotNull(found, "${owner.name} no longer declares the method '$name'")
+  }
+
+  private fun assertLongMethod(owner: Class<*>, name: String) {
+    val found = runCatching {
+      with(SkikoReflection) { owner.findMethod(name, Long::class.javaPrimitiveType!!) }
+    }
+      .getOrNull()
+    assertNotNull(found, "${owner.name} no longer declares '$name(long)'")
+    assertEquals(
+      Long::class.javaPrimitiveType,
+      found.returnType,
+      "${owner.name}.$name(long) no longer returns long",
+    )
   }
 
   private fun assertStaticMethod(owner: Class<*>, name: String, parameterCount: Int) {

@@ -8,9 +8,7 @@ import org.maplibre.compose.desktop.ComposeMapPresentationHost
 import org.maplibre.compose.desktop.Direct3D12ComposeGpuContext
 import org.maplibre.compose.desktop.MetalComposeGpuContext
 import org.maplibre.compose.desktop.OpenGlComposeGpuContext
-import org.maplibre.compose.desktop.bridge.ObjectiveC
 import org.maplibre.compose.desktop.skiko.SkikoReflection.getField
-import org.maplibre.compose.desktop.skiko.SkikoReflection.invokeDeclaredNoArg
 import org.maplibre.compose.desktop.skiko.SkikoReflection.staticInvoke
 import org.maplibre.compose.location.XdgPortalWindow
 import org.maplibre.compose.mlnffi.NativeHandle
@@ -91,11 +89,11 @@ internal class AwtComposeMapPresentationHost(private val window: Window) {
         when (operatingSystem) {
           HostOperatingSystem.Macos ->
             layer?.let {
-              SkikoReflection.requireRenderLock(it, SkikoReflection.MetalRedrawerClass)
+              SkikoReflection.requireRenderLock(it, SkikoReflection.MetalRendererClass)
             }
           HostOperatingSystem.Windows ->
             layer?.let {
-              SkikoReflection.requireRenderLock(it, SkikoReflection.Direct3dRedrawerClass)
+              SkikoReflection.requireRenderLock(it, SkikoReflection.Direct3dRendererClass)
             }
           HostOperatingSystem.Linux,
           HostOperatingSystem.Unsupported -> null
@@ -105,72 +103,49 @@ internal class AwtComposeMapPresentationHost(private val window: Window) {
   }
 
   private fun metalContext(layer: Any): MetalComposeGpuContext? {
-    val handler = SkikoReflection.requireMetalContextHandler(layer)
-    val skiaContext = handler.directContext() ?: return null
-    val device = SkikoReflection.findMetalDevice(handler) ?: return null
-    // Skiko's device object is its own wrapper; `adapter` holds the real `id<MTLDevice>`, which is
-    // what MapLibre's texture has to be allocated on.
-    val adapter =
-      ObjectiveC.sendPointer(device.ptr, SkikoReflection.SkikoMetalDeviceAdapter).takeIf {
-        it != 0L
-      } ?: return null
-    return MetalComposeGpuContext(skiaContext = skiaContext, device = NativeHandle(adapter))
+    val renderer = SkikoReflection.requireRenderer(layer, SkikoReflection.MetalRendererClass)
+    val skiaContext = renderer.getField("context") as? DirectContext ?: return null
+    val device = SkikoReflection.findMetalDevice(renderer) ?: return null
+    return MetalComposeGpuContext(skiaContext = skiaContext, device = NativeHandle(device))
   }
 
   private fun direct3D12Context(layer: Any): Direct3D12ComposeGpuContext? {
-    val redrawer = SkikoReflection.requireRedrawer(layer, SkikoReflection.Direct3dRedrawerClass)
-    val handler =
-      SkikoReflection.requireContextHandler(redrawer, SkikoReflection.Direct3dRedrawerClass)
-    val skiaContext = handler.directContext(makeContext = "makeContext") ?: return null
-    val device = SkikoReflection.findDirect3DDevice(redrawer) ?: return null
-    val rawDevice = SkikoDirect3DDeviceLayout.rawDevice(device).takeIf { it != 0L } ?: return null
-    return Direct3D12ComposeGpuContext(skiaContext = skiaContext, device = NativeHandle(rawDevice))
+    val renderer = SkikoReflection.requireRenderer(layer, SkikoReflection.Direct3dRendererClass)
+    val skiaContext = renderer.getField("context") as? DirectContext ?: return null
+    val device = SkikoReflection.findDirect3DDevice(renderer) ?: return null
+    return Direct3D12ComposeGpuContext(skiaContext = skiaContext, device = NativeHandle(device))
   }
 
   private fun openGlContext(layer: Any): OpenGlComposeGpuContext? {
-    val redrawer = SkikoReflection.requireRedrawer(layer, SkikoReflection.LinuxOpenGlRedrawerClass)
-    val handler =
-      SkikoReflection.requireContextHandler(redrawer, SkikoReflection.LinuxOpenGlRedrawerClass)
-    val skiaContext = handler.directContext() ?: return null
+    val renderer = SkikoReflection.requireRenderer(layer, SkikoReflection.LinuxOpenGlRendererClass)
+    val skiaContext = renderer.getField("glContext") as? DirectContext ?: return null
     return OpenGlComposeGpuContext(
       skiaContext = skiaContext,
-      withContextCurrent = { action -> withOpenGlContextCurrent(layer, redrawer, action) },
+      withContextCurrent = { action -> withOpenGlContextCurrent(layer, renderer, action) },
     )
   }
 
   /**
-   * Makes Compose's GL context current for [action]. Skiko's context lives on the redrawer and is
+   * Makes Compose's GL context current for [action]. Skiko's context lives on the renderer and is
    * made current against a drawing surface that has to stay locked for as long as it is.
    */
-  private fun withOpenGlContextCurrent(layer: Any, redrawer: Any, action: Runnable) {
+  private fun withOpenGlContextCurrent(layer: Any, renderer: Any, action: Runnable) {
     val backedLayer =
       layer.getField("backedLayer")
         ?: error("${SkikoReflection.SkiaLayerClass}.backedLayer was null")
     val context =
-      redrawer.getField("context") as? Long
-        ?: error("${SkikoReflection.LinuxOpenGlRedrawerClass}.context was null")
-    check(context != 0L) { "${SkikoReflection.LinuxOpenGlRedrawerClass}.context was zero" }
+      renderer.getField("context") as? Long
+        ?: error("${SkikoReflection.LinuxOpenGlRendererClass}.context was null")
+    check(context != 0L) { "${SkikoReflection.LinuxOpenGlRendererClass}.context was zero" }
 
     val surfaceHelpers = Class.forName(SkikoReflection.AwtLinuxDrawingSurfaceHelpersClass)
     val drawingSurface = surfaceHelpers.staticInvoke("lockLinuxDrawingSurface", backedLayer)
     try {
-      Class.forName(SkikoReflection.LinuxOpenGlRedrawerHelpersClass)
+      Class.forName(SkikoReflection.LinuxOpenGlRendererHelpersClass)
         .staticInvoke("access\$makeCurrent", drawingSurface, context)
       action.run()
     } finally {
       surfaceHelpers.staticInvoke("unlockLinuxDrawingSurface", drawingSurface)
     }
   }
-
-  /**
-   * Skiko's context handlers create their [DirectContext] lazily, on the first frame. Null here
-   * means "not yet", which the map reports as a skipped frame rather than a failure.
-   */
-  private fun Any.directContext(makeContext: String = "getContext"): DirectContext? =
-    (getField("context") as? DirectContext)
-      ?: run {
-        invokeDeclaredNoArg("initContext")
-        (getField("context") as? DirectContext)
-          ?: invokeDeclaredNoArg(makeContext) as? DirectContext
-      }
 }

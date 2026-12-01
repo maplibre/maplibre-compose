@@ -30,7 +30,7 @@ class OfflinePackListItemTest {
           onDelete = { deleteCount++ },
           modifier = Modifier.testTag("offline pack"),
         ) {
-          ListItem(headlineContent = { Text("Offline pack") })
+          ListItem { Text("Offline pack") }
         }
       }
     }
@@ -58,7 +58,7 @@ class OfflinePackListItemTest {
           onDelete = { error("Offline database rejected deletion") },
           modifier = Modifier.testTag("offline pack"),
         ) {
-          ListItem(headlineContent = { Text("Offline pack") })
+          ListItem { Text("Offline pack") }
         }
       }
     }

@@ -55,7 +55,8 @@ graphics API. The steps below pick one runtime per target;
 
 ### Android
 
-Add the Vulkan runtime to the Android app:
+Android apps must compile with `compileSdk` 37.2 or later. Add the Vulkan
+runtime to the Android app:
 
 <Tabs syncKey="build-system">
   <TabItem label="Gradle" icon="seti:gradle">
@@ -203,8 +204,8 @@ Build the JS target as ES modules:
   </TabItem>
 </Tabs>
 
-Call <Api of="installMaplibreCompose" /> inside `onWasmReady`, before
-`ComposeViewport`. Without it, maps load but never appear on screen.
+Call <Api of="installMaplibreCompose" /> before creating a map to configure its
+worker.
 
 <Code code={region(webGettingStarted, "main")} lang="kotlin" title="main.kt" />
 

@@ -154,6 +154,9 @@ internal class GlJsMapSession(
   internal val canPresentFrames: Boolean
     get() = styleLoadTracker.presentation != StylePresentation.Hidden
 
+  override val isRetainingFrame: Boolean
+    get() = styleLoadTracker.presentation == StylePresentation.Retained
+
   private var requestedStyle: BaseStyle? = null
   private val styleLoadTracker = StyleLoadTracker()
   private var appliedStyleRequest: StyleRequestId? = null
@@ -256,17 +259,13 @@ internal class GlJsMapSession(
 
     val previous = renderedProjection
     if (composited != null) {
-      // Skia drives this context between MapLibre's frames, so each renderer is told the other
-      // moved the state.
+      // Skia drives this context between MapLibre's frames, so MapLibre clears shared GL state;
+      // WebGLRenderTarget.render resets Skia's state on exit.
       val mapTarget = composited.target
-      try {
-        mapTarget.prepareMapRender()
-        map.painter.context.setDirty()
-        GlJsRuntime.withDrawingBufferSize(mapTarget.gl, mapTarget.widthPx, mapTarget.heightPx) {
-          map.redraw()
-        }
-      } finally {
-        mapTarget.resetSkiaState()
+      mapTarget.prepareMapRender()
+      map.painter.context.setDirty()
+      GlJsRuntime.withDrawingBufferSize(mapTarget.gl, mapTarget.widthPx, mapTarget.heightPx) {
+        map.redraw()
       }
     } else {
       // GL JS runs style updates, tile loading and every camera ease from inside its own render, so

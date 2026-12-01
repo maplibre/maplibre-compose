@@ -51,9 +51,18 @@ class BrowserMapSurfaceTest {
           LocalGlJsCompositor provides
             {
               object : GlJsCompositor {
-                override fun acquire(extent: MapExtent): GlJsFrameTarget =
-                  if (extent.width == 96) GlJsFrameTarget.UnsupportedSize
-                  else GlJsFrameTarget.OwnCanvas
+                override val painter = null
+
+                override fun render(
+                  extent: MapExtent,
+                  renderMap: (GlJsFrameTarget) -> Unit,
+                ): GlJsFrameTarget {
+                  val target =
+                    if (extent.width == 96) GlJsFrameTarget.UnsupportedSize
+                    else GlJsFrameTarget.OwnCanvas
+                  if (target != GlJsFrameTarget.UnsupportedSize) renderMap(target)
+                  return target
+                }
 
                 override fun close() = Unit
               }
@@ -100,4 +109,113 @@ class BrowserMapSurfaceTest {
     assertEquals(64, renderedExtent.height)
     assertEquals(revision.intValue, placedRevision)
   }
+
+  @Test
+  fun retained_frames_defer_target_resize_and_blank_reallocations_clear_presented_target() =
+    runBrowserMapTest {
+      val size = mutableStateOf(128.dp)
+      var retaining = false
+      var declineRender = false
+      var compositorRenders = 0
+      var presentedTarget: GlJsRenderTarget? = null
+      var presentedExtent = MapExtent.Empty
+      lateinit var host: GlJsSurfaceSession
+      val fakeTarget =
+        object : GlJsRenderTarget {
+          override val gl: dynamic = null
+          override val framebuffer: Any = Any()
+          override var widthPx: Int = 0
+          override var heightPx: Int = 0
+          override var generation: Int = 0
+
+          override fun prepareMapRender() = Unit
+        }
+      val compositor =
+        object : GlJsCompositor {
+          override val painter = null
+
+          override fun render(
+            extent: MapExtent,
+            renderMap: (GlJsFrameTarget) -> Unit,
+          ): GlJsFrameTarget {
+            compositorRenders++
+            if (
+              fakeTarget.widthPx != extent.physicalWidth ||
+                fakeTarget.heightPx != extent.physicalHeight
+            ) {
+              fakeTarget.widthPx = extent.physicalWidth
+              fakeTarget.heightPx = extent.physicalHeight
+              fakeTarget.generation++
+            }
+            val frameTarget = GlJsFrameTarget.Composited(fakeTarget)
+            renderMap(frameTarget)
+            return frameTarget
+          }
+
+          override fun close() = Unit
+        }
+      val renderer =
+        object : GlJsMapRenderer {
+          override val isRetainingFrame: Boolean
+            get() = retaining
+
+          override fun presentFrame(target: GlJsRenderTarget?, extent: MapExtent) {
+            presentedTarget = target
+            presentedExtent = extent
+          }
+
+          override fun onSurfaceAvailable(surface: GlJsSurfaceSession) {
+            host = surface
+          }
+
+          override fun onSurfaceLost(surface: GlJsSurfaceSession) = Unit
+
+          override fun render(target: GlJsFrameTarget, extent: MapExtent): Boolean = !declineRender
+
+          override fun close() = Unit
+        }
+      setBrowserMapContent {
+        CompositionLocalProvider(LocalGlJsCompositor provides { compositor }) {
+          GlJsMapSurface(renderer, Modifier.size(size.value), logger = null, presentFrames = true)
+        }
+      }
+      waitForIdle()
+      assertEquals(1, fakeTarget.generation)
+      assertEquals(fakeTarget, presentedTarget)
+
+      val rendersBeforeRetainedResize = compositorRenders
+      runOnIdle {
+        retaining = true
+        size.value = 96.dp
+      }
+      waitForIdle()
+      assertEquals(
+        rendersBeforeRetainedResize,
+        compositorRenders,
+        "resizing while retaining must not invoke the compositor or reallocate its texture",
+      )
+      assertEquals(1, fakeTarget.generation)
+      assertEquals(fakeTarget, presentedTarget)
+      assertEquals(96, presentedExtent.width)
+
+      runOnIdle {
+        retaining = false
+        host.requestFrame()
+      }
+      waitForIdle()
+      assertEquals(2, fakeTarget.generation)
+      assertEquals(fakeTarget, presentedTarget)
+
+      runOnIdle {
+        declineRender = true
+        size.value = 64.dp
+      }
+      waitForIdle()
+      assertEquals(3, fakeTarget.generation)
+      assertEquals(
+        null,
+        presentedTarget,
+        "a reallocated texture whose map render was declined must not publish geometry",
+      )
+    }
 }

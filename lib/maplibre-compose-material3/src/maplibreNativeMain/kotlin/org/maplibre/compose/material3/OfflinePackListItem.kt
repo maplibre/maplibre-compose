@@ -113,9 +113,9 @@ public fun OfflinePackListItem(
     CompositionLocalProvider(LocalDeleteRequest provides requestDelete) {
       ListItem(
         leadingContent = leadingContent,
-        headlineContent = headlineContent,
         supportingContent = supportingContent,
         trailingContent = trailingContent,
+        content = headlineContent,
       )
     }
   }

@@ -8,7 +8,12 @@ kotlin {
   @Suppress("UnstableApiUsage")
   android {
     minSdk = catalogVersionInt("android-minSdk")
-    compileSdk = catalogVersionInt("android-compileSdk")
+    compileSdk {
+      version =
+        release(catalogVersionInt("android-compileSdk")) {
+          minorApiLevel = catalogVersionInt("android-compileSdkMinor")
+        }
+    }
 
     // https://youtrack.jetbrains.com/issue/CMP-8232
     experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true
