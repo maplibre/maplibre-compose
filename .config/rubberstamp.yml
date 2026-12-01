@@ -156,9 +156,10 @@ ci:
     decide which platforms compile a file: `commonMain` builds everywhere;
     `maplibreNativeMain` on Android, iOS, desktop, and macOS Native;
     `androidJvmMain` on Android and desktop; `nonAndroidMain` on desktop, iOS,
-    macOS Native, and the browser; `appleMain` on iOS and macOS Native; and
-    `androidMain`, `iosMain`, `macosMain`, `jvmMain` (desktop), and `jsMain`
-    (browser) on one platform each. Test source sets follow the same pattern.
+    macOS Native, and the browser; `appleMain` on iOS and macOS Native;
+    `webMain` on Kotlin/JS and Kotlin/Wasm; and `androidMain`, `iosMain`,
+    `macosMain`, `jvmMain` (desktop), `jsMain`, and `wasmJsMain` (browser) on
+    one target each. Test source sets follow the same pattern.
 
     The Linux x64 desktop unit runs the shared and MapLibre Native tests against
     real maps, so it catches most problems in shared Kotlin code and in calls to
@@ -215,15 +216,22 @@ ci:
         - tools/code-metrics/*
     web:
       covers: >-
-        The browser target with MapLibre GL JS: builds the patched MapLibre GL
-        JS submodule and the hand-written Kotlin bindings, and runs the browser
-        tests with real maps in Chromium, Firefox, and WebKit. Catches binding,
-        Kotlin/JS, and browser rendering problems, and problems in shared code
+        The browser targets (Kotlin/JS and Kotlin/Wasm) with MapLibre GL JS:
+        builds the patched MapLibre GL JS submodule and the hand-written Kotlin
+        bindings, and runs the JS browser tests in Chromium, Firefox, and WebKit
+        plus the Wasm tests in Chromium. Catches binding, Kotlin/JS,
+        Kotlin/Wasm, and browser rendering problems, and problems in shared code
         that behaves differently on MapLibre GL JS. Code that only the MapLibre
         Native platforms build does not need it.
       paths:
+        - "*/src/webMain/*"
+        - "*/src/webTest/*"
         - "*/src/jsMain/*"
         - "*/src/jsTest/*"
+        - "*/src/wasmJsMain/*"
+        - "*/src/wasmJsTest/*"
+        - ci/karma/*
+        - ci/wasm-test-resources/*
         - third_party/maplibre-gl-js
         - patches/maplibre-gl-js/*
         - tools/maplibre-gl-js/*
