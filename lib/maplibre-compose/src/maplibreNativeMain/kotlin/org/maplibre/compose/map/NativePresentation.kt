@@ -22,6 +22,7 @@ import org.maplibre.compose.mlnffi.MlnFfiSignal
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.PlatformWindowTarget
 import org.maplibre.compose.mlnffi.currentMlnFfiThreadName
+import org.maplibre.compose.mlnffi.firstSlot
 import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.FrameDemand
@@ -148,7 +149,7 @@ internal class NativePresentation(
       val current = session ?: return
       if (!callerDriven) return
       try {
-        (target as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+        (target?.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
         current.serviceDriverWork()
       } catch (error: MaplibreException) {
         // A session closing on this thread has nothing left to service.
@@ -165,7 +166,7 @@ internal class NativePresentation(
       work.invokeOnCompletion { this.work.signal() }
       while (!work.isCompleted) {
         if (callerDriven) {
-          (target as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+          (target?.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
           try {
             session.serviceDriverWork()
           } catch (error: MaplibreException) {
@@ -452,6 +453,7 @@ internal class NativePresentation(
         val acquired = session.acquireFrame() ?: return retry(attachment)
         try {
           presentedView = acquired.getResult().view
+          frame.slot = acquired.textureSlot(frame.target)
           acquired.withProducerSync { sync ->
             check(sync.kind == GpuSyncKind.CPU_COMPLETE) {
               "The host draws only frames whose producer work is complete, not ${sync.kind}"
@@ -469,8 +471,8 @@ internal class NativePresentation(
           // The host's reads have finished on the CPU timeline by now.
           acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
         }
-        // The next pass lets the host release this frame once it has drawn it. A single borrowed
-        // texture renders nothing more until then.
+        // The next pass lets the host release this frame once it has drawn it. A ring whose every
+        // texture holds an acquired frame renders nothing more until then.
         attachment.host.requestFrame()
       }
     } catch (error: MaplibreException) {
@@ -606,7 +608,7 @@ internal class NativePresentation(
   }
 
   private fun driverFor(target: MlnFfiRenderTarget): RenderDriverKind =
-    when (target) {
+    when (target.firstSlot) {
       // Metal queues are thread-safe, so the session renders on its own worker.
       is MetalTextureTarget,
       is MetalSurfaceTarget -> RenderDriverKind.CORE_WORKER
@@ -627,7 +629,7 @@ internal class NativePresentation(
     attachment.target = target
     val demands = attachment.host.frameDemands
     val options = attachment.attachOptions(driver, demands)
-    (target as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+    (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
     val device = wrapTargetDevice(target)
     val started: RenderSessionHandle =
       try {
@@ -682,7 +684,7 @@ internal class NativePresentation(
               null
             } else session.replaceTarget(target, extent)
           else -> {
-            (target as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+            (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
             session.replaceTarget(target, extent)
           }
         }

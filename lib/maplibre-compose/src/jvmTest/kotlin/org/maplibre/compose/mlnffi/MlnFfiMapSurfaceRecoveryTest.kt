@@ -159,6 +159,7 @@ class MlnFfiMapSurfaceRecoveryTest {
         override fun draw(
           scope: DrawScope,
           target: MlnFfiRenderTarget,
+          slot: Int,
           destination: MlnFfiMapDestination,
         ): Boolean {
           draws++
@@ -344,11 +345,12 @@ class MlnFfiMapSurfaceRecoveryTest {
           override fun draw(
             scope: DrawScope,
             target: MlnFfiRenderTarget,
+            slot: Int,
             destination: MlnFfiMapDestination,
           ): Boolean {
             placementsAtDraw += published.value to placedProjection
             drawnProjections += placedProjection
-            return host.draw(scope, target, destination)
+            return host.draw(scope, target, slot, destination)
           }
         }
       val show = mutableStateOf(true)

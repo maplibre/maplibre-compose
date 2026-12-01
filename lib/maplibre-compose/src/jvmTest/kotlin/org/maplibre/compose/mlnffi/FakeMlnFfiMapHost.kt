@@ -156,6 +156,7 @@ internal class FakeMlnFfiMapHost(
   override fun draw(
     scope: DrawScope,
     target: MlnFfiRenderTarget,
+    slot: Int,
     destination: MlnFfiMapDestination,
   ): Boolean {
     drawnTargets += target

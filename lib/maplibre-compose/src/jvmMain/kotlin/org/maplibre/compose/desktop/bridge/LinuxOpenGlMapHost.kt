@@ -53,6 +53,7 @@ import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureOrigin
+import org.maplibre.compose.mlnffi.TextureRingTarget
 
 private const val VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR = 1000074002
 
@@ -61,7 +62,7 @@ internal class LinuxOpenGlMapHost(
   presentationHost: OpenGlPresentationHost,
   producer: MapRenderBackend = MapRenderBackend.Vulkan,
 ) :
-  SharedTextureMapHost<OpenGlComposeGpuContext, LinuxOpenGlMapHost.LinuxSharedTexture>(
+  SharedTextureMapHost<OpenGlComposeGpuContext, LinuxOpenGlMapHost.LinuxSharedRing>(
     presentationHost,
     RenderBackendPair(producer, ComposeRenderBackend.OpenGl),
     "maplibre-linux-map-renderer",
@@ -96,7 +97,8 @@ internal class LinuxOpenGlMapHost(
   override fun present(
     scope: DrawScope,
     context: OpenGlComposeGpuContext,
-    texture: LinuxSharedTexture,
+    texture: LinuxSharedRing,
+    slot: Int,
     generation: Long,
     destination: MlnFfiMapDestination,
   ): Boolean {
@@ -109,14 +111,14 @@ internal class LinuxOpenGlMapHost(
     return presenter.draw(
       scope,
       context.skiaContext,
-      texture.imported.target(generation),
+      texture.slots[slot].imported.target(generation),
       destination,
       frameCompletion,
     )
   }
 
-  /** Frees every view of [texture]'s allocation. Compose's GL context must be current. */
-  override fun release(texture: LinuxSharedTexture) {
+  /** Frees every view of [texture]'s allocations. Compose's GL context must be current. */
+  override fun release(texture: LinuxSharedRing) {
     texture.close()
   }
 
@@ -127,7 +129,7 @@ internal class LinuxOpenGlMapHost(
     // Keep the Vulkan allocation and device alive: MapLibre's render session still refers to both
     // until the next producer frame retargets it.
     textures.retireCurrent()
-    textures.all.forEach(LinuxSharedTexture::abandonImported)
+    textures.all.forEach(LinuxSharedRing::abandonImported)
   }
 
   override fun closeTextures() {
@@ -174,6 +176,24 @@ internal class LinuxOpenGlMapHost(
           }
             .also { egl = it }
       } else null
+    val slots = ArrayList<LinuxSharedTexture>(SharedTextureRingSize)
+    try {
+      repeat(SharedTextureRingSize) { slots += createSlot(extent, context, producerContext) }
+    } catch (error: RuntimeException) {
+      runCatching { slots.closeEach(LinuxSharedTexture::close) }
+        .exceptionOrNull()
+        ?.let(error::addSuppressed)
+      throw error
+    }
+    textures.replaceCurrent(LinuxSharedRing(extent, slots))
+  }
+
+  /** Allocates one texture of a ring and imports it for Compose and an OpenGL producer. */
+  private fun createSlot(
+    extent: MapExtent,
+    context: VulkanDevice,
+    producerContext: DesktopEglContext?,
+  ): LinuxSharedTexture {
     val newExported = context.createExportableImage(extent)
     var producerImport: LinuxOpenGlImportedTexture? = null
     try {
@@ -195,7 +215,7 @@ internal class LinuxOpenGlMapHost(
           extent,
           if (producerContext != null) TextureOrigin.BottomLeft else TextureOrigin.TopLeft,
         )
-      textures.replaceCurrent(LinuxSharedTexture(extent, newExported, newImported, producerImport))
+      return LinuxSharedTexture(extent, newExported, newImported, producerImport)
     } catch (error: RuntimeException) {
       rendererThread.run {
         producerContext?.makeCurrent()
@@ -204,6 +224,17 @@ internal class LinuxOpenGlMapHost(
       newExported.close()
       throw error
     }
+  }
+
+  /** The textures of one ring, of one [extent]. */
+  internal inner class LinuxSharedRing(val extent: MapExtent, val slots: List<LinuxSharedTexture>) :
+    AutoCloseable {
+    fun target(generation: Long): MlnFfiRenderTarget =
+      TextureRingTarget(slots.map { it.target(generation) })
+
+    override fun close() = slots.closeEach(LinuxSharedTexture::close)
+
+    fun abandonImported() = slots.forEach(LinuxSharedTexture::abandonImported)
   }
 
   internal inner class LinuxSharedTexture(

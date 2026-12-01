@@ -131,7 +131,7 @@ internal class MlnFfiSurfaceController(
           ) {
             is MlnFfiFrameResult.Rendered -> {
               // Own the handle before reading any properties or leaving producer access.
-              candidate = CompletedPresentation(frame.target, result.projection)
+              candidate = CompletedPresentation(frame.target, frame.slot, result.projection)
               candidate!!.anchor = result.projection?.anchor ?: renderer.presentationAnchor(extent)
             }
             MlnFfiFrameResult.AwaitUpdate -> Unit
@@ -191,7 +191,7 @@ internal class MlnFfiSurfaceController(
     var drew = false
     if (!closed && !failed.load() && completed != null && destination != null) {
       try {
-        drew = host?.draw(scope, completed.target, destination) == true
+        drew = host?.draw(scope, completed.target, completed.slot, destination) == true
         if (drew && !completed.presented) {
           // Hosts throw a recoverable failure once per graphics-device change to rebuild the
           // session on the new device, so a rebuild that presents an image starts a fresh budget.
@@ -261,6 +261,7 @@ internal class MlnFfiSurfaceController(
 
   private class CompletedPresentation(
     val target: MlnFfiRenderTarget,
+    val slot: Int,
     val projection: MlnFfiMapFrameProjection?,
   ) : AutoCloseable {
     var anchor = target.extent.centerPresentationAnchor()

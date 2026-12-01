@@ -304,7 +304,7 @@ private constructor(
             is MlnFfiFrameResult.Rendered -> {
               if (!surfaceTarget) {
                 driver.completeProducerAccess(frame)
-                check(driver.present(frame.target)) {
+                check(driver.present(frame)) {
                   "The production ${driver.backends} bridge did not present generation ${frame.target.generation}"
                 }
               }

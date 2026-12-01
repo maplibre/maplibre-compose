@@ -7,9 +7,12 @@ import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.OpenGlContextHandles
 import org.maplibre.compose.mlnffi.OpenGlSurfaceTarget
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
+import org.maplibre.compose.mlnffi.TextureRingTarget
 import org.maplibre.compose.mlnffi.VulkanContextHandles
 import org.maplibre.compose.mlnffi.VulkanImageTarget
 import org.maplibre.compose.mlnffi.WglContextHandles
+import org.maplibre.compose.mlnffi.firstSlot
+import org.maplibre.nativeffi.AcquiredFrameHandle
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
@@ -43,6 +46,12 @@ internal expect fun attachPlatformTarget(
   device: GpuDeviceHandle?,
   options: RenderSessionAttachOptions,
 ): RenderSessionHandle
+
+/**
+ * The index in [target]'s [TextureRingTarget.slots] of the texture that this acquired frame is in.
+ * Any other target holds one texture, in slot 0.
+ */
+internal expect fun AcquiredFrameHandle.textureSlot(target: MlnFfiRenderTarget): Int
 
 /** Gives [session] the window of a target that only a platform source set defines. */
 internal expect fun replacePlatformTarget(
@@ -80,10 +89,10 @@ internal expect fun wrapPlatformDevice(target: MlnFfiRenderTarget): GpuDeviceHan
  * completes, or null for a device that the session creates and releases itself.
  */
 internal fun wrapTargetDevice(target: MlnFfiRenderTarget): GpuDeviceHandle? =
-  when (target) {
-    is OpenGlTextureTarget -> GpuDeviceHandle.wrapOpenGl(target.context.toFfi())
-    is OpenGlSurfaceTarget -> GpuDeviceHandle.wrapOpenGl(target.context.toFfi())
-    else -> wrapPlatformDevice(target)
+  when (val slot = target.firstSlot) {
+    is OpenGlTextureTarget -> GpuDeviceHandle.wrapOpenGl(slot.context.toFfi())
+    is OpenGlSurfaceTarget -> GpuDeviceHandle.wrapOpenGl(slot.context.toFfi())
+    else -> wrapPlatformDevice(slot)
   }
 
 /**
@@ -92,62 +101,30 @@ internal fun wrapTargetDevice(target: MlnFfiRenderTarget): GpuDeviceHandle? =
  */
 internal val MlnFfiRenderTarget.deviceKey: Any?
   get() =
-    when (this) {
-      is VulkanImageTarget -> context
-      is MetalTextureTarget -> device
-      is MetalSurfaceTarget -> device
-      is OpenGlTextureTarget -> context
-      is OpenGlSurfaceTarget -> context
+    when (val slot = firstSlot) {
+      is VulkanImageTarget -> slot.context
+      is MetalTextureTarget -> slot.device
+      is MetalSurfaceTarget -> slot.device
+      is OpenGlTextureTarget -> slot.context
+      is OpenGlSurfaceTarget -> slot.context
       else -> null
     }
 
 /**
  * The FFI render target that renders into [this] at [extent], or null for a target that only a
- * platform source set defines.
+ * platform source set defines. A texture target is a borrowed ring of its one texture.
  */
 private fun MlnFfiRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget? =
   when (this) {
-    is VulkanImageTarget ->
-      RenderTarget.VulkanBorrowedTextures(
-        VulkanBorrowedTexturesTarget(
-          logicalSize = extent.toLogicalSize(),
-          physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt(),
-          physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt(),
-          textures =
-            listOf(
-              VulkanBorrowedTexture(
-                image = image.address.toULong(),
-                imageView = imageView.address.toULong(),
-              ),
-            ),
-          format = format.toUInt(),
-          finalLayout = finalLayout.toUInt(),
-        ),
-      )
-    is MetalTextureTarget ->
-      RenderTarget.MetalBorrowedTextures(
-        MetalBorrowedTexturesTarget(
-          logicalSize = extent.toLogicalSize(),
-          physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt(),
-          physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt(),
-          textures = listOf(MetalBorrowedTexture(NativePointer.ofAddress(texture.address))),
-        ),
-      )
+    is TextureRingTarget -> borrowedRing(slots, extent)
+    is VulkanImageTarget,
+    is MetalTextureTarget,
+    is OpenGlTextureTarget -> borrowedRing(listOf(this), extent)
     is MetalSurfaceTarget ->
       RenderTarget.MetalLayer(
         MetalLayerTarget(
           logicalSize = extent.toLogicalSize(),
           layer = NativePointer.ofAddress(layer.address),
-        ),
-      )
-    is OpenGlTextureTarget ->
-      RenderTarget.OpenGlBorrowedTextures(
-        OpenGlBorrowedTexturesTarget(
-          logicalSize = extent.toLogicalSize(),
-          physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt(),
-          physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt(),
-          textures = listOf(OpenGlBorrowedTexture(textureName.toUInt())),
-          target = textureTarget.toUInt(),
         ),
       )
     is OpenGlSurfaceTarget ->
@@ -159,6 +136,59 @@ private fun MlnFfiRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget? 
       )
     else -> null
   }
+
+/** The borrowed ring of [slots]' textures, which share their kind and format. */
+private fun borrowedRing(slots: List<MlnFfiRenderTarget>, extent: MapExtent): RenderTarget {
+  val logicalSize = extent.toLogicalSize()
+  val physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt()
+  val physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt()
+  return when (val first = slots.first()) {
+    is VulkanImageTarget ->
+      RenderTarget.VulkanBorrowedTextures(
+        VulkanBorrowedTexturesTarget(
+          logicalSize = logicalSize,
+          physicalWidth = physicalWidth,
+          physicalHeight = physicalHeight,
+          textures =
+            slots.map {
+              it as VulkanImageTarget
+              VulkanBorrowedTexture(
+                image = it.image.address.toULong(),
+                imageView = it.imageView.address.toULong(),
+              )
+            },
+          format = first.format.toUInt(),
+          finalLayout = first.finalLayout.toUInt(),
+        ),
+      )
+    is MetalTextureTarget ->
+      RenderTarget.MetalBorrowedTextures(
+        MetalBorrowedTexturesTarget(
+          logicalSize = logicalSize,
+          physicalWidth = physicalWidth,
+          physicalHeight = physicalHeight,
+          textures =
+            slots.map {
+              MetalBorrowedTexture(
+                NativePointer.ofAddress((it as MetalTextureTarget).texture.address),
+              )
+            },
+        ),
+      )
+    is OpenGlTextureTarget ->
+      RenderTarget.OpenGlBorrowedTextures(
+        OpenGlBorrowedTexturesTarget(
+          logicalSize = logicalSize,
+          physicalWidth = physicalWidth,
+          physicalHeight = physicalHeight,
+          textures =
+            slots.map { OpenGlBorrowedTexture((it as OpenGlTextureTarget).textureName.toUInt()) },
+          target = first.textureTarget.toUInt(),
+        ),
+      )
+    else -> error("A borrowed ring can't hold $first")
+  }
+}
 
 /**
  * The target's size in logical pixels, which the map's scale factor turns into pixels. MapLibre

@@ -32,6 +32,7 @@ import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureOrigin
+import org.maplibre.compose.mlnffi.TextureRingTarget
 
 internal const val DXGI_FORMAT_B8G8R8A8_UNORM: Int = 87
 private const val DXGI_FORMAT_R8G8B8A8_UNORM: Int = 28
@@ -64,7 +65,7 @@ internal class Direct3D12MapHost(
   presentationHost: Direct3D12PresentationHost,
   producer: MapRenderBackend = MapRenderBackend.Vulkan,
 ) :
-  SharedTextureMapHost<Direct3D12ComposeGpuContext, Direct3D12MapHost.SharedTexture>(
+  SharedTextureMapHost<Direct3D12ComposeGpuContext, Direct3D12MapHost.SharedRing>(
     presentationHost,
     RenderBackendPair(producer, ComposeRenderBackend.Direct3D12),
     "maplibre-windows-map-renderer",
@@ -85,7 +86,7 @@ internal class Direct3D12MapHost(
     val device = withPreparedContext { it.device } ?: return MlnFfiMapFrameAcquisition.NotReady
     val current = textures.current
     val deviceChanged = deviceChange.changed(current?.device, device)
-    if (current == null || current.presentation.extent != extent || deviceChanged) {
+    if (current == null || current.extent != extent || deviceChanged) {
       reallocate(extent, device, deviceChanged)
     }
     val texture = checkNotNull(textures.current) { "Windows map texture is not initialized" }
@@ -95,8 +96,8 @@ internal class Direct3D12MapHost(
   }
 
   /**
-   * Replaces the current texture. The producer's view of it is closed on the renderer thread. After
-   * a failure the previous texture has no producer view, so it is released on this thread; see
+   * Replaces the current ring. The producer's view of it is closed on the renderer thread. After a
+   * failure the previous ring has no producer view, so it is released on this thread; see
    * [release].
    */
   private fun reallocate(extent: MapExtent, device: NativeHandle, deviceChanged: Boolean) {
@@ -105,11 +106,32 @@ internal class Direct3D12MapHost(
     val created = rendererThread.run {
       previous?.closeImported()
       if (deviceChanged) closeProducers()
-      runCatching { if (extent.isEmpty) null else createTexture(extent, device, generation) }
+      runCatching { if (extent.isEmpty) null else createRing(extent, device, generation) }
     }
     created.onFailure { textures.takeCurrent()?.let(::release) }
     // The previous texture stays presentable until Compose has drawn a newer generation.
     textures.replaceCurrent(created.getOrThrow())
+  }
+
+  /** Allocates a ring on [device] and opens it for the producer. Runs on the renderer thread. */
+  private fun createRing(extent: MapExtent, device: NativeHandle, generation: Long): SharedRing {
+    val slots = ArrayList<SharedTexture>(SharedTextureRingSize)
+    try {
+      repeat(SharedTextureRingSize) { slots += createTexture(extent, device, generation) }
+    } catch (error: Throwable) {
+      // Compose never drew these textures, so Skia holds no wrapper to drop on the GPU thread
+      // first.
+      runCatching {
+          slots.closeEach {
+            it.closeImported()
+            WindowsDirect3DInterop.release(it.presentation.texture)
+          }
+        }
+        .exceptionOrNull()
+        ?.let(error::addSuppressed)
+      throw error
+    }
+    return SharedRing(slots)
   }
 
   /** Allocates a texture on [device] and opens it for the producer. Runs on the renderer thread. */
@@ -176,21 +198,30 @@ internal class Direct3D12MapHost(
   override fun present(
     scope: DrawScope,
     context: Direct3D12ComposeGpuContext,
-    texture: SharedTexture,
+    texture: SharedRing,
+    slot: Int,
     generation: Long,
     destination: MlnFfiMapDestination,
   ): Boolean =
-    presenter.draw(scope, context.skiaContext, texture.presentation, destination, frameCompletion)
+    presenter.draw(
+      scope,
+      context.skiaContext,
+      texture.slots[slot].presentation,
+      destination,
+      frameCompletion,
+    )
 
   /**
    * Never call this from the renderer thread: dropping the Skia wrapper waits on the GPU thread,
    * which is usually the thread blocked on a renderer hop.
    */
-  override fun release(texture: SharedTexture) {
-    val direct3DTexture = texture.presentation.texture
-    // Skia holds a surface wrapping this texture; it must be dropped before the texture is.
-    presentationHost.runOnGpuThread { presenter.forget(direct3DTexture.address) }
-    WindowsDirect3DInterop.release(direct3DTexture)
+  override fun release(texture: SharedRing) {
+    val direct3DTextures = texture.slots.map { it.presentation.texture }
+    // Skia holds a surface wrapping each texture; it must be dropped before the texture is.
+    presentationHost.runOnGpuThread {
+      direct3DTextures.forEach { presenter.forget(it.address) }
+    }
+    direct3DTextures.closeEach(WindowsDirect3DInterop::release)
   }
 
   override fun contextReplaced() {
@@ -211,6 +242,21 @@ internal class Direct3D12MapHost(
     closing?.close()
     wgl?.close()
     wgl = null
+  }
+
+  /** The textures of one ring, on one [device] and of one [extent]. */
+  internal class SharedRing(val slots: List<SharedTexture>) {
+    val device: NativeHandle
+      get() = slots.first().device
+
+    val extent: MapExtent
+      get() = slots.first().presentation.extent
+
+    fun target(generation: Long): MlnFfiRenderTarget =
+      TextureRingTarget(slots.map { it.target(generation) })
+
+    /** Runs on the renderer thread. */
+    fun closeImported() = slots.closeEach(SharedTexture::closeImported)
   }
 
   /**
