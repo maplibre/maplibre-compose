@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
 
@@ -24,7 +23,8 @@ class MlnFfiMapSurfaceRecoveryTest {
 
   @Test
   fun rearmed_desktop_frames_observe_maximum_fps() = runFfiComposeUiTest {
-    val starts = mutableListOf<kotlin.time.TimeMark>()
+    // The cap holds on the frame clock, whose time this test's clock advances by whole frames.
+    val starts = mutableListOf<Long>()
     val recording = RecordingRenderer(additionalFrameRequests = 3)
     val capped =
       object : MlnFfiMapRenderer by recording {
@@ -35,7 +35,7 @@ class MlnFfiMapSurfaceRecoveryTest {
           frame: MlnFfiMapFrame,
           captureProjection: Boolean,
         ): MlnFfiFrameResult {
-          starts += TimeSource.Monotonic.markNow()
+          starts += mainClock.currentTime
           return recording.render(host, frame, captureProjection)
         }
       }
@@ -45,7 +45,7 @@ class MlnFfiMapSurfaceRecoveryTest {
     waitUntil(timeoutMillis = TimeoutMillis) { starts.size == 4 }
     waitForIdle()
     for ((previous, next) in starts.zipWithNext()) {
-      val interval = previous.elapsedNow() - next.elapsedNow()
+      val interval = (next - previous).milliseconds
       assertTrue(interval >= 90.milliseconds, "A rearmed frame bypassed maximumFps: $interval")
     }
   }
