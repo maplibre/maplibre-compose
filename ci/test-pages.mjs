@@ -60,6 +60,15 @@ try {
       `Incomplete resource: ${request.url()}`,
     );
   }
+  await page.route("**/*.wasm", (route) => route.abort());
+  for (const ferriesPath of ["?ferries", "index.html?ferries"]) {
+    await page.goto(new URL(ferriesPath, url).href);
+    await page.locator("#ferry-root h1").waitFor();
+    assert.equal(
+      await page.locator("#ferry-root h1").textContent(),
+      "Washington ferries",
+    );
+  }
 } finally {
   await browser.close();
 }
