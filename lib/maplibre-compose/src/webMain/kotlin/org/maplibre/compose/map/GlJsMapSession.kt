@@ -1188,7 +1188,8 @@ internal class GlJsMapSession(
             .toMutableList()
       val pucks = styleBinding?.puckFeatures(rect, layerIds, options.filter).orEmpty()
       if (pucks.isEmpty()) return@withMap features.map { it.second }
-      val order = map.getLayersOrder().toKotlinStrings().withIndex().associate { it.value to it.index }
+      val order =
+        map.getLayersOrder().toKotlinStrings().withIndex().associate { it.value to it.index }
       for (hit in pucks) {
         val index = features.indexOfFirst { order.getValue(it.first) < order.getValue(hit.first) }
         features.add(if (index < 0) features.size else index, hit)

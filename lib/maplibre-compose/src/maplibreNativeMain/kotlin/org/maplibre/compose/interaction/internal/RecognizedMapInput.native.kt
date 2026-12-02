@@ -50,7 +50,8 @@ actual constructor(
     if (delta == DpOffset.Zero) return
     send(
       GestureDelta(
-        position = this.target.viewportCenter(),
+        hasAnchor = true,
+        anchor = this.target.viewportCenter(),
         pan = ScreenPoint(delta.x.value.toDouble(), delta.y.value.toDouble()),
       ),
     )
@@ -62,7 +63,8 @@ actual constructor(
     if (factor == 1.0) return
     send(
       GestureDelta(
-        position = anchor?.toScreenPoint() ?: this.target.viewportCenter(),
+        hasAnchor = true,
+        anchor = anchor?.toScreenPoint() ?: this.target.viewportCenter(),
         zoom = log2(factor),
       ),
     )
@@ -74,7 +76,8 @@ actual constructor(
     if (velocity == DpOffset.Zero) return
     val fling =
       GestureFling(
-        position = target.viewportCenter(),
+        hasAnchor = true,
+        anchor = target.viewportCenter(),
         pan = ScreenPoint(velocity.x.value.toDouble(), velocity.y.value.toDouble()),
       )
     send(GestureInput.DeltaEnd(GestureDeltaEnd(hasFling = true, fling = fling)))

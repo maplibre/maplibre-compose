@@ -871,10 +871,7 @@ internal open class MlnFfiStyleBinding(
     write("Global state '$name'", value) { it.setGlobalStateProperty(name, json) }
   }
 
-  override suspend fun lightProperty(name: String): JsonElement? = query {
-    it.getStyleLightProperty(name)
-  }
-    ?.toJsonElement()
+  override suspend fun lightProperty(name: String): JsonElement? = rootObjectProperty("light", name)
 
   override fun setLight(light: JsonObject) {
     val json = light.toString()

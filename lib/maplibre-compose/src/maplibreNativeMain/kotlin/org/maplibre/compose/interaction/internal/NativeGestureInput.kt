@@ -35,11 +35,12 @@ import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis
 import org.maplibre.nativeffi.GestureDelta
 import org.maplibre.nativeffi.GestureDeltaEnd
+import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
-import org.maplibre.nativeffi.GestureMode
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
+import org.maplibre.nativeffi.GesturePointerFlag
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
@@ -211,7 +212,8 @@ internal class NativeGestureInput(
       if (target.inputGeneration != generation) return@camera
       delta(
         GestureDelta(
-          position = sample.screenOffset.toScreenPoint(),
+          hasAnchor = true,
+          anchor = sample.screenOffset.toScreenPoint(),
           discrete = true,
           zoom = direction * binding.zoomStepLevels,
         ),
@@ -342,11 +344,11 @@ internal class NativeGestureInput(
     if (!target.isGestureReady) return
     val options = options()
     val sample = event.gestureSample(target, density, change.position, setOf(change.type))
-    val modes =
+    val dragAction =
       when (options.bindings.drag.select(sample, options.camera.settings)) {
-        CameraAction.Pan -> GestureMode.NONE
-        CameraAction.RotatePitch -> GestureMode.ROTATE
-        CameraAction.FitBounds -> GestureMode.BOX_ZOOM
+        CameraAction.Pan -> GestureDragAction.PAN
+        CameraAction.RotatePitch -> GestureDragAction.ROTATE
+        CameraAction.FitBounds -> GestureDragAction.BOX_ZOOM
         // A pointer with no drag still taps, if a tap binding wants it.
         else -> if (hasTapDemand(sample)) null else return
       }
@@ -357,10 +359,23 @@ internal class NativeGestureInput(
     if (pressed.isEmpty()) uptimeOffset = null
     val id = nextPointerId++
     val kind = change.type.toKind()
-    pressed[change.id] = Pressed(id, kind, change.position, drags = modes != null)
+    pressed[change.id] = Pressed(id, kind, change.position, drags = dragAction != null)
     downs[id] = sample
+    // Touches pinch, twist, and tilt together, and a held second tap zooms.
+    val flags =
+      if (kind == PointerKind.TOUCH) {
+        GesturePointerFlag.ALLOW_PINCH or GesturePointerFlag.ALLOW_TAP_DRAG
+      } else {
+        GesturePointerFlag.NONE
+      }
     val down =
-      GesturePointerDown(id, kind, sample.screenOffset.toScreenPoint(), modes ?: GestureMode.NONE)
+      GesturePointerDown(
+        id,
+        kind,
+        sample.screenOffset.toScreenPoint(),
+        dragAction ?: GestureDragAction.NONE,
+        flags,
+      )
     handle(GestureInput.PointerDown(down), eventTime(change.uptimeMillis))
   }
 
@@ -438,7 +453,11 @@ internal class NativeGestureInput(
           pinching &&
             scale.isFinite() &&
             scale > 0.0 &&
-            pinch(GestureInput.Delta(GestureDelta(position = position, zoom = log2(scale))))
+            pinch(
+              GestureInput.Delta(
+                GestureDelta(hasAnchor = true, anchor = position, zoom = log2(scale)),
+              ),
+            )
         }
         PointerEventType.ScaleEnd -> {
           if (!pinching) return
@@ -452,7 +471,8 @@ internal class NativeGestureInput(
           if (!pan.x.isFinite() || !pan.y.isFinite()) return
           delta(
             GestureDelta(
-              position = position,
+              hasAnchor = true,
+              anchor = position,
               pan = ScreenPoint(pan.x.toDouble(), pan.y.toDouble()),
             ),
           )
@@ -500,13 +520,15 @@ internal class NativeGestureInput(
       when (options.bindings.scroll.select(sample, options.camera.settings)) {
         CameraAction.Pan ->
           GestureDelta(
-            position = position,
+            hasAnchor = true,
+            anchor = position,
             pan = ScreenPoint(normalized.x.value.toDouble(), normalized.y.value.toDouble()),
           )
         CameraAction.Zoom -> {
           if (normalized.y.value == 0f) return
           GestureDelta(
-            position = position,
+            hasAnchor = true,
+            anchor = position,
             zoom = normalized.y.value * options.bindings.scroll.zoomPerDp,
           )
         }
@@ -518,7 +540,7 @@ internal class NativeGestureInput(
   fun onRotary(notches: Float): Boolean {
     if (notches == 0f || !notches.isFinite()) return false
     val levels = -notches * options().bindings.rotary.zoomStepLevels
-    return delta(GestureDelta(position = center(), discrete = true, zoom = levels))
+    return delta(GestureDelta(hasAnchor = true, anchor = center(), discrete = true, zoom = levels))
   }
 
   fun onKey(event: KeyEvent): Boolean {
@@ -593,7 +615,7 @@ internal class NativeGestureInput(
           CameraAction.PitchDown -> GestureDelta(pitch = -keys.pitchStepDegrees)
           else -> return
         }
-      delta(delta.copy(position = center(), discrete = true))
+      delta(delta.copy(hasAnchor = true, anchor = center(), discrete = true))
     }
   }
 

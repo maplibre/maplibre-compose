@@ -2,11 +2,15 @@ package org.maplibre.compose.interaction.internal
 
 import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.QuickZoomDirection
+import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
+import org.maplibre.nativeffi.GestureAxes
 import org.maplibre.nativeffi.GestureAxisOptions
+import org.maplibre.nativeffi.GestureBehaviorOptions
 import org.maplibre.nativeffi.GestureNotch
 import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GesturePanOptions
-import org.maplibre.nativeffi.GestureTapDragAnchor
+import org.maplibre.nativeffi.GestureTapDragOptions
+import org.maplibre.nativeffi.GestureTapZoomOptions
 import org.maplibre.nativeffi.MomentumDecay as FfiMomentumDecay
 import org.maplibre.nativeffi.MomentumDecayModel
 import org.maplibre.nativeffi.MomentumSnap
@@ -18,36 +22,43 @@ import org.maplibre.nativeffi.UnitBezier
  */
 internal fun CameraSettings.toGestureOptions(tapDrag: TapDragBinding): GestureOptions =
   GestureOptions(
-    doubleTapZoom = 0.0,
-    twoFingerTapZoom = 0.0,
-    tapDragZoom =
-      when {
-        !tapDrag.enabled -> 0.0
-        tapDrag.direction == QuickZoomDirection.DownZoomsIn -> TapDragZoomPerDp
-        else -> -TapDragZoomPerDp
-      },
-    tapDragAnchor =
-      when (tapDrag.anchor) {
-        GestureAnchor.Input -> GestureTapDragAnchor.PRESS
-        GestureAnchor.CameraCenter -> GestureTapDragAnchor.CENTER
-      },
-    pan =
-      GesturePanOptions(
-        enabled = pan.enabled,
-        glides = pan.momentum.enabled,
-        momentum = pan.momentum.decay.toFfi(),
+    axes =
+      GestureAxes(
+        pan =
+          GesturePanOptions(
+            enabled = pan.enabled,
+            glides = pan.momentum.enabled,
+            momentum = pan.momentum.decay.toFfi(),
+          ),
+        zoom = axis(zoom.enabled, zoom.momentum, zoom.snapping, emptyList()),
+        bearing =
+          axis(
+            rotate.enabled,
+            rotate.momentum,
+            rotate.snapping,
+            rotate.haptics.mapIndexed { kind, notch ->
+              GestureNotch(notch.spacing, notch.offset, kind.toUInt())
+            },
+          ),
+        pitch = axis(pitch.enabled, pitch.momentum, pitch.snapping, emptyList()),
       ),
-    zoom = axis(zoom.enabled, zoom.momentum, zoom.snapping, emptyList()),
-    bearing =
-      axis(
-        rotate.enabled,
-        rotate.momentum,
-        rotate.snapping,
-        rotate.haptics.mapIndexed { kind, notch ->
-          GestureNotch(notch.spacing, notch.offset, kind.toUInt())
-        },
+    gestures =
+      GestureBehaviorOptions(
+        tapDrag =
+          GestureTapDragOptions(
+            enabled = tapDrag.enabled,
+            zoomPerPx =
+              if (tapDrag.direction == QuickZoomDirection.DownZoomsIn) TapDragZoomPerDp
+              else -TapDragZoomPerDp,
+            anchor =
+              when (tapDrag.anchor) {
+                GestureAnchor.Input -> FfiGestureAnchor.FOCAL_POINT
+                GestureAnchor.CameraCenter -> FfiGestureAnchor.CAMERA_CENTER
+              },
+          ),
+        doubleTap = GestureTapZoomOptions(enabled = false),
+        twoFingerTap = GestureTapZoomOptions(enabled = false),
       ),
-    pitch = axis(pitch.enabled, pitch.momentum, pitch.snapping, emptyList()),
   )
 
 /** The recognizer's own rate: a zoom level every 128 dp. */

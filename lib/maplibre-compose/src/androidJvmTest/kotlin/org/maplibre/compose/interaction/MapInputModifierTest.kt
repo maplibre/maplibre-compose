@@ -40,9 +40,9 @@ import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.mlnffi.runPlainComposeUiTest
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
+import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
+import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureInput
-import org.maplibre.nativeffi.GestureMode
-import org.maplibre.nativeffi.GestureTapDragAnchor
 import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.nativeffi.ScreenPoint
 
@@ -108,8 +108,9 @@ class MapInputModifierTest {
     }
     waitForIdle()
     val options = checkNotNull(target.options)
-    assertTrue(checkNotNull(options.tapDragZoom) < 0.0, "dragging up didn't zoom in: $options")
-    assertEquals(GestureTapDragAnchor.PRESS, options.tapDragAnchor)
+    val tapDrag = options.gestures.tapDrag
+    assertTrue(checkNotNull(tapDrag.zoomPerPx) < 0.0, "dragging up didn't zoom in: $options")
+    assertEquals(FfiGestureAnchor.FOCAL_POINT, tapDrag.anchor)
   }
 
   @Test
@@ -168,7 +169,7 @@ class MapInputModifierTest {
     }
     waitForIdle()
     val down = target.inputs.filterIsInstance<GestureInput.PointerDown>().single()
-    assertEquals(GestureMode.BOX_ZOOM, down.value.modes)
+    assertEquals(GestureDragAction.BOX_ZOOM, down.value.dragAction)
     assertTrue(before != map.captureToImage().toPixelMap()[50, 50], "no selection was drawn")
     map.performMouseInput { release() }
     map.performKeyInput { keyUp(Key.ShiftLeft) }
