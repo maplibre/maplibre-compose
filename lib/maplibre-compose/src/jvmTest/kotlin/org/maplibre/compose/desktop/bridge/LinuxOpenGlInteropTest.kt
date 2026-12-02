@@ -538,6 +538,7 @@ class LinuxOpenGlInteropTest {
           host.draw(
             this,
             target,
+            0,
             MlnFfiMapDestination(0, 0, target.extent.physicalWidth, target.extent.physicalHeight),
           )
       }

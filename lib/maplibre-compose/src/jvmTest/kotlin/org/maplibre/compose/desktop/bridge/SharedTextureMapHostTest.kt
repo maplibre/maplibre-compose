@@ -24,7 +24,7 @@ class SharedTextureMapHostTest {
       first.releaseAfterReads = { releases++ }
       driver.completeProducerAccess(first)
       driver.releaseFrame(first)
-      assertTrue(driver.present(first.target))
+      assertTrue(driver.present(first))
       assertEquals(0, releases, "Drawing must not let native write the sampled texture")
 
       val next =
@@ -35,7 +35,7 @@ class SharedTextureMapHostTest {
       assertEquals(1, releases, "Replacement must finish the previous frame's reads")
       next.releaseAfterReads = { releases++ }
       driver.completeProducerAccess(next)
-      assertTrue(driver.present(next.target))
+      assertTrue(driver.present(next))
       assertEquals(1, releases)
     } finally {
       driver.close()

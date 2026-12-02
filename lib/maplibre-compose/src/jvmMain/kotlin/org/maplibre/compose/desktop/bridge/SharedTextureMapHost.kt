@@ -12,8 +12,30 @@ import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.RenderBackendPair
 
 /**
- * What every desktop host shares: MapLibre renders on [rendererThread] into a texture of type [T]
- * that Compose then draws through a context of type [C].
+ * The textures in each ring a host gives MapLibre. With two, MapLibre renders the next frame while
+ * Compose still holds the one it draws.
+ */
+internal const val SharedTextureRingSize = 2
+
+/**
+ * Runs [close] on every element, even after one throws, then rethrows the first failure with the
+ * rest suppressed.
+ */
+internal inline fun <E> Iterable<E>.closeEach(close: (E) -> Unit) {
+  var failure: Throwable? = null
+  for (element in this) {
+    try {
+      close(element)
+    } catch (error: Throwable) {
+      failure?.addSuppressed(error) ?: run { failure = error }
+    }
+  }
+  failure?.let { throw it }
+}
+
+/**
+ * What every desktop host shares: MapLibre renders on [rendererThread] into a ring of textures of
+ * type [T] that Compose then draws through a context of type [C].
  *
  * Subclasses allocate textures in [acquireFrame] and hand them to [textures]. This class draws
  * them, releases each once Compose has drawn a newer generation, and tears everything down in
@@ -28,8 +50,7 @@ internal abstract class SharedTextureMapHost<C : ComposeGpuContext, T : Any>(
     get() = backends.producer
 
   protected val rendererThread = MapRendererThread(rendererThreadName)
-  // TODO: replace the CPU wait with GPU consumer synchronization and a two-texture ring so
-  // rendering overlaps sampling. Measure the benefit with benchmarks first.
+  // TODO: replace the CPU wait with GPU consumer synchronization.
   protected val frameCompletion = ComposeFrameCompletion()
   protected val textures = SharedTextures<T> { release(it) }
 
@@ -42,11 +63,15 @@ internal abstract class SharedTextureMapHost<C : ComposeGpuContext, T : Any>(
   /** Drops what belonged to Compose's previous context, after Compose replaced it. */
   protected abstract fun contextReplaced()
 
-  /** Draws [texture], the texture of [generation], and returns whether anything was drawn. */
+  /**
+   * Draws the frame in [slot] of [texture], the texture of [generation], and returns whether
+   * anything was drawn. A host whose [T] holds one texture always gets slot 0.
+   */
   protected abstract fun present(
     scope: DrawScope,
     context: C,
     texture: T,
+    slot: Int,
     generation: Long,
     destination: MlnFfiMapDestination,
   ): Boolean
@@ -99,13 +124,14 @@ internal abstract class SharedTextureMapHost<C : ComposeGpuContext, T : Any>(
   final override fun draw(
     scope: DrawScope,
     target: MlnFfiRenderTarget,
+    slot: Int,
     destination: MlnFfiMapDestination,
   ): Boolean {
     if (target.backend != producer) return false
     return withComposeContext { context ->
       frameCompletion.adoptContext(context.skiaContext, ::contextReplaced)
       val texture = textures[target.generation] ?: return@withComposeContext false
-      val drew = present(scope, context, texture, target.generation, destination)
+      val drew = present(scope, context, texture, slot, target.generation, destination)
       if (drew) textures.releaseRetired(except = target.generation)
       drew
     } ?: false

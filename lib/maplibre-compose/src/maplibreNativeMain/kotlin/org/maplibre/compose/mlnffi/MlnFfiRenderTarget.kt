@@ -212,3 +212,45 @@ internal data class OpenGlSurfaceTarget(
   override val backend: MapRenderBackend
     get() = MapRenderBackend.OpenGl
 }
+
+/**
+ * A ring of textures that MapLibre renders into, one frame per texture: the session renders the
+ * next frame into a texture that the host doesn't hold, so a ring of two lets it render while the
+ * host draws the previous frame. An acquired frame's [MlnFfiMapFrame.slot] names its texture in
+ * [slots].
+ *
+ * Every slot is a [MetalTextureTarget], [VulkanImageTarget], or [OpenGlTextureTarget] of one kind,
+ * extent, and generation, on one device or context.
+ */
+@Immutable
+internal data class TextureRingTarget(val slots: List<MlnFfiRenderTarget>) : MlnFfiRenderTarget {
+  init {
+    require(slots.isNotEmpty()) { "A texture ring needs at least one texture" }
+    val first = slots.first()
+    require(
+      first is MetalTextureTarget || first is VulkanImageTarget || first is OpenGlTextureTarget,
+    ) {
+      "A texture ring can't hold $first"
+    }
+    require(
+      slots.all {
+        it::class == first::class && it.extent == first.extent && it.generation == first.generation
+      },
+    ) {
+      "A texture ring's textures must share their kind, extent, and generation"
+    }
+  }
+
+  override val backend: MapRenderBackend
+    get() = slots.first().backend
+
+  override val extent: MapExtent
+    get() = slots.first().extent
+
+  override val generation: Long
+    get() = slots.first().generation
+}
+
+/** The target that describes each texture of this one: a ring's first slot, or this target. */
+internal val MlnFfiRenderTarget.firstSlot: MlnFfiRenderTarget
+  get() = (this as? TextureRingTarget)?.slots?.first() ?: this

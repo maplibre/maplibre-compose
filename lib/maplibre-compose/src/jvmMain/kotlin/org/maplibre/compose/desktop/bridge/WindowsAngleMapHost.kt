@@ -11,8 +11,10 @@ import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
+import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureOrigin
+import org.maplibre.compose.mlnffi.TextureRingTarget
 
 /**
  * Bridges MapLibre's Vulkan or OpenGL rendering into Compose's ANGLE/GLES context on Windows.
@@ -24,7 +26,7 @@ internal class WindowsAngleMapHost(
   presentationHost: AngleD3D11PresentationHost,
   producer: MapRenderBackend = MapRenderBackend.Vulkan,
 ) :
-  SharedTextureMapHost<OpenGlComposeGpuContext, WindowsAngleMapHost.WindowsOpenGlSharedTexture>(
+  SharedTextureMapHost<OpenGlComposeGpuContext, WindowsAngleMapHost.WindowsOpenGlSharedRing>(
     presentationHost,
     RenderBackendPair(producer, ComposeRenderBackend.OpenGl),
     "maplibre-windows-vulkan-gl-renderer",
@@ -43,7 +45,6 @@ internal class WindowsAngleMapHost(
         MlnFfiMapFrame(
           target =
             requireNotNull(textures.current) { "Windows OpenGL texture is not initialized" }
-              .exported
               .target(textures.generation),
         ),
       )
@@ -52,11 +53,12 @@ internal class WindowsAngleMapHost(
   override fun present(
     scope: DrawScope,
     context: OpenGlComposeGpuContext,
-    texture: WindowsOpenGlSharedTexture,
+    texture: WindowsOpenGlSharedRing,
+    slot: Int,
     generation: Long,
     destination: MlnFfiMapDestination,
   ): Boolean {
-    val imported = texture.imported
+    val imported = texture.slots[slot].imported
     // Context replacement abandons GL names. Presenting texture 0 builds an
     // incomplete FBO; the next acquireFrame reallocates in the new context.
     if (imported.textureName == 0) return false
@@ -75,14 +77,14 @@ internal class WindowsAngleMapHost(
     )
   }
 
-  override fun release(texture: WindowsOpenGlSharedTexture) {
+  override fun release(texture: WindowsOpenGlSharedRing) {
     texture.close()
   }
 
   override fun contextReplaced() {
     presenter.abandonAll()
     textures.retireCurrent()
-    textures.all.forEach(WindowsOpenGlSharedTexture::abandonImported)
+    textures.all.forEach(WindowsOpenGlSharedRing::abandonImported)
   }
 
   override fun closeTextures() {
@@ -90,7 +92,7 @@ internal class WindowsAngleMapHost(
     val closedWithContext = runCatching {
       checkNotNull(
         presentationHost.withContext {
-          closing.forEach(WindowsOpenGlSharedTexture::closeImported)
+          closing.forEach(WindowsOpenGlSharedRing::closeImported)
           presenter.closeAll()
         },
       )
@@ -98,7 +100,7 @@ internal class WindowsAngleMapHost(
       .isSuccess
     if (!closedWithContext) {
       presenter.abandonAll()
-      closing.forEach(WindowsOpenGlSharedTexture::abandonImported)
+      closing.forEach(WindowsOpenGlSharedRing::abandonImported)
     }
     closing.forEach { runCatching(it::closeInterop) }
   }
@@ -129,6 +131,24 @@ internal class WindowsAngleMapHost(
       textures.releaseAll()
       rendererThread.run(::closeProducers)
     }
+    val slots = ArrayList<WindowsOpenGlSharedTexture>(SharedTextureRingSize)
+    try {
+      repeat(SharedTextureRingSize) { slots += createSlot(angleDevice, adapterLuid, extent) }
+    } catch (error: RuntimeException) {
+      runCatching { slots.closeEach(WindowsOpenGlSharedTexture::close) }
+        .exceptionOrNull()
+        ?.let(error::addSuppressed)
+      throw error
+    }
+    textures.replaceCurrent(WindowsOpenGlSharedRing(extent, slots))
+  }
+
+  /** Allocates one texture of a ring on ANGLE's device and imports it for the producer. */
+  private fun createSlot(
+    angleDevice: Long,
+    adapterLuid: Long,
+    extent: MapExtent,
+  ): WindowsOpenGlSharedTexture {
     val d3d11 = WindowsD3D11Interop.createSharedTextureOnDevice(angleDevice, extent)
     try {
       val exported = rendererThread.run {
@@ -145,7 +165,7 @@ internal class WindowsAngleMapHost(
       }
       try {
         val imported = WindowsOpenGlImportedTexture.bindAngle(d3d11.texture, extent)
-        textures.replaceCurrent(WindowsOpenGlSharedTexture(extent, d3d11, exported, imported))
+        return WindowsOpenGlSharedTexture(extent, d3d11, exported, imported)
       } catch (error: RuntimeException) {
         rendererThread.run { exported.close() }
         throw error
@@ -154,6 +174,23 @@ internal class WindowsAngleMapHost(
       d3d11.close()
       throw error
     }
+  }
+
+  /** The textures of one ring, of one [extent]. */
+  internal inner class WindowsOpenGlSharedRing(
+    val extent: MapExtent,
+    val slots: List<WindowsOpenGlSharedTexture>,
+  ) : AutoCloseable {
+    fun target(generation: Long): MlnFfiRenderTarget =
+      TextureRingTarget(slots.map { it.exported.target(generation) })
+
+    override fun close() = slots.closeEach(WindowsOpenGlSharedTexture::close)
+
+    fun closeImported() = slots.closeEach(WindowsOpenGlSharedTexture::closeImported)
+
+    fun abandonImported() = slots.forEach(WindowsOpenGlSharedTexture::abandonImported)
+
+    fun closeInterop() = slots.closeEach(WindowsOpenGlSharedTexture::closeInterop)
   }
 
   internal inner class WindowsOpenGlSharedTexture(

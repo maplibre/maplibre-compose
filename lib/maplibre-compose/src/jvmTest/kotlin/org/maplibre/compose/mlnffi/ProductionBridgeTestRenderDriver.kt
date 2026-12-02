@@ -93,13 +93,15 @@ private constructor(
       bridge.acquireFrame(extent)
     }
 
-  override fun present(target: MlnFfiRenderTarget): Boolean = environment.present(bridge, target)
+  override fun present(frame: MlnFfiMapFrame): Boolean =
+    environment.present(bridge, frame.target, frame.slot)
 
   override fun draw(
     scope: DrawScope,
     target: MlnFfiRenderTarget,
+    slot: Int,
     destination: MlnFfiMapDestination,
-  ): Boolean = present(target)
+  ): Boolean = environment.present(bridge, target, slot)
 
   override fun readPixel(x: Int, y: Int): RgbaPixel = environment.readPixel(x, y)
 
@@ -154,27 +156,28 @@ private abstract class DesktopTestGpuEnvironment : AutoCloseable {
 
   abstract fun <T> withContext(action: (ComposeGpuContext) -> T): T
 
-  fun present(bridge: MlnFfiMapHost, target: MlnFfiRenderTarget): Boolean = withContext { context ->
-    val width = target.extent.physicalWidth
-    val height = target.extent.physicalHeight
-    val surface = destination(context, width, height)
-    surface.canvas.clear(0x00000000)
-    var drew = false
-    PictureRecorder().use { recorder ->
-      val recording = recorder.beginRecording(0f, 0f, width.toFloat(), height.toFloat())
-      CanvasDrawScope().draw(
-        Density(target.extent.scaleFactor.toFloat()),
-        LayoutDirection.Ltr,
-        recording.asComposeCanvas(),
-        Size(width.toFloat(), height.toFloat()),
-      ) {
-        drew = bridge.draw(this, target, MlnFfiMapDestination(0, 0, width, height))
+  fun present(bridge: MlnFfiMapHost, target: MlnFfiRenderTarget, slot: Int): Boolean =
+    withContext { context ->
+      val width = target.extent.physicalWidth
+      val height = target.extent.physicalHeight
+      val surface = destination(context, width, height)
+      surface.canvas.clear(0x00000000)
+      var drew = false
+      PictureRecorder().use { recorder ->
+        val recording = recorder.beginRecording(0f, 0f, width.toFloat(), height.toFloat())
+        CanvasDrawScope().draw(
+          Density(target.extent.scaleFactor.toFloat()),
+          LayoutDirection.Ltr,
+          recording.asComposeCanvas(),
+          Size(width.toFloat(), height.toFloat()),
+        ) {
+          drew = bridge.draw(this, target, slot, MlnFfiMapDestination(0, 0, width, height))
+        }
+        recorder.finishRecordingAsPicture().use(surface.canvas::drawPicture)
       }
-      recorder.finishRecordingAsPicture().use(surface.canvas::drawPicture)
+      if (drew) surface.flushAndSubmit()
+      drew
     }
-    if (drew) surface.flushAndSubmit()
-    drew
-  }
 
   fun readPixel(x: Int, y: Int): RgbaPixel = withContext {
     val surface = checkNotNull(destination) { "No production bridge frame has been presented" }
