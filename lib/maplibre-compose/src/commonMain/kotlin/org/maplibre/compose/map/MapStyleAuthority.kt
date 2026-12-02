@@ -295,8 +295,9 @@ internal class MapStyleAuthority(
 
   /** Ends every resolution in flight: none of them can still reach the style that asked. */
   private fun cancelMissingImageResolutions() {
-    missingImageResolutions.values.forEach { it.work.cancel() }
+    val pending = missingImageResolutions.values.toList()
     missingImageResolutions.clear()
+    pending.forEach { it.work.cancel() }
   }
 
   override fun isCurrent(binding: StyleBinding): Boolean =
