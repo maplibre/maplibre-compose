@@ -1840,14 +1840,6 @@ public final class org/maplibre/compose/logging/MapLogSource$NativeEngine : org/
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/logging/MapLogSource$WebEngine : org/maplibre/compose/logging/MapLogSource {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/logging/MapLogSource$WebEngine;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public abstract interface class org/maplibre/compose/logging/MapLogger {
 	public fun getMinLevel ()Lorg/maplibre/compose/logging/MapLogLevel;
 	public abstract fun log (Lorg/maplibre/compose/logging/MapLogRecord;)V

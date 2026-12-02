@@ -5,7 +5,7 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.nio.file.NoSuchFileException
 
-internal actual fun readPlatformResourceBytes(url: String): ByteArray =
+internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray =
   try {
     URI(url).toURL().openStream().use { it.readBytes() }
   } catch (error: Throwable) {

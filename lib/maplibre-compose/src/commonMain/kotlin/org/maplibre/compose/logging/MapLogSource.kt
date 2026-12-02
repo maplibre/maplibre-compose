@@ -12,11 +12,8 @@ public sealed interface MapLogSource {
   /** MapLibre Compose itself. */
   public data object Library : MapLogSource
 
-  /** MapLibre Native, on Android, iOS, and desktop. */
+  /** MapLibre Native. */
   public data object NativeEngine : MapLogSource
-
-  /** MapLibre GL JS, in the browser. */
-  public data object WebEngine : MapLogSource
 }
 
 /**

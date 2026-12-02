@@ -7,7 +7,5 @@ import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 @OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
 internal actual suspend fun benchmarkRequestRepaint(state: MapState) {
-  state.withPlatformMap { requestRepaint(map) }
+  state.withPlatformMap { map.requestRepaint() }.await()
 }
-
-private fun requestRepaint(map: kotlin.js.JsAny): Unit = js("{ map.triggerRepaint() }")

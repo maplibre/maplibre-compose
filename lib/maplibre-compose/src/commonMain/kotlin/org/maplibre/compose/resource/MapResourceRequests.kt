@@ -44,8 +44,10 @@ internal constructor(
 /**
  * Rewrites the URL of a resource request, or adds HTTP headers to it. Override either function.
  *
- * On MapLibre Native, both functions run on background threads, and calls for different requests
- * can run at the same time. On the browser, both run on the page's main thread, one call at a time.
+ * On desktop and mobile, both functions run on background threads, and calls for different requests
+ * can run at the same time. In the browser, [rewriteUrl] runs on the page's main thread, one call
+ * at a time; dynamic per-request [headers] callbacks are not invoked in the browser (use
+ * [MapRequestRules] to attach HTTP headers across all platforms).
  *
  * Callbacks must return quickly, be safe to call concurrently, and call no map API. They may be
  * called repeatedly; return the same result while the request and application state are unchanged.

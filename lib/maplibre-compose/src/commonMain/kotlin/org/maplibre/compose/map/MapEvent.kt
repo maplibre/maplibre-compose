@@ -42,8 +42,7 @@ public sealed interface MapEvent {
   /**
    * The engine started one camera change. A drag reports one change per pointer move.
    *
-   * @property animated True for an animated transition and false for an immediate change. On the
-   *   browser it is null, because MapLibre GL JS reports no such distinction.
+   * @property animated True for an animated transition and false for an immediate change.
    */
   public data class CameraMoveStarted internal constructor(val animated: Boolean?) : MapEvent
 
@@ -53,16 +52,14 @@ public sealed interface MapEvent {
   /**
    * The engine finished one camera change.
    *
-   * @property animated True for an animated transition and false for an immediate change. On the
-   *   browser it is null, because MapLibre GL JS reports no such distinction.
+   * @property animated True for an animated transition and false for an immediate change.
    */
   public data class CameraMoveEnded internal constructor(val animated: Boolean?) : MapEvent
 
   /**
    * The engine finished rendering one frame.
    *
-   * @property stats The engine's measurements on native platforms. On the browser it is null,
-   *   because MapLibre GL JS reports no measurements with its render event.
+   * @property stats The engine's measurements for the frame, when reported.
    */
   public data class FrameRendered internal constructor(val stats: RenderStats?) : MapEvent
 }

@@ -8,8 +8,7 @@ public actual data class RenderOptions
 private constructor(
   public actual val maximumFps: Int?,
   public actual val tileLod: TileLodOptions,
-  /** The camera projection MapLibre Native renders with. */
-  public val cameraProjection: CameraProjection,
+  public actual val cameraProjection: CameraProjection,
   /**
    * The graphics API the map renders with, or null for the platform default: Metal on iOS and
    * macOS, Vulkan on Linux and Windows, and on Android Vulkan where the device has Vulkan 1.1 and
@@ -45,9 +44,7 @@ private constructor(
   public actual class Builder internal actual constructor(from: RenderOptions) {
     public actual var maximumFps: Int? = from.maximumFps
     public actual var tileLod: TileLodOptions = from.tileLod
-
-    /** See [RenderOptions.cameraProjection]. */
-    public var cameraProjection: CameraProjection = from.cameraProjection
+    public actual var cameraProjection: CameraProjection = from.cameraProjection
 
     /** See [RenderOptions.renderBackend]. */
     public var renderBackend: RenderBackend? = from.renderBackend

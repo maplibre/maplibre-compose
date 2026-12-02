@@ -1,7 +1,8 @@
 # Repository guidance
 
-MapLibre Compose wraps MapLibre for Kotlin Multiplatform. Native platforms use
-`maplibre-native-ffi`; the browser uses hand-written MapLibre GL JS bindings.
+MapLibre Compose wraps MapLibre for Kotlin Multiplatform. Every platform uses
+`maplibre-native-ffi` (native platforms via JNI/cinterop, browsers via
+WebAssembly and WebGL2).
 
 ## Priorities
 
@@ -17,9 +18,9 @@ them, without anticipating every misuse, environment, or concurrent run. The
 demo also shows users how to call the library, so its library usage should be
 idiomatic.
 
-MapLibre behavior is whatever the pinned MapLibre GL JS submodule and
-`maplibre-native-ffi` release do. Answer questions about engine behavior from
-those sources.
+MapLibre behavior is whatever the pinned `maplibre-native-ffi` release (and its
+`mln-rs` engine) does. Answer questions about engine behavior from those
+sources.
 
 ## Development
 

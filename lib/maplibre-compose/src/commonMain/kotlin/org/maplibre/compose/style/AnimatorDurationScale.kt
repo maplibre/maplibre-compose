@@ -47,7 +47,6 @@ internal fun CameraAnimation.scaledBy(scale: Float): CameraAnimation {
           else CameraAnimation.Fly(from = animation) { speed = animation.speed / scale }
         else -> CameraAnimation.Fly(from = animation) { this.duration = duration.scaledBy(scale) }
       }
-    else -> animation
   }
 }
 

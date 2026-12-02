@@ -89,7 +89,7 @@ class GeoJsonOptions
 
 class UiKitMapHost
 
-fun installMaplibreCompose()
+fun createMapRuntime()
 
 fun pi(): Expression<FloatValue>
 

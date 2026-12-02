@@ -54,14 +54,24 @@ import org.maplibre.nativeffi.Wake
  * when its window or layer goes away: [releaseTarget] lets go of it, and the next frame gives the
  * session the host's next one.
  */
+internal actual fun createMlnFfiPresentation(
+  backend: MapRenderBackend,
+  isClosing: () -> Boolean,
+  canRender: () -> Boolean,
+  getLogger: () -> MapLog?,
+  viewport: NativeViewport,
+  onAttached: () -> Unit,
+): MlnFfiPresentationController =
+  NativePresentation(backend, isClosing, canRender, getLogger, viewport, onAttached)
+
 internal class NativePresentation(
-  var backend: MapRenderBackend,
+  override var backend: MapRenderBackend,
   private val isClosing: () -> Boolean,
   private val canRender: () -> Boolean,
   private val getLogger: () -> MapLog?,
   private val viewport: NativeViewport,
   private val onAttached: () -> Unit,
-) {
+) : MlnFfiPresentationController {
   private val logger
     get() = getLogger()
 
@@ -264,23 +274,23 @@ internal class NativePresentation(
 
   /** Renderer-thread state, read by tests. */
   @Volatile
-  internal var attachCount: Int = 0
+  override var attachCount: Int = 0
     private set
 
   @Volatile
-  internal var retargetCount: Int = 0
+  override var retargetCount: Int = 0
     private set
 
   @Volatile
-  internal var resizeCount: Int = 0
+  override var resizeCount: Int = 0
     private set
 
   /** Renderer-thread state, read by tests. */
   @Volatile
-  internal var hasRenderedAFrame: Boolean = false
+  override var hasRenderedAFrame: Boolean = false
     private set
 
-  fun onSurfaceAvailable(session: MlnFfiMapHostSession) {
+  override fun onSurfaceAvailable(session: MlnFfiMapHostSession) {
     while (!isClosing() && !session.isClosed) {
       val previous = stateLock.withLock { rendererAttachment }
       previous?.releaseBeforeHandoff()
@@ -299,7 +309,7 @@ internal class NativePresentation(
     }
   }
 
-  fun onSurfaceLost(session: MlnFfiMapHostSession) {
+  override fun onSurfaceLost(session: MlnFfiMapHostSession) {
     // The render session must go before the host session is dropped: that is the only route to the
     // thread allowed to drive the session's teardown.
     logger?.i { "Host surface lost; closing the render session and waiting for a new one" }
@@ -322,7 +332,7 @@ internal class NativePresentation(
    * The host [session] lost its target but stays. Its render session waits for the next target.
    * Once this returns, the host may destroy the old target.
    */
-  fun releaseTarget(session: MlnFfiMapHostSession) {
+  override fun releaseTarget(session: MlnFfiMapHostSession) {
     val attachment =
       stateLock.withLock { rendererAttachment?.takeIf { it.host === session } } ?: return
     try {
@@ -333,7 +343,7 @@ internal class NativePresentation(
     }
   }
 
-  suspend fun resume() {
+  override suspend fun resume() {
     val attachment = rendererAttachment
     if (attachment?.releaseRequested == true) {
       attachment.released.await().getOrThrow()
@@ -348,7 +358,7 @@ internal class NativePresentation(
     } else requestRender()
   }
 
-  suspend fun release(keepHost: Boolean = true) {
+  override suspend fun release(keepHost: Boolean) {
     val attachment = rendererAttachment
     if (attachment == null) return
     attachment.releaseAndAwait()
@@ -359,23 +369,23 @@ internal class NativePresentation(
   }
 
   /** Host and extent changes schedule work on either kind of target. */
-  fun requestRender() {
+  override fun requestRender() {
     val attachment = rendererAttachment ?: return
     attachment.host.requestFrame()
   }
 
   /** The attached render session, once it has drawn a frame, for queries from any thread. */
   /** The host session presented into, if any. */
-  val host: MlnFfiMapHostSession?
+  override val host: MlnFfiMapHostSession?
     get() = rendererAttachment?.host
 
-  fun readySession(): RenderSessionHandle? {
+  override fun readySession(): RenderSessionHandle? {
     val attachment = rendererAttachment ?: return null
     if (isClosing() || attachment.releaseRequested || !attachment.ready) return null
     return attachment.session
   }
 
-  fun render(
+  override fun render(
     host: MlnFfiMapHostSession,
     map: MapHandle,
     frame: MlnFfiMapFrame,

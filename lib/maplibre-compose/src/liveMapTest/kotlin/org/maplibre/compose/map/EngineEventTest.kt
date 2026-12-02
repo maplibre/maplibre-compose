@@ -3,20 +3,17 @@ package org.maplibre.compose.map
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.testing.MapLibreFlavor
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
-import org.maplibre.compose.testing.mapLibreFlavor
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.Position
 
-/** Both engines translate the events they emit into the same [MapEvent] catalog. */
+/** MapLibre translates engine events into the [MapEvent] catalog. */
 class EngineEventTest {
 
   @Test
@@ -51,10 +48,7 @@ class EngineEventTest {
 
       val frames = fixture.engineEvents.filterIsInstance<MapEvent.FrameRendered>()
       assertTrue(frames.isNotEmpty(), "no frame was reported")
-      when (mapLibreFlavor) {
-        MapLibreFlavor.Native -> assertNotNull(frames.first().stats)
-        MapLibreFlavor.GlJs -> assertNull(frames.first().stats)
-      }
+      assertNotNull(frames.first().stats)
       assertTrue(fixture.engineEvents.any { it is MapEvent.Idle }, "no idle was reported")
     }
   }
@@ -84,20 +78,12 @@ class EngineEventTest {
       )
 
       val animated = (fixture.engineEvents[started] as MapEvent.CameraMoveStarted).animated
-      when (mapLibreFlavor) {
-        MapLibreFlavor.Native -> assertEquals(true, animated)
-        MapLibreFlavor.GlJs -> assertNull(animated)
-      }
+      assertEquals(true, animated)
     }
   }
 
   private companion object {
-    val UnreachableStyleUri: String =
-      when (mapLibreFlavor) {
-        // The browser resolves a relative path against the test server, which answers 404.
-        MapLibreFlavor.GlJs -> "/missing-maplibre-compose-style.json"
-        MapLibreFlavor.Native -> "https://example.invalid/style.json"
-      }
+    const val UnreachableStyleUri: String = "https://example.invalid/style.json"
 
     val Destination = CameraPosition(center = Position(10.0, 10.0), zoom = 4.0)
 

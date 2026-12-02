@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpack
 
 plugins {
   id("module-conventions")
@@ -29,7 +28,7 @@ kotlin {
   jvm { compilerOptions { jvmTarget = project.getDesktopJvmTarget() } }
 
   js {
-    // MapLibre GL JS bindings require ES modules in every consumer.
+    // MapLibre Native FFI imports its browser runtime as an ES module.
     useEsModules()
     browser { commonWebpackConfig { outputFileName = "app.js" } }
     binaries.executable()
@@ -54,8 +53,7 @@ kotlin {
 
     all { languageSettings { optIn("androidx.compose.material3.ExperimentalMaterial3Api") } }
 
-    // MapLibre Native platforms (Android, iOS, desktop). The browser stays on MapLibre GL JS,
-    // so render toggles and offline UI live here.
+    // Threaded OS platforms (Android, iOS, macOS, desktop) with filesystem offline storage.
     val maplibreNativeMain by creating {
       dependsOn(commonMain.get())
     }
@@ -130,11 +128,6 @@ kotlin {
       implementation(npm("@js-joda/timezone", libs.versions.jsJodaTimezone.get()))
     }
   }
-}
-
-// KGP does not track changes to JavaScript staged inside a project npm dependency.
-tasks.withType<KotlinWebpack>().configureEach {
-  inputs.dir(project(":lib:maplibre-compose").layout.buildDirectory.dir("maplibre-gl-js"))
 }
 
 val benchmarkResources =

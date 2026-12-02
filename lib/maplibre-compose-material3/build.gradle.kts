@@ -28,8 +28,8 @@ kotlin {
   jvm { compilerOptions { jvmTarget = project.getDesktopJvmTarget() } }
 
   js {
-    // The core module's @file:JsModule MapLibre GL JS declarations require ES modules; UMD
-    // rejects them. Match every other JS consumer of :lib:maplibre-compose.
+    // The core module's ES module browser runtime requires ES modules; UMD rejects them. Match
+    // every other JS consumer of :lib:maplibre-compose.
     useEsModules()
     // Compose UI browser tests need an executable binary so webpack can load the Skiko runtime
     // (CMP-4906).

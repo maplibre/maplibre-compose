@@ -128,8 +128,6 @@ internal actual suspend fun withTestMapRuntime(
   }
 }
 
-internal actual val mapLibreFlavor: MapLibreFlavor = MapLibreFlavor.Native
-
 actual typealias MapTestResult = Unit
 
 /** Runs [block] on [TestMapMain], the maps' main thread, and then the cleanup it deferred. */

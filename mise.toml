@@ -244,14 +244,6 @@ description = "Run the macOS ARM64 Kotlin/Native demo."
 depends = ["build:macos-app"]
 run = "demo-app/macos/build/MapLibreCompose.app/Contents/MacOS/MapLibreCompose"
 
-[tasks."deps:maplibre-gl-js"]
-description = "Synchronize the pinned MapLibre GL JS source and its carried patches."
-run = ".mise/bin/sync-maplibre-gl-js"
-
-[tasks."build:maplibre-gl-js"]
-description = "Build the patched MapLibre GL JS runtime embedded in the Kotlin library."
-run = ".mise/bin/build-maplibre-gl-js"
-
 [tasks."test:js"]
 description = "Run Kotlin/JS tests in Chromium, Firefox, and WebKit."
 run = '''

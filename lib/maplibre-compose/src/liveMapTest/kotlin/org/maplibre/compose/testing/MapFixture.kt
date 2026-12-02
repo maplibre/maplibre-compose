@@ -154,13 +154,6 @@ internal suspend fun MapFixture.declare(
   state.styleAuthority.applyStyleRevision(session, checkNotNull(style), revision)
 }
 
-internal enum class MapLibreFlavor {
-  Native,
-  GlJs,
-}
-
-internal expect val mapLibreFlavor: MapLibreFlavor
-
 internal expect fun skipMapTest(reason: String): Nothing
 
 /** Skips the test where this platform's runtime has no offscreen snapshot backend. */

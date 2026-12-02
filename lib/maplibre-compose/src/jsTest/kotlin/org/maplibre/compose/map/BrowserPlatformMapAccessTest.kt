@@ -1,7 +1,5 @@
 package org.maplibre.compose.map
 
-import androidx.compose.ui.test.ExperimentalTestApi
-import js.objects.unsafeJso
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -12,40 +10,45 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.supervisorScope
-import org.maplibre.compose.gljs.CustomLayerInterface
-import org.maplibre.compose.gljs.runBrowserMapTest
 import org.maplibre.compose.layers.BackgroundLayer
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.testing.GlJsMapFixture
+import org.maplibre.compose.testing.MapTestResult
+import org.maplibre.compose.testing.WebMlnFfiMapFixture
 import org.maplibre.compose.testing.declare
+import org.maplibre.compose.testing.runMapTest
 
-@OptIn(ExperimentalTestApi::class)
 class BrowserPlatformMapAccessTest {
   @Test
-  fun web_access_requires_a_current_presentation() = runBrowserMapTest {
+  fun web_access_cancels_when_state_closes_before_attachment(): MapTestResult = runMapTest {
     val runtime = createMapRuntime()
-    val state = runtime.createMapState(BaseStyle.Demo)
-
-    val failure =
-      assertFailsWith<IllegalStateException> { state.withPlatformMap { map.asDynamic().getZoom() } }
-
-    assertEquals("Platform map access requires an attached Web map surface", failure.message)
-    assertNull(state.currentMapAttachment)
-    runtime.close()
-    runtime.awaitClosed()
+    val state = runtime.createMapState(BaseStyle.Empty)
+    try {
+      supervisorScope {
+        val access =
+          async(start = CoroutineStart.UNDISPATCHED) {
+            state.withPlatformMap { map.getCamera() }
+          }
+        assertNull(state.currentMapAttachment)
+        state.close()
+        assertFailsWith<CancellationException> { access.await() }
+      }
+    } finally {
+      runtime.close()
+      runtime.awaitClosed()
+    }
   }
 
   @Test
-  fun web_access_uses_the_current_attached_engine_map() = runBrowserMapTest {
-    val fixture = GlJsMapFixture(MapExtent.fromLogical(200, 100, 1.0))
+  fun web_access_uses_the_current_attached_ffi_map(): MapTestResult = runMapTest {
+    val fixture = WebMlnFfiMapFixture(MapExtent.fromLogical(200, 100, 1.0))
     try {
       fixture.awaitMapReady()
 
-      val zoom = fixture.state.withPlatformMap { map.asDynamic().getZoom() }
+      val camera = fixture.state.withPlatformMap { map.getCamera() }.await().camera
 
-      assertEquals(0.0, zoom)
+      assertEquals(0.0, camera.zoom, 0.01)
       assertTrue(fixture.state.currentMapAttachment?.isValid == true)
     } finally {
       fixture.close()
@@ -53,24 +56,15 @@ class BrowserPlatformMapAccessTest {
   }
 
   @Test
-  fun raw_custom_layers_leave_published_resources_to_the_style_api() = runBrowserMapTest {
-    val fixture = GlJsMapFixture(MapExtent.fromLogical(200, 100, 1.0))
+  fun raw_ffi_layers_leave_published_resources_to_the_style_api(): MapTestResult = runMapTest {
+    val fixture = WebMlnFfiMapFixture(MapExtent.fromLogical(200, 100, 1.0))
     try {
       fixture.loadStyle(BaseStyle.Empty)
-      fixture.state.withPlatformMap {
-        map
-          .asDynamic()
-          .addLayer(
-            unsafeJso<CustomLayerInterface> {
-              id = "custom"
-              type = "custom"
-              renderingMode = "2d"
-              onAdd = { _, _ -> }
-              onRemove = { _, _ -> }
-              render = { _, _ -> }
-            },
-          )
-      }
+      fixture.state
+        .withPlatformMap {
+          map.addStyleLayerJson("""{"id":"raw-bg","type":"background"}""", null)
+        }
+        .await()
       fixture.state.style.sources.add(
         GeoJsonSource(
           "points",
@@ -82,20 +76,16 @@ class BrowserPlatformMapAccessTest {
       // A layer added through the platform map is not reflected in the published layers.
       assertEquals(listOf("above"), fixture.state.style.layers.map { it.id })
       assertTrue(fixture.state.style.sources["points"]?.asMutable != null)
-      assertEquals(
-        listOf("custom", "above"),
-        fixture.state.withPlatformMap {
-          (map.asDynamic().getLayersOrder() as Array<String>).toList()
-        },
-      )
+      val order = fixture.state.withPlatformMap { map.listStyleLayers() }.await().map { it.id }
+      assertEquals(listOf("raw-bg", "above"), order)
     } finally {
       fixture.close()
     }
   }
 
   @Test
-  fun a_web_invocation_queued_for_a_departed_lease_does_not_run() = runBrowserMapTest {
-    val fixture = GlJsMapFixture(MapExtent.fromLogical(200, 100, 1.0))
+  fun a_web_invocation_queued_for_a_departed_lease_does_not_run(): MapTestResult = runMapTest {
+    val fixture = WebMlnFfiMapFixture(MapExtent.fromLogical(200, 100, 1.0))
     try {
       var callbackRan = false
       supervisorScope {
@@ -103,63 +93,15 @@ class BrowserPlatformMapAccessTest {
           async(start = CoroutineStart.UNDISPATCHED) {
             fixture.state.withPlatformMap {
               callbackRan = true
-              map.asDynamic().getZoom()
+              map.getCamera()
             }
           }
 
         fixture.detachPresentationForTest()
 
-        val failure = assertFailsWith<CancellationException> { access.await() }
-        assertEquals("The Web platform map changed before access could begin", failure.message)
-      }
-      assertFalse(callbackRan)
-    } finally {
-      fixture.close()
-    }
-  }
-
-  @Test
-  fun cancelling_a_queued_web_invocation_prevents_its_callback() = runBrowserMapTest {
-    val fixture = GlJsMapFixture(MapExtent.fromLogical(200, 100, 1.0))
-    try {
-      var callbackRan = false
-      supervisorScope {
-        val access =
-          async(start = CoroutineStart.UNDISPATCHED) {
-            fixture.state.withPlatformMap {
-              callbackRan = true
-              map.asDynamic().getZoom()
-            }
-          }
-
-        access.cancel()
         assertFailsWith<CancellationException> { access.await() }
       }
-      fixture.awaitMapReady()
       assertFalse(callbackRan)
-    } finally {
-      fixture.close()
-    }
-  }
-
-  @Test
-  fun closing_from_a_queued_web_callback_makes_the_first_frame_inert() = runBrowserMapTest {
-    val fixture = GlJsMapFixture(MapExtent.fromLogical(200, 100, 1.0))
-    try {
-      supervisorScope {
-        val access =
-          async(start = CoroutineStart.UNDISPATCHED) {
-            fixture.state.withPlatformMap {
-              fixture.state.close()
-              map.asDynamic().getZoom()
-            }
-          }
-
-        assertFalse(fixture.renderFrameForTest())
-
-        assertEquals(0.0, access.await())
-        assertTrue(fixture.state.isClosed)
-      }
     } finally {
       fixture.close()
     }

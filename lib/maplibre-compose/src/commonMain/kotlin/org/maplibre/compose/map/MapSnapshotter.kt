@@ -304,12 +304,9 @@ public sealed interface MapSnapshotter {
    * A capture is all or nothing: it fails if any tile or resource that it needs fails to load,
    * including a tile whose [GeometryTileProvider] or [VectorTileProvider] call fails. A tile that
    * does not exist, such as one answered with HTTP 404, has no data and does not fail the capture.
-   * On the browser, MapLibre draws text whose glyphs fail to load with a local font instead.
    *
    * @throws IllegalStateException if the snapshotter is closed before this call.
-   * @throws IllegalArgumentException if the request cannot be rendered on the current platform,
-   *   such as a request whose size times its density, rounded to whole pixels, is more than 4,096
-   *   in either dimension on the browser, which is the MapLibre GL JS canvas limit.
+   * @throws IllegalArgumentException if the request cannot be rendered on the current platform.
    * @throws CancellationException if the snapshotter closes after accepting this capture.
    * @throws MapSnapshotException if the runtime cannot render offscreen, such as when MapLibre
    *   Native offers no offscreen rendering backend for the device, style evaluation or rendering

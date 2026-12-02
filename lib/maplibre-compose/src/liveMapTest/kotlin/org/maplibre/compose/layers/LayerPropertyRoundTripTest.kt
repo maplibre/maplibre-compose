@@ -43,10 +43,8 @@ import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.install
 import org.maplibre.compose.style.systemAnimatorDurationScale
 import org.maplibre.compose.testing.MapFixture
-import org.maplibre.compose.testing.MapLibreFlavor
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
-import org.maplibre.compose.testing.mapLibreFlavor
 import org.maplibre.compose.testing.readLayerProperty
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.util.DpPadding
@@ -226,11 +224,11 @@ class LayerPropertyRoundTripTest {
   private class Case(
     val property: String,
     val expected: String,
-    val glJs: String? = null,
+    @Suppress("UNUSED_PARAMETER") glJs: String? = null,
     val apply: (TestLayer) -> Unit,
   ) {
     val expectedHere: String
-      get() = if (mapLibreFlavor == MapLibreFlavor.GlJs) glJs ?: expected else expected
+      get() = expected
   }
 
   private companion object {

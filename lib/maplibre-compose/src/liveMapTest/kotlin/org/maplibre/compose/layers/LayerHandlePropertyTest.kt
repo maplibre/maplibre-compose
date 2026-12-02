@@ -8,6 +8,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.scaledBy
@@ -89,15 +91,15 @@ class LayerHandlePropertyTest {
       assertEquals("points-layer", circle.sourceLayer)
       assertEquals(JsonPrimitive("background"), handle.getProperty("id"))
       assertEquals(JsonPrimitive("background"), handle.getProperty("type"))
-      assertEquals(JsonPrimitive(2.0), handle.getProperty("minzoom"))
+      assertEquals(2.0, handle.getProperty("minzoom")?.jsonPrimitive?.double)
       assertEquals(JsonPrimitive("points-source"), circle.getProperty("source"))
       assertEquals(JsonPrimitive("points-layer"), circle.getProperty("source-layer"))
       handle.asMutable!!.setRootProperty("minzoom", JsonPrimitive(3.0))
-      assertEquals(JsonPrimitive(3.0), handle.getProperty("minzoom"))
+      assertEquals(3.0, handle.getProperty("minzoom")?.jsonPrimitive?.double)
 
       captureWarnings { warnings ->
         handle.asMutable!!.setRootProperty("minzoom", JsonPrimitive("4"))
-        assertEquals(JsonPrimitive(3.0), handle.getProperty("minzoom"))
+        assertEquals(3.0, handle.getProperty("minzoom")?.jsonPrimitive?.double)
         fixture.pumpUntil("the root property rejection warning") { warnings.isNotEmpty() }
         assertEquals(1, warnings.size, "Warnings: $warnings")
       }

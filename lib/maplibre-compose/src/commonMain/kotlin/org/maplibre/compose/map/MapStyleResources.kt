@@ -198,7 +198,7 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
   /**
    * Returns whether symbol placement changes cross-fade, or null while no style is ready.
    *
-   * The cross-fade is engine behavior outside the style spec. MapLibre GL JS always reports true.
+   * The cross-fade is engine behavior outside the style spec.
    */
   public suspend fun placementTransitions(): Boolean? = style.placementTransitions()
 
@@ -206,8 +206,7 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
    * Sets whether symbol placement changes cross-fade. A cleared cross-fade applies placement
    * changes to the next rendered frame, which suits features that move at pointer frequency.
    *
-   * MapLibre GL JS logs a warning and keeps the cross-fade. Does nothing and logs a warning while
-   * no style is ready.
+   * Does nothing and logs a warning while no style is ready.
    */
   public fun setPlacementTransitions(enabled: Boolean) {
     style.setPlacementTransitions(enabled)

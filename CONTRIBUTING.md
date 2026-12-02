@@ -36,11 +36,10 @@ Some tools stay outside `mise install`:
   headless Vulkan device and fail on a host without one. macOS tests render with
   Metal.
 
-Desktop uses the published
+All platforms use the published
 [`maplibre-native-ffi`](https://github.com/maplibre/maplibre-native-ffi)
-bindings, so it needs no C++ toolchain. The browser embeds a patched MapLibre GL
-JS that Gradle builds automatically; see the
-[patch workflow](patches/maplibre-gl-js/README.md) to change it. The
+bindings (native libraries on desktop/mobile and WebAssembly/WebGL2 in the
+browser), so no C++ or JS engine build is needed. The
 [benchmark guide](benchmarks/README.md) covers performance measurements.
 
 ## Check changes by hand

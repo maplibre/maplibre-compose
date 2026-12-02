@@ -23,6 +23,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 import web.animations.cancelAnimationFrame
 import web.animations.requestAnimationFrame
@@ -145,13 +146,15 @@ public class WebMapPresentation(
             LocalDensity provides Density(density),
             LocalLayoutDirection provides direction,
           ) {
-            GlJsMapPresentation(state, owner, options, surface.element) { session, _ ->
+            MlnFfiMapPresentation(MapRenderBackend.OpenGl, state, owner, options) {
+              session,
+              _,
+              canPresentFrames ->
               DisposableEffect(session) {
                 surface.connect(session)
-                onDispose { surface.close() }
+                onDispose { surface.disconnect(session) }
               }
-              val presentFrames = session.canPresentFrames
-              SideEffect { surface.showFrames(presentFrames) }
+              SideEffect { surface.showFrames(canPresentFrames) }
             }
           }
         }

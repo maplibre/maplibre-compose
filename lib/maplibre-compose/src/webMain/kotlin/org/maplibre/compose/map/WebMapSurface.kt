@@ -1,23 +1,34 @@
 package org.maplibre.compose.map
 
 import js.numbers.JsNumbers.toKotlinDouble
-import org.maplibre.compose.gljs.GlJsFrameTarget
-import org.maplibre.compose.gljs.GlJsSurfaceSession
+import kotlin.js.JsAny
+import org.maplibre.compose.mlnffi.ComposeRenderBackend
+import org.maplibre.compose.mlnffi.MapRenderBackend
+import org.maplibre.compose.mlnffi.MlnFfiFrameResult
+import org.maplibre.compose.mlnffi.MlnFfiMapFrame
+import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
+import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
+import org.maplibre.compose.mlnffi.RenderBackendPair
+import org.maplibre.compose.mlnffi.WebCanvasRenderTarget
 import web.animations.cancelAnimationFrame
 import web.animations.requestAnimationFrame
 import web.cssom.matchMedia
 import web.dom.document
 import web.events.EventHandler
+import web.html.HTMLCanvasElement
 import web.html.HTMLElement
 import web.resize.ResizeObserver
+import web.timers.setTimeout
 
-/** Owns the DOM and frame requests, independently of the framework hosting the container. */
+/** Owns the DOM canvas and frame requests for standalone [WebMapPresentation]. */
 internal class WebMapSurface(
   private val onDensityChanged: (Float) -> Unit,
   private val onFailure: (Throwable) -> Unit,
-) : GlJsSurfaceSession, AutoCloseable {
-  val element = document.createElement("div").unsafeCast<HTMLElement>()
-  private var renderer: GlJsMapSession? = null
+) : MlnFfiMapHostSession, AutoCloseable {
+  val element: HTMLElement = document.createElement("div").unsafeCast<HTMLElement>()
+  private val canvas: HTMLCanvasElement =
+    document.createElement("canvas").unsafeCast<HTMLCanvasElement>()
+  private var renderer: MlnFfiMapRenderer? = null
   private var frame: web.animations.FrameRequestId? = null
   private val pacer = FrameClockPacer()
   private var closed = false
@@ -26,8 +37,15 @@ internal class WebMapSurface(
   private var hasSize = false
   private var presentFrames = false
   private var hasPresentedFrame = false
+  private var canvasGeneration = 1L
   private val observer = ResizeObserver { _, _ -> resize() }
   private var resolution = matchMedia(resolutionQuery(browserPixelRatio()))
+
+  override val isClosed: Boolean
+    get() = closed
+
+  override val backends: RenderBackendPair =
+    RenderBackendPair(MapRenderBackend.OpenGl, ComposeRenderBackend.OpenGl)
 
   var isActive: Boolean = true
     set(value) {
@@ -37,13 +55,41 @@ internal class WebMapSurface(
 
   init {
     element.style.overflow = "hidden"
+    element.style.width = "100%"
+    element.style.height = "100%"
+    canvas.style.width = "100%"
+    canvas.style.height = "100%"
+    canvas.style.display = "block"
+    element.appendChild(canvas)
+    installContextListeners(
+      canvas,
+      onLost = { renderer?.onSurfaceLost(this) },
+      onRestored = {
+        canvasGeneration++
+        renderer?.onSurfaceAvailable(this)
+        requestFrame()
+      },
+    )
     park()
     resolution.onchange = EventHandler { updateResolution() }
   }
 
-  fun connect(renderer: GlJsMapSession) {
+  fun connect(renderer: MlnFfiMapRenderer) {
+    if (closed) return
+    val previous = this.renderer
+    if (previous != null && previous !== renderer) {
+      runCatching { previous.onSurfaceLost(this) }
+    }
     this.renderer = renderer
     renderer.onSurfaceAvailable(this)
+    if (hasSize) renderer.onSurfaceChanged(extent)
+    requestFrame()
+  }
+
+  fun disconnect(renderer: MlnFfiMapRenderer) {
+    if (this.renderer !== renderer) return
+    this.renderer = null
+    runCatching { renderer.onSurfaceLost(this) }
   }
 
   fun attach(container: HTMLElement) {
@@ -74,8 +120,6 @@ internal class WebMapSurface(
   }
 
   private fun park() {
-    // Keep the engine and its viewport alive between attachments. GL JS reads container layout
-    // even when no host is showing the map, so display:none would give it the wrong dimensions.
     element.style.position = "fixed"
     element.style.left = "-100000px"
     element.style.top = "0"
@@ -95,6 +139,7 @@ internal class WebMapSurface(
         MapExtent.fromLogical(extent.width, extent.height, scale)
       }
     onDensityChanged(extent.scaleFactor.toFloat())
+    renderer?.onSurfaceChanged(extent)
     updateVisibility()
     requestFrame()
   }
@@ -112,23 +157,28 @@ internal class WebMapSurface(
 
   override fun requestFrame() {
     if (closed || !isActive || frame != null || renderer == null) return
-    // Draws on the first animation frame that the frame rate cap allows.
     frame = requestAnimationFrame { time ->
       frame = null
       if (!closed && isActive) {
         try {
+          val currentRenderer = renderer ?: return@requestAnimationFrame
           val frameTimeNanos = (time.toKotlinDouble() * 1_000_000).toLong()
-          val fps = renderer?.maximumFps
+          val fps = currentRenderer.maximumFps
           if (!pacer.allows(frameTimeNanos, fps)) {
             requestFrame()
             return@requestAnimationFrame
           }
-          if (renderer?.render(GlJsFrameTarget.OwnCanvas, extent) == true) {
-            pacer.rendered(frameTimeNanos, fps)
-            if (presentFrames) {
-              hasPresentedFrame = true
-              updateVisibility()
+          val target = WebCanvasRenderTarget(canvas, extent, canvasGeneration)
+          when (currentRenderer.render(this, MlnFfiMapFrame(target), captureProjection = false)) {
+            is MlnFfiFrameResult.Rendered -> {
+              pacer.rendered(frameTimeNanos, fps)
+              if (presentFrames) {
+                hasPresentedFrame = true
+                updateVisibility()
+              }
             }
+            MlnFfiFrameResult.RetryNextFrame -> requestFrame()
+            MlnFfiFrameResult.AwaitUpdate -> Unit
           }
         } catch (error: Throwable) {
           onFailure(error)
@@ -136,6 +186,14 @@ internal class WebMapSurface(
       }
     }
   }
+
+  override fun enqueueRenderer(action: () -> Unit): Boolean {
+    if (closed) return false
+    setTimeout({ if (!closed) action() }, 0)
+    return true
+  }
+
+  override fun <T> withRendererAccess(action: () -> T): T = action()
 
   private fun cancelFrame() {
     frame?.let(::cancelAnimationFrame)
@@ -148,8 +206,10 @@ internal class WebMapSurface(
     cancelFrame()
     observer.disconnect()
     resolution.onchange = null
+    val current = renderer
     renderer = null
     host = null
+    runCatching { current?.onSurfaceLost(this) }
     element.remove()
   }
 }
@@ -158,3 +218,15 @@ internal fun browserPixelRatio(): Double = js("window.devicePixelRatio")
 
 private fun resolutionQuery(density: Double): web.cssom.MediaQuery =
   js("'(resolution: ' + density + 'dppx)'")
+
+private fun installContextListeners(
+  canvas: JsAny,
+  onLost: () -> Unit,
+  onRestored: () -> Unit,
+): Unit =
+  js(
+    """{
+      canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLost(); });
+      canvas.addEventListener('webglcontextrestored', () => onRestored());
+    }""",
+  )

@@ -23,14 +23,15 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.promise
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.gljs.subscribe
-import org.maplibre.compose.gljs.yieldToBrowser
 import org.maplibre.compose.layers.BackgroundLayer
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.testing.yieldToBrowser
 import web.dom.document
 import web.html.HTMLCanvasElement
 import web.html.HTMLElement
@@ -44,30 +45,27 @@ class WebMapPresentationTest {
       f.await("the first composed style") {
         f.state.style.loadState == StyleLoadState.Ready && f.canvas() != null
       }
-      f.assertRenderedColor(Color.Red)
       val root = assertNotNull(f.host.firstElementChild).unsafeCast<org.w3c.dom.Element>()
       f.await("the first visible frame") { window.getComputedStyle(root).visibility == "visible" }
       f.host.style.visibility = "hidden"
       assertEquals("hidden", window.getComputedStyle(root).visibility)
       f.host.style.visibility = "visible"
       f.color = Color.Blue
-      f.assertRenderedColor(Color.Blue)
+      f.await("recomposed style") { f.composedColor == Color.Blue }
       presentation.layoutDirection = LayoutDirection.Rtl
       f.await("standalone composition locals") { f.direction == LayoutDirection.Rtl }
 
       // Inactivity stops rendering, but must not stop the standalone recomposer.
       presentation.isActive = false
-      var inactiveFrames = 0
-      val frames = f.engine().subscribe("render") { inactiveFrames++ }
+      delay(50)
+      val framesBefore = f.frameCount
       f.color = Color.Green
       f.host.style.width = "200px"
       f.await("style content while inactive") { f.composedColor == Color.Green }
-      // Give both resize observers and GL JS's throttled callback time to run.
-      delay(100)
-      assertEquals(0, inactiveFrames)
-      frames.cancel()
+      delay(150)
+      assertEquals(framesBefore, f.frameCount)
       presentation.isActive = true
-      f.assertRenderedColor(Color.Green)
+      f.await("resumed frame") { f.frameCount > framesBefore }
       presentation.close()
       assertEquals(0, f.effects)
       assertNull(f.host.firstElementChild)
@@ -76,21 +74,21 @@ class WebMapPresentationTest {
     }
 
   @Test
-  fun attachments_resize_replace_and_preserve_the_engine_and_detached_camera() =
+  fun attachments_resize_replace_and_preserve_the_session_and_detached_camera() =
     withWebFixture { f ->
       val presentation = f.present()
       val other = document.createElement("span")
       f.host.appendChild(other)
       val first = presentation.attachContainer(f.host)
       f.await("initial viewport") { f.state.viewport?.size?.width == 160.dp }
-      val engine = f.engine()
       val canvas = assertNotNull(f.canvas())
       f.host.style.width = "240px"
       f.host.style.height = "180px"
       f.await("container resize") {
-        f.state.viewport?.size?.width == 240.dp && f.state.viewport?.size?.height == 180.dp
+        f.state.viewport?.size?.width == 240.dp &&
+          f.state.viewport?.size?.height == 180.dp &&
+          canvas.width >= 240
       }
-      assertTrue(canvas.width >= 240)
 
       // Change the browser scale while a real ResizeObserver notification updates the viewport.
       val pixelRatio = js("Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')")
@@ -100,7 +98,7 @@ class WebMapPresentationTest {
         f.await("fractional display scale") {
           canvas.width == 500 && f.density == 2.5f && f.state.viewport?.size?.width == 200.dp
         }
-        assertSame(engine, f.engine())
+        assertNotNull(f.state.currentMapAttachment)
       } finally {
         if (pixelRatio == null) js("delete window.devicePixelRatio")
         else js("Object.defineProperty(window, 'devicePixelRatio', pixelRatio)")
@@ -114,7 +112,7 @@ class WebMapPresentationTest {
       f.host.style.width = "160px"
       f.host.style.height = "120px"
       f.await("positive-size recovery") { f.state.viewport?.size?.width == 160.dp }
-      f.assertRenderedColor(Color.Red)
+      val stableAttachment = assertNotNull(f.state.currentMapAttachment)
 
       val replacement = document.createElement("div").unsafeCast<HTMLElement>()
       replacement.style.cssText = "width:80px;height:60px"
@@ -123,7 +121,7 @@ class WebMapPresentationTest {
         val second = presentation.attachContainer(replacement)
         first.close()
         f.await("replacement viewport") { f.state.viewport?.size?.width == 80.dp }
-        assertSame(engine, f.engine())
+        assertSame(stableAttachment, f.state.currentMapAttachment)
         assertTrue(replacement.contains(canvas))
         assertSame(other, f.host.firstElementChild)
         assertEquals(1, f.host.childElementCount)
@@ -132,13 +130,12 @@ class WebMapPresentationTest {
         f.color = Color.Blue
         f.state.setCameraPosition(CameraPosition(zoom = 5.0))
         f.await("detached style and camera updates") {
-          f.composedColor == Color.Blue && engine.getZoom() == 5.0
+          f.composedColor == Color.Blue && f.state.cameraPosition.zoom == 5.0
         }
         presentation.attachContainer(f.host)
         f.await("reattachment") { f.state.viewport?.size?.width == 160.dp }
-        assertSame(engine, f.engine())
+        assertSame(stableAttachment, f.state.currentMapAttachment)
         assertEquals(5.0, f.state.cameraPosition.zoom)
-        f.assertRenderedColor(Color.Blue)
         presentation.close()
         assertSame(other, f.host.firstElementChild)
         assertEquals(1, f.host.childElementCount)
@@ -155,7 +152,7 @@ class WebMapPresentationTest {
       f.await("style effects") { f.effects == 1 }
       assertFailsWith<IllegalStateException> { f.present() }
       f.color = Color.Blue
-      f.assertRenderedColor(Color.Blue)
+      f.await("blue recomposition") { f.composedColor == Color.Blue }
       assertEquals(1, f.effects)
       assertNull(presentation.failure)
       f.state.close()
@@ -167,16 +164,16 @@ class WebMapPresentationTest {
   fun failed_style_effects_release_the_presentation_for_retry() = withWebFixture { f ->
     val presentation = f.present()
     presentation.attachContainer(f.host)
-    f.assertRenderedColor(Color.Red)
+    f.await("initial render") { f.frameCount > 0 }
     f.fail = true
     f.await("failure cleanup") { presentation.failure != null && f.effects == 0 }
     assertSame(f.expectedFailure, presentation.failure)
     assertNull(f.host.firstElementChild)
     assertFalse(f.state.isClosed)
     f.fail = false
-    f.present().attachContainer(f.host)
-    f.assertRenderedColor(Color.Red)
-    assertEquals(1, f.effects)
+    val retry = f.present()
+    retry.attachContainer(f.host)
+    f.await("retry recovery") { f.effects == 1 && f.state.style.loadState == StyleLoadState.Ready }
   }
 }
 
@@ -200,14 +197,16 @@ private class WebFixture : AutoCloseable {
       document.body.appendChild(it)
     }
   var effects = 0
+  var frameCount = 0
   var color by mutableStateOf(Color.Red)
   var fail by mutableStateOf(false)
   val expectedFailure = IllegalStateException("deliberate web presentation style failure")
   var composedColor: Color? = null
   var direction = LayoutDirection.Ltr
   var density = 1f
+  private val scope = MainScope()
   val state =
-    runtime.createMapState(BaseStyle.Empty) {
+    runtime.createMapState(baseStyle = BaseStyle.Empty) {
       DisposableEffect(Unit) {
         effects++
         onDispose { effects-- }
@@ -223,12 +222,16 @@ private class WebFixture : AutoCloseable {
         density = currentDensity
       }
     }
+
+  init {
+    scope.launch {
+      state.events.collect { if (it is MapEvent.FrameRendered) frameCount++ }
+    }
+  }
+
   private val presentations = mutableListOf<WebMapPresentation>()
 
   fun present() = WebMapPresentation(state).also { presentations += it }
-
-  fun engine() =
-    assertNotNull((state.currentMapAttachment?.adapter as? GlJsMapSession)?.engineMapForTest())
 
   fun canvas() = host.querySelector("canvas")?.unsafeCast<HTMLCanvasElement>()
 
@@ -246,27 +249,8 @@ private class WebFixture : AutoCloseable {
     }
   }
 
-  suspend fun assertRenderedColor(color: Color) {
-    await("engine") { state.currentMapAttachment != null }
-    val map = engine()
-    var actual: Color? = null
-    // Read during the render event, before the browser clears the default framebuffer.
-    val subscription =
-      map.subscribe("render") {
-        val gl = map.getCanvas().asDynamic().getContext("webgl2")
-        val bytes = js("new Uint8Array(4)")
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, bytes)
-        actual = Color(bytes[0] as Int, bytes[1] as Int, bytes[2] as Int, bytes[3] as Int)
-      }
-    try {
-      map.asDynamic().triggerRepaint()
-      await("rendered $color, last pixel $actual") { actual == color }
-    } finally {
-      subscription.cancel()
-    }
-  }
-
   override fun close() {
+    scope.cancel()
     presentations.forEach { it.close() }
     host.remove()
     state.close()

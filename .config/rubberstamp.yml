@@ -217,12 +217,11 @@ ci:
     web:
       covers: >-
         The browser targets (Kotlin/JS and Kotlin/Wasm) with MapLibre GL JS:
-        builds the patched MapLibre GL JS submodule and the hand-written Kotlin
-        bindings, and runs the JS browser tests in Chromium, Firefox, and WebKit
-        plus the Wasm tests in Chromium. Catches binding, Kotlin/JS,
-        Kotlin/Wasm, and browser rendering problems, and problems in shared code
-        that behaves differently on MapLibre GL JS. Code that only the MapLibre
-        Native platforms build does not need it.
+        builds the browser targets with MapLibre Native FFI's WebGL2 runtime and
+        runs the JS browser tests in Chromium, Firefox, and WebKit plus the Wasm
+        tests in Chromium. Catches Kotlin/JS, Kotlin/Wasm, WebGL2 interop, and
+        browser rendering problems. Code that only the threaded OS platforms
+        build does not need it.
       paths:
         - "*/src/webMain/*"
         - "*/src/webTest/*"
@@ -232,9 +231,6 @@ ci:
         - "*/src/wasmJsTest/*"
         - ci/karma/*
         - ci/wasm-test-resources/*
-        - third_party/maplibre-gl-js
-        - patches/maplibre-gl-js/*
-        - tools/maplibre-gl-js/*
         - kotlin-js-store/*
     android:
       covers: >-

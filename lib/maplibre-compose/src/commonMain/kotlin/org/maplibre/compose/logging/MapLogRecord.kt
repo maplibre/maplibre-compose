@@ -5,8 +5,8 @@ package org.maplibre.compose.logging
  *
  * @property level The severity of the message.
  * @property source The component that reported the message.
- * @property category The engine's category when it reports one: a MapLibre Native event name such
- *   as `HttpRequest`, or the MapLibre GL JS source or layer id that an error concerns.
+ * @property category The engine's category when it reports one, such as a MapLibre Native event
+ *   name like `HttpRequest`.
  * @property message The text of the message.
  * @property throwable The exception that the message concerns, when there is one.
  */

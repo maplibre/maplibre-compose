@@ -8,7 +8,6 @@ import unittest
 
 from ci.style_spec_parity import (
     Pins,
-    SpecProperty,
     Version,
     audit,
     scan_layers,
@@ -22,19 +21,13 @@ def _spec(
     layer: str = "fill",
     kind: str = "paint",
     name: str = "fill-opacity",
-    js: str | None = "1.0.0",
     transition: bool = False,
 ) -> dict:
-    basic = {}
-    if js is not None:
-        basic["js"] = js
-    entry: dict = {"sdk-support": {"basic functionality": dict(basic)}}
+    entry: dict = {}
     if transition:
         entry["transition"] = True
     return {
-        "layer": {
-            "type": {"values": {layer: {"sdk-support": {"basic functionality": basic}}}}
-        },
+        "layer": {"type": {"values": {layer: {}}}},
         "source": [],
         f"{kind}_{layer}": {name: entry},
     }
@@ -83,34 +76,12 @@ class VersionTest(unittest.TestCase):
         self.assertFalse(Version.parse("6.3.0") <= Version.parse("6.2.0"))
 
 
-class SupportTest(unittest.TestCase):
-    def test_js_newer_than_pin_is_native_only(self) -> None:
-        prop = SpecProperty(
-            "fill",
-            "paint",
-            "future",
-            {"sdk-support": {"basic functionality": {"js": "6.3.0"}}},
-        )
-        self.assertEqual(prop.engines(Pins(js=Version.parse("6.2.0"))), {"native"})
-
-    def test_js_at_the_pin_is_on_both_engines(self) -> None:
-        prop = SpecProperty(
-            "fill",
-            "paint",
-            "now",
-            {"sdk-support": {"basic functionality": {"js": "6.2.0"}}},
-        )
-        self.assertEqual(
-            prop.engines(Pins(js=Version.parse("6.2.0"))), {"js", "native"}
-        )
-
-
 class RootObjectTest(unittest.TestCase):
     def test_a_missing_root_property_is_an_error(self) -> None:
-        spec = _spec(js="1.0.0")
+        spec = _spec()
         spec["sky"] = {
-            "sky-color": {"sdk-support": {"basic functionality": {"js": "1.0.0"}}},
-            "fog-color": {"sdk-support": {"basic functionality": {"js": "1.0.0"}}},
+            "sky-color": {},
+            "fog-color": {},
         }
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -121,62 +92,22 @@ class RootObjectTest(unittest.TestCase):
                 'putExpression("sky-color", skyColor)\nputExpression("haze", haze)\n',
             )
             self.assertEqual(scan_root_objects(root), {"sky": {"sky-color", "haze"}})
-            report = audit(spec, root, Pins(js=Version.parse("6.2.0")))
-        self.assertTrue(
-            any("sky: missing fog-color (js+native)" in line for line in report.errors)
-        )
+            report = audit(spec, root, Pins())
+        self.assertTrue(any("sky: missing fog-color" in line for line in report.errors))
         self.assertTrue(
             any("sky: unexpected extra haze" in line for line in report.errors)
         )
 
-    def test_a_root_property_beyond_the_js_pin_is_required_on_native(self) -> None:
-        spec = _spec(js="1.0.0")
-        spec["sky"] = {
-            "sky-color": {"sdk-support": {"basic functionality": {"js": "9.0.0"}}},
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(root, "commonMain", "FillLayer.kt", "fill", "")
-            _write(
-                root,
-                "lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/style/Sky.kt",
-                "",
-            )
-            report = audit(spec, root, Pins(js=Version.parse("6.2.0")))
-        self.assertTrue(
-            any("sky: missing sky-color (native)" in line for line in report.errors)
-        )
-
 
 class AuditTest(unittest.TestCase):
-    def test_a_future_js_property_is_required_on_native_alone(self) -> None:
+    def test_a_missing_spec_property_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             _layer_file(root, "commonMain", "FillLayer.kt", "fill", "")
-            report = audit(
-                _spec(js="6.3.0"),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
+            report = audit(_spec(), root, Pins())
         self.assertTrue(
             any(
-                line.endswith("fill paint fill-opacity missing on native")
-                for line in report.errors
-            )
-        )
-
-    def test_a_pinned_js_property_is_required(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(root, "commonMain", "FillLayer.kt", "fill", "")
-            report = audit(
-                _spec(js="6.2.0"),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
-        self.assertTrue(
-            any(
-                "fill paint fill-opacity missing on js+native" in line
+                line.endswith("fill paint fill-opacity missing")
                 for line in report.errors
             )
         )
@@ -191,95 +122,12 @@ class AuditTest(unittest.TestCase):
                 "fill",
                 'layout("fill-opacity", value)',
             )
-            report = audit(
-                _spec(js="1.0.0"),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
+            report = audit(_spec(), root, Pins())
         self.assertTrue(
             any("written as layout, spec says paint" in line for line in report.errors)
         )
 
-    def test_a_web_main_write_leaves_native_missing(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(
-                root,
-                "webMain",
-                "FillLayer.kt",
-                "fill",
-                'paint("fill-opacity", value)',
-            )
-            report = audit(
-                _spec(js="1.0.0"),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
-        self.assertTrue(
-            any(
-                line.endswith("fill paint fill-opacity missing on native")
-                for line in report.errors
-            )
-        )
-
-    def test_a_native_only_property_in_native_main_counts(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(
-                root,
-                "maplibreNativeMain",
-                "FillLayer.kt",
-                "fill",
-                'paint("fill-opacity", value)',
-            )
-            report = audit(
-                _spec(js=None),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
-        self.assertEqual(report.errors, [])
-
-    def test_a_native_only_property_in_common_main_is_a_note(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(
-                root,
-                "commonMain",
-                "FillLayer.kt",
-                "fill",
-                'paint("fill-opacity", value)',
-            )
-            report = audit(
-                _spec(js=None),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
-        self.assertEqual(report.errors, [])
-        self.assertTrue(
-            any("stored but not rendered on js" in line for line in report.lines)
-        )
-
-    def test_a_js_only_source_is_missing_on_native(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(root, "commonMain", "FillLayer.kt", "fill", "")
-            _write(
-                root,
-                "lib/maplibre-compose/src/jsMain/kotlin/org/maplibre/compose/"
-                "sources/GeoJsonSource.kt",
-                'internal class GeoJsonSource { init { put("type", "geojson") } }\n',
-            )
-            spec = _spec(js="1.0.0")
-            spec["source"] = ["source_geojson"]
-            report = audit(spec, root, Pins(js=Version.parse("6.2.0")))
-        self.assertTrue(
-            any(
-                "missing source types: geojson (native)" in line
-                for line in report.errors
-            )
-        )
-
-    def test_a_source_in_common_main_covers_both_engines(self) -> None:
+    def test_a_source_in_common_main_satisfies_audit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             _write(
@@ -289,7 +137,7 @@ class AuditTest(unittest.TestCase):
                 'internal class GeoJsonSource { init { put("type", "geojson") } }\n',
             )
             found = scan_sources(root)
-        self.assertEqual(found, {"geojson": {"js", "native"}})
+        self.assertEqual(found, {"geojson"})
 
     def test_named_type_and_shared_declarations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -307,28 +155,9 @@ class AuditTest(unittest.TestCase):
                 'fun commonProperties() { layout("visibility", visibility) }\n',
             )
             api = scan_layers(root)
-        self.assertEqual(api.types, {"fill": {"js", "native"}})
-        self.assertEqual(api.writers("fill", "paint", "fill-opacity"), {"js", "native"})
-        self.assertEqual(api.writers("fill", "layout", "visibility"), {"js", "native"})
-
-    def test_scan_reads_platform_source_sets(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(root, "jsMain", "JsLayer.kt", "fill", 'paint("a", v)')
-            _layer_file(
-                root,
-                "maplibreNativeMain",
-                "NativeLayer.kt",
-                "location-indicator",
-                'paint("bearing", v)',
-            )
-            api = scan_layers(root)
-        self.assertEqual(api.types["fill"], {"js"})
-        self.assertEqual(api.types["location-indicator"], {"native"})
-        self.assertEqual(api.writers("fill", "paint", "a"), {"js"})
-        self.assertEqual(
-            api.writers("location-indicator", "paint", "bearing"), {"native"}
-        )
+        self.assertEqual(api.types, {"fill"})
+        self.assertIn(("fill", "paint", "fill-opacity"), api.writes)
+        self.assertIn(("fill", "layout", "visibility"), api.writes)
 
 
 class TransitionTest(unittest.TestCase):
@@ -342,16 +171,9 @@ class TransitionTest(unittest.TestCase):
                 "fill",
                 'paint("fill-opacity", value)',
             )
-            report = audit(
-                _spec(transition=True),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
+            report = audit(_spec(transition=True), root, Pins())
         self.assertTrue(
-            any(
-                "fill-opacity-transition missing on js+native" in line
-                for line in report.errors
-            )
+            any("fill-opacity-transition missing" in line for line in report.errors)
         )
 
     def test_a_transition_write_satisfies_the_audit(self) -> None:
@@ -365,11 +187,7 @@ class TransitionTest(unittest.TestCase):
                 'paint("fill-opacity", value)\n'
                 '  paintTransition("fill-opacity", options)',
             )
-            report = audit(
-                _spec(transition=True),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
+            report = audit(_spec(transition=True), root, Pins())
         self.assertEqual(report.errors, [])
 
     def test_a_transition_the_spec_does_not_allow_is_extra(self) -> None:
@@ -383,36 +201,9 @@ class TransitionTest(unittest.TestCase):
                 'paint("fill-opacity", value)\n'
                 '  paintTransition("fill-opacity", options)',
             )
-            report = audit(
-                _spec(),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
+            report = audit(_spec(), root, Pins())
         self.assertTrue(
             any("unexpected extra transitions" in line for line in report.errors)
-        )
-
-    def test_a_js_main_transition_leaves_native_missing(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = pathlib.Path(tmp)
-            _layer_file(
-                root,
-                "jsMain",
-                "FillLayer.kt",
-                "fill",
-                'paint("fill-opacity", value)\n'
-                '  paintTransition("fill-opacity", options)',
-            )
-            report = audit(
-                _spec(js="1.0.0", transition=True),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
-        self.assertTrue(
-            any(
-                line.endswith("fill paint fill-opacity-transition missing on native")
-                for line in report.errors
-            )
         )
 
     def test_an_aliased_transition_is_audited_under_the_written_name(self) -> None:
@@ -429,7 +220,7 @@ class TransitionTest(unittest.TestCase):
             report = audit(
                 _spec(layer="raster", name="resampling", transition=True),
                 root,
-                Pins(js=Version.parse("6.2.0")),
+                Pins(),
             )
         self.assertEqual(report.errors, [])
 
@@ -443,16 +234,9 @@ class TransitionTest(unittest.TestCase):
                 "fill",
                 'paintTransition("fill-opacity", options)',
             )
-            report = audit(
-                _spec(transition=True),
-                root,
-                Pins(js=Version.parse("6.2.0")),
-            )
+            report = audit(_spec(transition=True), root, Pins())
         self.assertTrue(
-            any(
-                "fill paint fill-opacity missing on js+native" in line
-                for line in report.errors
-            )
+            any("fill paint fill-opacity missing" in line for line in report.errors)
         )
 
 
