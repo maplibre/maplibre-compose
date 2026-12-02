@@ -446,6 +446,9 @@ class MlnFfiMapCompositionTest {
               }
             state.setCameraPosition(start)
           }
+          // The recognizer takes the new momentum setting when the map recomposes, which the camera
+          // reset alone doesn't wait for.
+          waitForIdle()
           waitUntil(timeoutMillis = RenderTimeoutMillis) {
             val camera = state.cameraPosition
             abs(camera.center.latitude) < 1e-8 &&
