@@ -91,6 +91,7 @@ internal class WebMlnFfiPresentation(
     var acquiresFrames: Boolean = false
     var ready: Boolean = false
     var target: MlnFfiRenderTarget? = null
+    var targetGeneration: ULong? = null
     var device: GpuDeviceHandle? = null
     var deviceKey: Any? = null
     var demandPending: Boolean = false
@@ -210,6 +211,7 @@ internal class WebMlnFfiPresentation(
         session = null
         acquiresFrames = false
         target = null
+        targetGeneration = null
         ready = false
         demandPending = false
         redrawRequested = false
@@ -476,6 +478,7 @@ internal class WebMlnFfiPresentation(
       }
       current.phase = Phase.Ready
       current.ready = true
+      current.targetGeneration = started.getSnapshot().generation
       current.redrawRequested = true
       attachCount++
       onAttached()
@@ -533,6 +536,7 @@ internal class WebMlnFfiPresentation(
     when {
       sameCanvas && !scaleChanged -> {
         current.target = next
+        current.targetGeneration = null
         session.discarding.resize(next.extent.toLogicalExtent())
         resizeCount++
         current.redrawRequested = false
@@ -579,6 +583,7 @@ internal class WebMlnFfiPresentation(
           current.target = next
           current.phase = Phase.Ready
           current.ready = true
+          current.targetGeneration = session.getSnapshot().generation
           current.redrawRequested = true
           retargetCount++
           onAttached()
@@ -606,7 +611,8 @@ internal class WebMlnFfiPresentation(
   ): MlnFfiFrameResult {
     when (result.disposition) {
       RenderResult.RENDERED -> {
-        if (result.generation != session.getSnapshot().generation) {
+        val expected = current.targetGeneration ?: session.getSnapshot().generation
+        if (result.generation != expected) {
           current.redrawRequested = true
           return MlnFfiFrameResult.AwaitUpdate
         }

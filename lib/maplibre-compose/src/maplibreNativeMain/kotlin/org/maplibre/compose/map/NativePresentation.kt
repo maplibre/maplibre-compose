@@ -98,6 +98,11 @@ internal class NativePresentation(
     /** Whether the session let go of its window, and waits for the host's next one. */
     var targetReleased = false
     /**
+     * Cached `session.getSnapshot().generation` for the current target when known (updated on
+     * attach and target replacement; cleared on asynchronous resize or target release).
+     */
+    var targetGeneration: ULong? = null
+    /**
      * Set by the redraw wake, and for each new target, which has nothing on it until a demand. The
      * next frame pass of a host that doesn't pace the session takes it and demands a frame.
      */
@@ -227,6 +232,7 @@ internal class NativePresentation(
       val current = session ?: return
       if (targetReleased || releaseRequested) return
       targetReleased = true
+      targetGeneration = null
       ready = false
       try {
         await(current, current.releaseTarget())
@@ -449,7 +455,8 @@ internal class NativePresentation(
     when (result.disposition) {
       RenderResult.RENDERED -> {
         // Replacement retires unacquired textures; a queued result can still describe the old one.
-        if (result.generation != session.getSnapshot().generation) return retry(attachment)
+        val expected = attachment.targetGeneration ?: session.getSnapshot().generation
+        if (result.generation != expected) return retry(attachment)
       }
       RenderResult.FAILED -> throw sessionFailed(session, null)
       // The map had nothing new to draw, or a later demand took this one's place.
@@ -513,8 +520,8 @@ internal class NativePresentation(
           results.lastOrNull { it.disposition == RenderResult.RENDERED }
             ?: return MlnFfiFrameResult.AwaitUpdate
         // A frame from before the session's last retarget showed the previous window.
-        if (latest.generation != session.getSnapshot().generation)
-          return MlnFfiFrameResult.AwaitUpdate
+        val expected = attachment.targetGeneration ?: session.getSnapshot().generation
+        if (latest.generation != expected) return MlnFfiFrameResult.AwaitUpdate
         latest
       } catch (error: MaplibreException) {
         throw sessionFailed(session, error)
@@ -580,6 +587,7 @@ internal class NativePresentation(
       } catch (error: MaplibreException) {
         throw sessionFailed(live, error)
       }
+      attachment.targetGeneration = null
       resizeCount++
       attachment.target = frame.target
       onAttached()
@@ -659,6 +667,7 @@ internal class NativePresentation(
         attachment.pacing = demands.options
       }
       attachment.await(started, started.ready)
+      attachment.targetGeneration = started.getSnapshot().generation
       attachment.acquiresFrames =
         RenderSessionCapabilityFlag.FRAME_ACQUISITION in started.getCapabilities().flags
     } catch (error: Throwable) {
@@ -699,6 +708,8 @@ internal class NativePresentation(
           }
         }
       replacement?.let { attachment.await(session, it) }
+      attachment.targetGeneration =
+        if (replacement != null) session.getSnapshot().generation else null
       attachment.targetReleased = false
     } catch (error: MaplibreException) {
       // A replacement belonging to another device or in another pixel format.

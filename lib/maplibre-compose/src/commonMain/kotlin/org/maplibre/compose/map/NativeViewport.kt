@@ -7,9 +7,11 @@ import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.Viewport
+import org.maplibre.compose.mlnffi.MlnFfiLock
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameProjection
 import org.maplibre.compose.mlnffi.MlnFfiMapPresentationAnchor
+import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.compose.util.metersPerDpAtLatitude
 import org.maplibre.compose.util.toCameraOptions
@@ -89,11 +91,16 @@ internal class NativeViewport {
 
   private class FrameProjection(
     override val extent: MapExtent,
-    val projection: MapProjectionHandle,
+    private val map: MapHandle,
+    private val view: MapView,
   ) : MlnFfiMapFrameProjection {
+    private val lock = MlnFfiLock()
+    private var projection: MapProjectionHandle? = null
+    private var closed = false
+
     override val anchor: MlnFfiMapPresentationAnchor
       get() {
-        val padding = projection.getCamera().camera.padding
+        val padding = view.camera.padding
         return MlnFfiMapPresentationAnchor(
           ((extent.physicalWidth + (padding.left - padding.right) * extent.scaleFactor) / 2)
             .toInt(),
@@ -102,10 +109,19 @@ internal class NativeViewport {
         )
       }
 
-    override fun screenLocation(position: Position): DpOffset =
-      projection.pixelForLatLng(position.toLatLng()).toDpOffset()
+    override fun screenLocation(position: Position): DpOffset = lock.withLock {
+      check(!closed) { "Frame projection has been closed" }
+      val handle = projection ?: map.projectionCreate(view).also { projection = it }
+      handle.pixelForLatLng(position.toLatLng()).toDpOffset()
+    }
 
-    override fun close() = projection.close()
+    override fun close() {
+      val toClose = lock.withLock {
+        closed = true
+        projection.also { projection = null }
+      }
+      toClose?.close()
+    }
   }
 
   fun presentFrame(
@@ -123,7 +139,7 @@ internal class NativeViewport {
     map: MapHandle,
     view: MapView,
     extent: MapExtent,
-  ): MlnFfiMapFrameProjection = FrameProjection(extent, map.projectionCreate(view))
+  ): MlnFfiMapFrameProjection = FrameProjection(extent, map, view)
 
   fun presentationAnchor(extent: MapExtent): MlnFfiMapPresentationAnchor {
     val padding = renderedCameraPadding
