@@ -50,7 +50,6 @@ shellcheck_version = "0.11.0"
 swiftformat_version = "0.64.6"
 wrangler_version = "4.162.0"
 xcodes_version = "2.2.0"
-zig_version = "0.17.1"
 
 [tools]
 "aqua:jdx/hk" = "{{vars.hk_version}}" # Linter orchestration
@@ -67,8 +66,6 @@ zig_version = "0.17.1"
 ] }
 
 "core:java" = "{{vars.java_version}}"
-# Compiles the demo's n-gon layer plugin; see .mise/bin/build-ngon-plugin.
-"core:zig" = "{{vars.zig_version}}"
 
 # For tooling outside Gradle; Kotlin/JS brings its own Node and Yarn.
 "core:node" = "{{vars.node_version}}"
@@ -113,12 +110,6 @@ run = "playwright install chromium --no-shell"
 
 [tasks."deps:chromium"]
 run = "mise deps install chromium"
-
-# MapLibre Native's n-gon layer plugin for the desktop demo's hexagonal bins.
-
-[tasks."deps:ngon-plugin"]
-description = "Build the n-gon layer plugin that draws the desktop demo's earthquake hexbins."
-run = ".mise/bin/build-ngon-plugin"
 
 [tasks.check]
 description = "Run every formatter and linter in report-only mode."
@@ -414,7 +405,6 @@ run = '''
 
 [tasks."build:desktop-app"]
 description = "Package the Nucleus demo as an AppImage, DMG, or NSIS installer for this host."
-depends = ["deps:ngon-plugin"]
 env = { APPIMAGE_EXTRACT_AND_RUN = "1" }
 run = ".mise/bin/gradle-with-version build :demo-app:desktop-nucleus:packageDemo"
 
@@ -480,7 +470,6 @@ run = ".mise/bin/run-android-demo"
 
 [tasks."demo:desktop"]
 description = "Run the demo app on this host."
-depends = ["deps:ngon-plugin"]
 usage = '''
 flag "--backend <name>" help="Map render backend to start with, e.g. opengl or vulkan. Defaults to the platform default."
 flag "--route <route>" help="Panel screen to open: demo/<id>, benchmarks, benchmark/<id>, settings, or settings/<page>. See AGENTS.md."
@@ -542,7 +531,6 @@ run = ".mise/bin/run-ios-demo"
 
 [tasks."demo:desktop-nucleus"]
 description = "Run the demo app on the Nucleus Tao desktop host instead of the AWT one."
-depends = ["deps:ngon-plugin"]
 usage = '''
 flag "--backend <name>" help="Map render backend to start with, e.g. opengl or vulkan. Defaults to the platform default."
 flag "--route <route>" help="Panel screen to open: demo/<id>, benchmarks, benchmark/<id>, settings, or settings/<page>. See AGENTS.md."
