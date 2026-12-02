@@ -12,12 +12,12 @@ private constructor(
   public val cameraProjection: CameraProjection,
   /**
    * The graphics API the map renders with, or null for the platform default: Metal on iOS and
-   * macOS, and Vulkan on Android, Linux, and Windows.
+   * macOS, Vulkan on Linux and Windows, and on Android Vulkan where the device has Vulkan 1.1 and
+   * OpenGL ES elsewhere.
    *
    * The map doesn't fall back to another backend. When the platform or the window host can't use
    * the chosen or default backend, the map doesn't render, the map runtime's logger reports why,
-   * and a presentation such as `AndroidMapPresentation` records it as its failure. Choose
-   * [RenderBackend.OpenGl] on Android devices without a Vulkan driver.
+   * and a presentation such as `AndroidMapPresentation` records it as its failure.
    *
    * Changing this setting re-creates the map's renderer; the map state and its camera are kept.
    */

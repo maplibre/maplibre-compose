@@ -1,5 +1,7 @@
 package org.maplibre.compose.mlnffi
 
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.AndroidEmbeddedExternalSurface
 import androidx.compose.foundation.AndroidExternalSurface
 import androidx.compose.foundation.AndroidExternalSurfaceZOrder
@@ -25,17 +27,35 @@ internal val AndroidMapBridges: List<RenderBackendPair> =
     RenderBackendPair(it, ComposeRenderBackend.OpenGl)
   }
 
-/** Selects the backend an Android map renders with: [requested], or Vulkan before OpenGL ES. */
+/**
+ * Selects the backend an Android map renders with: [requested], or Vulkan before OpenGL ES. Without
+ * a request, a device whose Vulkan is older than 1.1, which the runtime's Vulkan backend needs,
+ * renders with OpenGL ES.
+ */
 internal fun selectAndroidRenderBackend(
   runtimeBackends: Set<MapRenderBackend>,
   requested: RenderBackend?,
+  hasVulkan11: Boolean = deviceHasVulkan11(),
 ): RenderBackendSelection =
   selectRenderBackend(
-    runtimeBackends = runtimeBackends,
+    runtimeBackends =
+      if (requested == null && !hasVulkan11) runtimeBackends - MapRenderBackend.Vulkan
+      else runtimeBackends,
     hostBridges = AndroidMapBridges,
     requested = requested,
     hostDescription = "the Android surface host",
   )
+
+/** Whether the device has Vulkan 1.1, which Android 9 introduced, or later. */
+private fun deviceHasVulkan11(): Boolean =
+  Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+    AndroidContextProvider.context.packageManager.hasSystemFeature(
+      PackageManager.FEATURE_VULKAN_HARDWARE_VERSION,
+      VulkanApiVersion11,
+    )
+
+/** `VK_API_VERSION_1_1`. */
+private const val VulkanApiVersion11 = 0x401000
 
 /**
  * An Android surface that the FFI runtime presents into directly.

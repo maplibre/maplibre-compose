@@ -23,9 +23,12 @@ its platform, and maps use the platform's default unless you choose another:
 
 | Platform       | Graphics APIs     | Default |
 | -------------- | ----------------- | ------- |
-| Android        | Vulkan, OpenGL ES | Vulkan  |
+| Android        | Vulkan, OpenGL ES | Vulkan¹ |
 | iOS and macOS  | Metal             | Metal   |
 | Linux, Windows | Vulkan, OpenGL    | Vulkan  |
+
+¹ OpenGL ES on devices without Vulkan 1.1, such as those on Android 8 and
+older.
 
 To choose one, set <Api of="RenderOptions.renderBackend" /> in the map's render
 options:
@@ -42,8 +45,8 @@ Android apps require Android 7.0 (API 24) or later, must compile with
 `compileSdk` 37.2 or later, and package the `maplibre-compose-runtime-android`
 runtime.
 
-Maps render with Vulkan by default. Choose OpenGL ES if your app needs to support
-devices without a Vulkan driver.
+By default, maps render with Vulkan on devices that have Vulkan 1.1, and with
+OpenGL ES on the others.
 
 The runtime contains native code for the `armeabi-v7a`, `arm64-v8a`, and
 `x86_64` ABIs. It has none for `x86`, so 32-bit x86 emulators can't show a map.
