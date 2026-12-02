@@ -32,7 +32,8 @@ jobs:
     timeout-minutes: 15
     runs-on: blacksmith-2vcpu-ubuntu-2404
     outputs:
-      jobs: ${{ steps.plan.outputs.jobs }}
+      # Validation branch: only the iOS jobs, against an FFI build under test.
+      jobs: '["ios"]'
       secrets: ${{ steps.plan.outputs.secrets }}
       android: ${{ steps.plan.outputs.android }}
       ios: ${{ steps.plan.outputs.ios }}
@@ -384,6 +385,16 @@ jobs:
         with:
           save-toolchains: "false"
           native-cache-scope: ios-simulator
+      - name: Use the FFI build under test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FFI_RUN: "46990170321"
+        run: |
+          set -euo pipefail
+          gh run download "$FFI_RUN" -R maplibre/maplibre-native-ffi -p 'kotlin-maven-verified-*' -D "$RUNNER_TEMP/ffi"
+          repository="$(dirname "$(dirname "$(find "$RUNNER_TEMP/ffi" -type d -path '*/org/maplibre' | head -1)")")"
+          ls "$repository/org/maplibre/nativeffi"
+          echo "maplibre.nativeFfi.repository=$repository" >> gradle.properties
       # The oldest supported iOS, which the pbxproj deployment targets and
       # getting-started page name. The runner image ships only current runtimes.
       - if: ${{ matrix.ios-version != '' }}
