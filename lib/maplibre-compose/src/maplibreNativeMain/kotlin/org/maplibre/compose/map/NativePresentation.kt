@@ -27,6 +27,7 @@ import org.maplibre.compose.mlnffi.PlatformWindowTarget
 import org.maplibre.compose.mlnffi.VulkanContextHandles
 import org.maplibre.compose.mlnffi.WglContextHandles
 import org.maplibre.compose.mlnffi.currentMlnFfiThreadName
+import org.maplibre.compose.mlnffi.firstSlot
 import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.EglContextDescriptor
@@ -158,7 +159,7 @@ internal class NativePresentation(
       val current = session ?: return
       if (!callerDriven) return
       try {
-        (target as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+        (target?.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
         current.serviceDriverWork()
       } catch (error: MaplibreException) {
         // A session closing on this thread has nothing left to service.
@@ -175,7 +176,7 @@ internal class NativePresentation(
       work.invokeOnCompletion { this.work.signal() }
       while (!work.isCompleted) {
         if (callerDriven) {
-          (target as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+          (target?.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
           try {
             session.serviceDriverWork()
           } catch (error: MaplibreException) {
@@ -457,6 +458,7 @@ internal class NativePresentation(
         val acquired = session.acquireFrame() ?: return retry(attachment)
         try {
           presentedView = acquired.getResult().view
+          frame.slot = acquired.textureSlot(frame.target)
           acquired.withProducerSync { sync ->
             check(sync.kind == GpuSyncKind.CPU_COMPLETE) {
               "The host draws only frames whose producer work is complete, not ${sync.kind}"
@@ -474,8 +476,8 @@ internal class NativePresentation(
           // The host's reads have finished on the CPU timeline by now.
           acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
         }
-        // The next pass lets the host release this frame once it has drawn it. A single borrowed
-        // texture renders nothing more until then.
+        // The next pass lets the host release this frame once it has drawn it. A ring whose every
+        // texture holds an acquired frame renders nothing more until then.
         attachment.host.requestFrame()
       }
     } catch (error: MaplibreException) {
@@ -608,7 +610,7 @@ internal class NativePresentation(
   }
 
   private fun driverFor(target: MlnFfiRenderTarget): RenderDriverKind =
-    when (target) {
+    when (target.firstSlot) {
       // Metal queues are thread-safe, so the session renders on its own worker.
       is MetalTextureTarget,
       is MetalSurfaceTarget -> RenderDriverKind.CORE_WORKER
@@ -630,12 +632,15 @@ internal class NativePresentation(
     val demands = attachment.host.frameDemands
     val options = attachment.attachOptions(driver, demands)
     val started: RenderSessionHandle =
-      when (target) {
+      when (val first = target.firstSlot) {
         is OpenGlTextureTarget -> {
-          target.makeContextCurrent()
-          map.attachOpenGlBorrowedTexture(target.toDescriptor(extent), options)
+          first.makeContextCurrent()
+          map.attachOpenGlBorrowedTexture(
+            target.slotsOf<OpenGlTextureTarget>().toOpenGlDescriptor(extent),
+            options,
+          )
         }
-        is OpenGlSurfaceTarget -> map.attachOpenGlSurface(target.toDescriptor(extent), options)
+        is OpenGlSurfaceTarget -> map.attachOpenGlSurface(first.toDescriptor(extent), options)
         else -> attachPlatformTarget(map, target, extent, options)
       }
     attachment.session = started
@@ -669,14 +674,16 @@ internal class NativePresentation(
   ): Boolean {
     try {
       val replacement: Completion<*>? =
-        when (target) {
+        when (val first = target.firstSlot) {
           is OpenGlTextureTarget -> {
-            target.makeContextCurrent()
-            session.setOpenGlBorrowedTextureTarget(target.toReplacement(extent))
+            first.makeContextCurrent()
+            session.setOpenGlBorrowedTextureTarget(
+              target.slotsOf<OpenGlTextureTarget>().toOpenGlReplacement(extent),
+            )
           }
-          is OpenGlSurfaceTarget -> session.setOpenGlSurfaceTarget(target.toReplacement(extent))
+          is OpenGlSurfaceTarget -> session.setOpenGlSurfaceTarget(first.toReplacement(extent))
           is PlatformWindowTarget ->
-            if (previous is PlatformWindowTarget && previous.window === target.window) {
+            if (previous is PlatformWindowTarget && previous.window === first.window) {
               // The session resizes its window's surface and the map in order with its frames.
               session.discarding.resize(extent.toLogicalSize())
               // The resized window has no image yet, but a Vulkan session has nothing new to draw
@@ -720,22 +727,26 @@ internal class NativePresentation(
     )
   }
 
-  private fun OpenGlTextureTarget.toDescriptor(extent: MapExtent) =
-    OpenGlBorrowedTextureDescriptor(
+  private fun List<OpenGlTextureTarget>.toOpenGlDescriptor(
+    extent: MapExtent,
+  ): OpenGlBorrowedTextureDescriptor {
+    val first = first()
+    return OpenGlBorrowedTextureDescriptor(
       logicalSize = extent.toLogicalSize(),
       physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt(),
       physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt(),
-      context = context.toFfi(),
-      textures = listOf(OpenGlBorrowedTexture(textureName.toUInt())),
-      target = textureTarget.toUInt(),
+      context = first.context.toFfi(),
+      textures = map { OpenGlBorrowedTexture(it.textureName.toUInt()) },
+      target = first.textureTarget.toUInt(),
     )
+  }
 
-  private fun OpenGlTextureTarget.toReplacement(extent: MapExtent) =
+  private fun List<OpenGlTextureTarget>.toOpenGlReplacement(extent: MapExtent) =
     OpenGlBorrowedTextureReplacement(
       logicalSize = extent.toLogicalSize(),
       physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt(),
       physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt(),
-      textures = listOf(OpenGlBorrowedTexture(textureName.toUInt())),
+      textures = map { OpenGlBorrowedTexture(it.textureName.toUInt()) },
     )
 
   private fun OpenGlSurfaceTarget.toDescriptor(extent: MapExtent) =

@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
 
@@ -24,7 +23,8 @@ class MlnFfiMapSurfaceRecoveryTest {
 
   @Test
   fun rearmed_desktop_frames_observe_maximum_fps() = runFfiComposeUiTest {
-    val starts = mutableListOf<kotlin.time.TimeMark>()
+    // The cap holds on the frame clock, whose time this test's clock advances by whole frames.
+    val starts = mutableListOf<Long>()
     val recording = RecordingRenderer(additionalFrameRequests = 3)
     val capped =
       object : MlnFfiMapRenderer by recording {
@@ -35,7 +35,7 @@ class MlnFfiMapSurfaceRecoveryTest {
           frame: MlnFfiMapFrame,
           captureProjection: Boolean,
         ): MlnFfiFrameResult {
-          starts += TimeSource.Monotonic.markNow()
+          starts += mainClock.currentTime
           return recording.render(host, frame, captureProjection)
         }
       }
@@ -45,9 +45,49 @@ class MlnFfiMapSurfaceRecoveryTest {
     waitUntil(timeoutMillis = TimeoutMillis) { starts.size == 4 }
     waitForIdle()
     for ((previous, next) in starts.zipWithNext()) {
-      val interval = previous.elapsedNow() - next.elapsedNow()
+      val interval = (next - previous).milliseconds
       assertTrue(interval >= 90.milliseconds, "A rearmed frame bypassed maximumFps: $interval")
     }
+  }
+
+  @Test
+  fun resizing_a_desktop_surface_observes_maximum_fps() = runFfiComposeUiTest {
+    mainClock.autoAdvance = false
+    val starts = mutableListOf<Long>()
+    val recording = RecordingRenderer()
+    val capped =
+      object : MlnFfiMapRenderer by recording {
+        override val maximumFps = 10
+
+        override fun render(
+          host: MlnFfiMapHostSession,
+          frame: MlnFfiMapFrame,
+          captureProjection: Boolean,
+        ): MlnFfiFrameResult {
+          starts += mainClock.currentTime
+          return recording.render(host, frame, captureProjection)
+        }
+      }
+    val factory = FakeMlnFfiMapHostFactory()
+    val result = factory.create(factory.bridges.single())
+    val width = mutableStateOf(64.dp)
+    setContent { MlnFfiMapSurface(capped, result, Modifier.size(width.value, 64.dp)) }
+    waitUntil(timeoutMillis = TimeoutMillis) {
+      mainClock.advanceTimeByFrame()
+      starts.size == 1
+    }
+    // Rapid resizes on consecutive display frames must not bypass the 10 fps cap.
+    repeat(3) { step ->
+      width.value = (65 + step).dp
+      mainClock.advanceTimeByFrame()
+    }
+    assertEquals(1, starts.size, "Resizing on consecutive frames bypassed maximumFps: $starts")
+    waitUntil(timeoutMillis = TimeoutMillis) {
+      mainClock.advanceTimeByFrame()
+      starts.size == 2
+    }
+    val interval = (starts[1] - starts[0]).milliseconds
+    assertTrue(interval >= 90.milliseconds, "Resized frame bypassed maximumFps: $interval")
   }
 
   @Test
@@ -159,6 +199,7 @@ class MlnFfiMapSurfaceRecoveryTest {
         override fun draw(
           scope: DrawScope,
           target: MlnFfiRenderTarget,
+          slot: Int,
           destination: MlnFfiMapDestination,
         ): Boolean {
           draws++
@@ -344,11 +385,12 @@ class MlnFfiMapSurfaceRecoveryTest {
           override fun draw(
             scope: DrawScope,
             target: MlnFfiRenderTarget,
+            slot: Int,
             destination: MlnFfiMapDestination,
           ): Boolean {
             placementsAtDraw += published.value to placedProjection
             drawnProjections += placedProjection
-            return host.draw(scope, target, destination)
+            return host.draw(scope, target, slot, destination)
           }
         }
       val show = mutableStateOf(true)

@@ -48,8 +48,8 @@ internal expect fun unusedLoopbackPort(): Int
  * in-process, so CI supplies another process or APK for every other applicable runtime.
  */
 internal interface FfiTestRenderDriver : MlnFfiMapHost {
-  /** Presents one completed producer target through the platform's production bridge. */
-  fun present(target: MlnFfiRenderTarget): Boolean
+  /** Presents one completed producer frame through the platform's production bridge. */
+  fun present(frame: MlnFfiMapFrame): Boolean
 
   /** Reads one pixel after presentation. */
   fun readPixel(x: Int, y: Int): RgbaPixel

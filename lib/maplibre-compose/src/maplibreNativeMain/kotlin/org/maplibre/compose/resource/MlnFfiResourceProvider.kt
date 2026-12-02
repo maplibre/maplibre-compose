@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.util.rethrowIfFatal
+import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.ResourceErrorReason
 import org.maplibre.nativeffi.ResourceLoadingMethod
 import org.maplibre.nativeffi.ResourcePriority
@@ -28,6 +29,7 @@ import org.maplibre.nativeffi.ResourceResponse
 import org.maplibre.nativeffi.ResourceResponseStatus
 import org.maplibre.nativeffi.ResourceStoragePolicy
 import org.maplibre.nativeffi.ResourceUsage
+import org.maplibre.nativeffi.Status
 
 /**
  * URI schemes MapLibre's own loader handles; everything else is ours. Its network stack rejects a
@@ -90,7 +92,7 @@ internal class MlnFfiResourceProvider(
       is NativeResourceRoute.Load -> {
         takeUser(FfiResourceRequest(handle), route.request, route.provider)
       }
-      NativeResourceRoute.Fetch -> handle.passThrough()
+      NativeResourceRoute.Fetch -> answerUnlessCancelled(handle::passThrough)
       is NativeResourceRoute.Read -> {
         take(FfiResourceRequest(handle), route.url, request.requestedUrl.ifEmpty { route.url })
       }
@@ -235,6 +237,19 @@ internal interface TakenResourceRequest : AutoCloseable {
   fun complete(response: ResourceResponse)
 }
 
+/**
+ * Runs [answer], which ends the request whatever it returns. The library refuses an answer to a
+ * request it cancelled with `Status.INVALID_STATE`; that request needs no answer, so the refusal is
+ * dropped.
+ */
+private inline fun answerUnlessCancelled(answer: () -> Unit) {
+  try {
+    answer()
+  } catch (error: MaplibreException) {
+    if (error.status != Status.INVALID_STATE) throw error
+  }
+}
+
 private class FfiResourceRequest(private val handle: ResourceRequestHandle) : TakenResourceRequest {
   override fun isCancelled(): Boolean = handle.isCancelled()
 
@@ -243,7 +258,9 @@ private class FfiResourceRequest(private val handle: ResourceRequestHandle) : Ta
     if (handle.setCancelCallback(ResourceRequestCancelHandler(callback))) callback()
   }
 
-  override fun complete(response: ResourceResponse) = handle.complete(response)
+  override fun complete(response: ResourceResponse) = answerUnlessCancelled {
+    handle.complete(response)
+  }
 
   override fun close() = handle.close()
 }

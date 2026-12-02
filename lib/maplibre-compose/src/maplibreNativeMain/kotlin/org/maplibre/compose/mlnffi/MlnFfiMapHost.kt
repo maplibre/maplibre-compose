@@ -26,6 +26,9 @@ internal data class MlnFfiMapDestination(
  * is drawn or the host closes, including across resize.
  */
 internal data class MlnFfiMapFrame(val target: MlnFfiRenderTarget) {
+  /** The index of the texture in [target]'s ring that the acquired frame is in. */
+  var slot: Int = 0
+
   /**
    * Native ownership, transferred to the host after rendering. The argument reports whether the
    * consumer finished its GPU reads; false abandons the session before releasing the frame.
@@ -151,8 +154,8 @@ internal interface MlnFfiMapHost : AutoCloseable {
   }
 
   /**
-   * Draws [target] at [destination], clipped in the Compose scene, and returns whether anything was
-   * drawn.
+   * Draws the texture in [slot] of [target] at [destination], clipped in the Compose scene, and
+   * returns whether anything was drawn.
    *
    * [target] is the most recently completed target, which may be from an earlier frame if the
    * renderer skipped this one.
@@ -160,6 +163,7 @@ internal interface MlnFfiMapHost : AutoCloseable {
   fun draw(
     scope: DrawScope,
     target: MlnFfiRenderTarget,
+    slot: Int,
     destination: MlnFfiMapDestination,
   ): Boolean
 }

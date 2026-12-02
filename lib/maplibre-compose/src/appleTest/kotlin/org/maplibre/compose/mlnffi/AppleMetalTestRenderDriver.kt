@@ -73,11 +73,12 @@ private constructor(private val device: MTLDeviceProtocol) : FfiTestRenderDriver
   override fun draw(
     scope: DrawScope,
     target: MlnFfiRenderTarget,
+    slot: Int,
     destination: MlnFfiMapDestination,
   ): Boolean = false
 
   /** Copies the rendered texture to memory, while the frame that holds it is still acquired. */
-  override fun present(target: MlnFfiRenderTarget): Boolean = autoreleasepool {
+  override fun present(frame: MlnFfiMapFrame): Boolean = autoreleasepool {
     val texture = texture ?: return false
     val width = texture.width.toInt()
     val height = texture.height.toInt()

@@ -18,13 +18,14 @@ import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureOrigin
+import org.maplibre.compose.mlnffi.TextureRingTarget
 
 /** All map producers share Metal allocation, presentation, and frame ownership. */
 internal class MetalMapHost(
   presentationHost: MetalPresentationHost,
   producer: MapRenderBackend = MapRenderBackend.Metal,
 ) :
-  SharedTextureMapHost<MetalComposeGpuContext, MetalMapHost.SharedTexture>(
+  SharedTextureMapHost<MetalComposeGpuContext, MetalMapHost.SharedRing>(
     presentationHost,
     RenderBackendPair(producer, ComposeRenderBackend.Metal),
     "maplibre-metal-host-renderer",
@@ -48,14 +49,32 @@ internal class MetalMapHost(
       }
       device = context.device
       val previous = textures.current
-      if (previous == null || previous.presentation.extent != extent) {
+      if (previous == null || previous.extent != extent) {
         val nextGeneration = textures.generation + 1
-        textures.replaceCurrent(rendererThread.run { allocate(extent, nextGeneration) })
+        textures.replaceCurrent(rendererThread.run { allocateRing(extent, nextGeneration) })
       }
       MlnFfiMapFrameAcquisition.Acquired(MlnFfiMapFrame(checkNotNull(textures.current).target))
     } ?: MlnFfiMapFrameAcquisition.NotReady
 
-  private fun allocate(extent: MapExtent, generation: Long): SharedTexture {
+  private fun allocateRing(extent: MapExtent, generation: Long): SharedRing {
+    val slots = ArrayList<SharedTexture>(SharedTextureRingSize)
+    try {
+      repeat(SharedTextureRingSize) { slots += allocateSlot(extent, generation) }
+    } catch (error: Throwable) {
+      runCatching {
+          slots.closeEach {
+            it.closeProducer()
+            MetalTexture.dispose(it.presentation.texture.address)
+          }
+        }
+        .exceptionOrNull()
+        ?.let(error::addSuppressed)
+      throw error
+    }
+    return SharedRing(slots)
+  }
+
+  private fun allocateSlot(extent: MapExtent, generation: Long): SharedTexture {
     val texture =
       NativeHandle(
         MetalTexture.create(device.address, 0, extent.physicalWidth, extent.physicalHeight),
@@ -94,47 +113,52 @@ internal class MetalMapHost(
   override fun present(
     scope: DrawScope,
     context: MetalComposeGpuContext,
-    texture: SharedTexture,
+    texture: SharedRing,
+    slot: Int,
     generation: Long,
     destination: MlnFfiMapDestination,
   ): Boolean {
-    disposePendingMetalTextures(keepAlive = texture.presentation.texture.address)
+    disposePendingMetalTextures(
+      keepAlive = texture.slots.mapTo(HashSet()) { it.presentation.texture.address },
+    )
     return presenter.draw(
       scope,
       context.skiaContext,
-      texture.presentation,
+      texture.slots[slot].presentation,
       destination,
       frameCompletion,
     )
   }
 
-  /** Hands a texture back once nothing will render into it again. Safe from any thread. */
-  override fun release(texture: SharedTexture) {
-    rendererThread.run(texture.closeProducer)
-    val metalTexture = texture.presentation.texture
-    if (!metalTexture.isNull) pendingMetalDisposals.add(metalTexture.address)
+  /** Hands a ring back once nothing will render into it again. Safe from any thread. */
+  override fun release(texture: SharedRing) {
+    rendererThread.run { texture.slots.closeEach { it.closeProducer() } }
+    for (slot in texture.slots) {
+      val metalTexture = slot.presentation.texture
+      if (!metalTexture.isNull) pendingMetalDisposals.add(metalTexture.address)
+    }
   }
 
   /**
-   * Frees pending textures, except one the caller is about to draw: a texture handed back inside
-   * `acquireFrame` can be presented again in the same frame, and freeing it early makes
+   * Frees pending textures, except those of the ring the caller is about to draw: a ring handed
+   * back inside `acquireFrame` can be presented again in the same frame, and freeing it early makes
    * `BackendRenderTarget.makeMetal` `CFRetain` a released `MTLTexture` and trap. Runs with the
    * host's exclusive GPU access.
    */
-  private fun disposePendingMetalTextures(keepAlive: Long) {
+  private fun disposePendingMetalTextures(keepAlive: Set<Long>) {
     if (pendingMetalDisposals.isEmpty()) return
-    var deferred: Long? = null
+    val deferred = mutableListOf<Long>()
     while (true) {
       val address = pendingMetalDisposals.poll() ?: break
-      if (address == keepAlive) {
-        deferred = address
+      if (address in keepAlive) {
+        deferred += address
         continue
       }
       // Order matters: Skia holds a surface wrapping this texture, so that has to go first.
       presenter.forget(address)
       MetalTexture.dispose(address)
     }
-    deferred?.let(pendingMetalDisposals::add)
+    pendingMetalDisposals.addAll(deferred)
   }
 
   override fun contextReplaced() {
@@ -145,7 +169,7 @@ internal class MetalMapHost(
   override fun closeTextures() {
     textures.releaseAll()
     presentationHost.runOnGpuThread {
-      disposePendingMetalTextures(keepAlive = 0L)
+      disposePendingMetalTextures(keepAlive = emptySet())
       presenter.closeAll()
     }
   }
@@ -155,6 +179,13 @@ internal class MetalMapHost(
     vulkan = null
     angle?.close()
     angle = null
+  }
+
+  internal class SharedRing(val slots: List<SharedTexture>) {
+    val extent: MapExtent
+      get() = slots.first().presentation.extent
+
+    val target: MlnFfiRenderTarget = TextureRingTarget(slots.map { it.target })
   }
 
   internal class SharedTexture(

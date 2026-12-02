@@ -1,7 +1,6 @@
 package org.maplibre.compose.map
 
-import kotlin.time.Duration
-import kotlin.time.TimeSource
+import js.numbers.JsNumbers.toKotlinDouble
 import org.maplibre.compose.gljs.GlJsFrameTarget
 import org.maplibre.compose.gljs.GlJsSurfaceSession
 import web.animations.cancelAnimationFrame
@@ -11,8 +10,6 @@ import web.dom.document
 import web.events.EventHandler
 import web.html.HTMLElement
 import web.resize.ResizeObserver
-import web.timers.clearTimeout
-import web.timers.setTimeout
 
 /** Owns the DOM and frame requests, independently of the framework hosting the container. */
 internal class WebMapSurface(
@@ -22,8 +19,7 @@ internal class WebMapSurface(
   val element = document.createElement("div").unsafeCast<HTMLElement>()
   private var renderer: GlJsMapSession? = null
   private var frame: web.animations.FrameRequestId? = null
-  private var timer: web.timers.Timeout? = null
-  private val pacer = MapFramePacer(followsFrameClock = true)
+  private val pacer = FrameClockPacer()
   private var closed = false
   private var host: HTMLElement? = null
   private var extent = MapExtent.fromLogical(1, 1, browserPixelRatio())
@@ -116,33 +112,19 @@ internal class WebMapSurface(
 
   override fun requestFrame() {
     if (closed || !isActive || frame != null || renderer == null) return
-    timer?.let(::clearTimeout)
-    timer = null
-    val remaining = pacer.remaining(renderer?.maximumFps)
-    if (remaining > Duration.ZERO) {
-      timer =
-        setTimeout(
-          {
-            timer = null
-            requestFrame()
-          },
-          ((remaining.inWholeNanoseconds + 999_999) / 1_000_000)
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt(),
-        )
-      return
-    }
-    frame = requestAnimationFrame {
+    // Draws on the first animation frame that the frame rate cap allows.
+    frame = requestAnimationFrame { time ->
       frame = null
       if (!closed && isActive) {
         try {
-          if (pacer.remaining(renderer?.maximumFps) > Duration.ZERO) {
+          val frameTimeNanos = (time.toKotlinDouble() * 1_000_000).toLong()
+          val fps = renderer?.maximumFps
+          if (!pacer.allows(frameTimeNanos, fps)) {
             requestFrame()
             return@requestAnimationFrame
           }
-          val start = TimeSource.Monotonic.markNow()
           if (renderer?.render(GlJsFrameTarget.OwnCanvas, extent) == true) {
-            pacer.rendered(start)
+            pacer.rendered(frameTimeNanos, fps)
             if (presentFrames) {
               hasPresentedFrame = true
               updateVisibility()
@@ -156,8 +138,6 @@ internal class WebMapSurface(
   }
 
   private fun cancelFrame() {
-    timer?.let(::clearTimeout)
-    timer = null
     frame?.let(::cancelAnimationFrame)
     frame = null
   }

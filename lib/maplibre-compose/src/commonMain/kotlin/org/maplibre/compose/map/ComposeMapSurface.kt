@@ -22,11 +22,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** The platform transaction behind a Compose map surface. Accessed on the Compose thread. */
 internal interface ComposeMapSurface {
@@ -77,6 +75,48 @@ internal class MapFramePacer(private val followsFrameClock: Boolean = false) {
   }
 }
 
+/**
+ * Frame rate caps for drivers that follow a display frame clock. Each display frame asks [allows]
+ * with its frame time, so a cap never makes a map miss a frame that it could draw on, and calls
+ * [rendered] only when a frame actually completes.
+ *
+ * Allowed frames fall on a grid of the cap's period, so that over any span the map draws no more
+ * than the cap's rate, give or take one frame. A frame up to a tenth of a period early takes the
+ * grid's next point, since frame times carry jitter at the display cadence. A frame a whole period
+ * past it, as after an idle spell, starts the grid again.
+ */
+internal class FrameClockPacer {
+  private var next: Long? = null
+  private var lastFps: Int? = null
+
+  fun allows(frameTimeNanos: Long, maximumFps: Int?): Boolean {
+    val fps = maximumFps?.takeIf { it > 0 } ?: return true
+    if (fps != lastFps) return true
+    val point = next ?: return true
+    val period = 1_000_000_000L / fps
+    return frameTimeNanos >= point - period / 10
+  }
+
+  /** Records a frame that completed on the display frame at [frameTimeNanos]. */
+  fun rendered(frameTimeNanos: Long, maximumFps: Int?) {
+    val fps = maximumFps?.takeIf { it > 0 }
+    if (fps == null) {
+      next = null
+      lastFps = null
+      return
+    }
+    val period = 1_000_000_000L / fps
+    val point = if (fps == lastFps) next else null
+    lastFps = fps
+    next =
+      when {
+        point == null || frameTimeNanos >= point + period -> frameTimeNanos + period
+        frameTimeNanos >= point - period / 10 -> point + period
+        else -> point
+      }
+  }
+}
+
 /** A wake-up channel carries no work count. Dirtiness is consumed only when preparation starts. */
 private class MapFrameRequests : AutoCloseable {
   private val dirty = AtomicBoolean(true)
@@ -124,43 +164,40 @@ private class MapSurfaceNode(
   private var presentFrames: Boolean,
 ) : Modifier.Node(), LayoutModifierNode, DrawModifierNode {
   private var requests = MapFrameRequests()
-  private var pacer = MapFramePacer(followsFrameClock = true)
+  private var pacer = FrameClockPacer()
   private var wakeJob: Job? = null
   private var extent = MapExtent.Empty
-  private var framePermitted = false
+  private var permittedFrameTimeNanos: Long? = null
 
   override fun onAttach() {
     requests = MapFrameRequests()
-    pacer = MapFramePacer(followsFrameClock = true)
+    pacer = FrameClockPacer()
     extent = MapExtent.Empty
-    framePermitted = false
+    permittedFrameTimeNanos = null
     val currentRequests = requests
     surface.setPresentFrames(presentFrames)
     surface.attach(currentRequests::request)
     wakeJob = coroutineScope.launch {
       while (currentRequests.awaitWake()) {
-        if (!currentRequests.pending || framePermitted) continue
-        while (currentRequests.pending) {
-          val remaining = pacer.remaining(surface.maximumFps)
-          if (remaining == Duration.ZERO) break
-          // A setting change or a new request can shorten the deadline while we are waiting.
-          withTimeoutOrNull(remaining) { currentRequests.awaitWake() }
-        }
-        withFrameNanos {
-          if (currentRequests.pending) {
-            if (surface.preparesOnFrame) {
-              if (!extent.isEmpty) {
-                currentRequests.consume()
-                val start = TimeSource.Monotonic.markNow()
-                if (Snapshot.withoutReadObservation { surface.prepare(extent) }) {
-                  pacer.rendered(start)
+        // Draws on the first display frame that the frame rate cap allows.
+        while (currentRequests.pending && permittedFrameTimeNanos == null) {
+          if (extent.isEmpty) break
+          withFrameNanos { frameTimeNanos ->
+            val fps = surface.maximumFps
+            if (currentRequests.pending && pacer.allows(frameTimeNanos, fps)) {
+              if (surface.preparesOnFrame) {
+                if (!extent.isEmpty) {
+                  currentRequests.consume()
+                  if (Snapshot.withoutReadObservation { surface.prepare(extent) }) {
+                    pacer.rendered(frameTimeNanos, fps)
+                  }
                 }
+              } else {
+                permittedFrameTimeNanos = frameTimeNanos
               }
-            } else {
-              framePermitted = true
+              invalidateMeasurement()
+              if (surface.preparesOnFrame) invalidateDraw()
             }
-            invalidateMeasurement()
-            if (surface.preparesOnFrame) invalidateDraw()
           }
         }
       }
@@ -195,17 +232,23 @@ private class MapSurfaceNode(
     extent = next
     if (resized) requests.request()
     var attempted = false
-    if (
-      !surface.preparesOnFrame && !next.isEmpty && (framePermitted || resized) && requests.pending
+    val frameTimeNanos = permittedFrameTimeNanos
+    val uncapped = surface.maximumFps?.takeIf { it > 0 } == null
+    if (next.isEmpty) {
+      permittedFrameTimeNanos = null
+    } else if (
+      !surface.preparesOnFrame &&
+        (frameTimeNanos != null || (resized && uncapped)) &&
+        requests.pending
     ) {
-      framePermitted = false
-      if (pacer.remaining(surface.maximumFps) == Duration.ZERO) {
-        requests.consume()
-        attempted = true
-        val start = TimeSource.Monotonic.markNow()
-        // Publish before sibling overlays are placed; drawing would be too late.
-        if (Snapshot.withoutReadObservation { surface.prepare(next) }) pacer.rendered(start)
-      } else requests.request()
+      permittedFrameTimeNanos = null
+      requests.consume()
+      attempted = true
+      // Publish before sibling overlays are placed; drawing would be too late.
+      if (Snapshot.withoutReadObservation { surface.prepare(next) }) {
+        if (frameTimeNanos != null) pacer.rendered(frameTimeNanos, surface.maximumFps)
+        else pacer.rendered(0L, null)
+      }
     }
     Snapshot.withoutReadObservation { surface.present(next) }
     // Placement readers must observe the projection published during this measurement.
