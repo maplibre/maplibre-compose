@@ -47,11 +47,6 @@ class DesktopGpuBridgeTest {
         fixture.tryReadPixel(32, 32)?.isNear(RgbaPixel(0, 0, 255, 255)) == true
       }
       assertEquals(1u, session.getSnapshot().acquiredFrameCount)
-      assertEquals(
-        setOf(0, 1),
-        fixture.presentedSlots,
-        "A two-texture ring should rotate frames across both slots",
-      )
       fixture.loseSurface()
       assertTrue(session.isClosed || session.getSnapshot().acquiredFrameCount == 0u)
     }

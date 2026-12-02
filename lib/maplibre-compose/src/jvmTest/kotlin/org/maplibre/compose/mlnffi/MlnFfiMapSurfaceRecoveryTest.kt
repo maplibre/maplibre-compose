@@ -51,6 +51,46 @@ class MlnFfiMapSurfaceRecoveryTest {
   }
 
   @Test
+  fun resizing_a_desktop_surface_observes_maximum_fps() = runFfiComposeUiTest {
+    mainClock.autoAdvance = false
+    val starts = mutableListOf<Long>()
+    val recording = RecordingRenderer()
+    val capped =
+      object : MlnFfiMapRenderer by recording {
+        override val maximumFps = 10
+
+        override fun render(
+          host: MlnFfiMapHostSession,
+          frame: MlnFfiMapFrame,
+          captureProjection: Boolean,
+        ): MlnFfiFrameResult {
+          starts += mainClock.currentTime
+          return recording.render(host, frame, captureProjection)
+        }
+      }
+    val factory = FakeMlnFfiMapHostFactory()
+    val result = factory.create(factory.bridges.single())
+    val width = mutableStateOf(64.dp)
+    setContent { MlnFfiMapSurface(capped, result, Modifier.size(width.value, 64.dp)) }
+    waitUntil(timeoutMillis = TimeoutMillis) {
+      mainClock.advanceTimeByFrame()
+      starts.size == 1
+    }
+    // Rapid resizes on consecutive display frames must not bypass the 10 fps cap.
+    repeat(3) { step ->
+      width.value = (65 + step).dp
+      mainClock.advanceTimeByFrame()
+    }
+    assertEquals(1, starts.size, "Resizing on consecutive frames bypassed maximumFps: $starts")
+    waitUntil(timeoutMillis = TimeoutMillis) {
+      mainClock.advanceTimeByFrame()
+      starts.size == 2
+    }
+    val interval = (starts[1] - starts[0]).milliseconds
+    assertTrue(interval >= 90.milliseconds, "Resized frame bypassed maximumFps: $interval")
+  }
+
+  @Test
   fun detaching_finishes_consumer_reads() {
     val host = FakeMlnFfiMapHost()
     var completed = 0

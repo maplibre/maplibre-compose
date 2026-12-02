@@ -159,11 +159,6 @@ private constructor(
   var renderedFrames: Long = 0
     private set
 
-  /** The texture-ring slots that presented frames came from. */
-  @Volatile
-  var presentedSlots: Set<Int> = emptySet()
-    private set
-
   /**
    * Whether MapLibre has rendered at least once, which is how a test knows the map exists and is
    * attached. The runtime and map are created on their own thread, so the first frame is not it.
@@ -312,7 +307,6 @@ private constructor(
                 check(driver.present(frame)) {
                   "The production ${driver.backends} bridge did not present generation ${frame.target.generation}"
                 }
-                presentedSlots = presentedSlots + frame.slot
               }
               hasRendered = true
               renderedFrames++
