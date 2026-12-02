@@ -600,7 +600,10 @@ depends = ["deps:benchmarks"]
 run = "python benchmarks/build_ios.py"
 [tasks."benchmark:build:js"]
 depends = ["deps:benchmarks"]
-run = "./gradlew :demo-app:common:jsBrowserDevelopmentWebpack"
+run = "./gradlew :demo-app:common:jsBrowserDistribution"
+[tasks."benchmark:build:wasm"]
+depends = ["deps:benchmarks"]
+run = "./gradlew :demo-app:common:wasmJsBrowserDistribution"
 [tasks."benchmark:build:desktop"]
 depends = ["deps:benchmarks"]
 run = "./gradlew :demo-app:desktop:createDistributable"

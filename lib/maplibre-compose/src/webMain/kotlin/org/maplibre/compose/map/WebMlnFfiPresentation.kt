@@ -98,6 +98,7 @@ internal class WebMlnFfiPresentation(
     var releaseRequested: Boolean = false
     var serviceQueued: Boolean = false
     var servicing: Boolean = false
+    var rendering: Boolean = false
     var onGlStateMutated: () -> Unit = {}
     var pendingClose: CompletableDeferred<Unit>? = null
     val released: CompletableDeferred<Unit> = CompletableDeferred()
@@ -106,15 +107,24 @@ internal class WebMlnFfiPresentation(
       RenderSessionAttachOptions(
         driver = RenderDriverKind.CALLER_GRAPHICS_THREAD,
         producerSyncKinds = GpuSyncKindFlag.QUEUE_ORDER or GpuSyncKindFlag.CPU_COMPLETE,
-        frameWake = Wake { if (!releaseRequested) host.requestFrame() },
+        frameWake = Wake { if (!releaseRequested && !rendering) host.requestFrame() },
         redrawWake =
           Wake {
             redrawRequested = true
-            if (!releaseRequested) host.requestFrame()
+            if (!releaseRequested) {
+              if (!rendering && phase == Phase.Ready) {
+                queueDemand(this)
+              }
+              host.requestFrame()
+            }
           },
         driverWorkWake =
           Wake {
-            scheduleService()
+            if (phase == Phase.Ready && !releaseRequested && target is WebGlBorrowedRenderTarget) {
+              if (!rendering) host.requestFrame()
+            } else {
+              scheduleService()
+            }
           },
       )
 
@@ -285,6 +295,9 @@ internal class WebMlnFfiPresentation(
   override fun requestRender() {
     val current = attachment ?: return
     current.redrawRequested = true
+    if (!current.rendering && current.phase == Phase.Ready && !current.releaseRequested) {
+      queueDemand(current)
+    }
     current.host.requestFrame()
   }
 
@@ -358,35 +371,43 @@ internal class WebMlnFfiPresentation(
       return MlnFfiFrameResult.AwaitUpdate
     }
 
-    // Demand any pending redraw before draining so CALLER_GRAPHICS_THREAD can draw in this pass.
-    demandAfterRedraw(current, session)
-    // Pump queued driver work inside the caller's WebGL render period.
-    current.serviceNow(notifyHostGlState = false)
+    current.rendering = true
+    try {
+      // Queue any pending redraw before servicing so CALLER_GRAPHICS_THREAD can draw in this pass.
+      queueDemand(current)
+      // Pump queued driver work inside the caller's WebGL render period.
+      current.serviceNow(notifyHostGlState = false)
 
-    val completed =
-      try {
-        val results = session.drainFrameResults()
-        val chosen =
-          results.firstOrNull { it.disposition == RenderResult.FAILED }
-            ?: results.lastOrNull { it.disposition == RenderResult.RENDERED }
-            ?: results.lastOrNull()
-        if (chosen != null) current.demandPending = false
-        chosen
-      } catch (error: MaplibreException) {
-        throw sessionFailed(session, error)
+      val completed =
+        try {
+          val results = session.drainFrameResults()
+          val chosen =
+            results.firstOrNull { it.disposition == RenderResult.FAILED }
+              ?: results.lastOrNull { it.disposition == RenderResult.RENDERED }
+              ?: results.lastOrNull()
+          if (chosen != null) current.demandPending = false
+          chosen
+        } catch (error: MaplibreException) {
+          throw sessionFailed(session, error)
+        }
+
+      val outcome =
+        if (completed == null) {
+          MlnFfiFrameResult.AwaitUpdate
+        } else {
+          presentResult(current, map, session, frame, completed, captureProjection)
+        }
+
+      if (current.redrawRequested && !current.demandPending) {
+        // Demand the next frame now (after releasing slot 0) so the async map actor samples
+        // animations before the next display vsync instead of parking inside the next rAF.
+        queueDemand(current)
+        current.host.requestFrame()
       }
-
-    val outcome =
-      if (completed == null) {
-        MlnFfiFrameResult.AwaitUpdate
-      } else {
-        presentResult(current, map, session, frame, completed, captureProjection)
-      }
-
-    if (current.redrawRequested && !current.demandPending) {
-      current.host.requestFrame()
+      return outcome
+    } finally {
+      current.rendering = false
     }
-    return outcome
   }
 
   private fun startAttach(
@@ -458,6 +479,7 @@ internal class WebMlnFfiPresentation(
       current.redrawRequested = true
       attachCount++
       onAttached()
+      queueDemand(current)
       current.host.requestFrame()
     }
 
@@ -560,6 +582,7 @@ internal class WebMlnFfiPresentation(
           current.redrawRequested = true
           retargetCount++
           onAttached()
+          queueDemand(current)
           current.host.requestFrame()
         }
         current.serviceNow(notifyHostGlState = false)
@@ -631,7 +654,8 @@ internal class WebMlnFfiPresentation(
     )
   }
 
-  private fun demandAfterRedraw(current: WebAttachment, session: RenderSessionHandle) {
+  private fun queueDemand(current: WebAttachment) {
+    val session = current.session ?: return
     if (current.demandPending || !current.redrawRequested) return
     current.redrawRequested = false
     current.demandPending = true
@@ -641,7 +665,6 @@ internal class WebMlnFfiPresentation(
       current.demandPending = false
       throw sessionFailed(session, error)
     }
-    current.serviceNow(notifyHostGlState = false)
   }
 
   private fun sessionFailed(session: RenderSessionHandle, cause: Throwable?): Throwable {
