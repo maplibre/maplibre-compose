@@ -1,5 +1,10 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package org.maplibre.compose.style
 
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -19,7 +24,6 @@ internal class StyleImageRegistry(
   private val entries = mutableMapOf<StyleImageRequest, Entry>()
   // Keyed by content, so painters that draw identical pixels share one style image.
   private val definitions = mutableMapOf<Content, StyleImageDefinition>()
-  private val ids = IncrementingId("image")
 
   val pending: Boolean
     get() = entries.values.any { it.definition == null }
@@ -65,7 +69,7 @@ internal class StyleImageRegistry(
 
   private fun definition(content: ResolvedStyleImage): StyleImageDefinition =
     definitions.getOrPut(Content(content.image.pixels, content.sdf, content.stretch)) {
-      StyleImageDefinition(ids.next(), content.image, content.sdf, content.stretch)
+      StyleImageDefinition(nextImageId(), content.image, content.sdf, content.stretch)
     }
 
   private data class Content(val pixels: EnginePixels, val sdf: Boolean, val stretch: ImageStretch?)
@@ -73,5 +77,14 @@ internal class StyleImageRegistry(
   private class Entry {
     var definition: StyleImageDefinition? = null
     var job: Job? = null
+  }
+
+  private companion object {
+    // Process-wide, so no two images ever share a name. A native style can outlive the registry
+    // that filled it, as across a snapshotter's captures, and MapLibre Native treats a same-size
+    // image under a known name as an in-place update that tiles laid out earlier keep drawing.
+    private val imageCounter = AtomicLong(0)
+
+    fun nextImageId(): String = "__MAPLIBRE_COMPOSE_image_${imageCounter.fetchAndIncrement()}"
   }
 }

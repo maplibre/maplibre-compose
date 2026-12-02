@@ -202,6 +202,22 @@ class StyleNodeImageTest {
   }
 
   @Test
+  fun separate_styles_never_reuse_an_image_name() = runTest {
+    // A snapshotter fills one native style from a new StyleNode for each capture.
+    val names =
+      listOf(1, 2).map { width ->
+        val root =
+          StyleNode(RecordingStyleBinding(), backgroundScope, prepareImage = { content(width) })
+        root.children += imageLayer("pattern", painter(Color.Red))
+        root.commit()
+        runCurrent()
+        assertNotNull(root.takeRevision()).images.single().id.also { root.close() }
+      }
+
+    assertEquals(2, names.toSet().size)
+  }
+
+  @Test
   fun images_prepared_while_the_consumer_is_busy_produce_one_revision() = runTest {
     val requests = listOf(painter(Color.Red), painter(Color.Green), painter(Color.Blue))
     val ready = CompletableDeferred<Unit>()
