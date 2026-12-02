@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -160,7 +161,10 @@ class MapInputModifierTest {
     setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state)) }
     waitForIdle()
     val map = mapNode()
-    val before = map.captureToImage().toPixelMap()[50, 50]
+    // The middle of the selection, which the recognizer reports in dp.
+    val probeX = with(density) { 70.dp.roundToPx() }
+    val probeY = with(density) { 50.dp.roundToPx() }
+    val before = map.captureToImage().toPixelMap()[probeX, probeY]
     map.performKeyInput { keyDown(Key.ShiftLeft) }
     map.performMouseInput {
       moveTo(Offset(20f, 20f))
@@ -170,11 +174,14 @@ class MapInputModifierTest {
     waitForIdle()
     val down = target.inputs.filterIsInstance<GestureInput.PointerDown>().single()
     assertEquals(GestureDragAction.BOX_ZOOM, down.value.dragAction)
-    assertTrue(before != map.captureToImage().toPixelMap()[50, 50], "no selection was drawn")
+    assertTrue(
+      before != map.captureToImage().toPixelMap()[probeX, probeY],
+      "no selection was drawn",
+    )
     map.performMouseInput { release() }
     map.performKeyInput { keyUp(Key.ShiftLeft) }
     waitForIdle()
-    assertEquals(before, map.captureToImage().toPixelMap()[50, 50])
+    assertEquals(before, map.captureToImage().toPixelMap()[probeX, probeY])
   }
 
   @Test
