@@ -21,6 +21,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-ci-deps
+        with:
+          maplibre-gl-js-cache: "true"
       - run: mise run publish:release
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername:
@@ -38,7 +40,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1.8.3
+      # useblacksmith/checkout checks `git rev-parse refs/tags/<tag>` without
+      # peeling to a commit, so on annotated/signed tags it force-fetches
+      # `+<commit>:refs/tags/<tag>` and overwrites the tag object with a
+      # lightweight tag. actions/checkout peels `^{commit}` and preserves the
+      # annotated tag body for release_notes.py.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Notes come from the annotated tag object, including on reruns.
           fetch-depth: 0
@@ -72,6 +79,7 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           pnpm-cache: "true"
+          maplibre-gl-js-cache: "true"
       - run: mise run build:pages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
