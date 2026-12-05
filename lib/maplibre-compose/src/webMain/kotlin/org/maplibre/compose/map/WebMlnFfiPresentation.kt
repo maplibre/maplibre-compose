@@ -482,6 +482,7 @@ internal class WebMlnFfiPresentation(
         current.targetGeneration = null
         session.discarding.resize(next.extent.toLogicalExtent())
         resizeCount++
+        onAttached()
         current.redrawRequested = false
         current.demandPending = true
         try {
