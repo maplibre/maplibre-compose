@@ -4,10 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Surface
 import java.util.concurrent.FutureTask
-import kotlin.time.Duration
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.nativeffi.FramePacingOptions
 
 /**
  * Presents a map on Android [Surface]s through a render session whose graphics context MapLibre
@@ -28,17 +26,7 @@ internal class AndroidMlnFfiSurfaceController(
   logger: MapLog?,
   maximumFps: Int? = null,
   private val onFailure: (Throwable) -> Unit = {},
-) :
-  MlnFfiSurfaceRenderLoop<Surface>(
-    renderer,
-    logger,
-    "Android",
-    // The session's pacing keeps the frame-rate limit.
-    maximumFps = null,
-    followsFrameClock = true,
-    retainsSessionAcrossSurfaces = true,
-  ),
-  AutoCloseable {
+) : MlnFfiSurfaceRenderLoop<Surface>(renderer, logger, "Android", maximumFps), AutoCloseable {
   override val isClosed: Boolean
     get() = closed
 
@@ -46,17 +34,8 @@ internal class AndroidMlnFfiSurfaceController(
 
   private val main = Handler(Looper.getMainLooper())
 
-  // Main-thread state.
-  private var pacerFps = maximumFps
-
-  override val frameDemands: MlnFfiFrameDemands
-    get() =
-      MlnFfiFrameDemands.Paced(
-        FramePacingOptions(maximumFramesPerSecond = pacerFps?.takeIf { it > 0 }?.toUInt()),
-      )
-
   fun surfaceCreated(surface: Surface, width: Int, height: Int, scaleFactor: Double) {
-    onMain { attachSurface(MapExtent.fromPhysical(width, height, scaleFactor)) { surface } }
+    onMain { attachSurface(MapExtent.fromPhysical(width, height, scaleFactor), surface) }
   }
 
   fun surfaceChanged(width: Int, height: Int, scaleFactor: Double) {
@@ -79,15 +58,6 @@ internal class AndroidMlnFfiSurfaceController(
     }
   }
 
-  override fun setMaximumFps(maximumFps: Int?) {
-    schedule(Duration.ZERO) {
-      if (closed || pacerFps == maximumFps) return@schedule
-      pacerFps = maximumFps
-      // The next frame pass gives the session the new rate.
-      requestFrame()
-    }
-  }
-
   override fun close() {
     if (closed) return
     tearDownOnMain {
@@ -104,19 +74,10 @@ internal class AndroidMlnFfiSurfaceController(
 
   override fun isRenderThread(): Boolean = Looper.myLooper() == Looper.getMainLooper()
 
-  override fun schedule(delay: Duration, action: () -> Unit): ScheduledAction? {
+  override fun schedule(action: () -> Unit): ScheduledAction? {
     if (closed) return null
     val runnable = Runnable { action() }
-    val posted =
-      if (delay > Duration.ZERO) main.postDelayed(runnable, delay.inWholeMillisRoundedUp())
-      else main.post(runnable)
-    return if (posted) ScheduledAction { main.removeCallbacks(runnable) } else null
-  }
-
-  override fun scheduleFrame(delay: Duration, action: () -> Unit): ScheduledAction? {
-    checkRenderThread()
-    // A paced session's frame passes only take results, so they need not wait for a display frame.
-    return schedule(delay, action)
+    return if (main.post(runnable)) ScheduledAction { main.removeCallbacks(runnable) } else null
   }
 
   override fun <T> runAndWait(action: () -> T): T = postToMain(action).get()
@@ -132,7 +93,7 @@ internal class AndroidMlnFfiSurfaceController(
   }
 
   private fun onMain(action: () -> Unit) {
-    if (isRenderThread()) action() else schedule(Duration.ZERO, action)
+    if (isRenderThread()) action() else schedule(action)
   }
 
   /** Like [runAndWait], but drops a queued frame instead of drawing it while the caller waits. */
@@ -153,5 +114,3 @@ internal class AndroidMlnFfiSurfaceController(
   private fun <T> postToMain(action: () -> T): FutureTask<T> =
     FutureTask(action).also { check(main.post(it)) { "The Android main thread is shutting down" } }
 }
-
-private fun Duration.inWholeMillisRoundedUp(): Long = (inWholeNanoseconds + 999_999) / 1_000_000

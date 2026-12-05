@@ -14,11 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.AndroidRenderMode
+import org.maplibre.compose.map.ObserveLifecycleStarted
 import org.maplibre.compose.map.RenderBackend
 
 /** The bridges an Android surface can present, in the order the platform default prefers them. */
@@ -75,7 +73,6 @@ internal fun AndroidMlnFfiSurface(
   presentWindow: Boolean = true,
 ) {
   val density = LocalDensity.current.density.toDouble()
-  val lifecycleOwner = LocalLifecycleOwner.current
   val controller =
     remember(renderer, backend) {
       AndroidMlnFfiSurfaceController(renderer, backend, logger, maximumFps)
@@ -83,18 +80,7 @@ internal fun AndroidMlnFfiSurface(
 
   SideEffect { controller.setMaximumFps(maximumFps) }
 
-  DisposableEffect(controller, lifecycleOwner) {
-    val observer = LifecycleEventObserver { _, event ->
-      when (event) {
-        Lifecycle.Event.ON_START -> controller.setActive(true)
-        Lifecycle.Event.ON_STOP -> controller.setActive(false)
-        else -> Unit
-      }
-    }
-    lifecycleOwner.lifecycle.addObserver(observer)
-    controller.setActive(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-  }
+  ObserveLifecycleStarted(controller, controller::setActive)
 
   DisposableEffect(controller) { onDispose { controller.close() } }
 

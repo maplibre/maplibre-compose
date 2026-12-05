@@ -6,9 +6,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 
 @Composable internal actual fun mapPresentationHostIdentity(): Any = Unit
 
@@ -23,16 +20,8 @@ internal actual fun rememberComposeMapPresentation(
       AppleMapPresentation(state, presentationOwner, options)
     }
   DisposableEffect(presentation) { onDispose { presentation.close() } }
-  val lifecycle = LocalLifecycleOwner.current.lifecycle
-  DisposableEffect(presentation, lifecycle) {
-    val observer = LifecycleEventObserver { _, _ ->
-      if (!state.isClosed && !presentation.isClosed) {
-        presentation.isActive = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-      }
-    }
-    lifecycle.addObserver(observer)
-    presentation.isActive = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-    onDispose { lifecycle.removeObserver(observer) }
+  ObserveLifecycleStarted(presentation) { started ->
+    if (!state.isClosed && !presentation.isClosed) presentation.isActive = started
   }
   return presentation.Content(options) { session, clicks, canPresentFrames ->
     ComposeMapPresentation(
