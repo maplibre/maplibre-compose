@@ -1,11 +1,8 @@
 package org.maplibre.compose.interaction
 
 import androidx.compose.runtime.Immutable
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.interaction.internal.CameraConfiguration
 import org.maplibre.compose.interaction.internal.InteractionCallbacks
-import org.maplibre.compose.interaction.internal.requireNonnegativeFinite
 import org.maplibre.compose.util.formatToString
 
 /** Keeps configuration blocks scoped to their current input or camera component. */
@@ -21,8 +18,6 @@ public annotation class MapInteractionDsl
 @Immutable
 public data class MapInteractions
 private constructor(
-  /** How long compose's own recognizers in the browser ease a key or a tap's step. */
-  internal val animationDuration: Duration = 300.milliseconds,
   internal val camera: CameraConfiguration,
   internal val callbacks: InteractionCallbacks,
 ) {
@@ -34,11 +29,7 @@ private constructor(
 
   private constructor(
     builder: Builder,
-  ) : this(
-    builder.animationDuration,
-    builder.cameraBuilder.build(),
-    builder.callbacksBuilder.build(),
-  )
+  ) : this(builder.cameraBuilder.build(), builder.callbacksBuilder.build())
 
   // Callbacks are functions, so only their presence is shown.
   override fun toString(): String =
@@ -53,16 +44,10 @@ private constructor(
           callbacks.doubleClick?.let { "doubleClick" },
           callbacks.longClick?.let { "longClick" },
         ),
-      "animationDuration" to animationDuration,
     )
-
-  init {
-    requireNonnegativeFinite(animationDuration, "animationDuration")
-  }
 
   @MapInteractionDsl
   public class Builder internal constructor(from: MapInteractions) {
-    internal var animationDuration: Duration = from.animationDuration
     internal val cameraBuilder = CameraBuilder(from.camera)
     internal val callbacksBuilder = InteractionCallbacksBuilder(from.callbacks)
 

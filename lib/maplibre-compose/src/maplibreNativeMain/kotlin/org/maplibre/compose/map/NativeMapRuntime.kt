@@ -34,6 +34,3 @@ internal fun createNativeMapRuntime(options: MlnFfiRuntimeOptions): MapRuntime {
   owner.start()
   return runtime
 }
-
-internal val MapRuntime.nativeOwner: MlnFfiRuntime
-  get() = platformContext as MlnFfiRuntime

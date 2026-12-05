@@ -19,10 +19,7 @@ code at the two endpoints, since a description can be stale.
   implementation where a dump doesn't explain a behavior change.
 - Artifacts and platforms: diff module build files, publishing conventions, and
   documented platform support.
-- The native engine: the `maplibre-native-ffi` version in
-  `gradle/libs.versions.toml`.
-- The browser engine: the `third_party/maplibre-gl-js` pin and
-  `patches/maplibre-gl-js/`.
+- The engine: the `maplibre-native-ffi` version in `gradle/libs.versions.toml`.
 
 Report the net change: something added and reworked within the range appears
 only in its final form, or not at all. Cover only the artifacts that the release

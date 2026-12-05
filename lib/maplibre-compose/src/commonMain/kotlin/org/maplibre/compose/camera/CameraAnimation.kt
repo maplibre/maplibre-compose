@@ -2,6 +2,7 @@ package org.maplibre.compose.camera
 
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.map.MapOptionsDsl
 
 /**
@@ -13,7 +14,7 @@ import org.maplibre.compose.map.MapOptionsDsl
  * engine-dependent.
  */
 @Immutable
-public expect sealed interface CameraAnimation {
+public sealed interface CameraAnimation {
   /** The timing curve of the transition. */
   public val easing: CubicBezier
 
@@ -26,33 +27,30 @@ public expect sealed interface CameraAnimation {
    * [Standard] takes 300 milliseconds and uses [CubicBezier.Default].
    */
   @Immutable
-  public class Ease : CameraAnimation {
-    public val duration: Duration
-    override val easing: CubicBezier
-
+  public data class Ease
+  private constructor(
+    public val duration: Duration,
+    public override val easing: CubicBezier,
+  ) : CameraAnimation {
     /** Edits [from]; omitted settings inherit. */
     public constructor(
       from: Ease = Standard,
       block: Builder.() -> Unit,
-    )
+    ) : this(Builder(from).apply(block))
 
-    override fun equals(other: Any?): Boolean
-
-    override fun hashCode(): Int
-
-    override fun toString(): String
+    private constructor(builder: Builder) : this(builder.duration, builder.easing)
 
     @MapOptionsDsl
     public class Builder internal constructor(from: Ease?) {
       /** See [Ease.duration]. */
-      public var duration: Duration
+      public var duration: Duration = from?.duration ?: 300.milliseconds
       /** See [Ease.easing]. */
-      public var easing: CubicBezier
+      public var easing: CubicBezier = from?.easing ?: CubicBezier.Default
     }
 
     public companion object {
       /** The default direct camera transition. */
-      public val Standard: Ease
+      public val Standard: Ease = Ease(Builder(null))
     }
   }
 
@@ -67,42 +65,56 @@ public expect sealed interface CameraAnimation {
    * @property speed The average speed in screenfuls per second, where a screenful is the visible
    *   span of the map. Defaults to [DefaultSpeed]. Must be positive. Ignored when [duration] is
    *   set.
+   * @property minZoom Approximate lowest zoom used to shape the path. Native fits the flight toward
+   *   this value, even if the natural path stays above it. This is not a hard limit. Null uses the
+   *   engine's path.
    * @throws IllegalArgumentException if [speed] is not positive.
    */
   @Immutable
-  public class Fly : CameraAnimation {
-    public val duration: Duration?
-    public val speed: Double
-    override val easing: CubicBezier
+  public data class Fly
+  private constructor(
+    public val duration: Duration?,
+    public val speed: Double,
+    public override val easing: CubicBezier,
+    public val minZoom: Double?,
+  ) : CameraAnimation {
+    private constructor(
+      builder: Builder,
+    ) : this(
+      builder.duration,
+      builder.speed,
+      builder.easing,
+      builder.minZoom,
+    )
 
     /** Edits [from]; omitted settings inherit. */
     public constructor(
       from: Fly = Standard,
       block: Builder.() -> Unit,
-    )
+    ) : this(Builder(from).apply(block))
 
-    override fun equals(other: Any?): Boolean
-
-    override fun hashCode(): Int
-
-    override fun toString(): String
+    init {
+      require(speed > 0.0) { "Flight speed must be positive: $speed" }
+    }
 
     @MapOptionsDsl
     public class Builder internal constructor(from: Fly?) {
       /** See [Fly.duration]. */
-      public var duration: Duration?
+      public var duration: Duration? = from?.duration
       /** See [Fly.speed]. */
-      public var speed: Double
+      public var speed: Double = from?.speed ?: DefaultSpeed
       /** See [Fly.easing]. */
-      public var easing: CubicBezier
+      public var easing: CubicBezier = from?.easing ?: CubicBezier.Default
+      /** See [Fly.minZoom]. */
+      public var minZoom: Double? = from?.minZoom
     }
 
     public companion object {
       /** The default flight speed, in screenfuls per second. */
-      public val DefaultSpeed: Double
+      public const val DefaultSpeed: Double = 1.2 * 1.42
 
       /** The default flight transition. */
-      public val Standard: Fly
+      public val Standard: Fly = Fly(Builder(from = null))
     }
   }
 }

@@ -174,9 +174,8 @@ internal fun platformMainDispatcher(): CoroutineDispatcher =
  *
  * Closing a map or snapshotter leaves this runtime and its other children open.
  *
- * On MapLibre Native platforms, a long operation can delay other work on this runtime. A fatal
- * runtime failure closes all its maps and snapshotters. Use separate runtimes when their work must
- * run independently.
+ * A long operation can delay other work on this runtime. A fatal runtime failure closes all its
+ * maps and snapshotters. Use separate runtimes when their work must run independently.
  */
 @Stable
 public class MapRuntime
@@ -1230,10 +1229,8 @@ internal constructor(
   /**
    * Animates the specified camera properties after a viewport becomes available.
    *
-   * On native platforms, omitted properties keep their current animation and timing. A newer
-   * command replaces only its specified properties. Flight paths also own center and zoom together.
-   * On the browser, a new command stops the previous animation; omitted properties retain their
-   * current values. Viewport-inset changes can also stop browser animations.
+   * Omitted properties keep their current animation and timing. A newer command replaces only its
+   * specified properties. Flight paths also own center and zoom together.
    *
    * Returns when this command finishes or all its properties have been superseded. Other commands
    * may still be moving. Cancelling the coroutine stops waiting, but an already-started animation
@@ -1255,18 +1252,18 @@ internal constructor(
 
   /**
    * Changes zoom, bearing, or pitch while keeping [anchor] at its screen location at animation
-   * start. Null camera components are omitted and can animate independently on native platforms.
-   * The camera center moves to preserve the anchor; this operation does not accept a destination
-   * center or a flight animation.
+   * start. Null camera components are omitted and can animate independently. The camera center
+   * moves to preserve the anchor; this operation does not accept a destination center or a flight
+   * animation.
    *
    * Waits for an attached viewport. Camera padding and viewport insets both affect the anchor's
-   * screen location. This command leaves padding unspecified, so native padding animations can
-   * continue. Screen coordinates are relative to the full map, not its padded area.
+   * screen location. This command leaves padding unspecified, so padding animations can continue.
+   * Screen coordinates are relative to the full map, not its padded area.
    *
-   * An overlapping native command or any browser command supersedes this move. Accepted input, a
-   * logical viewport resize, changed viewport insets, or attachment loss cancels this call.
-   * Coroutine cancellation stops waiting; use [stopCameraMovement] to stop motion. Anchor geometry
-   * changes stop all camera animations.
+   * An overlapping camera command supersedes this move. Accepted input, a logical viewport resize,
+   * changed viewport insets, or attachment loss cancels this call. Coroutine cancellation stops
+   * waiting; use [stopCameraMovement] to stop motion. Anchor geometry changes stop all camera
+   * animations.
    *
    * Anchor preservation applies to flat Mercator maps, including pitched cameras. Camera
    * constraints take precedence and can move the anchor. Globe and terrain do not have this

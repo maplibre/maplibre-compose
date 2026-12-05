@@ -137,8 +137,7 @@ public sealed interface GeoJsonData {
  * @property synchronousTiling Whether each data update shows in the next frame. Camera and style
  *   changes made after the update wait for it, so large data delays them. Without it, the update
  *   shows once it is ready and doesn't delay other changes. Small, frequently updated sources can
- *   appear sooner with it. Source updates still return without waiting. Android, iOS, and desktop
- *   honor this option. The browser ignores it.
+ *   appear sooner with it. Source updates still return without waiting.
  * @property attributionHtml Attribution shown for this source, as HTML, or null for none.
  */
 @Immutable

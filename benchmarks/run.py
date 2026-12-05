@@ -6,12 +6,11 @@ import http.server
 import json
 import os
 import shlex
-import shutil
 import subprocess
-import tempfile
 import threading
 import time
 from pathlib import Path
+from typing import ClassVar
 
 from config import CASES, canonical_config
 from performance import analyze
@@ -227,40 +226,49 @@ def desktop(args, output):
             stop(app)
 
 
+class WebBundleHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map: ClassVar[dict[str, str]] = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+        ".wasm": "application/wasm",
+    }
+
+    def log_message(self, format, *args):
+        pass
+
+
+def serve_web(directory, playwright, args, output):
+    handler = functools.partial(WebBundleHandler, directory=str(directory))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        subprocess.run(
+            [
+                "node",
+                str(ROOT / "browser.cjs"),
+                playwright,
+                str(output),
+                args.config,
+                f"http://127.0.0.1:{server.server_port}/",
+            ],
+            check=True,
+            timeout=150,
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join()
+
+
 def web(args, output):
     call("mise", "run", "deps:chromium")
     playwright = str(
         Path(call("mise", "where", "npm:playwright")) / "node_modules/playwright"
     )
-    with tempfile.TemporaryDirectory(prefix="map-benchmark-web-") as directory:
-        for source in (
-            "demo-app/common/build/processedResources/js/main",
-            "demo-app/common/build/kotlin-webpack/js/developmentExecutable",
-        ):
-            shutil.copytree(source, directory, dirs_exist_ok=True)
-        handler = functools.partial(
-            http.server.SimpleHTTPRequestHandler, directory=directory
-        )
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        worker = threading.Thread(target=server.serve_forever, daemon=True)
-        worker.start()
-        try:
-            subprocess.run(
-                [
-                    "node",
-                    str(ROOT / "browser.cjs"),
-                    playwright,
-                    str(output),
-                    args.config,
-                    f"http://127.0.0.1:{server.server_port}/",
-                ],
-                check=True,
-                timeout=150,
-            )
-        finally:
-            server.shutdown()
-            server.server_close()
-            worker.join()
+    app = Path(args.app or "demo-app/common/build/dist/js/productionExecutable")
+    serve_web(app.resolve(), playwright, args, output)
 
 
 def is_simulator(device):
@@ -394,7 +402,8 @@ def main():
         help="Android serial, iOS simulator UDID, or physical iPhone identifier",
     )
     parser.add_argument(
-        "--app", help="Packaged desktop executable or override iOS .app path"
+        "--app",
+        help="Packaged desktop executable, web distribution directory, or override iOS .app path",
     )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--repeat", type=int, default=1)

@@ -114,7 +114,6 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           pnpm-cache: "true"
-          maplibre-gl-js-cache: "true"
       - run: mise run test:pages
         env:
           DOCS_BANNER: >-
@@ -174,8 +173,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci-deps
-        with:
-          maplibre-gl-js-cache: "true"
       - id: js-tests
         run: mise run test:js
       - id: wasm-tests
@@ -286,8 +283,6 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           android-emulator: ${{ matrix.api-level }}
-          # The artifact variant publishes the JS artifact in test:publishing.
-          maplibre-gl-js-cache: ${{ matrix.artifact_name != '' }}
       - id: android-host-tests
         if: ${{ matrix.api-level == 36 }}
         run: mise run test:android

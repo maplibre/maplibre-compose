@@ -16,8 +16,6 @@ import org.maplibre.nativeffi.AcquiredFrameHandle
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
-import org.maplibre.nativeffi.LogicalExtent
-import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MetalBorrowedTexture
 import org.maplibre.nativeffi.MetalBorrowedTexturesTarget
@@ -194,17 +192,6 @@ private fun borrowedRing(slots: List<MlnFfiRenderTarget>, extent: MapExtent): Re
  * The target's size in logical pixels, which the map's scale factor turns into pixels. MapLibre
  * rejects an empty size.
  */
-internal fun MapExtent.toLogicalSize() =
-  LogicalSize(width = width.coerceAtLeast(1).toUInt(), height = height.coerceAtLeast(1).toUInt())
-
-/** The target's size in logical pixels, with its scale factor. MapLibre rejects an empty size. */
-internal fun MapExtent.toLogicalExtent() =
-  LogicalExtent(
-    width = width.coerceAtLeast(1).toUInt(),
-    height = height.coerceAtLeast(1).toUInt(),
-    scaleFactor = scaleFactor,
-  )
-
 internal fun VulkanContextHandles.toFfi() =
   VulkanContextDescriptor(
     instance = NativePointer.ofAddress(instance.address),

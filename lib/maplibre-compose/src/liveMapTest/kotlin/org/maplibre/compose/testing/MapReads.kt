@@ -1,17 +1,40 @@
+@file:OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.testing
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import org.maplibre.compose.map.withPlatformMap
+import org.maplibre.compose.util.DelicateMaplibreComposeApi
+import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
-/** Ordered engine reads, including resources installed directly by a test. */
-internal expect suspend fun MapFixture.readLayerIds(): List<String>
+internal suspend fun MapFixture.readLayerIds(): List<String> =
+  state.withPlatformMap { map.listStyleLayers() }.await().map { it.id }
 
-internal expect suspend fun MapFixture.readSourceIds(): List<String>
+internal suspend fun MapFixture.readSourceIds(): List<String> =
+  state.withPlatformMap { map.listStyleSources() }.await().map { it.id }
 
-internal expect suspend fun MapFixture.readLayerProperty(
+internal suspend fun MapFixture.readLayerProperty(
   layerId: String,
   name: String,
-): JsonElement?
+): JsonElement? =
+  when (name) {
+    "minzoom",
+    "maxzoom" -> {
+      val layer = state.withPlatformMap { map.getStyleLayer(layerId) }.await()
+      (if (name == "minzoom") layer?.minZoom else layer?.maxZoom)
+        ?.takeIf(Double::isFinite)
+        ?.let(::JsonPrimitive)
+    }
+    else ->
+      state
+        .withPlatformMap { map.getStyleLayerProperty(layerId, name) }
+        .await()
+        ?.let { Json.parseToJsonElement(it) }
+  }
 
-/** Includes the library's reserved values, which the public global-state view omits. */
-internal expect suspend fun MapFixture.readGlobalState(): JsonObject?
+internal suspend fun MapFixture.readGlobalState(): JsonObject? =
+  Json.parseToJsonElement(state.withPlatformMap { map.getGlobalState() }.await()).jsonObject

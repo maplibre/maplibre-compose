@@ -39,8 +39,8 @@ public class StyleSources internal constructor(private val style: MapStyleState)
   Iterable<SourceHandle> {
   /**
    * Returns the current generation's handle for [id], or null when unavailable or absent. A source
-   * whose style-spec type has no handle interface in this version, such as a GL JS video or canvas
-   * source, has a handle that implements only [SourceHandle].
+   * whose style-spec type has no handle interface in this version, such as a video source, has a
+   * handle that implements only [SourceHandle].
    */
   public operator fun get(id: String): SourceHandle? = style.sourceHandle(id)
 
@@ -198,7 +198,7 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
   /**
    * Returns whether symbol placement changes cross-fade, or null while no style is ready.
    *
-   * The cross-fade is engine behavior outside the style spec. MapLibre GL JS always reports true.
+   * The cross-fade is engine behavior outside the style spec.
    */
   public suspend fun placementTransitions(): Boolean? = style.placementTransitions()
 
@@ -206,8 +206,7 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
    * Sets whether symbol placement changes cross-fade. A cleared cross-fade applies placement
    * changes to the next rendered frame, which suits features that move at pointer frequency.
    *
-   * MapLibre GL JS logs a warning and keeps the cross-fade. Does nothing and logs a warning while
-   * no style is ready.
+   * Does nothing and logs a warning while no style is ready.
    */
   public fun setPlacementTransitions(enabled: Boolean) {
     style.setPlacementTransitions(enabled)

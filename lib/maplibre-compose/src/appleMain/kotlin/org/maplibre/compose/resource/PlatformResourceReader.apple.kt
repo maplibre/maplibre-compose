@@ -21,7 +21,7 @@ import platform.Foundation.dataWithContentsOfURL
  * drain, so each read drains a pool of its own.
  */
 @OptIn(BetaInteropApi::class, ExperimentalForeignApi::class)
-internal actual fun readPlatformResourceBytes(url: String): ByteArray = autoreleasepool {
+internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray = autoreleasepool {
   try {
     val nsUrl =
       NSURL.URLWithString(url)

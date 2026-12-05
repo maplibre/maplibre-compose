@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlinx.coroutines.runBlocking
 import org.maplibre.nativeffi.ResourceErrorReason
 import org.maplibre.nativeffi.ResourceResponseStatus
 
@@ -22,7 +23,9 @@ class DesktopResourceReadTest {
     fixture.close()
   }
 
-  private fun read(url: String) = readResource(url, requestedUrl = url, logger = null)
+  private fun read(url: String) = runBlocking {
+    readResource(url, requestedUrl = url, logger = null)
+  }
 
   @Test
   fun `a file whose path contains spaces is read`() {
@@ -123,7 +126,7 @@ class DesktopResourceReadTest {
     val requested = "maplibre://styles/absent.json"
     val resolved = fixture.missing("absent.json")
 
-    val response = readResource(resolved, requestedUrl = requested, logger = null)
+    val response = runBlocking { readResource(resolved, requestedUrl = requested, logger = null) }
 
     val message = response.errorMessage.orEmpty()
     assertContains(message, requested)

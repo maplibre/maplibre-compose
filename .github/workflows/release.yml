@@ -21,8 +21,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-ci-deps
-        with:
-          maplibre-gl-js-cache: "true"
       - run: mise run publish:release
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername:
@@ -79,7 +77,6 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           pnpm-cache: "true"
-          maplibre-gl-js-cache: "true"
       - run: mise run build:pages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

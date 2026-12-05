@@ -9,10 +9,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.testing.MapLibreFlavor
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
-import org.maplibre.compose.testing.mapLibreFlavor
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Polygon
@@ -56,11 +54,7 @@ class AntimeridianContractTest {
     }
   }
 
-  /**
-   * The engines disagree on camera target read-back for an out-of-range longitude: MapLibre Native
-   * wraps into ±180°, GL JS keeps the value as given. Both render the same map. This pins the
-   * divergence so a future parity change updates the test deliberately.
-   */
+  /** MapLibre Native wraps an out-of-range camera longitude into ±180° when it reads it back. */
   @Test
   fun camera_target_readback_for_an_out_of_range_longitude(): MapTestResult = runMapTest {
     createMapFixture().use {
@@ -73,11 +67,8 @@ class AntimeridianContractTest {
       it.settle()
 
       val center = it.session.getCameraPosition().center
-      when (mapLibreFlavor) {
-        MapLibreFlavor.Native -> assertEquals(179.5, center.longitude, 0.01)
-        MapLibreFlavor.GlJs -> assertEquals(539.5, center.longitude, 0.01)
-      }
-      // Either way, the visible bounds stay continuous around the camera's world copy.
+      assertEquals(179.5, center.longitude, 0.01)
+      // The visible bounds stay continuous around the camera's world copy.
       val bounds = assertNotNull(it.state.viewport?.visibleBounds)
       assertEquals(45.0, bounds.east - bounds.west, 1.0)
     }

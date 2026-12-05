@@ -195,20 +195,19 @@ internal interface MapAdapter {
 
     /**
      * Starts resolution of the style image [imageId] that the loaded style does not hold, and
-     * returns the resolution for an engine that awaits it before it treats the image as missing.
-     * Null means that nothing will supply the image.
+     * returns the resolution. Null means that nothing will supply the image.
      */
     fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>?
 
     /**
-     * Reports whether a gesture holds the camera. Neither engine emits this; the session's gesture
-     * token decides it.
+     * Reports whether a gesture holds the camera. MapLibre Native does not emit this; the session's
+     * gesture token decides it.
      */
     fun onGestureActive(map: MapAdapter, active: Boolean)
 
     /**
-     * Reports the parts of the camera that the active gesture moved, for an engine that recognizes
-     * gestures itself. Compose's own recognizers report their parts as they apply them.
+     * Reports the parts of the camera that the active gesture moved, as MapLibre Native's gesture
+     * recognizer reports them.
      */
     fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>)
 

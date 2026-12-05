@@ -53,8 +53,7 @@ internal fun TransitionOptions.toTransitionJson(): JsonObject = buildJsonObject 
  * usable duration and a usable delay.
  *
  * An engine times a field that a transition object omits with the style's global transition, and
- * [TransitionOptions] states no such partial timing. The empty object that MapLibre GL JS reports
- * for a cleared transition is one such object.
+ * [TransitionOptions] states no such partial timing.
  */
 internal fun JsonElement.toTransitionOptions(): TransitionOptions? {
   val json = this as? JsonObject ?: return null

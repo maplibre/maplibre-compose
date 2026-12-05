@@ -26,11 +26,10 @@ This composable shows a street map of Portland:
 | iOS                          | MapLibre Native | Beta         |
 | Native macOS (arm64)         | MapLibre Native | Experimental |
 | Desktop (JVM)                | MapLibre Native | Alpha        |
-| Web (Kotlin/JS, Kotlin/Wasm) | MapLibre GL JS  | Alpha        |
+| Web (Kotlin/JS, Kotlin/Wasm) | MapLibre Native | Alpha        |
 
-[MapLibre Native][mln] and [MapLibre GL JS][mljs] read the same style format,
-and you use the same Kotlin API on every platform. Offline downloads are not
-available in the browser.
+Every platform runs [MapLibre Native][mln] with the same Kotlin API. Offline
+downloads are not available in the browser.
 
 Desktop and web are Alpha because they depend on internal details of Compose
 and Skia. [Platform setup](/maplibre-compose/platform-setup/) lists the
@@ -65,5 +64,3 @@ program.
 [maplibre]: https://maplibre.org/
 
 [mln]: https://github.com/maplibre/maplibre-native
-
-[mljs]: https://github.com/maplibre/maplibre-gl-js

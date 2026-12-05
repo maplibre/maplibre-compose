@@ -26,9 +26,12 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
@@ -41,8 +44,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
-import org.maplibre.compose.interaction.internal.RecognitionMapTag
-import org.maplibre.compose.interaction.internal.mapNode
 import org.maplibre.compose.map.UnconfinedMain
 import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.mlnffi.runPlainComposeUiTest
@@ -214,3 +215,8 @@ private class RecordingIndication : IndicationNodeFactory {
 
   override fun hashCode(): Int = System.identityHashCode(this)
 }
+
+private const val RecognitionMapTag = "recognition-map"
+
+private fun ComposeUiTest.mapNode(): SemanticsNodeInteraction =
+  onNodeWithTag(RecognitionMapTag, useUnmergedTree = true)

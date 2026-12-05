@@ -67,9 +67,6 @@ public sealed interface GeoJsonSourceHandle : SourceHandle {
   /**
    * Returns the zoom level at which the cluster [feature] splits into more than one child.
    *
-   * On the browser, the engine does not check the cluster ID, so a stale cluster ID can return the
-   * zoom of a different cluster instead of null.
-   *
    * @return the zoom, or null if [feature] has no cluster ID, no cluster with that ID exists in the
    *   source's current data, the source does not cluster its data, or this handle has expired.
    * @throws StyleHandleException if the engine fails the query.
@@ -110,9 +107,7 @@ public sealed interface GeoJsonSourceHandle : SourceHandle {
    * Merges [state] into the runtime state of the feature identified by [featureId].
    *
    * @param featureId The feature's GeoJSON `id` as text, such as `"7"` for an `id` of `7`. For a
-   *   feature from a query or a click, that is `feature.id?.content`. Give features integer ids:
-   *   MapLibre GL JS reads a GeoJSON `id` as an integer, so on the browser, state set for an `id`
-   *   such as `"a7"` does not reach the feature.
+   *   feature from a query or a click, that is `feature.id?.content`.
    * @param state The values to merge. The state and its nested values are captured before the
    *   update is submitted.
    */
@@ -229,8 +224,8 @@ public sealed interface CustomVectorTileSourceHandle : VectorTileSourceHandle {
    * Requests new data for [tile]. Invalidation may also reload other tiles of this source. A tile
    * whose provider call is in progress may show that call's result before it reloads.
    *
-   * On MapLibre Native, invalidating a tile that failed to load has no effect. The tile stays
-   * failed until MapLibre requests it again because it is needed again.
+   * Invalidating a tile that failed to load has no effect. The tile stays failed until MapLibre
+   * requests it again because it is needed again.
    */
   public fun invalidateTile(tile: TileCoordinate): Unit
 }

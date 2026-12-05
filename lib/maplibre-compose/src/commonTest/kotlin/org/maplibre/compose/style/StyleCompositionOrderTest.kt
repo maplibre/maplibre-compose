@@ -136,8 +136,8 @@ class StyleCompositionOrderTest {
   }
 
   /**
-   * MapLibre GL JS has no layers of its own, so an empty base style has nothing between the top and
-   * the bottom of the stack. The two must stay apart, and a scan with no match must reach its end.
+   * An empty base style has nothing between the top and the bottom of the stack. The two must stay
+   * apart, and a scan with no match must reach its end.
    */
   @Test
   fun top_and_bottom_stay_distinct_on_an_empty_base() = runTest {

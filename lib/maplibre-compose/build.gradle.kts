@@ -2,8 +2,6 @@ import kotlin.time.Duration.Companion.minutes
 import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.targets.js.ir.DefaultIncrementalSyncTask
-import org.jetbrains.kotlin.gradle.targets.js.npm.npmProject
-import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpack
 
 plugins {
   id("multiplatform-library-conventions")
@@ -33,8 +31,8 @@ kotlin {
   jvm { compilerOptions { jvmTarget = project.getDesktopJvmTarget() } }
 
   js {
-    // The MapLibre GL JS declarations are @file:JsModule with no global to fall back on, which UMD
-    // output rejects. Every consumer of this module's js target has to match.
+    // MapLibre Native FFI imports its browser runtime as an ES module, which UMD output rejects.
+    // Every consumer of this module's js target has to match.
     useEsModules()
     outputModuleName.set("maplibre-compose")
     // Compose UI browser tests need an executable binary so webpack can load the Skiko runtime
@@ -105,6 +103,8 @@ kotlin {
 
     commonMain.dependencies {
       api(project(":lib:location"))
+      // Backend-independent MapLibre Native FFI binding; each platform supplies its runtime.
+      api(libs.maplibre.nativeFfi)
       implementation(libs.jetbrains.compose.foundation)
       implementation(libs.jetbrains.compose.components.resources)
       implementation(libs.htmlConverterCompose)
@@ -125,16 +125,13 @@ kotlin {
       webMain.get().dependsOn(this)
     }
 
-    // MapLibre Native platforms (Android, iOS, desktop). The browser stays on MapLibre GL JS.
-    // This source set stays free of java.* so a Native actual can sit beside the Java one.
+    // Threaded OS platforms (Android, iOS, macOS, desktop) with filesystem offline storage,
+    // OS network monitoring, and native GPU targets. This source set stays free of java.* so a
+    // Native actual can sit beside the Java one.
     val maplibreNativeMain =
       create("maplibreNativeMain") {
         dependsOn(commonMain.get())
         appleMain.get().dependsOn(this)
-        dependencies {
-          // Backend-independent binding only; the application selects the native runtime.
-          api(libs.maplibre.nativeFfi)
-        }
       }
 
     // Java implementations shared by Android and desktop, including mln-ffi actuals that iOS
@@ -169,11 +166,8 @@ kotlin {
     webMain.dependencies {
       implementation(libs.kotlin.wrappers.js)
       api(libs.kotlin.wrappers.browser)
-      implementation(
-        npm("@maplibre/maplibre-gl-style-spec", libs.versions.maplibre.styleSpec.get()),
-      )
-      implementation(npm("@maplibre/geojson-vt", libs.versions.maplibre.geojsonVt.get()))
-      implementation(npm("@maplibre/vt-pbf", libs.versions.maplibre.vtPbf.get()))
+      // Compose Multiplatform renders on WebGL2, so the browser library carries the WebGL2 runtime.
+      implementation(libs.maplibre.nativeFfi.runtimeWebGl)
     }
 
     commonTest.dependencies {
@@ -288,7 +282,6 @@ val browserTestResources =
   browserTestRuntime.flatMap { it.destinationDirectory }.map { it.resolve("composeResources") }
 
 tasks.named("prepareWebpackBundleForKotlinJsTests") {
-  inputs.dir(layout.buildDirectory.dir("maplibre-gl-js"))
   val bundleDirectory = layout.buildDirectory.dir("kotlinJsTest/dist")
   doLast {
     val bundle = bundleDirectory.get().asFile
@@ -306,37 +299,3 @@ tasks.named("prepareWebpackBundleForKotlinJsTests") {
 }
 
 configureBrowserTestBundle()
-
-// Both project dependencies and published KLIBs expose this same module subpath. Extraction
-// from a Maven artifact is handled by the consumer's Kotlin Gradle plugin.
-val buildMaplibreGlJs by
-  tasks.registering(Exec::class) {
-    workingDir(rootDir)
-    commandLine("mise", "run", "build:maplibre-gl-js")
-    // The script checks the submodule pin and patch state outside Gradle configuration and caches
-    // the expensive build itself. Always validate that state, including contributor source edits.
-  }
-val glJsRuntime = layout.buildDirectory.dir("maplibre-gl-js")
-
-tasks.withType<KotlinWebpack>().configureEach { inputs.dir(glJsRuntime) }
-
-@OptIn(ExperimentalWasmDsl::class) val browserTargets = listOf(kotlin.js(), kotlin.wasmJs())
-
-for (target in browserTargets) {
-  val stageRuntime =
-    tasks.register<Sync>(
-      "stageMaplibreGlJsFor${target.name.replaceFirstChar(Char::uppercaseChar)}",
-    ) {
-      dependsOn(buildMaplibreGlJs)
-      from(glJsRuntime) { exclude(".stamp") }
-      into(target.compilations.getByName("main").npmProject.dir.map { it.dir("maplibre-gl") })
-    }
-  tasks.named("${target.name}PackageJson") { dependsOn(stageRuntime) }
-  tasks.named<Zip>("${target.name}Jar") {
-    dependsOn(buildMaplibreGlJs)
-    from(glJsRuntime) {
-      into("maplibre-gl")
-      exclude(".stamp")
-    }
-  }
-}

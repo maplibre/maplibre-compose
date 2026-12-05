@@ -15,10 +15,8 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.layers.TestLayer
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.install
-import org.maplibre.compose.testing.MapLibreFlavor
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
-import org.maplibre.compose.testing.mapLibreFlavor
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
@@ -77,10 +75,7 @@ class GeoJsonClusterTest {
         val features = rendered()
         features.isNotEmpty() && features.none(handle::isCluster)
       }
-      // GL JS computes expansion zoom from the ID without validating it.
-      if (mapLibreFlavor == MapLibreFlavor.Native) {
-        assertNull(handle.getClusterExpansionZoom(cluster))
-      }
+      assertNull(handle.getClusterExpansionZoom(cluster))
       assertNull(handle.getClusterChildren(cluster))
       assertNull(handle.getClusterLeaves(cluster, 10, 0))
     }

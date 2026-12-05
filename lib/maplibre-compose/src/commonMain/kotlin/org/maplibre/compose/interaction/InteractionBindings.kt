@@ -354,8 +354,8 @@ internal class TapBindingBuilder internal constructor(from: TapBinding) {
 
 /**
  * Key input and the camera steps that keys take. A press and release of a camera key moves the
- * camera by one step. A held key moves one step per [MapInteractions.animationDuration], or one
- * step per key repeat when that duration is zero.
+ * camera by one step, and a held key moves one more step for each key repeat. MapLibre eases each
+ * step, and a quick run of steps merges into one ease that speeds up.
  *
  * Each step must be finite; negative values reverse the key's direction. Building the options
  * throws [IllegalArgumentException] for a step that is not finite.

@@ -1,7 +1,7 @@
 """Compare this repository's style API with the pinned style spec release.
 
-Check layer types, source types, properties, and transitions
-against the repository's engine versions.
+Check layer types, source types, properties, transitions, and style-root
+objects against the pinned MapLibre style specification.
 """
 
 from __future__ import annotations
@@ -34,7 +34,6 @@ VERSION_STRING = re.compile(r"^(\d+)\.(\d+)(?:\.(\d+))?(?:[-+][0-9A-Za-z.-]+)?$"
 
 Kind = Literal["layout", "paint", "root"]
 PaintOrLayout = Literal["layout", "paint"]
-Engine = Literal["js", "native"]
 PropKey = tuple[str, PaintOrLayout, str]
 LayerWrites = tuple[list[tuple[Kind, str]], list[str]]
 
@@ -75,7 +74,7 @@ ROOT_OBJECT_WRITE = re.compile(r'putExpression\(\s*"(?P<name>[^"]+)"')
 
 
 class Version:
-    """A dotted release number from GL JS sdk-support or a pin."""
+    """A dotted release number from the version catalog."""
 
     def __init__(self, major: int, minor: int, patch: int) -> None:
         self.major = major
@@ -117,11 +116,9 @@ class Pins:
 
     def __init__(
         self,
-        js: Version,
         native_ffi: str | None = None,
         spec: Version | None = None,
     ) -> None:
-        self.js = js
         self.native_ffi = native_ffi
         self.spec = spec
 
@@ -129,21 +126,16 @@ class Pins:
     def from_toml(cls, text: str) -> Pins:
         """Read the MapLibre pins from a `[versions]` catalog."""
         values = _toml_versions(text)
-        js = Version.parse(values.get("maplibre-js"))
-        if js is None:
-            raise SystemExit(
-                "error: gradle/libs.versions.toml has no maplibre-js version"
-            )
         spec = Version.parse(values.get("maplibre-styleSpec"))
         if spec is None:
             raise SystemExit(
                 "error: gradle/libs.versions.toml has no maplibre-styleSpec version"
             )
-        return cls(js=js, native_ffi=values.get("maplibre-nativeFfi"), spec=spec)
+        return cls(native_ffi=values.get("maplibre-nativeFfi"), spec=spec)
 
 
 class SpecProperty:
-    """One paint or layout property and the engines that implement it."""
+    """One paint or layout property in the pinned style spec."""
 
     def __init__(
         self, layer: str, kind: PaintOrLayout, name: str, entry: dict[str, Any]
@@ -157,52 +149,29 @@ class SpecProperty:
     def key(self) -> PropKey:
         return (self.layer, self.kind, self.name)
 
-    def engines(self, pins: Pins) -> set[Engine]:
-        """Engines whose pinned release implements this property.
-
-        The spec's Android and iOS `sdk-support` entries describe the C++
-        MapLibre Native, not mln-rs, which maplibre-native-ffi builds on.
-        mln-rs implements the whole pinned spec release, so native always
-        counts.
-        """
-        basic = (self.entry.get("sdk-support") or {}).get("basic functionality") or {}
-        found: set[Engine] = {"native"}
-        js = Version.parse(basic.get("js"))
-        if js is not None and js <= pins.js:
-            found.add("js")
-        return found
-
 
 class KotlinApi:
     """Layer types and property writes collected from every Main source set."""
 
     def __init__(self) -> None:
-        self.types: dict[str, set[Engine]] = {}
-        self.writes: dict[tuple[str, Kind, str], set[Engine]] = {}
-        self.transitions: dict[tuple[str, str], set[Engine]] = {}
-        self.source_types: dict[str, set[Engine]] = {}
+        self.types: set[str] = set()
+        self.writes: set[tuple[str, Kind, str]] = set()
+        self.transitions: set[tuple[str, str]] = set()
+        self.source_types: set[str] = set()
 
-    def add_type(self, name: str, engines: set[Engine]) -> None:
-        self.types.setdefault(name, set()).update(engines)
+    def add_type(self, name: str) -> None:
+        self.types.add(name)
 
-    def add_write(
-        self, layer: str, kind: Kind, name: str, engines: set[Engine]
-    ) -> None:
-        self.writes.setdefault((layer, kind, name), set()).update(engines)
+    def add_write(self, layer: str, kind: Kind, name: str) -> None:
+        self.writes.add((layer, kind, name))
 
-    def add_transition(self, layer: str, name: str, engines: set[Engine]) -> None:
-        self.transitions.setdefault((layer, name), set()).update(engines)
+    def add_transition(self, layer: str, name: str) -> None:
+        self.transitions.add((layer, name))
 
-    def writers(self, layer: str, kind: Kind, name: str) -> set[Engine]:
-        return set(self.writes.get((layer, kind, name), ()))
-
-    def transition_writers(self, layer: str, name: str) -> set[Engine]:
-        return set(self.transitions.get((layer, name), ()))
-
-    def kinds_written(self, layer: str, name: str) -> dict[Kind, set[Engine]]:
+    def kinds_written(self, layer: str, name: str) -> set[Kind]:
         return {
-            kind: set(engines)
-            for (found_layer, kind, found_name), engines in self.writes.items()
+            kind
+            for found_layer, kind, found_name in self.writes
             if found_layer == layer and found_name == name
         }
 
@@ -288,33 +257,14 @@ def spec_sources(spec: dict[str, Any]) -> set[str]:
     return names
 
 
-def spec_type_engines(entry: dict[str, Any], pins: Pins) -> set[Engine]:
-    """Engines that implement a layer type at the pinned releases."""
-    return SpecProperty("layer", "layout", "type", entry).engines(pins)
-
-
-def source_set_engines(source_set: str) -> set[Engine] | None:
-    """Engines a Kotlin Main source set compiles for. Test sets are ignored."""
-    if not source_set.endswith("Main"):
-        return None
-    if source_set == "commonMain":
-        return {"js", "native"}
-    if source_set in {"webMain", "jsMain", "wasmJsMain"}:
-        return {"js"}
-    return {"native"}
-
-
-def _kotlin_files(
-    root: pathlib.Path, package: str
-) -> list[tuple[set[Engine], pathlib.Path]]:
+def _kotlin_files(root: pathlib.Path, package: str) -> list[pathlib.Path]:
     """Main-source-set Kotlin files under a compose package."""
-    found: list[tuple[set[Engine], pathlib.Path]] = []
+    found: list[pathlib.Path] = []
     base = root / MODULE
     if not base.is_dir():
         return found
     for source_set_dir in sorted(base.iterdir()):
-        engines = source_set_engines(source_set_dir.name)
-        if engines is None:
+        if not source_set_dir.name.endswith("Main"):
             continue
         package_dir = (
             source_set_dir / "kotlin" / "org" / "maplibre" / "compose" / package
@@ -324,7 +274,7 @@ def _kotlin_files(
         for path in sorted(package_dir.rglob("*.kt")):
             if path.name.startswith("Unknown"):
                 continue
-            found.append((engines, path))
+            found.append(path)
     return found
 
 
@@ -342,10 +292,10 @@ def _transitions_in(text: str) -> list[str]:
 def scan_layers(root: pathlib.Path) -> KotlinApi:
     """Collect layer types, property writes, and transition writes."""
     api = KotlinApi()
-    shared: list[tuple[set[Engine], LayerWrites]] = []
-    typed: list[tuple[set[Engine], list[str], LayerWrites]] = []
+    shared: list[LayerWrites] = []
+    typed: list[tuple[list[str], LayerWrites]] = []
 
-    for engines, path in _kotlin_files(root, "layers"):
+    for path in _kotlin_files(root, "layers"):
         text = path.read_text()
         constants = dict(STRING_CONSTANT.findall(text))
         # A type is a string literal, or a string constant declared in the same file.
@@ -354,40 +304,37 @@ def scan_layers(root: pathlib.Path) -> KotlinApi:
         ]
         writes = (_writes_in(text), _transitions_in(text))
         if types:
-            typed.append((engines, types, writes))
+            typed.append((types, writes))
         else:
-            shared.append((engines, writes))
+            shared.append(writes)
 
-    for engines, types, _ in typed:
+    for types, _ in typed:
         for layer_type in types:
-            api.add_type(layer_type, engines)
+            api.add_type(layer_type)
 
-    def record(layer_type: str, engines: set[Engine], writes: LayerWrites) -> None:
+    def record(layer_type: str, writes: LayerWrites) -> None:
         properties, transitions = writes
         for kind, name in properties:
-            api.add_write(layer_type, kind, name, engines)
+            api.add_write(layer_type, kind, name)
         for name in transitions:
-            api.add_transition(layer_type, name, engines)
+            api.add_transition(layer_type, name)
 
-    for engines, writes in shared:
-        for layer_type, type_engines in api.types.items():
-            if engines <= type_engines:
-                record(layer_type, engines, writes)
+    for writes in shared:
+        for layer_type in api.types:
+            record(layer_type, writes)
 
-    for engines, types, writes in typed:
+    for types, writes in typed:
         for layer_type in types:
-            record(layer_type, engines, writes)
+            record(layer_type, writes)
     return api
 
 
-def scan_sources(root: pathlib.Path) -> dict[str, set[Engine]]:
-    """Source types this API constructs, per engine of the Main source set."""
-    found: dict[str, set[Engine]] = {}
-    for engines, path in _kotlin_files(root, "sources"):
+def scan_sources(root: pathlib.Path) -> set[str]:
+    """Source types this API constructs across Main source sets."""
+    found: set[str] = set()
+    for path in _kotlin_files(root, "sources"):
         text = path.read_text()
-        names = set(SOURCE_TYPE_WRITE.findall(text))
-        for name in names:
-            found.setdefault(name, set()).update(engines)
+        found.update(SOURCE_TYPE_WRITE.findall(text))
     return found
 
 
@@ -403,12 +350,6 @@ def scan_root_objects(root: pathlib.Path) -> dict[str, set[str]]:
             for match in ROOT_OBJECT_WRITE.finditer(path.read_text())
         }
     return found
-
-
-def _format_engines(engines: set[Engine]) -> str:
-    return (
-        "+".join(engine for engine in ("js", "native") if engine in engines) or "none"
-    )
 
 
 def _label(layer: str, kind: str, name: str) -> str:
@@ -431,18 +372,17 @@ def audit(
     api = scan_layers(root)
     api.source_types = scan_sources(root)
 
-    report.note(f"Pinned MapLibre GL JS: {pins.js}")
     if pins.native_ffi:
         report.note(
             f"Pinned maplibre-native-ffi: {pins.native_ffi} "
-            "(native implements the whole pinned spec)"
+            "(all platforms implement the whole pinned spec)"
         )
 
-    _audit_layer_types(report, types, api, pins)
-    _audit_properties(report, properties, api, pins)
-    _audit_transitions(report, properties, api, pins)
+    _audit_layer_types(report, types, api)
+    _audit_properties(report, properties, api)
+    _audit_transitions(report, properties, api)
     _audit_sources(report, spec, api)
-    _audit_root_objects(report, spec, scan_root_objects(root), pins)
+    _audit_root_objects(report, spec, scan_root_objects(root))
     return report
 
 
@@ -450,54 +390,41 @@ def _audit_layer_types(
     report: Audit,
     types: dict[str, dict[str, Any]],
     api: KotlinApi,
-    pins: Pins,
 ) -> None:
     report.note("Layer types")
-    extra_layers = sorted(set(api.types) - set(types) - EXTRA_LAYER_TYPES)
-    known_extra = sorted(set(api.types) & EXTRA_LAYER_TYPES)
-    missing = [
-        f"{layer_type} ({_format_engines(spec_type_engines(entry, pins) - api.types.get(layer_type, set()))})"
-        for layer_type, entry in sorted(types.items())
-        if spec_type_engines(entry, pins) - api.types.get(layer_type, set())
-    ]
+    extra_layers = sorted(api.types - set(types) - EXTRA_LAYER_TYPES)
+    known_extra = sorted(api.types & EXTRA_LAYER_TYPES)
+    missing = sorted(set(types) - api.types)
     if known_extra:
-        report.note("  extra (native extension): " + ", ".join(known_extra))
+        report.note("  extra (extension): " + ", ".join(known_extra))
     if extra_layers:
         report.error("unexpected extra layer types: " + ", ".join(extra_layers))
     if missing:
         report.error("missing layer types: " + ", ".join(missing))
     if not extra_layers and not missing:
-        report.note("  spec types: all present at the pinned engines")
+        report.note("  spec types: all present")
 
 
 def _audit_properties(
     report: Audit,
     properties: dict[PropKey, SpecProperty],
     api: KotlinApi,
-    pins: Pins,
 ) -> None:
     report.note("Layer properties")
-    inert_on_js: list[str] = []
     aliases: list[str] = []
     property_errors = 0
 
     for prop in sorted(properties.values(), key=lambda item: item.key):
-        required = prop.engines(pins)
         target = _resolved_key(prop)
-        written = api.writers(*target)
+        written = target in api.writes
         if prop.key != target and written:
             aliases.append(f"{prop.layer} {prop.name} -> {target[2]}")
-        if "js" in written and "js" not in required:
-            # The pinned spec is the one this GL JS release bundles, so GL JS
-            # parses and stores the property; it renders nothing until a later
-            # release implements it.
-            inert_on_js.append(_label(*prop.key))
 
-        other_kinds = [
+        other_kinds = sorted(
             kind
-            for kind, engines in api.kinds_written(prop.layer, prop.name).items()
-            if kind not in {target[1], "root"} and engines
-        ]
+            for kind in api.kinds_written(prop.layer, prop.name)
+            if kind not in {target[1], "root"}
+        )
         if other_kinds and not written:
             report.error(
                 f"{_label(*prop.key)} written as {other_kinds[0]}, "
@@ -506,9 +433,8 @@ def _audit_properties(
             property_errors += 1
             continue
 
-        missing = required - written
-        if missing:
-            report.error(f"{_label(*prop.key)} missing on {_format_engines(missing)}")
+        if not written:
+            report.error(f"{_label(*prop.key)} missing")
             property_errors += 1
 
     extras = _extra_properties(properties, api)
@@ -517,20 +443,14 @@ def _audit_properties(
         property_errors += 1
     for line in aliases:
         report.note(f"  alias: {line}")
-    if inert_on_js:
-        report.note(
-            "  native-only at the pins (stored but not rendered on js): "
-            + ", ".join(inert_on_js)
-        )
     if property_errors == 0:
-        report.note("  spec properties: complete at the pinned engines")
+        report.note("  spec properties: complete")
 
 
 def _audit_transitions(
     report: Audit,
     properties: dict[PropKey, SpecProperty],
     api: KotlinApi,
-    pins: Pins,
 ) -> None:
     report.note("Layer transitions")
     transition_errors = 0
@@ -538,14 +458,9 @@ def _audit_transitions(
     for prop in sorted(properties.values(), key=lambda item: item.key):
         if prop.kind != "paint" or not prop.entry.get("transition"):
             continue
-        required = prop.engines(pins)
         layer, _, name = _resolved_key(prop)
-        missing = required - api.transition_writers(layer, name)
-        if missing:
-            report.error(
-                f"{layer} paint {name}{TRANSITION_SUFFIX} "
-                f"missing on {_format_engines(missing)}"
-            )
+        if (layer, name) not in api.transitions:
+            report.error(f"{layer} paint {name}{TRANSITION_SUFFIX} missing")
             transition_errors += 1
 
     extras = _extra_transitions(properties, api)
@@ -553,15 +468,13 @@ def _audit_transitions(
         report.error("unexpected extra transitions: " + ", ".join(extras))
         transition_errors += 1
     if transition_errors == 0:
-        report.note("  spec transitions: complete at the pinned engines")
+        report.note("  spec transitions: complete")
 
 
 def _extra_transitions(
     properties: dict[PropKey, SpecProperty], api: KotlinApi
 ) -> list[str]:
     spec_layers = {layer for layer, _, _ in properties}
-    # Resolved the same way as the required pass, so a transition this API writes
-    # under an alias is not required under one name and flagged under the other.
     expected = {
         (resolved[0], resolved[2])
         for prop in properties.values()
@@ -569,14 +482,12 @@ def _extra_transitions(
         for resolved in [_resolved_key(prop)]
     }
     extras: list[str] = []
-    for (layer, name), engines in sorted(api.transitions.items()):
+    for layer, name in sorted(api.transitions):
         if layer not in spec_layers:
             continue
         if (layer, name) in expected:
             continue
-        extras.append(
-            f"{layer} paint {name}{TRANSITION_SUFFIX} ({_format_engines(engines)})"
-        )
+        extras.append(f"{layer} paint {name}{TRANSITION_SUFFIX}")
     return extras
 
 
@@ -586,14 +497,14 @@ def _extra_properties(
     spec_layers = {layer for layer, _, _ in properties}
     spec_keys = set(properties) | set(ALIASES.values())
     extras: list[str] = []
-    for (layer, kind, name), engines in sorted(api.writes.items()):
+    for layer, kind, name in sorted(api.writes):
         if layer not in spec_layers:
             continue
         if (layer, kind, name) in spec_keys:
             continue
         if name in ROOT_KEYS or kind == "root":
             continue
-        extras.append(f"{_label(layer, kind, name)} ({_format_engines(engines)})")
+        extras.append(_label(layer, kind, name))
     return extras
 
 
@@ -601,7 +512,6 @@ def _audit_root_objects(
     report: Audit,
     spec: dict[str, Any],
     written: dict[str, set[str]],
-    pins: Pins,
 ) -> None:
     report.note("Style-root objects")
     for name in ROOT_OBJECTS:
@@ -611,21 +521,13 @@ def _audit_root_objects(
         if name in OMITTED_ROOT_OBJECTS:
             report.note(f"  {name}: omitted")
             continue
-        properties = {
-            prop: SpecProperty(name, "paint", prop, entry)
-            for prop, entry in table.items()
-            if isinstance(entry, dict)
-        }
+        properties = {prop for prop, entry in table.items() if isinstance(entry, dict)}
         writes = written.get(name)
         if writes is None:
             report.error(f"{name}: no {name.capitalize()}.kt in {STYLE_DIR}")
             continue
-        missing = sorted(
-            f"{prop} ({_format_engines(spec_prop.engines(pins))})"
-            for prop, spec_prop in properties.items()
-            if prop not in writes and spec_prop.engines(pins)
-        )
-        extra = sorted(writes - properties.keys())
+        missing = sorted(properties - writes)
+        extra = sorted(writes - properties)
         if missing:
             report.error(f"{name}: missing " + ", ".join(missing))
         if extra:
@@ -637,17 +539,13 @@ def _audit_root_objects(
 def _audit_sources(report: Audit, spec: dict[str, Any], api: KotlinApi) -> None:
     report.note("Source types")
     spec_source_types = spec_sources(spec)
-    constructed = set(api.source_types)
+    constructed = api.source_types
     extra_sources = sorted(constructed - spec_source_types - EXTRA_SOURCE_TYPES)
-    missing_sources = [
-        f"{name} ({_format_engines({'js', 'native'} - api.source_types.get(name, set()))})"
-        for name in sorted(spec_source_types - OMITTED_SOURCE_TYPES)
-        if {"js", "native"} - api.source_types.get(name, set())
-    ]
+    missing_sources = sorted(spec_source_types - OMITTED_SOURCE_TYPES - constructed)
     known_extra = sorted(constructed & EXTRA_SOURCE_TYPES)
     omitted = sorted(spec_source_types & OMITTED_SOURCE_TYPES)
     if known_extra:
-        report.note("  extra (native extension): " + ", ".join(known_extra))
+        report.note("  extra (extension): " + ", ".join(known_extra))
     if omitted:
         report.note("  omitted: " + ", ".join(omitted))
     if extra_sources:

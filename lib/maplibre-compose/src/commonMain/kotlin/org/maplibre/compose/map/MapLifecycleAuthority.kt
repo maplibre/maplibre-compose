@@ -166,10 +166,6 @@ internal class MapLifecycleAuthority(
     owner.attachmentAuthority.seedPresentationViewport(token, adapter)
   }
 
-  fun synchronizeCurrentPresentationCameraMotion(adapter: MapAdapter) = postToMain {
-    owner.attachmentAuthority.synchronizeCameraMotion(adapter)
-  }
-
   fun acceptsAdapter(adapter: MapAdapter): Boolean = !isClosed && this.adapter === adapter
 
   fun acceptsPresentation(adapter: MapAdapter): Boolean =
@@ -178,21 +174,7 @@ internal class MapLifecycleAuthority(
   fun isPendingPublication(adapter: MapAdapter): Boolean =
     !isClosed && attachment?.adapter === adapter && attachment?.releasing == false
 
-  /** GL JS cannot load a style until a host has provided its rendering context. */
-  fun mapUnavailable() {
-    requireMain()
-    owner.styleAuthority.style.loadState = StyleLoadState.Pending
-  }
-
   fun currentAdapter(): MapAdapter? = adapter
-
-  fun presentationAdapterForPlatformAccess(): MapAdapter {
-    requireMain()
-    requireOpen()
-    return checkNotNull(owner.currentMapAttachment?.adapter) {
-      "Platform map access requires an attached Web map surface"
-    }
-  }
 
   private fun requireOpen() {
     check(!isClosed) { "The map state is closed" }

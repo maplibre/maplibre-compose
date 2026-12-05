@@ -51,17 +51,27 @@ import org.maplibre.nativeffi.Wake
  * the host has finished reading them.
  *
  * A host that presents to a [PlatformWindowTarget] or a [MetalSurfaceTarget] can keep its session
- * when its window or layer goes away: [releaseTarget] lets go of it, and the next frame gives the
- * session the host's next one.
+ * when its window or layer goes away: [MlnFfiPresentationController.releaseTarget] lets go of it,
+ * and the next frame gives the session the host's next one.
  */
+internal actual fun createMlnFfiPresentation(
+  backend: MapRenderBackend,
+  isClosing: () -> Boolean,
+  canRender: () -> Boolean,
+  getLogger: () -> MapLog?,
+  viewport: NativeViewport,
+  onAttached: () -> Unit,
+): MlnFfiPresentationController =
+  NativePresentation(backend, isClosing, canRender, getLogger, viewport, onAttached)
+
 internal class NativePresentation(
-  var backend: MapRenderBackend,
+  override var backend: MapRenderBackend,
   private val isClosing: () -> Boolean,
   private val canRender: () -> Boolean,
   private val getLogger: () -> MapLog?,
   private val viewport: NativeViewport,
   private val onAttached: () -> Unit,
-) {
+) : MlnFfiPresentationController {
   private val logger
     get() = getLogger()
 
@@ -87,6 +97,11 @@ internal class NativePresentation(
     var deviceKey: Any? = null
     /** Whether the session let go of its window, and waits for the host's next one. */
     var targetReleased = false
+    /**
+     * Cached `session.getSnapshot().generation` for the current target when known (updated on
+     * attach and target replacement; cleared on asynchronous resize or target release).
+     */
+    var targetGeneration: ULong? = null
     /**
      * Set by the redraw wake, and for each new target, which has nothing on it until a demand. The
      * next frame pass of a host that doesn't pace the session takes it and demands a frame.
@@ -217,6 +232,7 @@ internal class NativePresentation(
       val current = session ?: return
       if (targetReleased || releaseRequested) return
       targetReleased = true
+      targetGeneration = null
       ready = false
       releaseCount++
       try {
@@ -265,15 +281,15 @@ internal class NativePresentation(
 
   /** Renderer-thread state, read by tests. */
   @Volatile
-  internal var attachCount: Int = 0
+  override var attachCount: Int = 0
     private set
 
   @Volatile
-  internal var retargetCount: Int = 0
+  override var retargetCount: Int = 0
     private set
 
   @Volatile
-  internal var resizeCount: Int = 0
+  override var resizeCount: Int = 0
     private set
 
   @Volatile
@@ -282,10 +298,10 @@ internal class NativePresentation(
 
   /** Renderer-thread state, read by tests. */
   @Volatile
-  internal var hasRenderedAFrame: Boolean = false
+  override var hasRenderedAFrame: Boolean = false
     private set
 
-  fun onSurfaceAvailable(session: MlnFfiMapHostSession) {
+  override fun onSurfaceAvailable(session: MlnFfiMapHostSession) {
     while (!isClosing() && !session.isClosed) {
       val previous = stateLock.withLock { rendererAttachment }
       previous?.releaseBeforeHandoff()
@@ -304,7 +320,7 @@ internal class NativePresentation(
     }
   }
 
-  fun onSurfaceLost(session: MlnFfiMapHostSession) {
+  override fun onSurfaceLost(session: MlnFfiMapHostSession) {
     // The render session must go before the host session is dropped: that is the only route to the
     // thread allowed to drive the session's teardown.
     logger?.i { "Host surface lost; closing the render session and waiting for a new one" }
@@ -327,7 +343,7 @@ internal class NativePresentation(
    * The host [session] lost its target but stays. Its render session waits for the next target.
    * Once this returns, the host may destroy the old target.
    */
-  fun releaseTarget(session: MlnFfiMapHostSession) {
+  override fun releaseTarget(session: MlnFfiMapHostSession) {
     val attachment =
       stateLock.withLock { rendererAttachment?.takeIf { it.host === session } } ?: return
     try {
@@ -338,7 +354,7 @@ internal class NativePresentation(
     }
   }
 
-  suspend fun resume() {
+  override suspend fun resume() {
     val attachment = rendererAttachment
     if (attachment?.releaseRequested == true) {
       attachment.released.await().getOrThrow()
@@ -353,7 +369,7 @@ internal class NativePresentation(
     } else requestRender()
   }
 
-  suspend fun release(keepHost: Boolean = true) {
+  override suspend fun release(keepHost: Boolean) {
     val attachment = rendererAttachment
     if (attachment == null) return
     attachment.releaseAndAwait()
@@ -364,23 +380,23 @@ internal class NativePresentation(
   }
 
   /** Host and extent changes schedule work on either kind of target. */
-  fun requestRender() {
+  override fun requestRender() {
     val attachment = rendererAttachment ?: return
     attachment.host.requestFrame()
   }
 
   /** The attached render session, once it has drawn a frame, for queries from any thread. */
   /** The host session presented into, if any. */
-  val host: MlnFfiMapHostSession?
+  override val host: MlnFfiMapHostSession?
     get() = rendererAttachment?.host
 
-  fun readySession(): RenderSessionHandle? {
+  override fun readySession(): RenderSessionHandle? {
     val attachment = rendererAttachment ?: return null
     if (isClosing() || attachment.releaseRequested || !attachment.ready) return null
     return attachment.session
   }
 
-  fun render(
+  override fun render(
     host: MlnFfiMapHostSession,
     map: MapHandle,
     frame: MlnFfiMapFrame,
@@ -444,7 +460,8 @@ internal class NativePresentation(
     when (result.disposition) {
       RenderResult.RENDERED -> {
         // Replacement retires unacquired textures; a queued result can still describe the old one.
-        if (result.generation != session.getSnapshot().generation) return retry(attachment)
+        val expected = attachment.targetGeneration ?: session.getSnapshot().generation
+        if (result.generation != expected) return retry(attachment)
       }
       RenderResult.FAILED -> throw sessionFailed(session, null)
       // The map had nothing new to draw, or a later demand took this one's place.
@@ -508,8 +525,8 @@ internal class NativePresentation(
           results.lastOrNull { it.disposition == RenderResult.RENDERED }
             ?: return MlnFfiFrameResult.AwaitUpdate
         // A frame from before the session's last retarget showed the previous window.
-        if (latest.generation != session.getSnapshot().generation)
-          return MlnFfiFrameResult.AwaitUpdate
+        val expected = attachment.targetGeneration ?: session.getSnapshot().generation
+        if (latest.generation != expected) return MlnFfiFrameResult.AwaitUpdate
         latest
       } catch (error: MaplibreException) {
         throw sessionFailed(session, error)
@@ -575,6 +592,7 @@ internal class NativePresentation(
       } catch (error: MaplibreException) {
         throw sessionFailed(live, error)
       }
+      attachment.targetGeneration = null
       resizeCount++
       attachment.target = frame.target
       onAttached()
@@ -654,6 +672,7 @@ internal class NativePresentation(
         attachment.pacing = demands.options
       }
       attachment.await(started, started.ready)
+      attachment.targetGeneration = started.getSnapshot().generation
       attachment.acquiresFrames =
         RenderSessionCapabilityFlag.FRAME_ACQUISITION in started.getCapabilities().flags
     } catch (error: Throwable) {
@@ -694,6 +713,8 @@ internal class NativePresentation(
           }
         }
       replacement?.let { attachment.await(session, it) }
+      attachment.targetGeneration =
+        if (replacement != null) session.getSnapshot().generation else null
       attachment.targetReleased = false
     } catch (error: MaplibreException) {
       // A replacement belonging to another device or in another pixel format.

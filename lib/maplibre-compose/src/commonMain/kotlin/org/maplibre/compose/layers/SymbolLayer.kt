@@ -102,10 +102,6 @@ private fun rememberEmContext(textSize: Expression<TextUnitValue>): LayerExpress
  * @param heightAnchor What [heightOffset] is measured from. [SymbolHeightAnchor.Ground] measures
  *   from the terrain surface below the symbol, or from zero when terrain is off.
  *   [SymbolHeightAnchor.Absolute] measures from sea level and ignores terrain.
- *
- *   The browser ignores it
- *   ([maplibre-gl-js#644](https://github.com/maplibre/maplibre-gl-js/issues/644)).
- *
  * @param iconImage Image to use for drawing an image background. The expression may use feature
  *   properties.
  * @param iconOpacity The opacity at which the icon will be drawn. A value in the range `[0..1]`.

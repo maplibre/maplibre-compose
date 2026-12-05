@@ -26,10 +26,8 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.systemAnimatorDurationScale
 import org.maplibre.compose.testing.MapFixture
-import org.maplibre.compose.testing.MapLibreFlavor
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
-import org.maplibre.compose.testing.mapLibreFlavor
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.skipMapTest
 import org.maplibre.compose.util.DpPadding
@@ -39,7 +37,8 @@ import org.maplibre.spatialk.geojson.Polygon
 import org.maplibre.spatialk.geojson.Position
 
 /**
- * Both backends advance a transition only from inside a render, so every test renders as it waits.
+ * MapLibre Native advances a transition only from inside a render, so every test renders as it
+ * waits.
  */
 class MapCameraTransitionTest {
 
@@ -538,13 +537,10 @@ class MapCameraTransitionTest {
       }
 
       // The engine uses wall time: a slow renderer can miss any intermediate camera position.
-      // Native reports whether the move was animated; GL JS does not expose this distinction.
-      if (mapLibreFlavor == MapLibreFlavor.Native) {
-        assertTrue(
-          it.engineEvents.any { event -> event == MapEvent.CameraMoveStarted(animated = true) },
-          "the speed-paced flight was not animated: ${it.engineEvents}",
-        )
-      }
+      assertTrue(
+        it.engineEvents.any { event -> event == MapEvent.CameraMoveStarted(animated = true) },
+        "the speed-paced flight was not animated: ${it.engineEvents}",
+      )
       it.assertLanded(FlightTarget, "the flight")
     }
   }
@@ -993,7 +989,6 @@ class MapCameraTransitionTest {
   private suspend fun MapFixture.startAtOrigin() = startAt(Start)
 
   private suspend fun MapFixture.startAt(position: CameraPosition) {
-    // GL JS renders nothing without a style.
     loadStyle(BaseStyle.Empty)
     state.setCameraPosition(position)
     // Render first: before the map exists, a camera read echoes back whatever was last set.

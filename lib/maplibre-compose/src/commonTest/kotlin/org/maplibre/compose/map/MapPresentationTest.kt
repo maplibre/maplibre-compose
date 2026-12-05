@@ -1400,7 +1400,7 @@ class MapPresentationTest {
       calls++
       ResolvedStyleImage(PreparedImage.fromBitmap(FakeImageBitmap(1, 1)))
     }
-    // The style is loading, not ready: the browser asks while it parses the tiles that decide
+    // The style is loading, not ready: the engine can ask while it parses the tiles that decide
     // whether the style has loaded.
     fixture.state.durableStyleCallbacks().onStyleChanged(fixture.adapter, binding)
     assertEquals(StyleLoadState.Loading, fixture.state.style.loadState)
@@ -2066,8 +2066,8 @@ class MapPresentationTest {
     authority.onEvent(adapter, MapEvent.CameraMoveEnded(animated = false))
     assertTrue(fixture.state.isCameraMoving)
 
-    // GL JS starts a replacement ease with the same ID without ending the first one.
-    authority.onEvent(adapter, MapEvent.CameraMoveStarted(animated = null))
+    // A replacement ease starts before the first one reports its end.
+    authority.onEvent(adapter, MapEvent.CameraMoveStarted(animated = true))
     adapter.cameraMoving = false
     authority.onEvent(adapter, MapEvent.CameraMoveEnded(animated = true))
     assertFalse(fixture.state.isCameraMoving)

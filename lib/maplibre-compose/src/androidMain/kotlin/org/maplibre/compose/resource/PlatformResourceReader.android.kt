@@ -5,7 +5,7 @@ import java.net.URI
 import java.net.URISyntaxException
 import org.maplibre.compose.mlnffi.AndroidMlnFfiPlatform
 
-internal actual fun readPlatformResourceBytes(url: String): ByteArray =
+internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray =
   try {
     val uri = URI(url)
     val assetPrefix = "/android_asset/"

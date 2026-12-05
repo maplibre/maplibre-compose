@@ -10,27 +10,50 @@ import androidx.compose.runtime.Immutable
  * and [HighDetail] keeps more detail.
  */
 @Immutable
-public expect class TileLodOptions {
+public data class TileLodOptions
+internal constructor(
+  /**
+   * The tile-detail algorithm and its parameters. To retain settings while editing an algorithm,
+   * pass the previous value to its constructor.
+   */
+  public val algorithm: TileLodAlgorithm,
+) {
   /** Edits [from]; omitted settings inherit. */
   public constructor(
     from: TileLodOptions = Standard,
     block: Builder.() -> Unit,
-  )
+  ) : this(Builder(from).apply(block))
 
-  override fun equals(other: Any?): Boolean
+  private constructor(builder: Builder) : this(builder.algorithm)
 
-  override fun hashCode(): Int
-
-  @MapOptionsDsl public class Builder
+  @MapOptionsDsl
+  public class Builder internal constructor(from: TileLodOptions) {
+    /** See [TileLodOptions.algorithm]. */
+    public var algorithm: TileLodAlgorithm = from.algorithm
+  }
 
   public companion object {
     /** The engine default. */
-    public val Standard: TileLodOptions
+    public val Standard: TileLodOptions = TileLodOptions(TileLodAlgorithm.ScreenCenter.Standard)
 
     /** Fewer tiles when the camera is pitched, at the cost of coarser tiles toward the horizon. */
-    public val Performance: TileLodOptions
+    public val Performance: TileLodOptions =
+      TileLodOptions(
+        TileLodAlgorithm.ScreenCenter {
+          minRadius = 2.0
+          scale = 1.5
+          pitchThreshold = 45.0
+          zoomShift = -1.0
+        },
+      )
 
     /** More tiles when the camera is pitched, keeping more detail toward the horizon. */
-    public val HighDetail: TileLodOptions
+    public val HighDetail: TileLodOptions =
+      TileLodOptions(
+        TileLodAlgorithm.ScreenCenter {
+          minRadius = 5.0
+          pitchThreshold = 85.0
+        },
+      )
   }
 }

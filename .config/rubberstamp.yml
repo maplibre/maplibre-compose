@@ -5,12 +5,12 @@
 context: >-
   This repository is MapLibre Compose, a Kotlin Multiplatform library that shows
   MapLibre maps in Compose UI on Android, iOS, JVM desktop, native macOS, and
-  the browser. Android, iOS, desktop, and macOS render with MapLibre Native
-  through maplibre-native-ffi; the browser renders with MapLibre GL JS through
-  hand-written Kotlin bindings. The published libraries live in `lib/`, a demo
-  app in `demo-app/`, benchmarks in `benchmarks/`, and the documentation site in
-  `docs/`. Pull request titles usually follow Conventional Commits, and `!`
-  after the type marks a breaking change.
+  the browser. Every platform renders with MapLibre Native through
+  maplibre-native-ffi, which runs in WebAssembly in the browser. The published
+  libraries live in `lib/`, a demo app in `demo-app/`, benchmarks in
+  `benchmarks/`, and the documentation site in `docs/`. Pull request titles
+  usually follow Conventional Commits, and `!` after the type marks a breaking
+  change.
 
 labels:
   context: >-
@@ -107,11 +107,8 @@ labels:
       CI workflows, releases and publishing, formatters and linters, and
       maintainer scripts.
     "engine:native": >-
-      The MapLibre Native backend, used through maplibre-native-ffi on Android,
-      iOS, JVM desktop, and native macOS.
-    "engine:gl-js": >-
-      The MapLibre GL JS backend used in the browser, including its Kotlin
-      bindings.
+      The MapLibre Native backend, used through maplibre-native-ffi on every
+      platform.
     "platform:android": >-
       Android-specific behavior, builds, packaging, or reproduction, including
       Android Auto and Wear OS.
@@ -137,8 +134,8 @@ labels:
       qualify.
     upstream: >-
       The cause of the bug, or the missing capability, is in a project this
-      library builds on, such as MapLibre Native, maplibre-native-ffi, MapLibre
-      GL JS, Compose Multiplatform, or Kotlin, rather than in this repository.
+      library builds on, such as MapLibre Native, maplibre-native-ffi, Compose
+      Multiplatform, or Kotlin, rather than in this repository.
     dependencies: >-
       Upgrading, adding, removing, or managing a dependency is the substantive
       subject, such as a library, toolchain, or submodule version change.
@@ -173,9 +170,8 @@ ci:
 
     Upgrading maplibre-native-ffi, Kotlin, Compose Multiplatform, the Android
     Gradle plugin, or the Gradle wrapper changes how every platform builds and
-    puts every unit that builds with it at risk. Upgrading MapLibre GL JS puts
-    the browser and the docs at risk. Other dependency updates put at risk the
-    units that build the code that uses them.
+    puts every unit that builds with it at risk. Other dependency updates put at
+    risk the units that build the code that uses them.
 
     Each job's steps live in `.github/workflows/ci.yml` and the reusable
     `job-*.yml` workflows, and every job runs the shared setup action in
@@ -216,13 +212,11 @@ ci:
         - tools/code-metrics/*
     web:
       covers: >-
-        The browser targets (Kotlin/JS and Kotlin/Wasm) with MapLibre GL JS:
-        builds the patched MapLibre GL JS submodule and the hand-written Kotlin
-        bindings, and runs the JS browser tests in Chromium, Firefox, and WebKit
-        plus the Wasm tests in Chromium. Catches binding, Kotlin/JS,
-        Kotlin/Wasm, and browser rendering problems, and problems in shared code
-        that behaves differently on MapLibre GL JS. Code that only the MapLibre
-        Native platforms build does not need it.
+        The browser targets (Kotlin/JS and Kotlin/Wasm): builds them with the
+        maplibre-native-ffi WebAssembly runtime and runs the JS browser tests in
+        Chromium, Firefox, and WebKit plus the Wasm tests in Chromium. Catches
+        Kotlin/JS, Kotlin/Wasm, WebGL2, and browser rendering problems. Code
+        that only Android, iOS, desktop, and macOS build does not need it.
       paths:
         - "*/src/webMain/*"
         - "*/src/webTest/*"
@@ -232,9 +226,6 @@ ci:
         - "*/src/wasmJsTest/*"
         - ci/karma/*
         - ci/wasm-test-resources/*
-        - third_party/maplibre-gl-js
-        - patches/maplibre-gl-js/*
-        - tools/maplibre-gl-js/*
         - kotlin-js-store/*
     android:
       covers: >-

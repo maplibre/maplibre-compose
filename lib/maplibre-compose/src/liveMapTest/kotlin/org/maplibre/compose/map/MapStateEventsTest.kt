@@ -11,7 +11,7 @@ import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
 
-/** [MapState.events] publishes the events that both engines report. */
+/** [MapState.events] publishes the events that MapLibre Native reports. */
 class MapStateEventsTest {
 
   @Test

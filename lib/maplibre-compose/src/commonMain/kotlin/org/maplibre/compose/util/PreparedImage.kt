@@ -2,7 +2,6 @@ package org.maplibre.compose.util
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.sources.ImageSource
@@ -25,8 +24,8 @@ public class PreparedImage internal constructor(internal val pixels: EnginePixel
     get() = pixels.height
 
   /**
-   * Returns a new bitmap on each call; changing it does not change this image. On MapLibre Native,
-   * a fully transparent pixel reads back as transparent black.
+   * Returns a new bitmap on each call; changing it does not change this image. A fully transparent
+   * pixel reads back as transparent black.
    */
   public fun toImageBitmap(): ImageBitmap = pixels.toStraightArgb().toImageBitmap(width, height)
 
@@ -65,24 +64,3 @@ private fun ImageBitmap.readStraightArgb(): StraightArgb {
   readPixels(argb)
   return StraightArgb(width, height, argb)
 }
-
-/**
- * Pixels in the form the platform's engine uploads. Equality compares size and content; the hash is
- * computed once.
- */
-internal expect class EnginePixels {
-  val width: Int
-  val height: Int
-
-  /** Returns a new array of straight-alpha ARGB pixels, the format of [ImageBitmap.readPixels]. */
-  fun toStraightArgb(): IntArray
-}
-
-/** Converts [straightArgb], which the result may take ownership of, to engine pixels. */
-internal expect fun enginePixels(width: Int, height: Int, straightArgb: IntArray): EnginePixels
-
-/**
- * Where [prepareInEngineContext] converts pixels: off the calling thread where the platform has
- * other threads, and in place in the browser, where a dispatch would only delay the work.
- */
-internal expect val enginePixelsContext: CoroutineContext

@@ -331,10 +331,10 @@ internal interface StyleBinding {
     provider: GeometryTileProvider,
   ): StyleCommand
 
-  /** Requests new features for intersecting tiles. GL JS reloads the whole source. */
+  /** Requests new features for intersecting tiles. */
   fun invalidateCustomGeometrySourceBounds(sourceId: String, bounds: BoundingBox)
 
-  /** Requests new features for one tile. GL JS reloads the whole source. */
+  /** Requests new features for one tile. */
   fun invalidateCustomGeometrySourceTile(sourceId: String, tile: TileCoordinate)
 
   /**
@@ -347,10 +347,10 @@ internal interface StyleBinding {
     provider: VectorTileProvider,
   ): StyleCommand
 
-  /** Requests new data for intersecting tiles. GL JS reloads the whole source. */
+  /** Requests new data for intersecting tiles. */
   fun invalidateCustomVectorSourceBounds(sourceId: String, bounds: BoundingBox)
 
-  /** Requests new data for one tile. GL JS reloads the whole source. */
+  /** Requests new data for one tile. */
   fun invalidateCustomVectorSourceTile(sourceId: String, tile: TileCoordinate)
 
   /**

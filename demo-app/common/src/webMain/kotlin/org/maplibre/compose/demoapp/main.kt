@@ -4,7 +4,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
 import org.jetbrains.skiko.wasm.onWasmReady
-import org.maplibre.compose.browser.installMaplibreCompose
 
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun startDemo() {
@@ -12,7 +11,6 @@ internal fun startDemo() {
   @Suppress("UNUSED_VARIABLE") val keepJsJodaTimeZone = jsJodaTz
   document.getElementById("ferry-root")?.remove()
   onWasmReady {
-    installMaplibreCompose()
     val launch = DemoLaunch.parse(::launchParameter)
     ComposeViewport(document.body!!) { DemoApp(launch) }
   }

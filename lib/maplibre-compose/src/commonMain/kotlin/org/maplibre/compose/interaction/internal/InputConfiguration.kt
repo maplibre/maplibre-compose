@@ -1,6 +1,5 @@
 package org.maplibre.compose.interaction.internal
 
-import kotlin.time.Duration
 import org.maplibre.compose.interaction.MapInteractions
 
 /**
@@ -17,16 +16,12 @@ internal class InputConfiguration(
   val callbacks: InteractionCallbacks
     get() = interactions.callbacks
 
-  val animationDuration: Duration
-    get() = interactions.animationDuration
-
-  val settings = Settings(camera.settings, bindings, animationDuration)
+  val settings = Settings(camera.settings, bindings)
   val hasCameraKeys = bindings.keys.hasCameraBindings(camera.settings)
 
   internal data class Settings(
     val camera: CameraSettings,
     val bindings: ResolvedInteractionBindings,
-    val animationDuration: Duration,
   )
 
   override fun equals(other: Any?): Boolean =

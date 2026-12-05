@@ -60,9 +60,9 @@ public data class TileCoordinate(
 /**
  * Supplies geographic features for one tile.
  *
- * On MapLibre Native, calls run on background threads where blocking work, such as reading a file
- * or a database, is safe, and calls for different tiles can run at the same time. On the browser,
- * calls run on the page's main thread and overlap only where they suspend.
+ * On Android, iOS, and desktop, calls run on background threads where blocking work, such as
+ * reading a file or a database, is safe, and calls for different tiles can run at the same time. In
+ * the browser, calls run on the page's main thread and overlap only where they suspend.
  *
  * A tile can be requested again while a call for it is still running. The library may cancel a call
  * that it no longer needs, or share one call between requests for the same tile, so do not expect
@@ -74,13 +74,8 @@ public fun interface GeometryTileProvider {
    *
    * The library cancels a call when MapLibre no longer needs the tile or the source leaves the
    * style. Any other exception, including a cancellation that the provider causes itself, such as
-   * its own timeout, is handled differently on each platform:
-   * - On the browser, the exception is logged as a warning, and the tile fails to load. MapLibre
-   *   reports a tile error with the exception message, shows lower-zoom data in place of the tile
-   *   where available, and requests the tile again when it is needed again.
-   * - On MapLibre Native, the exception is logged as an error, and the tile loads with no features.
-   *   MapLibre does not report a tile error, but a [MapSnapshotter] capture that needs the tile
-   *   fails.
+   * its own timeout, is logged as an error, and the tile loads with no features. MapLibre does not
+   * report a tile error, but a [MapSnapshotter] capture that needs the tile fails.
    */
   public suspend fun loadTile(tile: TileCoordinate): FeatureCollection<*, *>
 }
@@ -110,14 +105,9 @@ public fun interface VectorTileProvider {
  *
  * MapLibre clips and simplifies the returned features using [CustomGeometrySourceOptions].
  *
- * On the browser, feature IDs are converted to integers, array and object property values become
- * JSON strings, and null-valued properties are omitted. Native preserves these values.
+ * Layers read the source's single feature layer regardless of their `source-layer` setting.
  *
- * Layers read the source's single feature layer regardless of their `source-layer` setting. On the
- * browser, a layer handle reads back the source id as its `source-layer`.
- *
- * When the provider fails, the tile fails to load on the browser and loads with no features on
- * MapLibre Native. See [GeometryTileProvider.loadTile].
+ * When the provider fails, the tile loads with no features. See [GeometryTileProvider.loadTile].
  */
 public class CustomGeometrySource(
   id: String,

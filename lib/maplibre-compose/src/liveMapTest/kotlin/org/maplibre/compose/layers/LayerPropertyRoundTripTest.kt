@@ -43,10 +43,8 @@ import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.install
 import org.maplibre.compose.style.systemAnimatorDurationScale
 import org.maplibre.compose.testing.MapFixture
-import org.maplibre.compose.testing.MapLibreFlavor
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
-import org.maplibre.compose.testing.mapLibreFlavor
 import org.maplibre.compose.testing.readLayerProperty
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.util.DpPadding
@@ -172,7 +170,7 @@ class LayerPropertyRoundTripTest {
       layer.paintTransition("background-color", null)
       style.run { installation.update(layer.definition(), scale) }
       val cleared = fixture.readLayerProperty(layer.id, "background-color-transition")
-      // Native reports no value; GL JS reports the empty object used to clear the transition.
+      // A cleared transition reads back as no value, or as an empty object, which states no timing.
       assertTrue(
         cleared == null || cleared == JsonObject(emptyMap()),
         "cleared transition: $cleared",
@@ -183,14 +181,14 @@ class LayerPropertyRoundTripTest {
 
   private suspend fun assertProperty(fixture: MapFixture, id: String, case: Case) {
     val actual = assertNotNull(fixture.readLayerProperty(id, case.property), "$id ${case.property}")
-    val expected = Json.parseToJsonElement(case.expectedHere)
+    val expected = Json.parseToJsonElement(case.expected)
     assertTrue(
       actual.equivalentTo(expected),
       "$id ${case.property}: expected $expected, got $actual",
     )
   }
 
-  /** Allows numeric round-off while retaining the engines' known structural differences. */
+  /** Allows numeric round-off and differences in how platforms format color channels. */
   private fun JsonElement.equivalentTo(expected: JsonElement): Boolean =
     when {
       this is JsonPrimitive && expected is JsonPrimitive -> {
@@ -223,15 +221,7 @@ class LayerPropertyRoundTripTest {
       else -> this == expected
     }
 
-  private class Case(
-    val property: String,
-    val expected: String,
-    val glJs: String? = null,
-    val apply: (TestLayer) -> Unit,
-  ) {
-    val expectedHere: String
-      get() = if (mapLibreFlavor == MapLibreFlavor.GlJs) glJs ?: expected else expected
-  }
+  private class Case(val property: String, val expected: String, val apply: (TestLayer) -> Unit)
 
   private companion object {
     fun <T : ExpressionValue?> Expression<T>.c() = compile(ExpressionContext.None)
@@ -241,7 +231,7 @@ class LayerPropertyRoundTripTest {
         Case("symbol-spacing", "30.0") {
           it.layout("symbol-spacing", const(30.dp).c().asLayerProperty())
         },
-        Case("symbol-sort-key", """["number",["get","rank"]]""", """["get","rank"]""") {
+        Case("symbol-sort-key", """["number",["get","rank"]]""") {
           it.layout("symbol-sort-key", (Feature["rank"].cast<FloatValue>().c()).asLayerProperty())
         },
         Case("icon-allow-overlap", "true") {
@@ -250,7 +240,6 @@ class LayerPropertyRoundTripTest {
         Case(
           "icon-text-fit-padding",
           "[-2.5,0.1,-7.1,2.5]",
-          """["literal",[-2.5,0.1,-7.1,2.5]]""",
         ) {
           it.layout(
             "icon-text-fit-padding",
@@ -266,7 +255,6 @@ class LayerPropertyRoundTripTest {
         Case(
           "text-variable-anchor-offset",
           """["top",[0.0,1.0],"bottom",[0.0,-2.0]]""",
-          """["semiliteral",["top",["literal",[0,1]],"bottom",["literal",[0,-2]]]]""",
         ) {
           it.layout(
             "text-variable-anchor-offset",
@@ -298,7 +286,6 @@ class LayerPropertyRoundTripTest {
         Case(
           "text-halo-color",
           """["interpolate-hcl",["linear"],["zoom"],0.0,["rgba",255.0,0.0,0.0,1.0],10.0,["rgba",0.0,0.0,255.0,1.0]]""",
-          """["interpolate-hcl",["linear"],["zoom"],0,"rgba(255, 0, 0, 1)",10,"rgba(0, 0, 255, 1)"]""",
         ) {
           it.paint(
             "text-halo-color",
@@ -309,7 +296,6 @@ class LayerPropertyRoundTripTest {
         Case(
           "icon-color",
           """["interpolate-lab",["linear"],["zoom"],0.0,["rgba",255.0,0.0,0.0,1.0],10.0,["rgba",0.0,0.0,255.0,1.0]]""",
-          """["interpolate-lab",["linear"],["zoom"],0,"rgba(255, 0, 0, 1)",10,"rgba(0, 0, 255, 1)"]""",
         ) {
           it.paint(
             "icon-color",

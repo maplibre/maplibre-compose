@@ -3,9 +3,10 @@ package org.maplibre.compose.resource.internal
 /**
  * A URL glob compiled into a linear NFA over the UTF-8 bytes of the URL.
  *
- * Matches as `CompiledGlob` in maplibre-native-ffi does, so the browser applies a rule to the same
- * URLs that MapLibre Native does: `*` matches any bytes except `/`, `**` matches any bytes, `?`
- * matches one byte except `/`, and `\` makes the next byte match only itself.
+ * Matches as `CompiledGlob` in maplibre-native-ffi does, so a rule that the library evaluates
+ * itself matches the same URLs as the rule that MapLibre Native installs: `*` matches any bytes
+ * except `/`, `**` matches any bytes, `?` matches one byte except `/`, and `\` makes the next byte
+ * match only itself.
  */
 internal class UrlGlob(pattern: String) {
   private val tokens: List<Token> = parse(pattern.encodeToByteArray())

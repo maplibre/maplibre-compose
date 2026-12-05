@@ -47,7 +47,8 @@ internal class StyleReconciler {
 
   /**
    * Structural writes whose outcome [settle] has not handled, each with its rejection handler. A
-   * browser write completes inline, so its handler waits until the revision has been applied.
+   * write can complete before the call returns, so its handler waits until the revision has been
+   * applied.
    */
   private val pending = mutableListOf<Pair<StyleCommand, (StyleMutationException) -> Unit>>()
 

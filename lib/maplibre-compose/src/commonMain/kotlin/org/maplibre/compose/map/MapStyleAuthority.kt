@@ -229,8 +229,8 @@ internal class MapStyleAuthority(
    * Starts resolution of a missing style image and returns the resolution, or null when no resolver
    * is set, no style is loaded, or this state no longer accepts [adapter].
    *
-   * A repeated request for an id already resolving returns that resolution, which the browser needs
-   * to keep the request pending while the first call runs.
+   * A repeated request for an id already resolving returns that resolution, so the tiles that ask
+   * for the image while the first call runs share one resolver call.
    *
    * The resolution runs on the runtime's main scope and consults the engine off it.
    */

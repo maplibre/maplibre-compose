@@ -39,6 +39,9 @@ internal fun TapDragBinding.matches(sample: GesturePointerSample): Boolean =
     (modifiers?.matches(sample.modifierKeys) != false) &&
     PointerPattern(button = PointerButton.Primary).matches(sample)
 
+internal fun TransformPanBinding.matches(sample: GesturePointerSample): Boolean =
+  eligible(enabled, pointerTypes, sample) && (modifiers?.matches(sample.modifierKeys) != false)
+
 internal fun CameraSettings.permits(action: DragAction): Boolean =
   when (action) {
     CameraAction.Pan -> pan.enabled
@@ -150,24 +153,3 @@ internal fun KeyBinding.hasCameraBindings(camera: CameraSettings): Boolean {
     }
   }
 }
-
-internal fun TransformPanBinding.matches(sample: GesturePointerSample): Boolean =
-  eligible(enabled, pointerTypes, sample) && (modifiers?.matches(sample.modifierKeys) != false)
-
-internal fun TransformZoomBinding.matches(sample: GesturePointerSample): Boolean =
-  eligible(enabled, pointerTypes, sample) && (modifiers?.matches(sample.modifierKeys) != false)
-
-internal fun TransformRotateBinding.matches(sample: GesturePointerSample): Boolean =
-  eligible(enabled, pointerTypes, sample) && (modifiers?.matches(sample.modifierKeys) != false)
-
-internal fun TransformPitchBinding.matches(sample: GesturePointerSample): Boolean =
-  eligible(enabled, pointerTypes, sample) && (modifiers?.matches(sample.modifierKeys) != false)
-
-internal fun TransformBinding.hasDemand(
-  sample: GesturePointerSample,
-  camera: CameraSettings,
-): Boolean =
-  (camera.pan.enabled && pan.matches(sample)) ||
-    (camera.zoom.enabled && zoom.matches(sample)) ||
-    (camera.rotate.enabled && rotate.matches(sample)) ||
-    (camera.pitch.enabled && pitch.matches(sample))

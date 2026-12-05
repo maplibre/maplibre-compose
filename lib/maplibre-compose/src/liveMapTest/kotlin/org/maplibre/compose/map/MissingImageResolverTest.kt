@@ -25,7 +25,7 @@ import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.util.PreparedImage
 import org.maplibre.spatialk.geojson.Position
 
-/** Both engines ask [MapState.missingImageResolver] for an image that the style draws and lacks. */
+/** MapLibre asks [MapState.missingImageResolver] for an image that the style draws and lacks. */
 class MissingImageResolverTest {
 
   @Test
@@ -176,7 +176,7 @@ class MissingImageResolverTest {
         supplied += request.id
         ResolvedStyleImage(PreparedImage.fromBitmap(ImageBitmap(1, 1)))
       }
-      // Each engine asks once per tile parse, so a new zoom is what puts the request in front of
+      // MapLibre asks once per tile parse, so a new zoom is what puts the request in front of
       // the replacement resolver.
       fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 4.0))
       assertNotNull(fixture.style)

@@ -173,7 +173,7 @@ public fun LocationPuckLayer(
   }
 }
 
-/** The layer type that MapLibre Native registers for the puck, and that the browser draws alike. */
+/** The layer type that MapLibre Native registers for the puck. */
 internal const val LocationPuckLayerType = "org.maplibre.location-puck"
 
 @Composable
