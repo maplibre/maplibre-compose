@@ -13,7 +13,6 @@ import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureOrigin
 import org.maplibre.compose.mlnffi.TextureRingTarget
 
 /**
@@ -31,7 +30,7 @@ internal class WindowsAngleMapHost(
     RenderBackendPair(producer, ComposeRenderBackend.OpenGl),
     "maplibre-windows-vulkan-gl-renderer",
   ) {
-  private val presenter = SkiaTexturePresenter(OpenGlTextureWrapper.Angle)
+  private val presenter = SkiaTexturePresenter(OpenGlTextureWrapper.Angle, producer.surfaceOrigin)
   private val adapterChange =
     DeviceChangeRecovery<Long>("ANGLE moved to another graphics adapter; rebuilding the map bridge")
   private var vulkan: VulkanDevice? = null
@@ -65,13 +64,7 @@ internal class WindowsAngleMapHost(
     return presenter.draw(
       scope,
       context.skiaContext,
-      imported
-        .target(generation)
-        .copy(
-          origin =
-            if (producer == MapRenderBackend.OpenGl) TextureOrigin.BottomLeft
-            else TextureOrigin.TopLeft,
-        ),
+      imported.target(generation),
       destination,
       frameCompletion,
     )

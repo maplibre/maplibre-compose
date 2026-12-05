@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.compose.util.throwCleanupFailures
+import org.maplibre.nativeffi.NativePointer
 import platform.Foundation.NSThread
 import platform.QuartzCore.CAMetalLayer
 
@@ -128,8 +129,8 @@ internal class AppleMlnFfiSurfaceController(
   @OptIn(BetaInteropApi::class)
   override fun renderTarget(surface: CAMetalLayer, extent: MapExtent, generation: Long) =
     MetalSurfaceTarget(
-      device = DefaultMetalDevice,
-      layer = NativeHandle(surface.objcPtr().toLong()),
+      device = NativePointer.NULL_POINTER,
+      layer = NativePointer.ofAddress(surface.objcPtr().toLong()),
       extent = extent,
       generation = generation,
     )
@@ -137,10 +138,5 @@ internal class AppleMlnFfiSurfaceController(
   override fun onTerminalFailure(message: String, error: Throwable, releaseFailure: Throwable?) {
     releaseFailure?.let(cleanupFailures::add)
     onFailure(error)
-  }
-
-  private companion object {
-    /** The FFI selects the system default Metal device for a null handle. */
-    val DefaultMetalDevice = NativeHandle(0L)
   }
 }

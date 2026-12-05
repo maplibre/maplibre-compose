@@ -15,6 +15,7 @@ import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.toLong
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.testing.RgbaPixel
+import org.maplibre.nativeffi.NativePointer
 import platform.Metal.MTLCreateSystemDefaultDevice
 import platform.Metal.MTLDeviceProtocol
 import platform.Metal.MTLPixelFormatBGRA8Unorm
@@ -55,10 +56,8 @@ private constructor(private val device: MTLDeviceProtocol) : FfiTestRenderDriver
       MlnFfiMapFrame(
         target =
           MetalTextureTarget(
-            device = NativeHandle((device as ObjCObject).objcPtr().toLong()),
-            texture = NativeHandle(texture.rawAddress()),
-            pixelFormat = MTLPixelFormatBGRA8Unorm.toLong(),
-            origin = TextureOrigin.TopLeft,
+            device = NativePointer.ofAddress((device as ObjCObject).objcPtr().toLong()),
+            texture = NativePointer.ofAddress(texture.rawAddress()),
             extent = extent,
             generation = generation,
           ),

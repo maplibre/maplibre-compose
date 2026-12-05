@@ -43,16 +43,13 @@ import org.maplibre.compose.desktop.OpenGlComposeGpuContext
 import org.maplibre.compose.desktop.OpenGlPresentationHost
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.EglContextHandles
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureOrigin
 import org.maplibre.compose.mlnffi.TextureRingTarget
 
 private const val VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR = 1000074002
@@ -67,7 +64,7 @@ internal class LinuxOpenGlMapHost(
     RenderBackendPair(producer, ComposeRenderBackend.OpenGl),
     "maplibre-linux-map-renderer",
   ) {
-  private val presenter = SkiaTexturePresenter(OpenGlTextureWrapper.Native)
+  private val presenter = SkiaTexturePresenter(OpenGlTextureWrapper.Native, producer.surfaceOrigin)
   private var vulkan: VulkanDevice? = null
   private var egl: DesktopEglContext? = null
 
@@ -200,21 +197,11 @@ internal class LinuxOpenGlMapHost(
       if (producerContext != null) {
         producerImport = rendererThread.run {
           producerContext.makeCurrent()
-          LinuxOpenGlImportedTexture.create(
-            newExported.exportFd(),
-            newExported.memorySize,
-            extent,
-            TextureOrigin.BottomLeft,
-          )
+          LinuxOpenGlImportedTexture.create(newExported.exportFd(), newExported.memorySize, extent)
         }
       }
       val newImported =
-        LinuxOpenGlImportedTexture.create(
-          newExported.exportFd(),
-          newExported.memorySize,
-          extent,
-          if (producerContext != null) TextureOrigin.BottomLeft else TextureOrigin.TopLeft,
-        )
+        LinuxOpenGlImportedTexture.create(newExported.exportFd(), newExported.memorySize, extent)
       return LinuxSharedTexture(extent, newExported, newImported, producerImport)
     } catch (error: RuntimeException) {
       rendererThread.run {
@@ -247,7 +234,7 @@ internal class LinuxOpenGlMapHost(
       producerImport
         ?.target(generation)
         ?.copy(
-          context = checkNotNull(egl).handles,
+          context = checkNotNull(egl).descriptor,
           makeContextCurrent = { checkNotNull(egl).makeCurrent() },
         ) ?: exported.target(generation)
 
@@ -330,7 +317,6 @@ private constructor(
   private val fd: Int,
   private val memorySize: Long,
   private val extent: MapExtent,
-  private val origin: TextureOrigin,
 ) : AutoCloseable {
   private var memoryObject = 0
 
@@ -344,12 +330,9 @@ private constructor(
    */
   fun target(generation: Long): OpenGlTextureTarget =
     OpenGlTextureTarget(
-      context =
-        EglContextHandles(NativeHandle(0), NativeHandle(0), NativeHandle(0), NativeHandle(0)),
+      context = ComposeOpenGlContext,
       textureName = textureName,
       textureTarget = GL_TEXTURE_2D,
-      format = GL_RGBA8,
-      origin = origin,
       makeContextCurrent = {},
       extent = extent,
       generation = generation,
@@ -425,13 +408,8 @@ private constructor(
   }
 
   companion object {
-    fun create(
-      fd: Int,
-      memorySize: Long,
-      extent: MapExtent,
-      origin: TextureOrigin = TextureOrigin.TopLeft,
-    ): LinuxOpenGlImportedTexture {
-      val imported = LinuxOpenGlImportedTexture(fd, memorySize, extent, origin)
+    fun create(fd: Int, memorySize: Long, extent: MapExtent): LinuxOpenGlImportedTexture {
+      val imported = LinuxOpenGlImportedTexture(fd, memorySize, extent)
       try {
         imported.create()
         return imported

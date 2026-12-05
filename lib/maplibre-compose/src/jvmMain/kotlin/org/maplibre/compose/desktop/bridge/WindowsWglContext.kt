@@ -11,8 +11,9 @@ import org.lwjgl.opengl.WGLARBCreateContext
 import org.lwjgl.system.MemoryStack
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.mlnffi.MlnFfiHostException
-import org.maplibre.compose.mlnffi.NativeHandle
-import org.maplibre.compose.mlnffi.WglContextHandles
+import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.OpenGlContextDescriptor
+import org.maplibre.nativeffi.WglContextDescriptor
 
 /** Owns a hidden Win32 drawable and WGL context on the map renderer thread. */
 internal class WindowsWglContext private constructor() : AutoCloseable {
@@ -22,8 +23,15 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
 
   private var context = 0L
   private var capabilities: GLCapabilities? = null
-  val handles
-    get() = WglContextHandles(NativeHandle(dc), NativeHandle(context), NativeHandle(0))
+  val descriptor: OpenGlContextDescriptor
+    get() =
+      OpenGlContextDescriptor.Wgl(
+        WglContextDescriptor(
+          deviceContext = NativePointer.ofAddress(dc),
+          shareContext = NativePointer.ofAddress(context),
+          getProcAddress = NativePointer.NULL_POINTER,
+        ),
+      )
 
   fun makeCurrent() {
     check(WGL.nwglMakeCurrent(0L, dc, context) != 0) { "wglMakeCurrent failed" }

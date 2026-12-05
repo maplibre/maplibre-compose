@@ -40,8 +40,8 @@ import org.lwjgl.vulkan.VkMemoryDedicatedAllocateInfo
 import org.lwjgl.vulkan.VkMemoryRequirements
 import org.lwjgl.vulkan.VkMemoryWin32HandlePropertiesKHR
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.VulkanImageTarget
+import org.maplibre.nativeffi.VulkanBorrowedTexture
 
 /** Where a [VulkanImage]'s memory comes from. */
 internal sealed interface VulkanImageMemory {
@@ -82,11 +82,10 @@ private constructor(
 
   override fun target(generation: Long): VulkanImageTarget =
     VulkanImageTarget(
-      context = vulkan.handles,
-      image = NativeHandle(image),
-      imageView = NativeHandle(view),
-      format = format,
-      finalLayout = finalLayout,
+      context = vulkan.descriptor,
+      texture = VulkanBorrowedTexture(image = image.toULong(), imageView = view.toULong()),
+      format = format.toUInt(),
+      finalLayout = finalLayout.toUInt(),
       extent = extent,
       generation = generation,
     )

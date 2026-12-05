@@ -1,7 +1,6 @@
 package org.maplibre.compose.map
 
 import org.maplibre.compose.mlnffi.AndroidSurfaceTarget
-import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.TextureRingTarget
@@ -12,7 +11,6 @@ import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuDeviceOptions
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.RenderBackend
 import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.VulkanDeviceDescriptor
@@ -49,18 +47,9 @@ internal actual fun wrapPlatformDevice(target: MlnFfiRenderTarget): GpuDeviceHan
   when (target) {
     // One runtime carries both backends, so the device picks the one the map renders with.
     is AndroidSurfaceTarget ->
-      GpuDeviceHandle.create(
-        GpuDeviceOptions(
-          backend =
-            when (target.backend) {
-              MapRenderBackend.Vulkan -> RenderBackend.VULKAN
-              MapRenderBackend.OpenGl -> RenderBackend.OPEN_GL
-              MapRenderBackend.Metal -> RenderBackend.METAL
-            },
-        ),
-      )
+      GpuDeviceHandle.create(GpuDeviceOptions(backend = target.backend.ffi))
     is VulkanImageTarget ->
-      GpuDeviceHandle.wrapVulkan(VulkanDeviceDescriptor(context = target.context.toFfi()))
+      GpuDeviceHandle.wrapVulkan(VulkanDeviceDescriptor(context = target.context))
     else -> null
   }
 

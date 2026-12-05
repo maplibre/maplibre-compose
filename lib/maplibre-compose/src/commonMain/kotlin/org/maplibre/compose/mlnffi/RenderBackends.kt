@@ -1,6 +1,8 @@
 package org.maplibre.compose.mlnffi
 
 import androidx.compose.runtime.Immutable
+import org.maplibre.nativeffi.RenderBackend
+import org.maplibre.nativeffi.RenderBackendFlag
 
 /**
  * A graphics backend MapLibre Native can render a map with.
@@ -8,10 +10,15 @@ import androidx.compose.runtime.Immutable
  * MapLibre is the *producer*: it renders into a target that Compose later draws. Which backends are
  * available depends on the platform's MapLibre Native FFI runtime.
  */
-internal enum class MapRenderBackend {
-  Metal,
-  Vulkan,
-  OpenGl,
+internal enum class MapRenderBackend(
+  /** The FFI's name for this backend. */
+  val ffi: RenderBackend,
+  /** This backend's bit in the runtime's supported-backend mask. */
+  val flag: RenderBackendFlag,
+) {
+  Metal(RenderBackend.METAL, RenderBackendFlag.METAL),
+  Vulkan(RenderBackend.VULKAN, RenderBackendFlag.VULKAN),
+  OpenGl(RenderBackend.OPEN_GL, RenderBackendFlag.OPEN_GL),
 }
 
 /**

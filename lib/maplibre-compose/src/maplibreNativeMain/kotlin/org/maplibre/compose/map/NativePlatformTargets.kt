@@ -1,37 +1,27 @@
 package org.maplibre.compose.map
 
-import org.maplibre.compose.mlnffi.EglContextHandles
 import org.maplibre.compose.mlnffi.MetalSurfaceTarget
 import org.maplibre.compose.mlnffi.MetalTextureTarget
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.OpenGlContextHandles
 import org.maplibre.compose.mlnffi.OpenGlSurfaceTarget
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.TextureRingTarget
-import org.maplibre.compose.mlnffi.VulkanContextHandles
 import org.maplibre.compose.mlnffi.VulkanImageTarget
-import org.maplibre.compose.mlnffi.WglContextHandles
 import org.maplibre.compose.mlnffi.firstSlot
 import org.maplibre.nativeffi.AcquiredFrameHandle
 import org.maplibre.nativeffi.Completion
-import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MetalBorrowedTexture
 import org.maplibre.nativeffi.MetalBorrowedTexturesTarget
 import org.maplibre.nativeffi.MetalLayerTarget
-import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlBorrowedTexture
 import org.maplibre.nativeffi.OpenGlBorrowedTexturesTarget
-import org.maplibre.nativeffi.OpenGlContextDescriptor
 import org.maplibre.nativeffi.OpenGlSurfaceTarget as FfiOpenGlSurfaceTarget
 import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RenderTarget
-import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget
-import org.maplibre.nativeffi.VulkanContextDescriptor
-import org.maplibre.nativeffi.WglContextDescriptor
 
 /**
  * Attaches a session to a target that only a platform source set defines, such as a window, on
@@ -88,8 +78,8 @@ internal expect fun wrapPlatformDevice(target: MlnFfiRenderTarget): GpuDeviceHan
  */
 internal fun wrapTargetDevice(target: MlnFfiRenderTarget): GpuDeviceHandle? =
   when (val slot = target.firstSlot) {
-    is OpenGlTextureTarget -> GpuDeviceHandle.wrapOpenGl(slot.context.toFfi())
-    is OpenGlSurfaceTarget -> GpuDeviceHandle.wrapOpenGl(slot.context.toFfi())
+    is OpenGlTextureTarget -> GpuDeviceHandle.wrapOpenGl(slot.context)
+    is OpenGlSurfaceTarget -> GpuDeviceHandle.wrapOpenGl(slot.context)
     else -> wrapPlatformDevice(slot)
   }
 
@@ -122,14 +112,14 @@ private fun MlnFfiRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget? 
       RenderTarget.MetalLayer(
         MetalLayerTarget(
           logicalSize = extent.toLogicalSize(),
-          layer = NativePointer.ofAddress(layer.address),
+          layer = layer,
         ),
       )
     is OpenGlSurfaceTarget ->
       RenderTarget.OpenGlSurface(
         FfiOpenGlSurfaceTarget(
           logicalSize = extent.toLogicalSize(),
-          surface = NativePointer.ofAddress(surface.address),
+          surface = surface,
         ),
       )
     else -> null
@@ -147,16 +137,9 @@ private fun borrowedRing(slots: List<MlnFfiRenderTarget>, extent: MapExtent): Re
           logicalSize = logicalSize,
           physicalWidth = physicalWidth,
           physicalHeight = physicalHeight,
-          textures =
-            slots.map {
-              it as VulkanImageTarget
-              VulkanBorrowedTexture(
-                image = it.image.address.toULong(),
-                imageView = it.imageView.address.toULong(),
-              )
-            },
-          format = first.format.toUInt(),
-          finalLayout = first.finalLayout.toUInt(),
+          textures = slots.map { (it as VulkanImageTarget).texture },
+          format = first.format,
+          finalLayout = first.finalLayout,
         ),
       )
     is MetalTextureTarget ->
@@ -165,12 +148,7 @@ private fun borrowedRing(slots: List<MlnFfiRenderTarget>, extent: MapExtent): Re
           logicalSize = logicalSize,
           physicalWidth = physicalWidth,
           physicalHeight = physicalHeight,
-          textures =
-            slots.map {
-              MetalBorrowedTexture(
-                NativePointer.ofAddress((it as MetalTextureTarget).texture.address),
-              )
-            },
+          textures = slots.map { MetalBorrowedTexture((it as MetalTextureTarget).texture) },
         ),
       )
     is OpenGlTextureTarget ->
@@ -187,39 +165,3 @@ private fun borrowedRing(slots: List<MlnFfiRenderTarget>, extent: MapExtent): Re
     else -> error("A borrowed ring can't hold $first")
   }
 }
-
-/**
- * The target's size in logical pixels, which the map's scale factor turns into pixels. MapLibre
- * rejects an empty size.
- */
-internal fun VulkanContextHandles.toFfi() =
-  VulkanContextDescriptor(
-    instance = NativePointer.ofAddress(instance.address),
-    physicalDevice = NativePointer.ofAddress(physicalDevice.address),
-    device = NativePointer.ofAddress(device.address),
-    graphicsQueue = NativePointer.ofAddress(graphicsQueue.address),
-    graphicsQueueFamilyIndex = graphicsQueueFamilyIndex.toUInt(),
-    getInstanceProcAddr = NativePointer.ofAddress(getInstanceProcAddr.address),
-    getDeviceProcAddr = NativePointer.ofAddress(getDeviceProcAddr.address),
-  )
-
-internal fun OpenGlContextHandles.toFfi(): OpenGlContextDescriptor =
-  when (this) {
-    is EglContextHandles ->
-      OpenGlContextDescriptor.Egl(
-        EglContextDescriptor(
-          display = NativePointer.ofAddress(display.address),
-          config = NativePointer.ofAddress(config.address),
-          shareContext = NativePointer.ofAddress(shareContext.address),
-          getProcAddress = NativePointer.ofAddress(getProcAddress.address),
-        ),
-      )
-    is WglContextHandles ->
-      OpenGlContextDescriptor.Wgl(
-        WglContextDescriptor(
-          deviceContext = NativePointer.ofAddress(deviceContext.address),
-          shareContext = NativePointer.ofAddress(shareContext.address),
-          getProcAddress = NativePointer.ofAddress(getProcAddress.address),
-        ),
-      )
-  }

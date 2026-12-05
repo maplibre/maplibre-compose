@@ -28,8 +28,8 @@ import org.lwjgl.vulkan.VkPhysicalDevice
 import org.lwjgl.vulkan.VkPhysicalDeviceIDProperties
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties2
 import org.lwjgl.vulkan.VkQueue
-import org.maplibre.compose.mlnffi.NativeHandle
-import org.maplibre.compose.mlnffi.VulkanContextHandles
+import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.VulkanContextDescriptor
 
 /**
  * Owns the Vulkan instance, device, and graphics queue shared by desktop bridge implementations.
@@ -45,16 +45,17 @@ internal class VulkanDevice private constructor() : AutoCloseable {
   val physicalDevice: VkPhysicalDevice
     get() = device.physicalDevice
 
-  val handles: VulkanContextHandles
+  val descriptor: VulkanContextDescriptor
     get() =
-      VulkanContextHandles(
-        NativeHandle(checkNotNull(instance).address()),
-        NativeHandle(physicalDevice.address()),
-        NativeHandle(device.address()),
-        NativeHandle(checkNotNull(queue).address()),
-        queueFamily,
-        NativeHandle(vulkanFunctionAddress("vkGetInstanceProcAddr")),
-        NativeHandle(vulkanFunctionAddress("vkGetDeviceProcAddr")),
+      VulkanContextDescriptor(
+        instance = NativePointer.ofAddress(checkNotNull(instance).address()),
+        physicalDevice = NativePointer.ofAddress(physicalDevice.address()),
+        device = NativePointer.ofAddress(device.address()),
+        graphicsQueue = NativePointer.ofAddress(checkNotNull(queue).address()),
+        graphicsQueueFamilyIndex = queueFamily.toUInt(),
+        getInstanceProcAddr =
+          NativePointer.ofAddress(vulkanFunctionAddress("vkGetInstanceProcAddr")),
+        getDeviceProcAddr = NativePointer.ofAddress(vulkanFunctionAddress("vkGetDeviceProcAddr")),
       )
 
   fun waitIdle() {

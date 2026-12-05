@@ -3,7 +3,6 @@ package org.maplibre.compose.map
 import org.maplibre.compose.mlnffi.MetalSurfaceTarget
 import org.maplibre.compose.mlnffi.MetalTextureTarget
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.TextureRingTarget
 import org.maplibre.compose.mlnffi.VulkanImageTarget
@@ -41,7 +40,7 @@ internal actual fun wrapPlatformDevice(target: MlnFfiRenderTarget): GpuDeviceHan
     // The session submits to the host's queue from the renderer thread, which also submits the
     // host's own work, so the two never submit at once and need no queue lock.
     is VulkanImageTarget ->
-      GpuDeviceHandle.wrapVulkan(VulkanDeviceDescriptor(context = target.context.toFfi()))
+      GpuDeviceHandle.wrapVulkan(VulkanDeviceDescriptor(context = target.context))
     is MetalTextureTarget -> wrapMetalDevice(target.device)
     is MetalSurfaceTarget -> target.device.takeUnless { it.isNull }?.let(::wrapMetalDevice)
     else -> null
@@ -58,10 +57,10 @@ internal actual fun AcquiredFrameHandle.textureSlot(target: MlnFfiRenderTarget):
     }
 
 // The session renders on a queue of its own, and its frames are complete when acquired.
-private fun wrapMetalDevice(device: NativeHandle) =
+private fun wrapMetalDevice(device: NativePointer) =
   GpuDeviceHandle.wrapMetal(
     MetalDeviceDescriptor(
-      device = NativePointer.ofAddress(device.address),
+      device = device,
       commandQueue = NativePointer.NULL_POINTER,
     ),
   )
