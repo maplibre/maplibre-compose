@@ -39,7 +39,6 @@ import web.timers.setTimeout
 internal fun WebComposeMapSurface(
   renderer: MlnFfiMapRenderer,
   modifier: Modifier,
-  logger: MapLog?,
   presentFrames: Boolean,
 ) {
   var physicalSize by remember { mutableStateOf(IntSize.Zero) }
@@ -47,9 +46,9 @@ internal fun WebComposeMapSurface(
   val controller =
     remember(renderer, target) {
       if (target != null) {
-        WebGlComposeSurfaceController(renderer, target, logger)
+        WebGlComposeSurfaceController(renderer, target)
       } else {
-        DetachedWebComposeSurfaceController(renderer, logger)
+        DetachedWebComposeSurfaceController(renderer)
       }
     }
   if (controller is WebGlComposeSurfaceController) {
@@ -125,7 +124,6 @@ private abstract class WebComposeSurfaceController(protected val renderer: MlnFf
 private class WebGlComposeSurfaceController(
   renderer: MlnFfiMapRenderer,
   private val target: WebGLRenderTarget,
-  private val logger: MapLog?,
 ) : WebComposeSurfaceController(renderer) {
   private var failed = false
   private var preparedGeneration = -1
@@ -190,8 +188,8 @@ private class WebGlComposeSurfaceController(
     } catch (error: Throwable) {
       failed = true
       clearPrepared()
-      logger?.e(error) { "The browser map failed while preparing a frame" }
-      runCatching { renderer.close() }.onFailure { logger?.e(it) { "The map failed to close" } }
+      MapLog.e(error) { "The browser map failed while preparing a frame" }
+      runCatching { renderer.close() }.onFailure { MapLog.e(it) { "The map failed to close" } }
       false
     }
   }
@@ -223,7 +221,7 @@ private class WebGlComposeSurfaceController(
     target.onTextureWillBeInvalidated = null
     clearPrepared()
     runCatching { renderer.onSurfaceLost(this) }
-      .onFailure { logger?.e(it) { "The browser map failed to release its surface" } }
+      .onFailure { MapLog.e(it) { "The browser map failed to release its surface" } }
     target.markGLStateStale()
   }
 
@@ -240,7 +238,6 @@ private class WebGlComposeSurfaceController(
  */
 private class DetachedWebComposeSurfaceController(
   renderer: MlnFfiMapRenderer,
-  private val logger: MapLog?,
 ) : WebComposeSurfaceController(renderer) {
   private var canvas: JsAny? = null
   private var preparedProjection: MlnFfiMapFrameProjection? = null
@@ -285,7 +282,7 @@ private class DetachedWebComposeSurfaceController(
     preparedProjection?.close()
     preparedProjection = null
     runCatching { renderer.onSurfaceLost(this) }
-      .onFailure { logger?.e(it) { "The detached browser map failed to release its surface" } }
+      .onFailure { MapLog.e(it) { "The detached browser map failed to release its surface" } }
     canvas = null
   }
 }

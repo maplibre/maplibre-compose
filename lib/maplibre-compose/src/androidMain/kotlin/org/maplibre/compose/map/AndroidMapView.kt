@@ -14,8 +14,7 @@ internal actual fun rememberComposeMapPresentation(
   presentationOwner: MapPresentationOwnerToken,
   options: MapViewOptions,
 ): ComposeMapPresentation? {
-  val logger = state.runtime.logger
-  val runtimeBackends = remember { loadRuntimeBackends(logger) }
+  val runtimeBackends = remember { loadRuntimeBackends() }
   val requestedBackend = options.renderOptions.renderBackend
   val selection =
     remember(runtimeBackends, requestedBackend) {
@@ -27,7 +26,7 @@ internal actual fun rememberComposeMapPresentation(
     val renderBackend = selection.bridge.producer
     rememberMlnFfiComposeMapPresentation(
       renderBackend = renderBackend,
-      surface = { renderer, surfaceModifier, surfaceLogger, presentFrames ->
+      surface = { renderer, surfaceModifier, presentFrames ->
         key(renderMode, renderBackend) {
           AndroidMlnFfiSurface(
             renderer = renderer,
@@ -36,7 +35,6 @@ internal actual fun rememberComposeMapPresentation(
             renderMode = renderMode,
             maximumFps = options.renderOptions.maximumFps,
             modifier = surfaceModifier,
-            logger = surfaceLogger,
             presentWindow = presentFrames,
           )
         }

@@ -1,6 +1,5 @@
 package org.maplibre.compose.map
 
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
@@ -50,7 +49,6 @@ internal expect fun createMlnFfiPresentation(
   backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
-  getLogger: () -> MapLog?,
   viewport: NativeViewport,
   onAttached: () -> Unit,
 ): MlnFfiPresentationController

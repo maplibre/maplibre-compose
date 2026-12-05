@@ -35,6 +35,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.AndroidMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.selectAndroidRenderBackend
@@ -72,7 +73,6 @@ public class AndroidMapPresentation(
   interactions: MapInteractions = MapInteractions.Standard,
 ) : AutoCloseable {
   private val mainHandler = Handler(Looper.getMainLooper())
-  private val logger = state.runtime.logger
   // The immediate dispatcher lets close() dispose style effects before it returns.
   private val scope =
     CoroutineScope(
@@ -127,7 +127,7 @@ public class AndroidMapPresentation(
     checkMainThread()
     check(lifecycle.currentState != Lifecycle.State.DESTROYED) { "The lifecycle is destroyed" }
     check(!state.isClosed) { "The map state is closed" }
-    val runtimeBackends = loadRuntimeBackends(logger)
+    val runtimeBackends = loadRuntimeBackends()
     val owner = MapPresentationOwnerToken()
     try {
       composition =
@@ -223,7 +223,7 @@ public class AndroidMapPresentation(
       scope.cancel()
     }
     cleanupFailure?.let { error ->
-      logger?.e(error) { "Android map presentation cleanup failed" }
+      MapLog.e(error) { "Android map presentation cleanup failed" }
       if (failure == null) failure = error
       throw error
     }
@@ -251,7 +251,7 @@ public class AndroidMapPresentation(
   private fun fail(error: Throwable) {
     if (closed || failure != null) return
     failure = error
-    logger?.e(error) { "Android map presentation failed" }
+    MapLog.e(error) { "Android map presentation failed" }
     close()
   }
 
@@ -303,7 +303,6 @@ public class AndroidMapPresentation(
         AndroidMlnFfiSurfaceController(
           session,
           backend,
-          logger,
           maximumFps,
         ) { error ->
           mainHandler.post { fail(error) }

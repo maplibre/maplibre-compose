@@ -3,7 +3,6 @@ package org.maplibre.compose.map
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.resource.MapResourceProvider
@@ -50,7 +49,6 @@ public actual fun createMapRuntime(
     MlnFfiRuntimeOptions(
       requestInterceptor = options.requestInterceptor,
       resourceProvider = options.resourceProvider,
-      logger = MapLog,
       mainDispatcher = options.mainDispatcher.takeUnless { it === Dispatchers.Main },
     ),
   )

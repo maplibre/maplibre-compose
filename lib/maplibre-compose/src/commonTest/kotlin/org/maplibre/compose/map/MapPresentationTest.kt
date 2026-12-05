@@ -53,7 +53,6 @@ import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.LayerHandle
 import org.maplibre.compose.layers.TestLayer
 import org.maplibre.compose.layers.asLayerProperty
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogger
 import org.maplibre.compose.logging.MapLogging
@@ -119,7 +118,6 @@ class MapPresentationTest {
       mapRuntimeForTest(
         physicalScope = backgroundScope,
         mainDispatcher = testMainDispatcher(),
-        logger = MapLog,
       )
     val state = runtime.createMapState(BaseStyle.Empty)
     val adapter = PresentationTestAdapter()

@@ -16,19 +16,18 @@ internal actual fun rememberComposeMapPresentation(
   presentationOwner: MapPresentationOwnerToken,
   options: MapViewOptions,
 ): ComposeMapPresentation? {
-  val runtimeBackends = remember { loadRuntimeBackends(state.runtime.logger) }
+  val runtimeBackends = remember { loadRuntimeBackends() }
   val requestedBackend = options.renderOptions.renderBackend
   val unavailable =
     remember(requestedBackend) { appleRenderBackendDiagnostic(runtimeBackends, requestedBackend) }
   return rememberMlnFfiComposeMapPresentation(
     renderBackend = MapRenderBackend.Metal,
-    surface = { renderer, surfaceModifier, surfaceLogger, presentFrames ->
+    surface = { renderer, surfaceModifier, presentFrames ->
       MacosMlnFfiSurface(
         renderer = renderer,
         unavailable = unavailable,
         maximumFps = options.renderOptions.maximumFps,
         modifier = surfaceModifier,
-        logger = surfaceLogger,
         presentWindow = presentFrames,
       )
     },

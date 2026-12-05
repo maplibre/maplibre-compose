@@ -125,7 +125,10 @@ internal fun appendQuery(url: String, query: String): String {
 
 private const val HexDigits = "0123456789ABCDEF"
 
-private fun StringBuilder.appendPercentEncoded(text: String) {
+/**
+ * Appends [text], percent-encoding every UTF-8 byte except letters, digits, `-`, `.`, `_`, and `~`.
+ */
+internal fun StringBuilder.appendPercentEncoded(text: String) {
   for (byte in text.encodeToByteArray()) {
     val value = byte.toInt() and 0xFF
     val char = value.toChar()

@@ -24,7 +24,7 @@ class DesktopResourceReadTest {
   }
 
   private fun read(url: String) = runBlocking {
-    readResource(url, requestedUrl = url, logger = null)
+    readResource(url, requestedUrl = url)
   }
 
   @Test
@@ -126,7 +126,7 @@ class DesktopResourceReadTest {
     val requested = "maplibre://styles/absent.json"
     val resolved = fixture.missing("absent.json")
 
-    val response = runBlocking { readResource(resolved, requestedUrl = requested, logger = null) }
+    val response = runBlocking { readResource(resolved, requestedUrl = requested) }
 
     val message = response.errorMessage.orEmpty()
     assertContains(message, requested)

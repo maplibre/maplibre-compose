@@ -38,7 +38,6 @@ internal const val MaxRenderRecoveryAttempts = 3
  */
 internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
   protected val renderer: MlnFfiMapRenderer,
-  protected val logger: MapLog?,
   /** Names the platform in log and failure messages. */
   private val platformName: String,
   maximumFps: Int?,
@@ -255,7 +254,7 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
     rethrowIfFatal(error)
     terminalFailure = true
     cancelFrame()
-    logger?.e(error) { message }
+    MapLog.e(error) { message }
     val releaseFailure =
       try {
         detachSurface()
@@ -319,7 +318,7 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
         return
       }
       recoveryAttempts++
-      logger?.w(error) {
+      MapLog.w(error) {
         "$platformName map frame $frameId failed; rebuilding the render session " +
           "(attempt $recoveryAttempts of $MaxRenderRecoveryAttempts)"
       }

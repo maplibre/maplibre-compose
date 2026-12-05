@@ -142,7 +142,6 @@ class ReusableSurfaceActivity : ComponentActivity() {
           unavailable = null,
           renderMode = AndroidRenderMode.Surface,
           modifier = Modifier.fillMaxSize(),
-          logger = null,
         )
       }
     }

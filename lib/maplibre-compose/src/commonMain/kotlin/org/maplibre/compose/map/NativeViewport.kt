@@ -5,13 +5,13 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.Viewport
-import org.maplibre.compose.mlnffi.MlnFfiLock
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameProjection
 import org.maplibre.compose.mlnffi.MlnFfiMapPresentationAnchor
-import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.compose.util.metersPerDpAtLatitude
 import org.maplibre.compose.util.toCameraOptions
@@ -94,7 +94,7 @@ internal class NativeViewport {
     private val map: MapHandle,
     private val view: MapView,
   ) : MlnFfiMapFrameProjection {
-    private val lock = MlnFfiLock()
+    private val lock = reentrantLock()
     private var projection: MapProjectionHandle? = null
     private var closed = false
 

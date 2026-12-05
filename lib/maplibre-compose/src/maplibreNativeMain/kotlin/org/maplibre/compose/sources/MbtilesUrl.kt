@@ -3,7 +3,7 @@ package org.maplibre.compose.sources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
-import org.maplibre.compose.resource.encodeResourceUrl
+import org.maplibre.compose.resource.internal.appendPercentEncoded
 
 /**
  * Returns the `mbtiles:` URL of the MBTiles file at [uri], for the `tiles` list of a
@@ -47,4 +47,4 @@ internal expect suspend fun localMbtilesPath(uri: String): String
  * the URL to a path, so `/` stays as is and every other reserved character is encoded.
  */
 internal fun mbtilesUrlForPath(path: String): String =
-  "mbtiles://" + path.split('/').joinToString("/", transform = ::encodeResourceUrl)
+  "mbtiles://" + path.split('/').joinToString("/") { buildString { appendPercentEncoded(it) } }

@@ -24,11 +24,9 @@ internal fun MlnFfiMapSurface(
   renderer: MlnFfiMapRenderer,
   hostResult: MlnFfiMapHostResult,
   modifier: Modifier = Modifier,
-  logger: MapLog? = null,
   presentFrames: Boolean = true,
 ) {
-  val controller =
-    remember(renderer, hostResult) { MlnFfiSurfaceController(renderer, hostResult, logger) }
+  val controller = remember(renderer, hostResult) { MlnFfiSurfaceController(renderer, hostResult) }
   // Node detachment can be temporary; composition owns the platform resources.
   DisposableEffect(controller) { onDispose { controller.close() } }
   Box(modifier.mapSurface(controller, presentFrames))
@@ -38,7 +36,6 @@ internal fun MlnFfiMapSurface(
 internal class MlnFfiSurfaceController(
   private val renderer: MlnFfiMapRenderer,
   private val hostResult: MlnFfiMapHostResult,
-  private val logger: MapLog?,
 ) : ComposeMapSurface {
   private val host = (hostResult as? MlnFfiMapHostResult.Created)?.host
   private var session: MlnFfiMapHostSession? = null
@@ -221,7 +218,7 @@ internal class MlnFfiSurfaceController(
       fail(error)
       return
     }
-    logger?.w(error) {
+    MapLog.w(error) {
       "Map frame $frameId failed; rebuilding the render session (attempt $failures of $MaxRenderRecoveryAttempts)"
     }
     try {
@@ -234,9 +231,9 @@ internal class MlnFfiSurfaceController(
 
   private fun fail(error: Throwable) {
     rethrowIfFatal(error)
-    logger?.e(error) { "Map surface failed" }
+    MapLog.e(error) { "Map surface failed" }
     if (!failed.compareAndSet(expectedValue = false, newValue = true)) return
-    runCatching { renderer.close() }.onFailure { logger?.e(it) { "Map renderer failed to close" } }
+    runCatching { renderer.close() }.onFailure { MapLog.e(it) { "Map renderer failed to close" } }
   }
 
   override fun close() {
@@ -256,7 +253,7 @@ internal class MlnFfiSurfaceController(
         }
       }
     }
-      .onFailure { logger?.e(it) { "Map surface failed to close" } }
+      .onFailure { MapLog.e(it) { "Map surface failed to close" } }
   }
 
   private class CompletedPresentation(

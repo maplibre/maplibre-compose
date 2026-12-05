@@ -6,6 +6,8 @@ import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
@@ -21,10 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
-import org.maplibre.compose.mlnffi.MlnFfiLock
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.mlnffi.normalizeMlnFfiPath
-import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.compose.resource.toCommon
 import org.maplibre.nativeffi.CacheDatabaseOperation
 import org.maplibre.nativeffi.MaplibreException
@@ -45,7 +46,6 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
   OfflineStorageBackend, OfflinePackOwner {
 
   private val options = owner.options
-  private val logger = options.logger
   private val scope = CoroutineScope(SupervisorJob() + owner.mainDispatcher)
 
   // Not cancelled by close: an operation native accepted still updates the packs when it finishes,
@@ -56,7 +56,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
 
   /** The packs this storage has seen, keyed by native region id, under [lock]. */
   private val packsById = mutableMapOf<Long, OfflinePack>()
-  private val lock = MlnFfiLock()
+  private val lock = reentrantLock()
   @Volatile private var open = true
 
   @OptIn(ExperimentalAtomicApi::class) private val runtimeGuard = AtomicReference<() -> Unit> {}
@@ -79,7 +79,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
                   run("set the initial maximum ambient cache size to $size bytes") {
                     runtime.setMaximumAmbientCacheSize(size.toULong()).await()
                   }
-                  logger?.d { "Ambient cache size set to $size bytes" }
+                  MapLog.d { "Ambient cache size set to $size bytes" }
                 }
               }
             val regions =
@@ -92,7 +92,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
               .map { info ->
                 async(start = CoroutineStart.UNDISPATCHED) {
                   runCatching { registerRegion(runtime, info) }
-                    .onFailure { logger?.w(it) { "Ignoring offline region ${info.id}" } }
+                    .onFailure { MapLog.w(it) { "Ignoring offline region ${info.id}" } }
                 }
               }
               .forEach { it.await() }
@@ -257,7 +257,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
         return@withContext existing
       }
 
-      val definition = info.definition.toOfflinePackDefinition(logger) ?: return@withContext null
+      val definition = info.definition.toOfflinePackDefinition() ?: return@withContext null
       val pack = lock.withLock {
         packsById
           .getOrPut(info.id) {
@@ -277,7 +277,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
 
   private fun setDownloadState(pack: OfflinePack, state: OfflineRegionDownloadState) {
     if (!open) {
-      logger?.w { "Cannot change the download state of pack ${pack.regionId}: storage disposed" }
+      MapLog.w { "Cannot change the download state of pack ${pack.regionId}: storage disposed" }
       return
     }
     scope.launch {
@@ -303,7 +303,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
       }
     } catch (error: Throwable) {
       if (error is CancellationException) throw error
-      logger?.e(error) { "Failed to read the status of offline pack ${pack.regionId}" }
+      MapLog.e(error) { "Failed to read the status of offline pack ${pack.regionId}" }
     }
   }
 
@@ -333,21 +333,21 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
           (event.payload as? RuntimeEventPayload.OfflineRegionResponseError)?.value ?: return
         val reason = payload.reason.toCommon()
         val message = event.message.ifBlank { "MapLibre could not download an offline resource" }
-        logger?.e { "Offline pack ${payload.regionId} failed (${reason.value}): $message" }
+        MapLog.e { "Offline pack ${payload.regionId} failed (${reason.value}): $message" }
         publishProgress(payload.regionId, DownloadProgress.Error(reason, message))
       }
 
       else ->
         // Event types are open value classes, so an FFI upgrade can deliver a type this build has
         // never seen.
-        logger?.d { "Ignoring MapLibre event ${event.type} in the offline storage" }
+        MapLog.d { "Ignoring MapLibre event ${event.type} in the offline storage" }
     }
   }
 
   private fun publishProgress(regionId: Long, progress: DownloadProgress) = lock.withLock {
     val pack = packsById[regionId]
     if (pack == null) {
-      logger?.d { "Ignoring progress for offline region $regionId, which has no pack" }
+      MapLog.d { "Ignoring progress for offline region $regionId, which has no pack" }
       return@withLock
     }
     pack.progressRevision++
@@ -410,7 +410,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
           run(description, start)
         } catch (error: Throwable) {
           if (error is CancellationException) throw error
-          logger?.e(error) { "Failed to $description" }
+          MapLog.e(error) { "Failed to $description" }
         }
       }
 
@@ -420,12 +420,12 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
       is CancellationException,
       is Error -> this
       is MaplibreException -> {
-        logger?.d(this) { "Native failure while trying to $description" }
+        MapLog.d(this) { "Native failure while trying to $description" }
         val detail = diagnostic.ifBlank { message.orEmpty() }
         OfflineStorageException("Failed to $description: $detail", this)
       }
       else -> {
-        logger?.d(this) { "Failure while trying to $description" }
+        MapLog.d(this) { "Failure while trying to $description" }
         OfflineStorageException(
           "Failed to $description: ${message ?: this::class.simpleName.orEmpty()}",
           this,

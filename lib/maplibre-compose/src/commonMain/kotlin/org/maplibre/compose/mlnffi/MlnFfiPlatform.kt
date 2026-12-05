@@ -2,7 +2,6 @@ package org.maplibre.compose.mlnffi
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.files.Path
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.sources.MlnFfiTileSourceType
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
@@ -17,7 +16,6 @@ internal expect val MlnFfiBackgroundDispatcher: CoroutineDispatcher
 internal expect suspend fun createMlnFfiRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
-  getLogger: () -> MapLog?,
 ): RuntimeHandle
 
 /** Runtimes serve custom tile sources through the library's plugin source type. */

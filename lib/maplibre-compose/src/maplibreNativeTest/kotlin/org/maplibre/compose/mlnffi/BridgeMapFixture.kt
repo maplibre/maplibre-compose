@@ -87,7 +87,6 @@ private constructor(
           mainDispatcher = TestMapMain.dispatcher,
           requestInterceptor = resourceConfig.interceptor,
           resourceProvider = resourceConfig.provider,
-          logger = MapLog,
         ),
       )
   val state = runtime.createMapState(BaseStyle.Empty)
@@ -96,7 +95,6 @@ private constructor(
     MlnFfiMapSession(
       lifecycleAuthority = state.lifecycle,
       callbacks = recorder,
-      logger = MapLog,
       renderBackend = driver.backends.producer,
       scaleFactor = initialExtent.scaleFactor,
       layoutDirection = LayoutDirection.Ltr,

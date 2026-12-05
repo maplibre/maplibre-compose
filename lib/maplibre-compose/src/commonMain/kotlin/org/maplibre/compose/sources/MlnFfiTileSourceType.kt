@@ -1,5 +1,7 @@
 package org.maplibre.compose.sources
 
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -7,8 +9,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import org.maplibre.compose.mlnffi.MlnFfiLock
-import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.nativeffi.PluginGeometrySourceOptions
 import org.maplibre.nativeffi.PluginSourceHandler
 import org.maplibre.nativeffi.PluginSourceTypeOptions
@@ -33,7 +33,7 @@ internal object MlnFfiTileSourceType {
   /** The style JSON member that holds a custom source's key. */
   private const val KeyMember = "org.maplibre.compose.key"
 
-  private val lock = MlnFfiLock()
+  private val lock = reentrantLock()
   private var nextKey = 0L
   private val coordinators =
     mutableMapOf<Long, MlnFfiTileRequestCoordinator<TileRequestHandle, *>>()

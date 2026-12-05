@@ -23,6 +23,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 import web.animations.cancelAnimationFrame
@@ -56,7 +57,6 @@ public class WebMapPresentation(
   layoutDirection: LayoutDirection = LayoutDirection.Ltr,
   isActive: Boolean = true,
 ) : AutoCloseable {
-  private val logger = state.runtime.logger
   private var options by
     mutableStateOf(
       MapViewOptions(
@@ -196,7 +196,7 @@ public class WebMapPresentation(
     try {
       composition?.close()
     } catch (error: Throwable) {
-      logger?.e(error) { "Web map presentation cleanup failed" }
+      MapLog.e(error) { "Web map presentation cleanup failed" }
       if (failure == null) failure = error
     } finally {
       composition = null
@@ -226,7 +226,7 @@ public class WebMapPresentation(
   private fun fail(error: Throwable) {
     if (closed || failure != null) return
     failure = error
-    logger?.e(error) { "Web map presentation failed" }
+    MapLog.e(error) { "Web map presentation failed" }
     close()
   }
 

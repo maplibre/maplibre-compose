@@ -5,6 +5,8 @@ package org.maplibre.compose.map
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.maplibre.compose.logging.MapLog
@@ -13,7 +15,6 @@ import org.maplibre.compose.mlnffi.MetalSurfaceTarget
 import org.maplibre.compose.mlnffi.MetalTextureTarget
 import org.maplibre.compose.mlnffi.MlnFfiFrameDemands
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
-import org.maplibre.compose.mlnffi.MlnFfiLock
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
 import org.maplibre.compose.mlnffi.MlnFfiRecoverableFrameException
@@ -23,7 +24,6 @@ import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.PlatformWindowTarget
 import org.maplibre.compose.mlnffi.currentMlnFfiThreadName
 import org.maplibre.compose.mlnffi.firstSlot
-import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.FrameDemand
 import org.maplibre.nativeffi.FrameDemandFlag
@@ -58,24 +58,19 @@ internal actual fun createMlnFfiPresentation(
   backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
-  getLogger: () -> MapLog?,
   viewport: NativeViewport,
   onAttached: () -> Unit,
 ): MlnFfiPresentationController =
-  NativePresentation(backend, isClosing, canRender, getLogger, viewport, onAttached)
+  NativePresentation(backend, isClosing, canRender, viewport, onAttached)
 
 internal class NativePresentation(
   override var backend: MapRenderBackend,
   private val isClosing: () -> Boolean,
   private val canRender: () -> Boolean,
-  private val getLogger: () -> MapLog?,
   private val viewport: NativeViewport,
   private val onAttached: () -> Unit,
 ) : MlnFfiPresentationController {
-  private val logger
-    get() = getLogger()
-
-  private val stateLock = MlnFfiLock()
+  private val stateLock = reentrantLock()
 
   /** A host and every native borrow of its targets retire together on its renderer thread. */
   private inner class RendererAttachment(val host: MlnFfiMapHostSession) {
@@ -151,7 +146,7 @@ internal class NativePresentation(
                     serviceQueued.store(false)
                 } catch (error: Exception) {
                   serviceQueued.store(false)
-                  logger?.d(error) { "Could not queue render session driver work" }
+                  MapLog.d(error) { "Could not queue render session driver work" }
                 }
               }
             },
@@ -168,7 +163,7 @@ internal class NativePresentation(
         current.serviceDriverWork()
       } catch (error: MaplibreException) {
         // A session closing on this thread has nothing left to service.
-        logger?.d(error) { "Render session driver service failed" }
+        MapLog.d(error) { "Render session driver service failed" }
       }
     }
 
@@ -238,7 +233,7 @@ internal class NativePresentation(
       try {
         await(current, current.releaseTarget())
       } catch (error: MaplibreException) {
-        logger?.d(error) { "The render session could not release its target; releasing it" }
+        MapLog.d(error) { "The render session could not release its target; releasing it" }
         closeSession()
       }
     }
@@ -323,7 +318,7 @@ internal class NativePresentation(
   override fun onSurfaceLost(session: MlnFfiMapHostSession) {
     // The render session must go before the host session is dropped: that is the only route to the
     // thread allowed to drive the session's teardown.
-    logger?.i { "Host surface lost; closing the render session and waiting for a new one" }
+    MapLog.i { "Host surface lost; closing the render session and waiting for a new one" }
     val attachment = stateLock.withLock {
       val current = rendererAttachment?.takeIf { it.host === session } ?: return
       current
@@ -551,7 +546,7 @@ internal class NativePresentation(
 
     if (!hasRenderedAFrame) {
       hasRenderedAFrame = true
-      logger?.i {
+      MapLog.i {
         "Rendered the first map frame with $backend on ${currentMlnFfiThreadName()}, " +
           "extent ${frame.target.extent}"
       }
@@ -619,7 +614,7 @@ internal class NativePresentation(
       try {
         attach(attachment, map, frame.target, extent)
       } catch (error: Throwable) {
-        logger?.e(error) { "Failed to attach a render session to the host target" }
+        MapLog.e(error) { "Failed to attach a render session to the host target" }
         throw error
       }
       attachCount++
@@ -725,7 +720,7 @@ internal class NativePresentation(
   }
 
   private fun refusedTarget(error: MaplibreException): Boolean {
-    logger?.d(error) {
+    MapLog.d(error) {
       "The render session would not take the host's replacement target; re-attaching instead"
     }
     return false

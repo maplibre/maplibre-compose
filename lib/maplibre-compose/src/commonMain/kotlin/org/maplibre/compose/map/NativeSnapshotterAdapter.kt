@@ -22,7 +22,6 @@ import org.maplibre.compose.util.toImageBitmap
 import org.maplibre.compose.util.unpremultiplyChannel
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
-import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.MapOptions
@@ -256,7 +255,6 @@ private class NativeSnapshotterAdapter(
       map = current.map,
       owner = owner,
       contents = contents,
-      loggerProvider = { owner.options.logger },
       sessionOpen = { open && engine === current },
       renderSessions =
         object : MlnFfiRenderSessions {
@@ -346,7 +344,7 @@ private constructor(
       val map =
         runtime.createMap(
           MapOptions(
-            initialExtent = extent.toFfiExtent(),
+            initialExtent = extent.toLogicalExtent(),
             mapMode = MapMode.STATIC,
             eventMask = RuntimeEventFlag.NONE,
           ),
@@ -369,11 +367,3 @@ private constructor(
     }
   }
 }
-
-/** MapLibre rejects an extent with a zero side. */
-internal fun MapExtent.toFfiExtent() =
-  LogicalExtent(
-    width = width.coerceAtLeast(1).toUInt(),
-    height = height.coerceAtLeast(1).toUInt(),
-    scaleFactor = scaleFactor,
-  )

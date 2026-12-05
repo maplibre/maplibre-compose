@@ -121,12 +121,11 @@ internal class LoadedStyleContents(
  * main; native logs the failure of any other write, which discards its outcome. GeoJSON and custom
  * tile preparation stay on workers.
  */
-internal open class MlnFfiStyleBinding(
+internal class MlnFfiStyleBinding(
   private val map: MapHandle,
   private val owner: MlnFfiRuntime,
   contents: LoadedStyleContents,
   override val identity: StyleIdentity = StyleIdentity.create(),
-  private val loggerProvider: () -> MapLog? = { null },
   private val sessionOpen: () -> Boolean = { false },
   private val renderSessions: MlnFfiRenderSessions = MlnFfiRenderSessions.None,
   private val sourceDataFailed: (StyleIdentity, String, Throwable) -> Unit = { _, _, _ -> },
@@ -151,28 +150,12 @@ internal open class MlnFfiStyleBinding(
   override val animatorDurationScale: Float
     get() = systemAnimatorDurationScale()
 
-  override val logger: MapLog?
-    get() = loggerProvider()
-
   override val baseLayers: List<LayerSummary> = contents.layers
 
   override val baseSources: Map<String, Source> =
     contents.sources.associate { it.id to reconstructedSource(it.id, sourceDefinition(it)) }
 
   override val contents: StyleContents = StyleContents(baseSources, baseLayers)
-
-  /** Posts a worker's prepared result to main before submitting it to the native executor. */
-  open fun submit(onDropped: () -> Unit = {}, command: (MapHandle) -> Unit) {
-    owner.postToMain {
-      if (!isLoaded) return@postToMain onDropped()
-      try {
-        command(map)
-      } catch (error: Throwable) {
-        onDropped()
-        throw error
-      }
-    }
-  }
 
   /**
    * Submits a structural write inline on main. Its outcome completes on main after the events the
@@ -388,7 +371,7 @@ internal open class MlnFfiStyleBinding(
         load = { tile -> provider.loadTile(tile) },
         respond = { PluginTileResponse.Geojson(PluginTileJson(it.toJson())) },
         failed = { tile, error ->
-          logger?.e(error) { "Loading tile $tile of source '$sourceId' failed" }
+          MapLog.e(error) { "Loading tile $tile of source '$sourceId' failed" }
         },
       )
     val json =
@@ -426,7 +409,7 @@ internal open class MlnFfiStyleBinding(
         failed = { tile, error ->
           // MapLibre logs the tile error as an error with the message alone; this record carries
           // the exception.
-          logger?.w(error) { "Custom vector tile source '$sourceId' failed to load $tile" }
+          MapLog.w(error) { "Custom vector tile source '$sourceId' failed to load $tile" }
         },
       )
     val json =
@@ -573,7 +556,7 @@ internal open class MlnFfiStyleBinding(
       MlnFfiGeoJsonCoordinator(
         install = { data -> setGeoJson(sourceId, data) },
         reportFailure = { error, isCurrent ->
-          logger?.w(error) { "Could not update GeoJSON source '$sourceId'" }
+          MapLog.w(error) { "Could not update GeoJSON source '$sourceId'" }
           if (isCurrent && isLoaded) sourceDataFailed(identity, sourceId, error)
         },
         mainDispatcher = owner.mainDispatcher,
@@ -647,7 +630,7 @@ internal open class MlnFfiStyleBinding(
   private fun readySession(): RenderSessionHandle? {
     requireCurrent()
     return renderSessions.readySession().also {
-      if (it == null) logger?.d { "Ignoring a render session call: no session is ready yet" }
+      if (it == null) MapLog.d { "Ignoring a render session call: no session is ready yet" }
     }
   }
 
@@ -674,7 +657,7 @@ internal open class MlnFfiStyleBinding(
         // cluster.
         Status.NOT_FOUND,
         Status.INVALID_ARGUMENT -> {
-          logger?.w { "Cluster $what query in source '$sourceId': ${error.diagnostic}" }
+          MapLog.w { "Cluster $what query in source '$sourceId': ${error.diagnostic}" }
           null
         }
         // A session that detached during the query has nothing to answer with.
@@ -700,7 +683,7 @@ internal open class MlnFfiStyleBinding(
       FeatureCollection.fromJsonOrNull<Geometry, JsonObject?>(result)
     }
       ?: run {
-        logger?.w { "Cluster $what query in source '$sourceId' returned no feature collection" }
+        MapLog.w { "Cluster $what query in source '$sourceId' returned no feature collection" }
         null
       }
   }

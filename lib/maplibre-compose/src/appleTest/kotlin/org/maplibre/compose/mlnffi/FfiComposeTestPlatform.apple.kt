@@ -33,7 +33,8 @@ internal actual fun ComposeUiTest.setFfiTestMapContent(
   presentationCount: Int,
   content: @Composable () -> Unit,
 ) {
-  // The iOS map view builds its own surface controller, like Android's, so no host factory needs
+  // The Apple map views build their own surface controller, like Android's, so no host factory
+  // needs
   // to be prepared off the test thread.
   require(presentationCount > 0) { "A map test must prepare at least one presentation" }
   DefaultMapRuntime.configure(from = runtimeOptions)

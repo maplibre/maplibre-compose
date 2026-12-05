@@ -8,7 +8,6 @@ import org.lwjgl.vulkan.VK10.VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
 import org.lwjgl.vulkan.VK10.VK_QUEUE_GRAPHICS_BIT
 import org.lwjgl.vulkan.VK10.VK_SUCCESS
 import org.lwjgl.vulkan.VK10.vkEnumerateDeviceExtensionProperties
-import org.lwjgl.vulkan.VK10.vkEnumerateInstanceExtensionProperties
 import org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceMemoryProperties
 import org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceQueueFamilyProperties
 import org.lwjgl.vulkan.VkExtensionProperties
@@ -30,21 +29,6 @@ internal fun ensureVulkanFunctionProvider() {
 internal fun vulkanFunctionAddress(name: String): Long {
   ensureVulkanFunctionProvider()
   return VK.getFunctionProvider().getFunctionAddress(name)
-}
-
-internal fun MemoryStack.vulkanInstanceExtensions(): Set<String> {
-  val count = mallocInt(1)
-  checkVulkan(
-    vkEnumerateInstanceExtensionProperties(null as String?, count, null),
-    "vkEnumerateInstanceExtensionProperties(count)",
-  )
-  return VkExtensionProperties.calloc(count[0]).use { props ->
-    checkVulkan(
-      vkEnumerateInstanceExtensionProperties(null as String?, count, props),
-      "vkEnumerateInstanceExtensionProperties",
-    )
-    buildSet { props.forEach { add(it.extensionNameString()) } }
-  }
 }
 
 internal fun MemoryStack.vulkanDeviceExtensions(device: VkPhysicalDevice): Set<String> {
