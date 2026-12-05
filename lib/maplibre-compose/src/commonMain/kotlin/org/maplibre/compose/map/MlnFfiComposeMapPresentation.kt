@@ -21,7 +21,7 @@ internal const val MapLoadPlaceholderTag = "maplibre-map-load-placeholder"
 @Composable
 internal fun rememberMlnFfiComposeMapPresentation(
   renderBackend: MapRenderBackend,
-  surface: @Composable (MlnFfiMapRenderer, Modifier, MapLog?, Boolean) -> Unit,
+  surface: @Composable (MlnFfiMapRenderer, Modifier, Boolean) -> Unit,
   state: MapState,
   presentationOwner: MapPresentationOwnerToken,
   options: MapViewOptions,
@@ -37,7 +37,7 @@ internal fun rememberMlnFfiComposeMapPresentation(
     ) { modifier ->
       MlnFfiMapSurfaceContent(canPresentFrames, options, modifier) { surfaceModifier, revealSurface
         ->
-        surface(session, surfaceModifier, state.runtime.logger, revealSurface)
+        surface(session, surfaceModifier, revealSurface)
       }
     }
   }
@@ -68,9 +68,9 @@ internal fun MlnFfiMapSurfaceContent(
  * Reports which backends the packaged MapLibre Native FFI runtime was built with. Empty rather than
  * throwing when no runtime is on the classpath; negotiation reports that as a diagnostic.
  */
-internal fun loadRuntimeBackends(logger: MapLog?): Set<MapRenderBackend> =
+internal fun loadRuntimeBackends(): Set<MapRenderBackend> =
   tryLoadRuntimeBackends().getOrElse { error ->
-    logger?.e(error) { "Could not load the MapLibre Native FFI runtime" }
+    MapLog.e(error) { "Could not load the MapLibre Native FFI runtime" }
     emptySet()
   }
 

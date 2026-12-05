@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
 
 @OptIn(ExperimentalTestApi::class)
@@ -104,7 +103,6 @@ class MlnFfiMapSurfaceRecoveryTest {
       MlnFfiSurfaceController(
         RecordingRenderer(),
         MlnFfiMapHostResult.Created(readingHost),
-        null,
       )
     controller.attach {}
     controller.detach()
@@ -124,8 +122,7 @@ class MlnFfiMapSurfaceRecoveryTest {
           return true
         }
       }
-    val controller =
-      MlnFfiSurfaceController(renderer, MlnFfiMapHostResult.Created(queuedHost), null)
+    val controller = MlnFfiSurfaceController(renderer, MlnFfiMapHostResult.Created(queuedHost))
     controller.attach {}
     assertTrue(renderer.lifecycle.isEmpty())
     queued.removeFirst()()
@@ -138,7 +135,7 @@ class MlnFfiMapSurfaceRecoveryTest {
   fun failed_renderer_release_still_closes_the_host() {
     val renderer = RecordingRenderer(failingSurfaceLosses = 1)
     val host = FakeMlnFfiMapHost()
-    val controller = MlnFfiSurfaceController(renderer, MlnFfiMapHostResult.Created(host), null)
+    val controller = MlnFfiSurfaceController(renderer, MlnFfiMapHostResult.Created(host))
     controller.attach {}
     controller.close()
     assertEquals(1, renderer.surfaceLostCount)
@@ -767,7 +764,6 @@ class MlnFfiMapSurfaceRecoveryTest {
         renderer = renderer,
         hostResult = hostResult,
         modifier = Modifier.size(64.dp),
-        logger = MapLog,
       )
     }
   }

@@ -6,6 +6,7 @@ import java.lang.foreign.Linker
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
 import java.lang.invoke.MethodHandle
+import org.maplibre.compose.util.rethrowIfFatal
 
 /**
  * The slice of EGL this host needs to wrap an `ID3D11Texture2D` as a GL texture via
@@ -180,7 +181,7 @@ internal object AngleEgl {
         restoreCurrent(display, hostDraw, hostRead, context)
         return AngleBoundD3dTexture(textureName, display, pbuffer)
       } catch (error: Throwable) {
-        if (error is VirtualMachineError) throw error
+        rethrowIfFatal(error)
         if (imageBound) {
           runCatching {
             invokeInt(eglReleaseTexImage, address(display), address(pbuffer), EGL_BACK_BUFFER)

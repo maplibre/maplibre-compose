@@ -7,6 +7,8 @@ package org.maplibre.compose.mlnffi
 
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
@@ -20,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MlnFfiRuntimeOwner
 import org.maplibre.compose.util.throwCleanupFailures
@@ -34,7 +37,7 @@ import org.maplibre.nativeffi.RuntimeHandle
 internal class MlnFfiRuntime(
   val options: MlnFfiRuntimeOptions,
   private val resourceConfig: MapResourceConfig =
-    MapResourceConfig(options.requestInterceptor, options.resourceProvider, options.logger),
+    MapResourceConfig(options.requestInterceptor, options.resourceProvider),
 ) {
   /** A map's event handler, running synchronously on main. */
   interface MapChild {
@@ -53,7 +56,7 @@ internal class MlnFfiRuntime(
    * the runtime is released. [awaitClosed] waits for it.
    */
   val acceptedWorkScope: CoroutineScope = CoroutineScope(acceptedWork + mainDispatcher)
-  private val lock = MlnFfiLock()
+  private val lock = reentrantLock()
   private val maps = mutableMapOf<ULong, MapChild>()
   private var closed = false
   private val opened = CompletableDeferred<MlnFfiRuntimeOwner>()
@@ -112,7 +115,6 @@ internal class MlnFfiRuntime(
             MlnFfiRuntimeOwner.open(
               options.cacheFile,
               options.userAgent,
-              { options.logger },
               "MapLibre runtime",
               options.resourceProviderFactory,
               resourceConfig,
@@ -161,13 +163,13 @@ internal class MlnFfiRuntime(
       }
     } catch (error: Throwable) {
       if (error is CancellationException) throw error
-      options.logger?.e(error) { "Failed to handle MapLibre event ${event.type}" }
+      MapLog.e(error) { "Failed to handle MapLibre event ${event.type}" }
     }
   }
 
   private fun fail(error: Throwable) {
     failure = error
-    options.logger?.e(error) { "The MapLibre runtime failed" }
+    MapLog.e(error) { "The MapLibre runtime failed" }
     runCatching { onFailure(error) }
   }
 

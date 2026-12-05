@@ -51,7 +51,7 @@ internal fun OfflinePackDefinition.toFfiRegionDefinition(): FfiRegionDefinition 
  * reports it as `Unknown`, which carries no style URL and so cannot become an
  * [OfflinePackDefinition].
  */
-internal fun FfiRegionDefinition.toOfflinePackDefinition(logger: MapLog?): OfflinePackDefinition? =
+internal fun FfiRegionDefinition.toOfflinePackDefinition(): OfflinePackDefinition? =
   when (val definition = this) {
     is FfiRegionDefinition.TilePyramid ->
       with(definition.value) {
@@ -68,14 +68,14 @@ internal fun FfiRegionDefinition.toOfflinePackDefinition(logger: MapLog?): Offli
       with(definition.value) {
         OfflinePackDefinition.Shape(
           styleUrl = styleUrl,
-          shape = geometry.toGeoJsonGeometry(logger),
+          shape = geometry.toGeoJsonGeometry(),
           pixelRatio = pixelRatio,
           minZoom = minZoom,
           maxZoom = maxZoom.takeIf { it.isFinite() },
         )
       }
     else -> {
-      logger?.w { "Ignoring an offline region with an unrecognized definition: $this" }
+      MapLog.w { "Ignoring an offline region with an unrecognized definition: $this" }
       null
     }
   }
@@ -99,12 +99,12 @@ internal fun OfflineRegionStatus.toDownloadProgress(): DownloadProgress =
     requiredResourceCount = requiredResourceCount.toLong(),
   )
 
-private fun String.toGeoJsonGeometry(logger: MapLog?): Geometry = runCatching {
+private fun String.toGeoJsonGeometry(): Geometry = runCatching {
   Geometry.fromJson(this)
 }
   .getOrElse {
     // An unreadable shape has no GeoJSON spelling; an empty collection keeps the pack listed and
     // deletable.
-    logger?.w(it) { "Offline region shape has no readable GeoJSON; reporting it as empty" }
+    MapLog.w(it) { "Offline region shape has no readable GeoJSON; reporting it as empty" }
     GeometryCollection<Geometry>(emptyList())
   }

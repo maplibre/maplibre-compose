@@ -1,5 +1,7 @@
 package org.maplibre.compose.sources
 
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -10,8 +12,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.maplibre.compose.mlnffi.MlnFfiBackgroundDispatcher
-import org.maplibre.compose.mlnffi.MlnFfiLock
-import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.nativeffi.CanonicalTileId
 
@@ -35,7 +35,7 @@ internal class MlnFfiTileRequestCoordinator<R, T>(
   /** On the IO dispatcher, because tile providers may block. */
   private val scope =
     CoroutineScope(SupervisorJob() + MlnFfiBackgroundDispatcher + CoroutineName(name))
-  private val lock = MlnFfiLock()
+  private val lock = reentrantLock()
   private var closed = false
   private var nextToken = 0L
   private val pending = mutableMapOf<CanonicalTileId, Pending<R>>()

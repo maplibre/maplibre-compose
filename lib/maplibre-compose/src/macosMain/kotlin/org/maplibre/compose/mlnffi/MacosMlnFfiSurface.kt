@@ -32,12 +32,11 @@ internal fun MacosMlnFfiSurface(
   unavailable: String?,
   maximumFps: Int?,
   modifier: Modifier,
-  logger: MapLog?,
   presentWindow: Boolean,
 ) {
   if (unavailable != null) {
     DisposableEffect(unavailable) {
-      logger?.e { "macOS MapLibre Compose cannot present a map\n$unavailable" }
+      MapLog.e { "macOS MapLibre Compose cannot present a map\n$unavailable" }
       onDispose {}
     }
     Box(modifier)
@@ -46,9 +45,9 @@ internal fun MacosMlnFfiSurface(
   val host = LocalAppKitMapHost.current
   val controller =
     remember(renderer, host) {
-      AppleMlnFfiSurfaceController(renderer, logger, maximumFps) {
+      AppleMlnFfiSurfaceController(renderer, maximumFps) {
         runCatching { renderer.close() }
-          .onFailure { logger?.e(it) { "Failed to close the macOS map renderer" } }
+          .onFailure { MapLog.e(it) { "Failed to close the macOS map renderer" } }
       }
     }
   DisposableEffect(controller) { onDispose { controller.close() } }

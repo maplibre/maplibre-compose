@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogger
@@ -16,14 +15,14 @@ class MapRequestInterceptorTest {
   @Test
   fun a_blank_rewrite_keeps_the_incoming_url() {
     val interceptor = MapRequestInterceptor(rewriteUrl = { "   " })
-    assertEquals(Request.url, interceptor.rewrittenUrl(Request, null))
+    assertEquals(Request.url, interceptor.rewrittenUrl(Request))
   }
 
   @Test
   fun a_null_interceptor_keeps_the_url_and_adds_no_headers() {
     val interceptor: MapRequestInterceptor? = null
-    assertEquals(Request.url, interceptor.rewrittenUrl(Request, null))
-    assertEquals(emptyMap(), interceptor.headersOrNone(Request, null))
+    assertEquals(Request.url, interceptor.rewrittenUrl(Request))
+    assertEquals(emptyMap(), interceptor.headersOrNone(Request))
   }
 
   @Test
@@ -33,8 +32,8 @@ class MapRequestInterceptorTest {
         rewriteUrl = { error("token store exploded") },
         headers = { error("token store exploded") },
       )
-    assertEquals(Request.url, interceptor.rewrittenUrl(Request, null))
-    assertEquals(emptyMap(), interceptor.headersOrNone(Request, null))
+    assertEquals(Request.url, interceptor.rewrittenUrl(Request))
+    assertEquals(emptyMap(), interceptor.headersOrNone(Request))
   }
 
   @Test
@@ -44,7 +43,7 @@ class MapRequestInterceptorTest {
     MapLogging.logger = MapLogger { records += it }
     try {
       val interceptor = MapRequestInterceptor(rewriteUrl = { error("token store exploded") })
-      assertEquals(Request.url, interceptor.rewrittenUrl(Request, MapLog))
+      assertEquals(Request.url, interceptor.rewrittenUrl(Request))
     } finally {
       MapLogging.logger = previous
     }
@@ -58,7 +57,7 @@ class MapRequestInterceptorTest {
   fun a_fatal_interceptor_error_propagates() {
     val interceptor = MapRequestInterceptor(rewriteUrl = { throw FatalTestError() })
     try {
-      interceptor.rewrittenUrl(Request, null)
+      interceptor.rewrittenUrl(Request)
       error("expected FatalTestError")
     } catch (_: FatalTestError) {}
   }
@@ -89,7 +88,7 @@ class MapRequestInterceptorTest {
   fun an_accepts_exception_declines_the_request() {
     val provider =
       MapResourceProvider(accepts = { error("classifier exploded") }, load = { error("unused") })
-    assertFalse(provider.acceptsOrDeclines(Request, null))
+    assertFalse(provider.acceptsOrDeclines(Request))
   }
 
   @Test
@@ -97,7 +96,7 @@ class MapRequestInterceptorTest {
     val provider =
       MapResourceProvider(accepts = { throw FatalTestError() }, load = { error("unused") })
     try {
-      provider.acceptsOrDeclines(Request, null)
+      provider.acceptsOrDeclines(Request)
       error("expected FatalTestError")
     } catch (_: FatalTestError) {}
   }
@@ -115,12 +114,6 @@ class MapRequestInterceptorTest {
     val load = provider.load(MapResourceLoadRequest("app://style.json", MapResourceKind.Style))
     val bytes = load as MapResourceLoad.Bytes
     assertEquals("body", bytes.bytes.decodeToString())
-  }
-
-  @Test
-  fun encode_and_decode_preserve_a_url_with_punctuation() {
-    val url = "https://tiles.example.com/style.json?key=a+b&x=1"
-    assertEquals(url, decodeResourceUrl(encodeResourceUrl(url)))
   }
 
   private companion object {

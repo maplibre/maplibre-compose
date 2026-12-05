@@ -62,8 +62,7 @@ class NativeMapSnapshotterTest {
     assertSame(loadFailure, failure.cause)
   }
 
-  private fun unstartedOwner() =
-    MlnFfiRuntime(MlnFfiRuntimeOptions(cacheFile = Path("unused"), logger = null))
+  private fun unstartedOwner() = MlnFfiRuntime(MlnFfiRuntimeOptions(cacheFile = Path("unused")))
 
   @Test
   fun composed_source_and_layer_render_into_an_offscreen_snapshot(): MapTestResult = runMapTest {

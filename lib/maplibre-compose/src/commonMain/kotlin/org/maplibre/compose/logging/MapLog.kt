@@ -5,7 +5,8 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * Library-side log entry point with lazy messages. Reads [MapLogging.logger] at each call, so a
- * logger installed later receives the records. A null [MapLog] reference disables logging.
+ * logger installed later receives the records, and a null logger drops them. Library code calls
+ * this object directly rather than holding a logger of its own.
  *
  * Every record, including the engine's, goes through [log], which never lets an exception from the
  * installed logger reach its caller.

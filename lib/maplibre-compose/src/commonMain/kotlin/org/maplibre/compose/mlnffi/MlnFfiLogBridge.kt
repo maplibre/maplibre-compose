@@ -1,5 +1,7 @@
 package org.maplibre.compose.mlnffi
 
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogSource
@@ -18,7 +20,7 @@ import org.maplibre.nativeffi.setLogCallback
  * logger or a filtered severity stays quiet.
  */
 internal object MlnFfiLogBridge {
-  private val lock = MlnFfiLock()
+  private val lock = reentrantLock()
   private var installed = false
 
   fun ensureInstalled() {

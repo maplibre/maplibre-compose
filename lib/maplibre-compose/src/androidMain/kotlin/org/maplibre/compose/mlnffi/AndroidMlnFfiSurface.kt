@@ -69,13 +69,12 @@ internal fun AndroidMlnFfiSurface(
   renderMode: AndroidRenderMode,
   maximumFps: Int? = null,
   modifier: Modifier,
-  logger: MapLog?,
   presentWindow: Boolean = true,
 ) {
   val density = LocalDensity.current.density.toDouble()
   val controller =
     remember(renderer, backend) {
-      AndroidMlnFfiSurfaceController(renderer, backend, logger, maximumFps)
+      AndroidMlnFfiSurfaceController(renderer, backend, maximumFps)
     }
 
   SideEffect { controller.setMaximumFps(maximumFps) }
@@ -86,7 +85,7 @@ internal fun AndroidMlnFfiSurface(
 
   if (unavailable != null) {
     DisposableEffect(unavailable) {
-      logger?.e { "Android MapLibre Compose cannot present a map\n$unavailable" }
+      MapLog.e { "Android MapLibre Compose cannot present a map\n$unavailable" }
       onDispose {}
     }
     return

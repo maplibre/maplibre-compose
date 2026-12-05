@@ -64,7 +64,6 @@ class MlnFfiResourceRequestTest {
 
   private fun provider(read: (String, String) -> ResourceResponse) =
     MlnFfiResourceProvider(
-        getLogger = { null },
         read = { url, requestedUrl ->
           reads += url
           read(url, requestedUrl)
@@ -97,7 +96,6 @@ class MlnFfiResourceRequestTest {
   fun a_user_scope_cancelled_before_dispatch_still_closes_the_handle() = runTest {
     val provider =
       MlnFfiResourceProvider(
-          getLogger = { null },
           userCoroutineScope = CoroutineScope(SupervisorJob().apply { cancel() }),
         )
         .also { providers += it }
@@ -116,7 +114,6 @@ class MlnFfiResourceRequestTest {
     val callerScope = CoroutineScope(SupervisorJob())
     val provider =
       MlnFfiResourceProvider(
-        getLogger = { null },
         userCoroutineScope = callerScope,
       )
     provider.close()
@@ -126,7 +123,7 @@ class MlnFfiResourceRequestTest {
   @Test
   fun take_user_after_shutdown_is_refused() {
     val provider =
-      MlnFfiResourceProvider(getLogger = { null }).also {
+      MlnFfiResourceProvider().also {
         providers += it
       }
     val userProvider =
@@ -145,7 +142,7 @@ class MlnFfiResourceRequestTest {
     val loading = CompletableDeferred<Unit>()
     val cancelled = AtomicBoolean(false)
     val provider =
-      MlnFfiResourceProvider(getLogger = { null }).also {
+      MlnFfiResourceProvider().also {
         providers += it
       }
     val userProvider =
@@ -199,7 +196,7 @@ class MlnFfiResourceRequestTest {
 
   @Test
   fun cancellation_during_registration_does_not_start_the_user_load() = runTest {
-    val provider = MlnFfiResourceProvider(getLogger = { null }).also { providers += it }
+    val provider = MlnFfiResourceProvider().also { providers += it }
     val loaded = AtomicBoolean(false)
     val userProvider =
       MapResourceProvider(
@@ -220,7 +217,7 @@ class MlnFfiResourceRequestTest {
 
   @Test
   fun blocking_user_loads_leave_default_dispatcher_work_running() = runTest {
-    val provider = MlnFfiResourceProvider(getLogger = { null }).also { providers += it }
+    val provider = MlnFfiResourceProvider().also { providers += it }
     // More than a pool sized to the CPU count, such as Dispatchers.Default, runs at once.
     val loads = 32
     val started = AtomicInt(0)
@@ -254,7 +251,7 @@ class MlnFfiResourceRequestTest {
   @Test
   fun a_provider_timeout_completes_an_active_request() = runTest {
     val provider =
-      MlnFfiResourceProvider(getLogger = { null }).also {
+      MlnFfiResourceProvider().also {
         providers += it
       }
     val userProvider =
@@ -399,7 +396,7 @@ class MlnFfiResourceRequestTest {
   @Test
   fun a_user_load_reaches_the_request_as_the_ffi_response() = runTest {
     val provider =
-      MlnFfiResourceProvider(getLogger = { null }).also {
+      MlnFfiResourceProvider().also {
         providers += it
       }
     val userProvider =

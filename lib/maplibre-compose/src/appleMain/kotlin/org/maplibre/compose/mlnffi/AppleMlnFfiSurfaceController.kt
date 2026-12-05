@@ -11,7 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.compose.util.throwCleanupFailures
@@ -32,10 +31,9 @@ import platform.QuartzCore.CAMetalLayer
  */
 internal class AppleMlnFfiSurfaceController(
   renderer: MlnFfiMapRenderer,
-  logger: MapLog?,
   maximumFps: Int? = null,
   private val onFailure: (Throwable) -> Unit,
-) : MlnFfiSurfaceRenderLoop<CAMetalLayer>(renderer, logger, "Apple", maximumFps), AutoCloseable {
+) : MlnFfiSurfaceRenderLoop<CAMetalLayer>(renderer, "Apple", maximumFps), AutoCloseable {
   override val isClosed: Boolean
     get() = closeRequested
 

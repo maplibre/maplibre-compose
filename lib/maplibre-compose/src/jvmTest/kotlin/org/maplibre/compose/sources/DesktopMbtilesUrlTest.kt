@@ -2,6 +2,8 @@ package org.maplibre.compose.sources
 
 import java.io.File
 import java.net.URI
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -12,7 +14,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.resource.PackagedResourceFixture
-import org.maplibre.compose.resource.decodeResourceUrl
 
 class DesktopMbtilesUrlTest {
 
@@ -32,7 +33,7 @@ class DesktopMbtilesUrlTest {
     val url = mbtilesUrlForPath(desktopMbtilesPath(uri, directory))
 
     assertTrue(url.startsWith("mbtiles://"), url)
-    val path = decodeResourceUrl(url.removePrefix("mbtiles://"))
+    val path = URLDecoder.decode(url.removePrefix("mbtiles://"), UTF_8)
     assertEquals(File(URI(uri)).absolutePath, path)
     assertEquals("sqlite", File(path).readText())
     assertEquals(emptyList(), directory.list()?.toList().orEmpty(), "nothing was copied")
@@ -123,6 +124,6 @@ class DesktopMbtilesUrlTest {
     val url = mbtilesUrlForPath(path)
 
     assertEquals("mbtiles:///tmp/k%C3%A9%20%E5%9C%B0%E5%9B%B3/city.mbtiles", url)
-    assertEquals(path, decodeResourceUrl(url.removePrefix("mbtiles://")))
+    assertEquals(path, URLDecoder.decode(url.removePrefix("mbtiles://"), UTF_8))
   }
 }

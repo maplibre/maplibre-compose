@@ -41,7 +41,6 @@ import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.Viewport
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.sources.GeometryTileProvider
 import org.maplibre.compose.sources.VectorTileProvider
 import org.maplibre.compose.style.BaseStyle
@@ -356,9 +355,6 @@ internal class MapSnapshotterImplementation(
   private val ownedSourceIds = mutableSetOf<String>()
   private val ownedLayerIds = mutableSetOf<String>()
   override val resourceCommands by lazy { StyleResourceCommands(style) }
-
-  override val logger: MapLog?
-    get() = runtime.logger
 
   override val style: MapStyleState = MapStyleState(baseStyle).also { it.attach(this) }
 

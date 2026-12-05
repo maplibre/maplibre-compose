@@ -22,7 +22,6 @@ class RuntimeBoundOfflineStorageTest {
       MapRuntime(
         mlnFfiRuntime = null,
         closeResources = {},
-        logger = null,
         mainDispatcher = TestMainDispatcher(),
       )
 
@@ -127,7 +126,6 @@ class RuntimeBoundOfflineStorageTest {
     MapRuntime(
       mlnFfiRuntime = null,
       closeResources = closeResources,
-      logger = null,
       createOfflineStorage = { RuntimeBoundOfflineStorage(backend, it) },
       mainDispatcher = TestMainDispatcher(),
     )

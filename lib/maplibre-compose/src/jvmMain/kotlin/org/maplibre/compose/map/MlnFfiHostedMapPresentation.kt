@@ -21,9 +21,8 @@ internal fun rememberMlnFfiComposeMapPresentation(
   options: MapViewOptions,
 ): ComposeMapPresentation? {
   val density = LocalDensity.current
-  val logger = state.runtime.logger
   // Safe to call from any thread: it only inspects what the loaded library was built with.
-  val runtimeBackends = remember { loadRuntimeBackends(logger) }
+  val runtimeBackends = remember { loadRuntimeBackends() }
   val scaleFactor = density.density.toDouble()
   val requestedBackend = options.renderOptions.renderBackend
   // A new backend choice re-creates the presentation, even when it selects the same bridge: a
@@ -35,12 +34,11 @@ internal fun rememberMlnFfiComposeMapPresentation(
       }
     rememberMlnFfiComposeMapPresentation(
       renderBackend = hostSelection.backends.producer,
-      surface = { renderer, surfaceModifier, surfaceLogger, presentFrames ->
+      surface = { renderer, surfaceModifier, presentFrames ->
         MlnFfiMapSurface(
           renderer = renderer,
           hostResult = hostSelection.result,
           modifier = surfaceModifier,
-          logger = surfaceLogger,
           presentFrames = presentFrames,
         )
       },

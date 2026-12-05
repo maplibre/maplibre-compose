@@ -162,7 +162,6 @@ class AppleMapPresentationTest {
 
             override fun close() = Unit
           },
-        logger = null,
         onFailure = {},
       )
     val presentation = AppleMapPresentation(f.state, MapPresentationOwnerToken(), MapViewOptions())

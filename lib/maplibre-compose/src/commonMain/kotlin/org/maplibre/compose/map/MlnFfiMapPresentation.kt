@@ -46,7 +46,6 @@ private fun rememberMlnFfiMapSession(
   val layoutDirection = LocalLayoutDirection.current
   val renderBackend = compatibility.first
   val scaleFactor = compatibility.second
-  val logger = state.runtime.logger
   val callbacks = binding.callbacks
   val style = state.style.baseStyle
   val session =
@@ -54,7 +53,6 @@ private fun rememberMlnFfiMapSession(
       MlnFfiMapSession(
         lifecycleAuthority = state.lifecycle,
         callbacks = callbacks,
-        logger = logger,
         renderBackend = renderBackend,
         scaleFactor = scaleFactor,
         layoutDirection = layoutDirection,
@@ -64,7 +62,6 @@ private fun rememberMlnFfiMapSession(
 
   session.durableCallbacks = state.durableStyleCallbacks()
   session.callbacks = callbacks
-  session.logger = logger
   session.layoutDirection = layoutDirection
   val currentCallbacks = rememberUpdatedState(callbacks)
   val currentUpdate = rememberUpdatedState(binding.update)

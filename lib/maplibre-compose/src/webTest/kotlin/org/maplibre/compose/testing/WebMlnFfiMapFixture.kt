@@ -18,7 +18,6 @@ import kotlinx.coroutines.await
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.skiko.wasm.onWasmReady
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
@@ -57,7 +56,6 @@ internal class WebMlnFfiMapFixture(private var extent: MapExtent) : MapFixture {
       lifecycleAuthority = state.lifecycle,
       renderBackend = MapRenderBackend.OpenGl,
       callbacks = recorder,
-      logger = MapLog,
       layoutDirection = LayoutDirection.Ltr,
     )
   private val token = state.reservePresentation()
