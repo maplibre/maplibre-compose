@@ -117,7 +117,6 @@ internal fun <T> MapPresentationContent(
       RecognizedMapInput(
         target,
         clickDispatcher::capture,
-        clickDispatcher::hasHandlers,
         { currentInteractions.value },
         inputScope,
       )
@@ -126,7 +125,6 @@ internal fun <T> MapPresentationContent(
       MapInputAttachment(
         target,
         clickDispatcher::capture,
-        clickDispatcher::hasHandlers,
         { currentInteractions.value },
         { engaged -> state.attachmentAuthority.setEngaged(presented.adapter, engaged) },
       )

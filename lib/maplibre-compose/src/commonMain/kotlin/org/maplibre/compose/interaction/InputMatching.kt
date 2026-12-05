@@ -1,7 +1,6 @@
 package org.maplibre.compose.interaction
 
 import androidx.compose.runtime.Immutable
-import org.maplibre.compose.util.formatToString
 
 /**
  * A physical mouse button. Touch and stylus match [Primary] without reporting a mouse button.
@@ -55,45 +54,3 @@ public sealed interface KeyModifier {
  * Keeps [KeyModifier] open: callers' `when` needs an `else` branch. The library never reports it.
  */
 internal data object UnspecifiedKeyModifier : KeyModifier
-
-/** Every modifier this library reports, for code that enumerates modifier combinations. */
-internal val ReportedKeyModifiers: List<KeyModifier> =
-  listOf(KeyModifier.Shift, KeyModifier.Ctrl, KeyModifier.Alt, KeyModifier.Meta)
-
-/**
- * Matches the complete modifier set or a subset. A null filter matches any modifiers.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-@Immutable
-internal sealed class ModifierMatch private constructor() {
-  /** Matches when the pressed modifier keys are [modifiers] and no others. */
-  public class Exactly(vararg modifiers: KeyModifier) : ModifierMatch() {
-    public val modifiers: Set<KeyModifier> = modifiers.toSet()
-
-    override fun equals(other: kotlin.Any?): Boolean =
-      other is Exactly && modifiers == other.modifiers
-
-    override fun hashCode(): Int = modifiers.hashCode()
-
-    override fun toString(): String = formatToString("Exactly", "modifiers" to modifiers)
-  }
-
-  /** Matches when every key in [modifiers] is pressed, whatever other modifier keys are pressed. */
-  public class Containing(vararg modifiers: KeyModifier) : ModifierMatch() {
-    public val modifiers: Set<KeyModifier> = modifiers.toSet()
-
-    override fun equals(other: kotlin.Any?): Boolean =
-      other is Containing && modifiers == other.modifiers
-
-    override fun hashCode(): Int = modifiers.hashCode()
-
-    override fun toString(): String = formatToString("Containing", "modifiers" to modifiers)
-  }
-
-  internal fun matches(actual: Set<KeyModifier>): Boolean =
-    when (this) {
-      is Exactly -> actual == modifiers
-      is Containing -> actual.containsAll(modifiers)
-    }
-}

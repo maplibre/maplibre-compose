@@ -22,7 +22,6 @@ internal fun MapInputHost(
     MapInputAttachment(
       it.target,
       it.clicks::capture,
-      it.clicks::hasHandlers,
       { options.interactions },
       it.onEngagedChanged,
     )

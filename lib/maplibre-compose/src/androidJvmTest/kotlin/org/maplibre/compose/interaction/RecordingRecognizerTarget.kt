@@ -37,7 +37,6 @@ internal class RecordingRecognizerTarget(private val state: MapState) :
       MapInputAttachment(
         target = this,
         captureClickPath = { null },
-        hasClickHandlers = { false },
         interactions = { MapInteractions.Standard },
         setEngaged = { engaged -> state.attachmentAuthority.setEngaged(this, engaged) },
       )

@@ -20,7 +20,6 @@ import org.maplibre.nativeffi.ScreenPoint
 internal class RecognizedMapInput(
   private val target: GestureInputTarget,
   captureClickPath: (TapFamily) -> ClickPath?,
-  hasClickHandlers: (TapFamily) -> Boolean,
   currentInteractions: () -> MapInteractions,
   scope: CoroutineScope,
 ) {
@@ -36,9 +35,6 @@ internal class RecognizedMapInput(
           ClickPath({ generation == clickGeneration && path.isValid() }, path.deliver)
         }
       },
-      hasClickHandlers,
-      // A host that recognizes its own gestures has no Compose bindings; taps take the standard
-      // ones.
       { InputConfiguration(currentInteractions()) },
     )
 
@@ -93,7 +89,7 @@ internal class RecognizedMapInput(
         emptySet(),
         emptySet(),
       ),
-    ) {}
+    )
   }
 
   /** Revokes queued camera work and pending clicks when the presentation goes away. */

@@ -15,10 +15,6 @@ internal class FeatureClickDispatcher(
   private val loadedStyle: State<StyleBinding?>,
   private val interactions: State<MapInteractions>,
 ) {
-  fun hasHandlers(family: TapFamily): Boolean =
-    desiredRevision.value.value?.layers?.any { it.handler(family) != null } == true ||
-      (family == TapFamily.Tap && interactions.value.callbacks.unhandledClick != null)
-
   fun capture(family: TapFamily): ClickPath? {
     val attachment = state.currentMapAttachment ?: return null
     val style = loadedStyle.value
@@ -94,5 +90,4 @@ private fun StyleSnapshot.Layer.handler(family: TapFamily): FeaturesClickHandler
     TapFamily.DoubleTap -> onDoubleClick
     TapFamily.SecondaryClick,
     TapFamily.LongPress -> onLongClick
-    TapFamily.TwoFingerTap -> null
   }

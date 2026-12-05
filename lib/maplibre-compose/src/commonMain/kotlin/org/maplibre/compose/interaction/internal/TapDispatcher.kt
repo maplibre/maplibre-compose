@@ -1,6 +1,5 @@
 package org.maplibre.compose.interaction.internal
 
-import androidx.compose.ui.input.pointer.PointerType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -9,46 +8,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.PointerButton
 
 internal enum class TapFamily {
   Tap,
   DoubleTap,
   SecondaryClick,
-  LongPress,
-  TwoFingerTap;
-
-  fun binding(options: InputConfiguration): TapBinding =
-    with(options.bindings) {
-      when (this@TapFamily) {
-        Tap -> tap
-        DoubleTap -> doubleTap
-        SecondaryClick -> secondaryClick
-        LongPress -> longPress
-        TwoFingerTap -> twoFingerTap
-      }
-    }
-
-  fun matches(options: InputConfiguration, sample: GesturePointerSample): Boolean {
-    val binding = binding(options)
-    if (!binding.enabled) return false
-    val physical =
-      when (this) {
-        SecondaryClick ->
-          PointerType.Mouse in sample.pointerTypes && PointerButton.Secondary in sample.buttons
-        LongPress,
-        TwoFingerTap ->
-          PointerType.Mouse !in sample.pointerTypes && sample.pointerTypes.isNotEmpty()
-        Tap,
-        DoubleTap -> true
-      }
-    return physical &&
-      PointerPattern(
-          binding.pointerTypes,
-          if (this == SecondaryClick) PointerButton.Secondary else PointerButton.Primary,
-        )
-        .matches(sample.pointerTypes, sample.buttons, sample.modifierKeys, contact = true)
-  }
+  LongPress;
 
   fun callback(callbacks: InteractionCallbacks): ((ClickEvent) -> ClickResult)? =
     when (this) {
@@ -56,7 +21,6 @@ internal enum class TapFamily {
       DoubleTap -> callbacks.doubleClick
       SecondaryClick,
       LongPress -> callbacks.longClick
-      TwoFingerTap -> null
     }
 }
 
@@ -70,15 +34,9 @@ internal class ClickPath(
 internal class TapDispatcher(
   scope: CoroutineScope,
   private val captureClickPath: (TapFamily) -> ClickPath?,
-  private val hasClickHandlers: (TapFamily) -> Boolean,
   private val currentOptions: () -> InputConfiguration,
 ) {
-  private class Dispatch(
-    val family: TapFamily,
-    val path: ClickPath,
-    val event: ClickEvent?,
-    val camera: () -> Unit,
-  )
+  private class Dispatch(val family: TapFamily, val path: ClickPath, val event: ClickEvent)
 
   private val queue = Channel<Dispatch>(Channel.UNLIMITED)
 
@@ -88,20 +46,13 @@ internal class TapDispatcher(
         for (dispatch in queue) {
           try {
             if (!dispatch.path.isValid()) continue
-            val event = dispatch.event
-
-            // Two-finger taps have only a camera response, so they skip application delivery. A
-            // handler that consumes the click stops the remaining handlers, not the camera.
-            if (event != null) {
-              val callback = dispatch.family.callback(currentOptions().callbacks)
-              val consumed = callback?.invoke(event)?.consumed == true
-              if (!consumed && dispatch.path.isValid()) dispatch.path.deliver(event)
-            }
-
-            if (dispatch.path.isValid()) dispatch.camera()
+            // A callback that consumes the click stops the feature click handlers.
+            val callback = dispatch.family.callback(currentOptions().callbacks)
+            val consumed = callback?.invoke(dispatch.event)?.consumed == true
+            if (!consumed && dispatch.path.isValid()) dispatch.path.deliver(dispatch.event)
           } catch (cancelled: CancellationException) {
             // A lease-bound query can be cancelled without cancelling this attached input node.
-            // Drop that dispatch; cancellation never falls through to the camera.
+            // Drop that dispatch.
             currentCoroutineContext().ensureActive()
             if (dispatch.path.isValid()) throw cancelled
           }
@@ -112,12 +63,8 @@ internal class TapDispatcher(
     }
   }
 
-  fun hasHandlers(family: TapFamily): Boolean =
-    family.callback(currentOptions().callbacks) != null || hasClickHandlers(family)
-
-  fun dispatch(family: TapFamily, sample: GesturePointerSample, camera: () -> Unit) {
+  fun dispatch(family: TapFamily, sample: GesturePointerSample) {
     val path = captureClickPath(family) ?: return
-    val event = if (family == TapFamily.TwoFingerTap) null else ClickEvent(sample)
-    queue.trySend(Dispatch(family, path, event, camera))
+    queue.trySend(Dispatch(family, path, ClickEvent(sample)))
   }
 }

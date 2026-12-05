@@ -1,7 +1,6 @@
 package org.maplibre.compose.camera.internal
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -171,7 +170,6 @@ internal class CameraInputAuthority(private val owner: MapState) {
     ready: Boolean,
   ) {
     private var status = if (ready) Status.Open else Status.Cancelled
-    private val completion = CompletableDeferred<Unit>().also { if (!ready) it.complete(Unit) }
 
     val acceptsCommands: Boolean
       get() =
@@ -183,7 +181,6 @@ internal class CameraInputAuthority(private val owner: MapState) {
     fun complete() {
       if (status != Status.Cancelled) status = Status.Completed
       if (active === this) active = null
-      completion.complete(Unit)
     }
 
     fun revoke() {

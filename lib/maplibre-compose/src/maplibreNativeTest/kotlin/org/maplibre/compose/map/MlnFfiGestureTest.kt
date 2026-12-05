@@ -157,7 +157,6 @@ class MlnFfiGestureTest {
         RecognizedMapInput(
           session,
           { null },
-          { false },
           { MapInteractions.Standard },
           this + inputJob + InputFrameClock,
         )
@@ -188,7 +187,6 @@ class MlnFfiGestureTest {
         RecognizedMapInput(
           session,
           { null },
-          { false },
           { MapInteractions.Standard },
           this + inputJob + InputFrameClock,
         )
