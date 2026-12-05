@@ -64,8 +64,6 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
-import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.interaction.ClickResult
@@ -385,80 +383,6 @@ class MlnFfiMapCompositionTest {
       assertEquals(0, disposed.load())
     }
   }
-
-  @Test
-  fun a_pitched_pan_continues_in_its_release_direction_without_changing_the_camera_pose() =
-    runFfiComposeUiTest {
-      withTestRuntime(runtimeOptions) { runtime ->
-        val start = CameraPosition(center = Position(0.0, 0.0), zoom = 12.0, pitch = 60.0)
-        val state = runtime.createMapState(baseStyle = BaseStyle.Empty, cameraPosition = start)
-        var configuration by mutableStateOf(MapInteractions.Standard)
-        var density = 1f
-        setFfiTestMapContent(runtimeOptions) {
-          density = LocalDensity.current.density
-          MaplibreMap(
-            modifier = Modifier.size(300.dp).testTag("pitched-fling-map"),
-            state = state,
-            interactions = configuration,
-          )
-        }
-        waitUntil(timeoutMillis = RenderTimeoutMillis) {
-          state.style.loadState == StyleLoadState.Ready &&
-            state.currentMapAttachment?.viewport != null
-        }
-        val map = onNodeWithTag("pitched-fling-map")
-
-        fun pan(direction: Float, withFling: Boolean): Float {
-          runOnUiThread {
-            configuration = MapInteractions {
-              camera {
-                pan {
-                  momentum {
-                    enabled = withFling
-                    // A short glide: farther from the center, the tilt stretches its travel.
-                    friction { halfLife = 16.milliseconds }
-                  }
-                }
-              }
-            }
-            state.setCameraPosition(start)
-          }
-          // The recognizer takes the new momentum setting when the map recomposes, which the camera
-          // reset alone doesn't wait for.
-          waitForIdle()
-          waitUntil(timeoutMillis = RenderTimeoutMillis) {
-            val camera = state.cameraPosition
-            abs(camera.center.latitude) < 1e-8 &&
-              abs(camera.center.longitude) < 1e-8 &&
-              !state.isCameraMoving &&
-              state.cameraMoveReason == CameraMoveReason.Programmatic
-          }
-          performTouchInputOnUiThread(map) {
-            down(center)
-            repeat(4) { moveBy(Offset(0f, direction * 16f * density), delayMillis = 8) }
-            up()
-          }
-          waitUntil(timeoutMillis = RenderTimeoutMillis) {
-            state.cameraMoveReason == CameraMoveReason.Gesture && !state.isCameraMoving
-          }
-          val camera = state.cameraPosition
-          assertEquals(start.zoom, camera.zoom, 1e-6)
-          assertEquals(start.bearing, camera.bearing, 1e-6)
-          assertEquals(start.pitch, camera.pitch, 1e-6)
-          return checkNotNull(state.viewport?.screenLocationFromPosition(start.center)).y.value
-        }
-
-        for (direction in listOf(-1f, 1f)) {
-          val withoutMomentum = pan(direction, withFling = false)
-          val withMomentum = pan(direction, withFling = true)
-          val extraTravel = direction * (withMomentum - withoutMomentum)
-          assertTrue(
-            extraTravel > 5f,
-            "release added no travel in direction $direction: $extraTravel dp",
-          )
-        }
-      }
-    }
 
   @Test
   fun map_state_renders_a_base_style_and_publishes_one_presentation() = runFfiComposeUiTest {

@@ -2,15 +2,18 @@ package org.maplibre.compose.map
 
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.plus
 import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
@@ -24,6 +27,7 @@ import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
+import org.maplibre.spatialk.geojson.Position
 
 class MlnFfiGestureTest {
   @Test
@@ -69,6 +73,71 @@ class MlnFfiGestureTest {
       // The content moved right, so the camera moved west, and farther than the drag alone.
       val after = session.getCameraPosition().center
       assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
+    }
+  }
+
+  @Test
+  fun a_pitched_pan_glides_on_in_its_release_direction_without_changing_the_pose() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitRendered()
+      fixture.bindState(fixture.state)
+      val session = fixture.session
+      session.reconcileStyleRevision(StyleSnapshot.Empty)
+      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
+      val start = CameraPosition(center = Position(0.0, 0.0), zoom = 12.0, pitch = 60.0)
+      val x = session.viewportSize.width.value / 2.0
+      val y = session.viewportSize.height.value / 2.0
+
+      // Drags 64 dp up or down at 2 dp per ms and returns where the start's center ends up.
+      suspend fun drag(direction: Double, glides: Boolean): Double {
+        fixture.state.gestureAuthority.updateConfiguration(
+          MapInteractions {
+            camera {
+              pan {
+                momentum {
+                  enabled = glides
+                  // A short glide: farther from the center, the tilt stretches its travel.
+                  friction { halfLife = 16.milliseconds }
+                }
+              }
+            }
+          }
+            .camera,
+        )
+        session.setCameraPosition(start)
+        fixture.awaitUntil("the camera to reset") {
+          val camera = session.getCameraPosition()
+          abs(camera.center.latitude) < 1e-9 &&
+            abs(camera.center.longitude) < 1e-9 &&
+            abs(camera.pitch - start.pitch) < 1e-6
+        }
+        val ends = fixture.events.count { it == "gesture(false)" }
+        val t = session.gestureTime()
+        val down = GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(x, y))
+        session.handleGesture(GestureInput.PointerDown(down), t)
+        for (step in 1..4) {
+          val moved = GesturePointer(1u, ScreenPoint(x, y + direction * 16.0 * step))
+          session.handleGesture(GestureInput.PointerMove(moved), t + step * 8.0)
+        }
+        val up = GesturePointer(1u, ScreenPoint(x, y + direction * 64.0))
+        session.handleGesture(GestureInput.PointerUp(up), t + 32.0)
+        fixture.awaitUntil("the drag and its glide to end") {
+          fixture.events.count { it == "gesture(false)" } > ends
+        }
+        val camera = session.getCameraPosition()
+        assertEquals(start.zoom, camera.zoom, 1e-6)
+        assertEquals(start.bearing, camera.bearing, 1e-6)
+        assertEquals(start.pitch, camera.pitch, 1e-6)
+        return assertNotNull(session.screenLocationFromPosition(start.center)).y.value.toDouble()
+      }
+
+      for (direction in listOf(-1.0, 1.0)) {
+        val without = drag(direction, glides = false)
+        val with = drag(direction, glides = true)
+        val extra = direction * (with - without)
+        assertTrue(extra > 5.0, "the release added $extra dp in direction $direction")
+      }
     }
   }
 
