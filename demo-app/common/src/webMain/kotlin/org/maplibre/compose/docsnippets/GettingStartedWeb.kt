@@ -14,6 +14,8 @@ private object BrowserEntryPoint {
   // #region main
   fun main() {
     onWasmReady {
+      // Lets a pinch on the map zoom the map rather than the page.
+      document.body!!.style.setProperty("touch-action", "none")
       ComposeViewport(document.body!!) { App() }
     }
   }
