@@ -36,7 +36,7 @@ class DesktopPresentationHostLifetimeTest {
     runFfiComposeUiTest {
       // This host never gets a GPU context, so its frame-clock retries never become idle.
       mainClock.autoAdvance = false
-      val runtime = createNativeMapRuntime(runtimeOptions)
+      val runtime = createMlnFfiMapRuntime(runtimeOptions)
       val state = runtime.createMapState(baseStyle = BaseStyle.Empty)
       var host by
         mutableStateOf(
@@ -76,7 +76,7 @@ class DesktopPresentationHostLifetimeTest {
   @Test
   fun closing_a_presented_state_allows_later_recomposition() = runFfiComposeUiTest {
     mainClock.autoAdvance = false
-    val runtime = createNativeMapRuntime(runtimeOptions)
+    val runtime = createMlnFfiMapRuntime(runtimeOptions)
     val state = runtime.createMapState(baseStyle = BaseStyle.Empty)
     var host by mutableStateOf(contextlessPresentationHost("initial"), referentialEqualityPolicy())
     setContent {
@@ -97,7 +97,7 @@ class DesktopPresentationHostLifetimeTest {
 
   @Test
   fun inspection_mode_does_not_require_a_presentation_host() = runFfiComposeUiTest {
-    val runtime = createNativeMapRuntime(runtimeOptions)
+    val runtime = createMlnFfiMapRuntime(runtimeOptions)
     val state = runtime.createMapState(baseStyle = BaseStyle.Empty)
 
     setContent {

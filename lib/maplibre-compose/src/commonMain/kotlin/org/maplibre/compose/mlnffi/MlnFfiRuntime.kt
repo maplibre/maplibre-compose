@@ -24,21 +24,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.resource.MapResourceConfig
-import org.maplibre.compose.resource.MlnFfiRuntimeOwner
+import org.maplibre.compose.resource.MlnFfiResourceProvider
+import org.maplibre.compose.resource.installRequestInterceptor
 import org.maplibre.compose.util.throwCleanupFailures
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.MapHandle
+import org.maplibre.nativeffi.ResourceProvider
 import org.maplibre.nativeffi.RuntimeEvent
 import org.maplibre.nativeffi.RuntimeEventHandler
 import org.maplibre.nativeffi.RuntimeEventSourceType
 import org.maplibre.nativeffi.RuntimeHandle
 
-/** One native runtime whose events and map callbacks run on main. */
+/**
+ * One native runtime whose events and map callbacks run on main, together with its resource
+ * provider and network monitor. Provider-owned request handles remain valid until the provider
+ * releases them, even if a slow read outlasts the runtime.
+ */
 internal class MlnFfiRuntime(
-  val options: MlnFfiRuntimeOptions,
+  options: MlnFfiRuntimeOptions,
   private val resourceConfig: MapResourceConfig =
     MapResourceConfig(options.requestInterceptor, options.resourceProvider),
 ) {
+  /** Resolved once on construction so working-directory changes cannot drift the cache path. */
+  val options: MlnFfiRuntimeOptions =
+    options.copy(cacheFile = normalizeMlnFfiCacheFile(options.cacheFile))
+
   /** A map's event handler, running synchronously on main. */
   interface MapChild {
     fun onEvent(event: RuntimeEvent)
@@ -59,7 +69,7 @@ internal class MlnFfiRuntime(
   private val lock = reentrantLock()
   private val maps = mutableMapOf<ULong, MapChild>()
   private var closed = false
-  private val opened = CompletableDeferred<MlnFfiRuntimeOwner>()
+  private val opened = CompletableDeferred<Opened>()
   private var opening: Job? = null
 
   var onFailure: (Throwable) -> Unit = {}
@@ -110,19 +120,9 @@ internal class MlnFfiRuntime(
   fun start() {
     opening =
       scope.launch(MlnFfiBackgroundDispatcher) {
-        val owner =
+        val native =
           try {
-            MlnFfiRuntimeOwner.open(
-              options.cacheFile,
-              options.userAgent,
-              "MapLibre runtime",
-              options.resourceProviderFactory,
-              resourceConfig,
-              eventHandler =
-                RuntimeEventHandler { batch ->
-                  postToMain { batch.forEach(::dispatch) }
-                },
-            )
+            open()
           } catch (error: Throwable) {
             withContext(mainDispatcher) {
               fail(error)
@@ -131,12 +131,52 @@ internal class MlnFfiRuntime(
             return@launch
           }
         withContext(NonCancellable + mainDispatcher) {
-          if (!opened.complete(owner)) {
+          if (!opened.complete(native)) {
             // Closed while opening: nothing else will release it.
-            runCatching { owner.close() }
+            runCatching { native.close() }
           }
         }
       }
+  }
+
+  /**
+   * Creates the native runtime and everything that hangs off it, or throws having released whatever
+   * it got as far as.
+   */
+  private suspend fun open(): Opened {
+    val runtime = createMlnFfiRuntimeHandle(options.cacheFile, options.userAgent)
+    val networkMonitor =
+      try {
+        runtime
+          .setEventHandler(
+            RuntimeEventHandler { batch -> postToMain { batch.forEach(::dispatch) } },
+          )
+          .await()
+        acquireMlnFfiNetworkMonitor()
+      } catch (error: Throwable) {
+        runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
+        throw error
+      }
+    val provider =
+      try {
+        options.resourceProviderFactory(resourceConfig)
+      } catch (error: Throwable) {
+        runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
+        runCatching { networkMonitor.close() }.exceptionOrNull()?.let(error::addSuppressed)
+        throw error
+      }
+    val native = Opened(runtime, provider, networkMonitor)
+    return try {
+      // Installed with the runtime rather than with the map. Runtime work runs in submission
+      // order, so nothing can request a resource before the provider that serves it exists.
+      runtime.discarding.setResourceProvider(ResourceProvider(callback = provider::handle))
+      runtime.installRequestInterceptor(resourceConfig)
+      MapLog.i { "Created the MapLibre runtime" }
+      native
+    } catch (error: Throwable) {
+      runCatching { native.close() }.exceptionOrNull()?.let(error::addSuppressed)
+      throw error
+    }
   }
 
   /** The native runtime, once it has opened. */
@@ -183,7 +223,7 @@ internal class MlnFfiRuntime(
   suspend fun awaitClosed() =
     withContext(NonCancellable + mainDispatcher) {
       opening?.join()
-      val owner =
+      val native =
         try {
           opened.await()
         } catch (_: Throwable) {
@@ -193,7 +233,29 @@ internal class MlnFfiRuntime(
       acceptedWork.join()
       scope.cancel()
       val failures = mutableListOf<Throwable>()
-      if (owner != null) runCatching { owner.close() }.exceptionOrNull()?.let(failures::add)
+      if (native != null) runCatching { native.close() }.exceptionOrNull()?.let(failures::add)
       failures.throwCleanupFailures()
     }
+
+  /** The opened native runtime with the resource provider and network monitor that it uses. */
+  private class Opened(
+    val runtime: RuntimeHandle,
+    private val provider: MlnFfiResourceProvider,
+    private val networkMonitor: AutoCloseable,
+  ) {
+    /**
+     * Stops the provider accepting reads, then releases the runtime and waits for its native
+     * teardown. Request handles held by slower reads safely outlive the runtime and observe
+     * cancellation.
+     */
+    suspend fun close() =
+      withContext(NonCancellable) {
+        try {
+          provider.close()
+          runtime.release().await()
+        } finally {
+          networkMonitor.close()
+        }
+      }
+  }
 }

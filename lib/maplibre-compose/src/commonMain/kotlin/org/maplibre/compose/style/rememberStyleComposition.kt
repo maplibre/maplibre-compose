@@ -20,15 +20,21 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.util.MaplibreComposable
 
-/** Owns the live style composition and submits its committed snapshots to the loaded map. */
+/**
+ * Composes [content] against [maybeStyle], the loaded style, whose base resources and environment
+ * [baseStyle] reads. Each revision the composition commits is published in the returned state and
+ * passed to [applyRevision] with the style it was composed against. A new [maybeStyle] or [content]
+ * starts a new composition; a null style or one that has unloaded composes nothing.
+ */
 @Composable
-internal fun rememberStyleComposition(
+internal fun <S : Any> rememberStyleComposition(
   content: @Composable @MaplibreComposable () -> Unit,
-  maybeStyle: StyleBinding?,
+  maybeStyle: S?,
+  baseStyle: (S) -> BaseStyleContext,
   replaceableSourceIds: Set<String> = emptySet(),
   replaceableLayerIds: Set<String> = emptySet(),
   compositionLocals: CompositionLocalContext = currentCompositionLocalContext,
-  applyRevision: suspend (StyleBinding, StyleSnapshot) -> Unit = { _, _ -> },
+  applyRevision: suspend (S, StyleSnapshot) -> Unit = { _, _ -> },
 ): State<StyleSnapshot?> {
   // This is observed by click dispatch, not by the reconciliation scheduler.
   val revisionState = remember(content, maybeStyle) { mutableStateOf<StyleSnapshot?>(null) }
@@ -39,11 +45,12 @@ internal fun rememberStyleComposition(
 
   DisposableEffect(content, maybeStyle) {
     val style = maybeStyle ?: return@DisposableEffect onDispose {}
-    if (!style.isLoaded) return@DisposableEffect onDispose {}
+    val context = baseStyle(style)
+    if (!context.isLoaded) return@DisposableEffect onDispose {}
     val changes = Channel<Unit>(Channel.CONFLATED)
     val rootNode =
       StyleNode(
-        style,
+        context,
         scope,
         replaceableSourceIds,
         replaceableLayerIds,

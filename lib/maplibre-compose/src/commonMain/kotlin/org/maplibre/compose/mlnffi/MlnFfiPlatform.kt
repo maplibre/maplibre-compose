@@ -10,6 +10,9 @@ import org.maplibre.nativeffi.RuntimeOptions
 /** Dispatcher for blocking or off-main FFI work (IO on threaded platforms, Default on web). */
 internal expect val MlnFfiBackgroundDispatcher: CoroutineDispatcher
 
+/** Resolves [cacheFile] once on platforms with a filesystem cache, or returns it unchanged. */
+internal expect fun normalizeMlnFfiCacheFile(cacheFile: Path?): Path?
+
 /**
  * Creates a runtime with its cache in [cacheFile], or in memory where the platform has no cache
  * file. [userAgent] names the application in the runtime's HTTP requests outside the browser.
@@ -31,6 +34,15 @@ internal fun mlnFfiRuntimeOptions(cachePath: String, userAgent: String?): Runtim
  * Acquires platform network monitoring for the lifetime of a runtime, or returns a no-op closeable.
  */
 internal expect fun acquireMlnFfiNetworkMonitor(): AutoCloseable
+
+/**
+ * Creates the offline storage of [runtime], or returns null where the platform has none.
+ * [requireRuntimeOpen] throws once the owning map runtime has closed.
+ */
+internal expect fun createMlnFfiOfflineStorage(
+  runtime: MlnFfiRuntime,
+  requireRuntimeOpen: () -> Unit,
+): AutoCloseable?
 
 /**
  * Verifies that a MapLibre Native runtime is available for snapshotting.

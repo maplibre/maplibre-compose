@@ -10,6 +10,8 @@ import org.maplibre.nativeffi.setNetworkStatus
 
 internal actual val MlnFfiBackgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
 
+internal actual fun normalizeMlnFfiCacheFile(cacheFile: Path?): Path? = cacheFile
+
 internal actual suspend fun createMlnFfiRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
@@ -32,6 +34,11 @@ internal actual fun acquireMlnFfiNetworkMonitor(): AutoCloseable {
   addWindowOnlineListener(update)
   return AutoCloseable { removeWindowOnlineListener(update) }
 }
+
+internal actual fun createMlnFfiOfflineStorage(
+  runtime: MlnFfiRuntime,
+  requireRuntimeOpen: () -> Unit,
+): AutoCloseable? = null
 
 internal actual fun checkSnapshotterRuntimeAvailable() = Unit
 

@@ -14,8 +14,9 @@ import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.sources.RasterDemEncoding
 import org.maplibre.compose.sources.RasterDemTileSource
 import org.maplibre.compose.sources.RasterTileSource
-import org.maplibre.compose.style.RecordingStyleBinding
+import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.compose.testing.ComposedStyle
 import org.maplibre.compose.testing.composeStyle
 import org.maplibre.spatialk.geojson.dsl.featureCollectionOf
 
@@ -243,7 +244,7 @@ class LayerTransitionWiringTest {
   fun a_composed_transition_reaches_the_engine_scaled() = runTest {
     val features = featureSource()
     val style =
-      composeStyle(RecordingStyleBinding(animatorDurationScaleState = mutableStateOf(0.5f))) {
+      composeStyle(BaseStyleContext(durationScale = { 0.5f })) {
         FillLayer(id = "fills", source = features, colorTransition = timing(400))
       }
 
@@ -260,7 +261,7 @@ class LayerTransitionWiringTest {
     val scale = mutableStateOf(1f)
     val style =
       composeStyle(
-        RecordingStyleBinding(animatorDurationScaleState = scale),
+        BaseStyleContext(durationScale = { scale.value }),
         thenChange = { scale.value = 0f },
       ) {
         FillLayer(id = "fills", source = features, colorTransition = timing(400))
@@ -273,7 +274,7 @@ class LayerTransitionWiringTest {
   }
 
   /** The durations of every `-transition` key the layer [id] holds. */
-  private fun RecordingStyleBinding.transitionDurations(id: String): Map<String, Double> {
+  private fun ComposedStyle.transitionDurations(id: String): Map<String, Double> {
     val paint =
       assertNotNull(layers[id], "the composition should have installed '$id'")["paint"]
         as? JsonObject

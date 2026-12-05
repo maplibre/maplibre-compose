@@ -13,7 +13,7 @@ import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapStateCallbacks
 import org.maplibre.compose.map.StyleLoadState
-import org.maplibre.compose.map.createNativeMapRuntime
+import org.maplibre.compose.map.createMlnFfiMapRuntime
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
@@ -111,7 +111,7 @@ internal actual suspend fun withTestMapRuntime(
   FfiTestPlatform.initialize()
   val cacheFile = FfiTestPlatform.createCacheFile()
   val runtime =
-    createNativeMapRuntime(
+    createMlnFfiMapRuntime(
       MlnFfiRuntimeOptions(
         cacheFile = cacheFile,
         maximumCacheSizeBytes = null,

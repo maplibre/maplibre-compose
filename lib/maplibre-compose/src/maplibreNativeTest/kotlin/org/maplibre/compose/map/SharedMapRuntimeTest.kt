@@ -47,7 +47,7 @@ class SharedMapRuntimeTest {
 
     val cacheFile = FfiTestPlatform.createCacheFile()
     val runtime =
-      createNativeMapRuntime(
+      createMlnFfiMapRuntime(
         MlnFfiRuntimeOptions(
           cacheFile,
           maximumCacheSizeBytes = 1_000_000,

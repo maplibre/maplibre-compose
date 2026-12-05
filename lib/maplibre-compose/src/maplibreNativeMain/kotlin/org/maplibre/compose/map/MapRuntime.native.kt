@@ -150,5 +150,5 @@ public actual fun createMapRuntime(
 ): MapRuntime {
   val options = MapRuntimeOptions(from, block)
   initializeNativePlatform()
-  return createNativeMapRuntime(options.toMlnFfiRuntimeOptions())
+  return createMlnFfiMapRuntime(options.toMlnFfiRuntimeOptions())
 }

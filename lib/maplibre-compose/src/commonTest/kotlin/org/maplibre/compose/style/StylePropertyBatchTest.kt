@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.maplibre.compose.layers.Anchor
@@ -86,6 +88,30 @@ class StylePropertyBatchTest {
 
     reconciler.apply(style, changed)
     assertEquals(1, style.layerPropertyBatches.size, "an unchanged rejected value is not retried")
+  }
+
+  @Test
+  fun a_removed_property_writes_the_value_that_clears_it() = runTest {
+    val style = RecordingStyleBinding()
+    val reconciler = StyleReconciler()
+    val timed =
+      background("a", "red", transition = """{"duration":300.0,"delay":50.0}""").let {
+        LayerDefinition(JsonObject(it.value + ("minzoom" to JsonPrimitive(4))))
+      }
+    val cleared =
+      LayerDefinition(
+        JsonObject(
+          timed.value - "minzoom" +
+            ("paint" to JsonObject(mapOf("background-color" to JsonPrimitive("red")))),
+        ),
+      )
+
+    reconciler.apply(style, revision(timed))
+    reconciler.apply(style, revision(cleared))
+
+    assertEquals(JsonObject(emptyMap()), style.layerProperty("a", "background-color-transition"))
+    assertEquals(JsonNull, style.layerProperty("a", "background-opacity"))
+    assertEquals(JsonPrimitive(0), style.layers.getValue("a")["minzoom"])
   }
 
   private fun revision(vararg layers: LayerDefinition): StyleSnapshot =

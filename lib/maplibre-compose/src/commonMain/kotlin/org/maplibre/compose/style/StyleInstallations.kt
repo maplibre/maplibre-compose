@@ -218,8 +218,8 @@ private fun clearingValue(kind: LayerPropertyKind, name: String): JsonElement =
     else -> JsonNull
   }
 
-/** Applies the system animation-duration scale. */
-private fun LayerDefinition.resolveFor(animatorDurationScale: Float): JsonObject {
+/** The layer object the engine receives: this definition with its paint transitions scaled. */
+internal fun LayerDefinition.resolveFor(animatorDurationScale: Float): JsonObject {
   val paint = value["paint"] as? JsonObject ?: return value
   val scaled = paint.withScaledTransitions(animatorDurationScale)
   return if (scaled === paint) value else JsonObject(value + ("paint" to scaled))

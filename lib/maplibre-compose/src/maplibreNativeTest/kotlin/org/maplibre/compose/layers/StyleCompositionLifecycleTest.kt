@@ -18,9 +18,12 @@ import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.mlnffi.runPlainComposeUiTest
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.RecordingStyleBinding
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleReconciler
 import org.maplibre.compose.style.rememberStyleComposition
+import org.maplibre.compose.style.toBaseStyleContext
 
 @OptIn(ExperimentalTestApi::class)
 class StyleCompositionLifecycleTest {
@@ -33,7 +36,8 @@ class StyleCompositionLifecycleTest {
     setContent {
       if (mounted) {
         rememberStyleComposition(
-          maybeStyle = remember { RecordingStyleBinding() },
+          maybeStyle = remember { BaseStyleContext() },
+          baseStyle = { it },
           content = {
             DisposableEffect(Unit) {
               effects++
@@ -71,6 +75,7 @@ class StyleCompositionLifecycleTest {
     setContent {
       rememberStyleComposition(
         maybeStyle = style,
+        baseStyle = StyleBinding::toBaseStyleContext,
         content = { FillLayer("points", rememberGeoJsonSource(data), visible = true) },
         applyRevision = { binding, revision -> reconciler.apply(binding, revision) },
       )
@@ -95,6 +100,7 @@ class StyleCompositionLifecycleTest {
     setContent {
       rememberStyleComposition(
         maybeStyle = style,
+        baseStyle = StyleBinding::toBaseStyleContext,
         applyRevision = { binding, revision -> reconciler.apply(binding, revision) },
         content = {
           if (visible) {

@@ -1,6 +1,7 @@
 package org.maplibre.compose.layers
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,7 +10,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -22,62 +22,45 @@ import org.maplibre.compose.mlnffi.runPlainComposeUiTest
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.Source
 import org.maplibre.compose.sources.rememberGeoJsonSource
-import org.maplibre.compose.style.RecordingStyleBinding
-import org.maplibre.compose.style.StyleBinding
-import org.maplibre.compose.style.StyleCommand
-import org.maplibre.compose.style.StyleReconciler
+import org.maplibre.compose.style.BaseStyleContext
+import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.rememberStyleComposition
 
 @OptIn(ExperimentalTestApi::class)
 class GenericLayerCompositionTest {
   @Test
   fun state_reads_in_the_properties_block_trigger_updates() = runPlainComposeUiTest {
-    val recording = RecordingStyleBinding()
-    val reconciler = StyleReconciler()
     var opacity by mutableStateOf(0.5f)
+    lateinit var revision: State<StyleSnapshot?>
     setContent {
-      rememberStyleComposition(
-        maybeStyle = recording,
-        applyRevision = { style, revision -> reconciler.apply(style, revision) },
-        content = { Layer("plugin", "plugin") { paint("plugin-opacity", const(opacity)) } },
-      )
+      revision =
+        rememberStyleComposition(
+          maybeStyle = Style,
+          baseStyle = { it },
+          content = { Layer("plugin", "plugin") { paint("plugin-opacity", const(opacity)) } },
+        )
     }
     waitForIdle()
     runOnIdle { opacity = 0.25f }
     waitForIdle()
-    assertEquals(
-      JsonPrimitive(0.25f),
-      recording.layers.getValue("plugin")["paint"]!!.jsonObject["plugin-opacity"],
-    )
+    assertEquals(JsonPrimitive(0.25f), revision.value?.paint("plugin")?.get("plugin-opacity"))
   }
 
   @Test
-  fun json_properties_pass_through_and_unknown_root_changes_replace_the_layer() =
-    runPlainComposeUiTest {
-      val recording = RecordingStyleBinding(animatorDurationScaleState = mutableStateOf(0.5f))
-      var additions = 0
-      val binding =
-        object : StyleBinding by recording {
-          override fun addLayer(
-            layer: JsonObject,
-            beforeLayerId: String,
-          ): StyleCommand {
-            additions++
-            return recording.addLayer(layer, beforeLayerId)
-          }
-        }
-      val reconciler = StyleReconciler()
-      val original =
-        Json.parseToJsonElement(
-            """{"type":"plugin-mesh","metadata":{"custom":true},"custom":null,"paint":{"mesh-opacity":0.5,"mesh-opacity-transition":{"duration":400,"delay":20}},"minzoom":4}""",
-          )
-          .jsonObject
-      var json by mutableStateOf(original)
-      var visible by mutableStateOf(true)
-      setContent {
+  fun json_properties_pass_through_to_the_layer_definition() = runPlainComposeUiTest {
+    val original =
+      Json.parseToJsonElement(
+          """{"type":"plugin-mesh","metadata":{"custom":true},"custom":null,"paint":{"mesh-opacity":0.5,"mesh-opacity-transition":{"duration":400,"delay":20}},"minzoom":4}""",
+        )
+        .jsonObject
+    var json by mutableStateOf(original)
+    var visible by mutableStateOf(true)
+    lateinit var revision: State<StyleSnapshot?>
+    setContent {
+      revision =
         rememberStyleComposition(
-          maybeStyle = binding,
-          applyRevision = { style, revision -> reconciler.apply(style, revision) },
+          maybeStyle = Style,
+          baseStyle = { it },
           content = {
             if (visible) {
               Layer("mesh", "plugin-mesh") {
@@ -89,80 +72,73 @@ class GenericLayerCompositionTest {
             }
           },
         )
-      }
-      waitForIdle()
-      assertEquals(
-        JsonObject(
-          original +
-            ("id" to JsonPrimitive("mesh")) +
-            ("paint" to
-              JsonObject(
-                original.getValue("paint").jsonObject +
-                  ("mesh-opacity-transition" to
-                    Json.parseToJsonElement("""{"duration":200.0,"delay":10.0}""")),
-              )),
-        ),
-        recording.layers.getValue("mesh"),
-      )
-      assertEquals(1, additions)
-      runOnIdle { json = JsonObject(original - "paint" - "minzoom") }
-      waitForIdle()
-      assertEquals(1, additions)
-      assertEquals(
-        JsonNull,
-        recording.layers.getValue("mesh")["paint"]!!.jsonObject["mesh-opacity"],
-      )
-      assertEquals(JsonPrimitive(0), recording.layers.getValue("mesh")["minzoom"])
-      runOnIdle { json = JsonObject(json + ("metadata" to JsonObject(emptyMap()))) }
-      waitForIdle()
-      assertEquals(2, additions)
-      assertEquals(JsonObject(emptyMap()), recording.layers.getValue("mesh")["metadata"])
-      runOnIdle { visible = false }
-      waitForIdle()
-      assertTrue(recording.layers.isEmpty())
     }
+    waitForIdle()
+    assertEquals(
+      JsonObject(original + ("id" to JsonPrimitive("mesh"))),
+      revision.value?.layer("mesh"),
+    )
+    runOnIdle { json = JsonObject(original - "paint" - "minzoom") }
+    waitForIdle()
+    assertEquals(
+      JsonObject(original - "paint" - "minzoom" + ("id" to JsonPrimitive("mesh"))),
+      revision.value?.layer("mesh"),
+    )
+    runOnIdle { json = JsonObject(json + ("metadata" to JsonObject(emptyMap()))) }
+    waitForIdle()
+    assertEquals(JsonObject(emptyMap()), revision.value?.layer("mesh")?.get("metadata"))
+    runOnIdle { visible = false }
+    waitForIdle()
+    assertEquals(emptyList(), revision.value?.layers)
+  }
 
   @Test
   fun a_typed_plugin_wrapper_owns_sources_and_removes_conditional_properties() =
     runPlainComposeUiTest {
-      val recording = RecordingStyleBinding()
-      val reconciler = StyleReconciler()
       var opacity by mutableStateOf<Expression<FloatValue>?>(const(0.5f))
       var shown by mutableStateOf(true)
+      lateinit var revision: State<StyleSnapshot?>
       setContent {
-        rememberStyleComposition(
-          maybeStyle = recording,
-          applyRevision = { style, revision -> reconciler.apply(style, revision) },
-          content = {
-            if (shown) {
-              val source =
-                rememberGeoJsonSource(
-                  GeoJsonData.JsonString("""{"type":"FeatureCollection","features":[]}"""),
-                )
-              PluginLayer("plugin", source, opacity)
-            }
-          },
-        )
+        revision =
+          rememberStyleComposition(
+            maybeStyle = Style,
+            baseStyle = { it },
+            content = {
+              if (shown) {
+                val source =
+                  rememberGeoJsonSource(
+                    GeoJsonData.JsonString("""{"type":"FeatureCollection","features":[]}"""),
+                  )
+                PluginLayer("plugin", source, opacity)
+              }
+            },
+          )
       }
       // The image is prepared on Dispatchers.Default, which waitForIdle does not wait for.
-      waitUntil(timeoutMillis = 5_000) { recording.imageIds.size == 1 }
-      assertEquals(1, recording.sources.size)
-      assertEquals(
-        JsonPrimitive(0.5f),
-        recording.layers.getValue("plugin")["paint"]!!.jsonObject["plugin-opacity"],
-      )
+      waitUntil(timeoutMillis = 5_000) { revision.value?.images?.size == 1 }
+      assertEquals(1, revision.value?.sources?.size)
+      assertEquals(JsonPrimitive(0.5f), revision.value?.paint("plugin")?.get("plugin-opacity"))
       runOnIdle { opacity = null }
       waitForIdle()
-      assertEquals(
-        JsonNull,
-        recording.layers.getValue("plugin")["paint"]!!.jsonObject["plugin-opacity"],
-      )
+      assertEquals(null, revision.value?.paint("plugin")?.get("plugin-opacity"))
       runOnIdle { shown = false }
       waitForIdle()
-      assertTrue(recording.sources.isEmpty())
-      assertTrue(recording.imageIds.isEmpty())
-      assertTrue(recording.layers.isEmpty())
+      assertTrue(revision.value?.sources.orEmpty().isEmpty())
+      assertTrue(revision.value?.images.orEmpty().isEmpty())
+      assertTrue(revision.value?.layers.orEmpty().isEmpty())
     }
+
+  private companion object {
+    /** A loaded style with no base layers or sources. */
+    val Style = BaseStyleContext()
+
+    /** The layer object that the revision declares for [id]. */
+    fun StyleSnapshot.layer(id: String): JsonObject? =
+      layers.firstOrNull { it.definition.id == id }?.definition?.value
+
+    /** The paint properties that the revision declares for the layer [id]. */
+    fun StyleSnapshot.paint(id: String): JsonObject? = layer(id)?.get("paint") as? JsonObject
+  }
 }
 
 private val pluginBitmap = FakeImageBitmap(2, 2)

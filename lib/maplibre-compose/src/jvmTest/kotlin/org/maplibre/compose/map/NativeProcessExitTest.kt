@@ -81,7 +81,7 @@ internal object NativeProcessExitProbe {
     setLogAsyncSeverityMask(LogSeverityFlag.WARNING)
     runMapTest {
       val cache = FfiTestPlatform.createCacheFile()
-      val runtime = createNativeMapRuntime(MlnFfiRuntimeOptions(cacheFile = cache))
+      val runtime = createMlnFfiMapRuntime(MlnFfiRuntimeOptions(cacheFile = cache))
       try {
         // An invalid center emits a native parser warning through Compose's installed log bridge.
         val style = BaseStyle.Json("""{"version":8,"center":false,"sources":{},"layers":[]}""")

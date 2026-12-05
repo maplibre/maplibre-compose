@@ -3,11 +3,11 @@ package org.maplibre.compose.sources
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
+import kotlin.test.assertIs
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.style.RecordingStyleBinding
-import org.maplibre.compose.style.SourceInstallation
+import org.maplibre.compose.style.SourceDefinition
 
 /** A raster DEM source writes the style-spec JSON that MapLibre receives. */
 class RasterDemTileSourceJsonTest {
@@ -32,7 +32,6 @@ class RasterDemTileSourceJsonTest {
 
   @Test
   fun the_engine_receives_the_custom_factors() {
-    val binding = RecordingStyleBinding()
     val source =
       RasterDemTileSource(
         id = "dem",
@@ -42,9 +41,7 @@ class RasterDemTileSourceJsonTest {
         baseShift = 3f,
       )
 
-    SourceInstallation(binding, source.definition())
-
-    val json = assertNotNull(binding.sources["dem"])
+    val json = source.installedJson()
     assertEquals("custom", json["encoding"]?.jsonPrimitive?.content)
     assertEquals(2f, json["redFactor"]?.jsonPrimitive?.content?.toFloat())
     assertEquals(3f, json["baseShift"]?.jsonPrimitive?.content?.toFloat())
@@ -70,26 +67,29 @@ class RasterDemTileSourceJsonTest {
     val tiles = mutableListOf(TileTemplate)
     val definition = RasterDemTileSource(id = "dem", tiles = tiles).definition()
     tiles[0] = "https://changed.invalid/{z}/{x}/{y}.png"
-    val binding = RecordingStyleBinding()
-
-    binding.addSource(definition)
 
     val installedTile =
-      assertNotNull(binding.sources["dem"])["tiles"]?.jsonArray?.single()?.jsonPrimitive?.content
+      assertIs<SourceDefinition.Json>(definition)
+        .value["tiles"]
+        ?.jsonArray
+        ?.single()
+        ?.jsonPrimitive
+        ?.content
     assertEquals(TileTemplate, installedTile)
   }
 
   @Test
   fun a_tile_json_source_carries_neither_key() {
-    val binding = RecordingStyleBinding()
     val source = RasterDemTileSource(id = "dem", uri = "https://example.invalid/tiles.json")
 
-    SourceInstallation(binding, source.definition())
-
-    val json = assertNotNull(binding.sources["dem"])
+    val json = source.installedJson()
     assertFalse("scheme" in json)
     assertFalse("encoding" in json)
   }
+
+  /** The source object that installing this source sends to the engine. */
+  private fun RasterDemTileSource.installedJson(): JsonObject =
+    assertIs<SourceDefinition.Json>(definition()).value
 
   private companion object {
     /** Unresolvable on purpose: tests must not reach the network. */

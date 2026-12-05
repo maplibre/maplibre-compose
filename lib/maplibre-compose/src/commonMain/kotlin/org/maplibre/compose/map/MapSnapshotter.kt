@@ -44,6 +44,7 @@ import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.sources.GeometryTileProvider
 import org.maplibre.compose.sources.VectorTileProvider
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.GroundScaleGlobalState
 import org.maplibre.compose.style.MapNodeApplier
 import org.maplibre.compose.style.StyleBinding
@@ -51,6 +52,7 @@ import org.maplibre.compose.style.StyleContent
 import org.maplibre.compose.style.StyleNode
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.groundScale
+import org.maplibre.compose.style.toBaseStyleContext
 import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.compose.util.formatToString
 
@@ -164,7 +166,7 @@ internal data class SnapshotStyleOwnership(
  */
 internal suspend fun evaluateStyleComposition(
   content: @Composable @MaplibreComposable () -> Unit,
-  style: StyleBinding,
+  style: BaseStyleContext,
   viewport: Viewport,
   density: Density,
   layoutDirection: LayoutDirection,
@@ -387,7 +389,7 @@ internal class MapSnapshotterImplementation(
       val revision =
         evaluateStyleComposition(
           styleContent,
-          currentBinding,
+          currentBinding.toBaseStyleContext(),
           viewport,
           request.density,
           request.layoutDirection,

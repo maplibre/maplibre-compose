@@ -9,12 +9,16 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.tryLoadRuntimeBackends
+import org.maplibre.compose.offline.MlnFfiOfflineStorage
 import org.maplibre.compose.resource.MapConnectivity
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.Status
 
 internal actual val MlnFfiBackgroundDispatcher: CoroutineDispatcher = Dispatchers.IO
+
+internal actual fun normalizeMlnFfiCacheFile(cacheFile: Path?): Path? =
+  cacheFile?.let(::normalizeMlnFfiPath)
 
 internal actual suspend fun createMlnFfiRuntimeHandle(
   cacheFile: Path?,
@@ -43,12 +47,10 @@ internal actual suspend fun createMlnFfiRuntimeHandle(
 
 internal actual fun acquireMlnFfiNetworkMonitor(): AutoCloseable = MapConnectivity.acquireMonitor()
 
+internal actual fun createMlnFfiOfflineStorage(
+  runtime: MlnFfiRuntime,
+  requireRuntimeOpen: () -> Unit,
+): AutoCloseable? = MlnFfiOfflineStorage(runtime, requireRuntimeOpen)
+
 internal actual fun checkSnapshotterRuntimeAvailable() =
   checkSnapshotterBackends(tryLoadRuntimeBackends())
-
-/** Uses one stable lexical identity for a cache database without requiring it to exist yet. */
-internal fun MlnFfiRuntimeOptions.normalized(): MlnFfiRuntimeOptions {
-  val file = cacheFile ?: return this
-  val normalizedFile = normalizeMlnFfiPath(file)
-  return if (normalizedFile == file) this else copy(cacheFile = normalizedFile)
-}

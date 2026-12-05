@@ -4,40 +4,35 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.FeaturesClickHandler
-import org.maplibre.compose.layers.LayerSummary
 import org.maplibre.compose.layers.TestLayer
+import org.maplibre.compose.map.MapPresentationOwnerToken
 import org.maplibre.compose.map.PresentationTestAdapter
+import org.maplibre.compose.map.UnconfinedMain
 import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.RecordingStyleBinding
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleSnapshot
-import org.maplibre.compose.util.VisibleBounds
-import org.maplibre.compose.util.VisibleRegion
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
 import org.maplibre.spatialk.geojson.Point
@@ -67,8 +62,8 @@ class MapClickDispatcherTest {
             }
           fixture.revision.value = StyleSnapshot(emptyList(), nodes, emptyList())
           val path = checkNotNull(fixture.dispatcher.capture(family))
-          checkNotNull(fixture.style.value).moveLayer("back", "")
-          fixture.publishLayerOrder()
+          // The engine moves "back" to the top before the click is delivered.
+          fixture.target.layers = listOf("front", "back")
           path.deliver(ClickEvent(fixture.sample))
           assertEquals(listOf("back"), delivered, family.name)
         }
@@ -76,25 +71,10 @@ class MapClickDispatcherTest {
     }
 
   @Test
-  fun a_tap_before_layer_handles_are_published_waits_for_them() = runTest {
+  fun a_tap_waits_for_the_layer_order() = runTest {
     Fixture().use { fixture ->
-      // The owner has loaded the style, but its read that publishes the handles has not run.
-      val releaseRead = CompletableDeferred<Unit>()
-      val recorded = checkNotNull(fixture.style.value)
-      val binding =
-        object : StyleBinding by recorded {
-          override suspend fun layerSummaries(): List<LayerSummary> {
-            val result = recorded.layerSummaries()
-            releaseRead.await()
-            return result
-          }
-        }
-      fixture.style.value = binding
-      assertTrue(fixture.state.styleAuthority.updateLoadedStyle(fixture.adapter, binding))
-      val ready =
-        launch(start = CoroutineStart.UNDISPATCHED) {
-          fixture.state.styleAuthority.markStyleReady(fixture.adapter)
-        }
+      // The style has loaded, but the read that publishes its layer order has not finished.
+      fixture.target.layerOrderGate = CompletableDeferred()
       var handled = 0
       var unhandled = 0
       fixture.revision.value =
@@ -123,10 +103,9 @@ class MapClickDispatcherTest {
 
       val path = checkNotNull(fixture.dispatcher.capture(TapFamily.Tap))
       val delivery = async(start = CoroutineStart.UNDISPATCHED) { path.deliver(fixture.event) }
-      assertFalse(delivery.isCompleted, "the tap waits for the handles")
+      assertFalse(delivery.isCompleted, "the tap waits for the layer order")
       assertEquals(0, unhandled)
-      releaseRead.complete(Unit)
-      ready.join()
+      fixture.target.layerOrderGate!!.complete(Unit)
 
       assertTrue(delivery.await().consumed)
       assertEquals(1, handled)
@@ -135,25 +114,11 @@ class MapClickDispatcherTest {
   }
 
   @Test
-  fun a_waiting_tap_is_dropped_when_the_presentation_detaches() = runTest {
+  fun a_waiting_tap_is_dropped_when_the_target_stops_being_current() = runTest {
     Fixture().use { fixture ->
-      val releaseRead = CompletableDeferred<Unit>()
-      val recorded = checkNotNull(fixture.style.value)
-      val binding =
-        object : StyleBinding by recorded {
-          override suspend fun layerSummaries(): List<LayerSummary> {
-            val result = recorded.layerSummaries()
-            releaseRead.await()
-            return result
-          }
-        }
-      fixture.style.value = binding
-      assertTrue(fixture.state.styleAuthority.updateLoadedStyle(fixture.adapter, binding))
-      val ready =
-        launch(start = CoroutineStart.UNDISPATCHED) {
-          fixture.state.styleAuthority.markStyleReady(fixture.adapter)
-        }
+      fixture.target.layerOrderGate = CompletableDeferred()
       var handled = 0
+      var unhandled = 0
       fixture.revision.value =
         StyleSnapshot(
           emptyList(),
@@ -165,18 +130,66 @@ class MapClickDispatcherTest {
           ),
           emptyList(),
         )
+      fixture.configure(
+        MapInteractions {
+          callbacks {
+            click {
+              onUnhandled {
+                unhandled++
+                ClickResult.Pass
+              }
+            }
+          }
+        },
+      )
       val path = checkNotNull(fixture.dispatcher.capture(TapFamily.Tap))
       val delivery = async(start = CoroutineStart.UNDISPATCHED) { path.deliver(fixture.event) }
-      assertFalse(delivery.isCompleted, "the tap waits for the handles")
+      assertFalse(delivery.isCompleted, "the tap waits for the layer order")
 
       // The presentation detaches before its style finishes loading.
-      fixture.state.releasePresentation(fixture.token, fixture.adapter)
+      fixture.target.isCurrent = false
+      fixture.target.layerOrderGate!!.complete(Unit)
 
-      assertFailsWith<CancellationException> { delivery.await() }
+      assertTrue(delivery.await().consumed)
       assertFalse(path.isValid())
       assertEquals(0, handled)
-      releaseRead.complete(Unit)
-      ready.join()
+      assertEquals(0, unhandled)
+    }
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun a_waiting_click_target_cancels_promptly_when_the_presentation_detaches() = runTest {
+    val runtime = mapRuntimeForTest(mainDispatcher = UnconfinedMain)
+    val state = runtime.createMapState(BaseStyle.Empty)
+    val adapter = PresentationTestAdapter()
+    val token = state.reservePresentation(MapPresentationOwnerToken())
+    state.publishPresentation(token, adapter)
+    val loadedStyle = mutableStateOf<StyleBinding?>(null)
+    try {
+      val target = checkNotNull(state.captureClickTarget(loadedStyle))
+      val waiting = async(start = CoroutineStart.UNDISPATCHED) { target.layerOrder() }
+      runCurrent()
+      assertFalse(waiting.isCompleted, "layerOrder waits while the style has not loaded")
+
+      state.releasePresentation(token, adapter)
+      runCurrent()
+
+      assertTrue(waiting.isCompleted, "detaching cancels a waiting click immediately")
+      assertFailsWith<CancellationException> { waiting.await() }
+      assertFalse(target.isCurrent)
+    } finally {
+      state.close()
+      runtime.close()
+      runtime.awaitClosed()
+    }
+  }
+
+  @Test
+  fun no_click_is_captured_while_no_map_is_presented() = runTest {
+    Fixture().use { fixture ->
+      fixture.presented = false
+      assertNull(fixture.dispatcher.capture(TapFamily.Tap))
     }
   }
 
@@ -184,7 +197,7 @@ class MapClickDispatcherTest {
   fun layers_and_unhandled_follow_loaded_order_and_padding() = runTest {
     Fixture().use { fixture ->
       val order = mutableListOf<String>()
-      fixture.adapter.featureOffsets["front"] = DpOffset(12.dp, 20.dp)
+      fixture.target.featureOffsets["front"] = DpOffset(12.dp, 20.dp)
       val back =
         fixture.node("back") { features ->
           assertEquals(JsonPrimitive("back"), features.single().properties?.get("id"))
@@ -235,10 +248,10 @@ class MapClickDispatcherTest {
           ClickResult.Pass
         }
       fixture.revision.value = StyleSnapshot(emptyList(), listOf(back, front), emptyList())
-      fixture.adapter.gate = CompletableDeferred()
+      fixture.target.gate = CompletableDeferred()
       val path = fixture.dispatcher.capture(TapFamily.Tap)!!
       val delivery = async { path.deliver(fixture.event) }
-      fixture.adapter.entered.await()
+      fixture.target.entered.await()
       fixture.revision.value =
         StyleSnapshot(
           emptyList(),
@@ -256,7 +269,7 @@ class MapClickDispatcherTest {
           ),
           emptyList(),
         )
-      fixture.adapter.gate!!.complete(Unit)
+      fixture.target.gate!!.complete(Unit)
       delivery.await()
       assertEquals(listOf("latest front"), order)
     }
@@ -277,12 +290,13 @@ class MapClickDispatcherTest {
           ),
           emptyList(),
         )
-      fixture.adapter.gate = CompletableDeferred()
+      fixture.target.gate = CompletableDeferred()
       val path = fixture.dispatcher.capture(TapFamily.Tap)!!
       val delivery = async { path.deliver(fixture.event) }
-      fixture.adapter.entered.await()
-      fixture.style.value = RecordingStyleBinding()
-      fixture.adapter.gate!!.complete(Unit)
+      fixture.target.entered.await()
+      // The style is replaced while the query runs.
+      fixture.target.isCurrent = false
+      fixture.target.gate!!.complete(Unit)
       assertTrue(delivery.await().consumed)
       assertTrue(!path.isValid())
       assertEquals(0, calls)
@@ -372,16 +386,15 @@ class MapClickDispatcherTest {
 
       assertEquals(
         listOf(mapOf("front" to 5.dp, "back" to 0.dp)),
-        fixture.adapter.layerQueries,
+        fixture.target.layerQueries,
       )
       assertEquals(listOf(fixture.event.screenOffset, fixture.event.screenOffset), offsets)
     }
   }
 
   private class Fixture : AutoCloseable {
-    val runtime = mapRuntimeForTest()
-    val state = runtime.createMapState(BaseStyle.Empty)
-    val adapter = QueryAdapter()
+    val target = FakeClickTarget()
+    var presented = true
     val gestures = mutableStateOf(MapInteractions.Standard)
 
     fun configure(options: MapInteractions) {
@@ -389,11 +402,12 @@ class MapClickDispatcherTest {
     }
 
     val revision = mutableStateOf<StyleSnapshot?>(null)
-    val style =
-      mutableStateOf<StyleBinding?>(
-        RecordingStyleBinding(layers = listOf(layer("back"), layer("front"))),
+    val dispatcher =
+      FeatureClickDispatcher(
+        { target.takeIf { presented } },
+        mutableStateOf<State<StyleSnapshot?>>(revision),
+        gestures,
       )
-    val dispatcher: FeatureClickDispatcher
     val sample =
       GesturePointerSample(
         10,
@@ -405,58 +419,28 @@ class MapClickDispatcherTest {
       )
     val event = ClickEvent(sample)
 
-    val token = state.reservePresentation()
-
-    init {
-      state.publishPresentation(token, adapter)
-      // The dispatcher orders handlers by the layer handles the map state publishes.
-      state.durableStyleCallbacks().onStyleChanged(adapter, checkNotNull(style.value))
-      state.durableStyleCallbacks().onStyleReady(adapter)
-      dispatcher =
-        FeatureClickDispatcher(
-          state,
-          mutableStateOf<State<StyleSnapshot?>>(revision),
-          style,
-          gestures,
-        )
-    }
-
-    /** Publishes the engine's current layer order, as a reconciliation that reads it back does. */
-    suspend fun publishLayerOrder() {
-      val binding = checkNotNull(style.value)
-      binding.contents.replaceLayers(binding.layerSummaries())
-      state.style.publish(binding)
-    }
-
     fun node(id: String, handler: FeaturesClickHandler) =
       StyleSnapshot.Layer(layer(id).definition(), Anchor.Top, handler, null, registration = Any())
 
-    override fun close() {
-      state.close()
-      runtime.close()
-    }
+    override fun close() = Unit
   }
 
-  private class QueryAdapter : PresentationTestAdapter() {
+  /**
+   * A map whose loaded style has the layers "back" and "front", bottom to top, with one feature
+   * under each layer at (10, 20) unless [featureOffsets] moves it.
+   */
+  private class FakeClickTarget : MapClickTarget {
+    override var isCurrent = true
+    var layers = listOf("back", "front")
+    var layerOrderGate: CompletableDeferred<Unit>? = null
     val featureOffsets = mutableMapOf<String, DpOffset>()
     val entered = CompletableDeferred<Unit>()
     var gate: CompletableDeferred<Unit>? = null
     val layerQueries = mutableListOf<Map<String, Dp>>()
 
-    init {
-      currentViewport =
-        Viewport(
-          CameraPosition(),
-          DpSize(100.dp, 100.dp),
-          VisibleBounds(Position(-1.0, -1.0), Position(1.0, 1.0)),
-          VisibleRegion(
-            Position(-1.0, 1.0),
-            Position(1.0, 1.0),
-            Position(-1.0, -1.0),
-            Position(1.0, -1.0),
-          ),
-          1.0,
-        )
+    override suspend fun layerOrder(): List<String> {
+      layerOrderGate?.await()
+      return layers
     }
 
     override suspend fun queryRenderedFeaturesByLayer(
@@ -464,32 +448,16 @@ class MapClickDispatcherTest {
       hitPadding: Map<String, Dp>,
     ): Map<String, List<Feature<Geometry, JsonObject?>>> {
       layerQueries += hitPadding
-      return super.queryRenderedFeaturesByLayer(offset, hitPadding)
-    }
-
-    override suspend fun queryRenderedFeatures(
-      offset: DpOffset,
-      layerIds: Set<String>?,
-      predicate: JsonElement?,
-    ): List<Feature<Geometry, JsonObject?>> =
-      query(layerIds, DpRect(offset.x, offset.y, offset.x, offset.y))
-
-    override suspend fun queryRenderedFeatures(
-      rect: DpRect,
-      layerIds: Set<String>?,
-      predicate: JsonElement?,
-    ): List<Feature<Geometry, JsonObject?>> = query(layerIds, rect)
-
-    private suspend fun query(
-      ids: Set<String>?,
-      rect: DpRect,
-    ): List<Feature<Geometry, JsonObject?>> {
       entered.complete(Unit)
       gate?.await()
-      return ids.orEmpty().mapNotNull { id ->
+      return hitPadding.mapValues { (id, padding) ->
         val point = featureOffsets[id] ?: DpOffset(10.dp, 20.dp)
-        if (point.x !in rect.left..rect.right || point.y !in rect.top..rect.bottom) null
-        else Feature(Point(Position(0.0, 0.0)), JsonObject(mapOf("id" to JsonPrimitive(id))))
+        val hit =
+          point.x in (offset.x - padding)..(offset.x + padding) &&
+            point.y in (offset.y - padding)..(offset.y + padding)
+        if (hit)
+          listOf(Feature(Point(Position(0.0, 0.0)), JsonObject(mapOf("id" to JsonPrimitive(id)))))
+        else emptyList()
       }
     }
   }

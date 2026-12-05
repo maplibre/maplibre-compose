@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -26,8 +27,7 @@ import org.maplibre.compose.location.HeadingReference
 import org.maplibre.compose.location.LocationMeasurement
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.map.LocalViewport
-import org.maplibre.compose.style.RecordingStyleBinding
-import org.maplibre.compose.style.StyleReconciler
+import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.rememberStyleComposition
@@ -41,8 +41,7 @@ import org.maplibre.spatialk.units.extensions.meters
 class LocationPuckCompositionTest {
   @Test
   fun updatesAnimateAndResetWithoutSourcesOrViewportReads() = runComposeUiTest {
-    val style = RecordingStyleBinding()
-    val reconciler = StyleReconciler()
+    var latest: StyleSnapshot? = null
     var location by mutableStateOf<Position?>(Position(179.0, 52.0))
     var bearing by mutableStateOf<Bearing?>(null)
     var accuracy by mutableStateOf<Rotation?>(15.degrees)
@@ -50,7 +49,8 @@ class LocationPuckCompositionTest {
     setContent {
       val revision by
         rememberStyleComposition(
-          maybeStyle = style,
+          maybeStyle = Style,
+          baseStyle = { it },
           content = {
             CompositionLocalProvider(
               LocalViewport providesComputed
@@ -70,13 +70,12 @@ class LocationPuckCompositionTest {
             }
           },
         )
-      LaunchedEffect(revision) { revision?.let { reconciler.apply(style, it) } }
+      LaunchedEffect(revision) { latest = revision }
     }
-    fun paint(name: String): JsonElement =
-      style.layers.getValue("user").getValue("paint").jsonObject.getValue(name)
+    fun paint(name: String): JsonElement = checkNotNull(latest).paint("user").getValue(name)
     waitForIdle()
-    assertEquals(setOf("user"), style.layers.keys)
-    assertTrue(style.sources.isEmpty())
+    assertEquals(listOf("user"), checkNotNull(latest).layers.map { it.definition.id })
+    assertTrue(checkNotNull(latest).sources.isEmpty())
     assertEquals(0, viewportReads)
     assertEquals(0.0, paint("puck-bearing-accuracy").jsonPrimitive.double)
     assertEquals(20.0, paint("puck-accuracy-radius").jsonPrimitive.double)
@@ -138,7 +137,7 @@ class LocationPuckCompositionTest {
     )
     runOnIdle { location = null }
     waitForIdle()
-    assertTrue(style.layers.isEmpty())
+    assertTrue(checkNotNull(latest).layers.isEmpty())
     runOnIdle { location = Position(-178.0, 52.0) }
     waitForIdle()
     assertEquals(-178.0, paint("puck-position").jsonArray[0].jsonPrimitive.double)
@@ -150,8 +149,7 @@ class LocationPuckCompositionTest {
 
   @Test
   fun stateOverloadSelectsTheMoreAccurateHeading() = runComposeUiTest {
-    val style = RecordingStyleBinding()
-    val reconciler = StyleReconciler()
+    var latest: StyleSnapshot? = null
     val state =
       LocationState().apply {
         lastLocation =
@@ -173,21 +171,22 @@ class LocationPuckCompositionTest {
     setContent {
       val revision by
         rememberStyleComposition(
-          maybeStyle = style,
+          maybeStyle = Style,
+          baseStyle = { it },
           content = {
             LocationPuckLayer(id = "user", locationState = state)
           },
         )
-      LaunchedEffect(revision) { revision?.let { reconciler.apply(style, it) } }
+      LaunchedEffect(revision) { latest = revision }
     }
     waitForIdle()
-    val paint = style.layers.getValue("user").getValue("paint").jsonObject
+    val paint = checkNotNull(latest).paint("user")
     assertEquals(90.0, paint.getValue("puck-bearing").jsonPrimitive.double)
     assertEquals(12.0, paint.getValue("puck-accuracy-radius").jsonPrimitive.double)
     assertEquals(5.0, paint.getValue("puck-bearing-accuracy").jsonPrimitive.double)
     runOnIdle { state.lastHeading = state.lastHeading!!.copy(accuracy = 40.degrees) }
     waitForIdle()
-    val course = style.layers.getValue("user").getValue("paint").jsonObject
+    val course = checkNotNull(latest).paint("user")
     assertEquals(60.0, course.getValue("puck-bearing").jsonPrimitive.double)
     assertEquals(30.0, course.getValue("puck-bearing-accuracy").jsonPrimitive.double)
     runOnIdle {
@@ -195,14 +194,13 @@ class LocationPuckCompositionTest {
       state.lastLocation = state.lastLocation!!.copy(courseAccuracy = null)
     }
     waitForIdle()
-    val unknown = style.layers.getValue("user").getValue("paint").jsonObject
+    val unknown = checkNotNull(latest).paint("user")
     assertEquals(60.0, unknown.getValue("puck-bearing").jsonPrimitive.double)
     assertEquals(0.0, unknown.getValue("puck-bearing-accuracy").jsonPrimitive.double)
   }
 
   @Test
   fun stateOverloadForwardsInteractionHandlersAndUpdatesThem() = runComposeUiTest {
-    val style = RecordingStyleBinding()
     val locationState =
       LocationState().apply {
         lastLocation =
@@ -214,7 +212,8 @@ class LocationPuckCompositionTest {
     setContent {
       val revision by
         rememberStyleComposition(
-          maybeStyle = style,
+          maybeStyle = Style,
+          baseStyle = { it },
           content = {
             LocationPuckLayer(
               id = "user",
@@ -253,5 +252,14 @@ class LocationPuckCompositionTest {
     runOnIdle { enabled = false }
     waitForIdle()
     assertEquals(null, checkNotNull(latest).layers.single().onClick)
+  }
+
+  private companion object {
+    /** A loaded style with no base layers or sources. */
+    val Style = BaseStyleContext()
+
+    /** The paint properties that the revision declares for the layer [id]. */
+    fun StyleSnapshot.paint(id: String): JsonObject =
+      layers.single { it.definition.id == id }.definition.value.getValue("paint").jsonObject
   }
 }

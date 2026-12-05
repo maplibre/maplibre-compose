@@ -16,30 +16,57 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.style.BaseStyleContext
+import org.maplibre.compose.style.FontScaleGlobalState
+import org.maplibre.compose.style.LayerDefinition
 import org.maplibre.compose.style.MapNodeApplier
-import org.maplibre.compose.style.RecordingStyleBinding
 import org.maplibre.compose.style.StyleContent
 import org.maplibre.compose.style.StyleNode
-import org.maplibre.compose.style.StyleReconciler
 import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.style.resolveFor
 import org.maplibre.compose.util.MaplibreComposable
 
+/** What a style composition declared in one revision, read as the engine receives it. */
+internal class ComposedStyle(val revision: StyleSnapshot) {
+  /**
+   * Each declared layer object by ID, in declaration order, with its transitions scaled by the
+   * composition's animator duration scale.
+   */
+  val layers: Map<String, JsonObject> =
+    revision.layers.associate {
+      it.definition.id to it.definition.resolveFor(revision.animatorDurationScale)
+    }
+
+  /** The IDs of the declared style images. */
+  val imageIds: Set<String> = revision.images.mapTo(mutableSetOf()) { it.id }
+
+  /** The global state that the revision sets: the font scale, once the composition reads one. */
+  val globalStateValues: Map<String, JsonElement> =
+    revision.fontScale?.let { mapOf(FontScaleGlobalState to JsonPrimitive(it)) }.orEmpty()
+
+  fun getLayer(id: String): LayerDefinition? =
+    revision.layers.firstOrNull { it.definition.id == id }?.definition
+}
+
 /**
- * Composes [content] once against [style] and applies the revision it publishes, then returns
- * [style] with everything the composition installed. With [thenChange], runs it, recomposes, and
- * applies the revision that follows. [onRevision] sees each revision taken while frames run.
+ * Composes [content] once against [style] and returns the revision it publishes. With [thenChange],
+ * runs it with that revision, recomposes, and returns the revision that follows. [onRevision] sees
+ * each revision taken while frames run.
  */
 internal suspend fun composeStyle(
-  style: RecordingStyleBinding = RecordingStyleBinding(),
-  thenChange: (() -> Unit)? = null,
+  style: BaseStyleContext = BaseStyleContext(),
+  thenChange: ((ComposedStyle) -> Unit)? = null,
   graphicsContext: GraphicsContext? = null,
   density: () -> Density = { Density(1f) },
   onRevision: (StyleSnapshot) -> Unit = {},
   awaitRevision: (StyleSnapshot) -> Boolean = { true },
   content: @Composable @MaplibreComposable () -> Unit,
-): RecordingStyleBinding {
+): ComposedStyle {
   val frameClock = BroadcastFrameClock()
-  withContext(frameClock) {
+  return withContext(frameClock) {
     withRunningRecomposer { recomposer ->
       var revision: StyleSnapshot? = null
       val rootNode = StyleNode(style, imageScope = this)
@@ -58,9 +85,8 @@ internal suspend fun composeStyle(
             )
           }
         }
-        val reconciler = StyleReconciler()
         var frame = 0L
-        suspend fun pumpFrames() {
+        suspend fun pumpFrames(): ComposedStyle {
           withTimeout(30.seconds) {
             do {
               if (frameClock.hasAwaiters) frameClock.sendFrame(frame++)
@@ -75,14 +101,14 @@ internal suspend fun composeStyle(
             )
             recomposer.awaitIdle()
           }
+          return ComposedStyle(requireNotNull(revision))
         }
-        pumpFrames()
-        reconciler.apply(style, requireNotNull(revision))
-        if (thenChange != null) {
-          thenChange()
+        val first = pumpFrames()
+        if (thenChange == null) first
+        else {
+          thenChange(first)
           Snapshot.sendApplyNotifications()
           pumpFrames()
-          reconciler.apply(style, requireNotNull(revision))
         }
       } finally {
         rootNode.close()
@@ -90,5 +116,4 @@ internal suspend fun composeStyle(
       }
     }
   }
-  return style
 }
