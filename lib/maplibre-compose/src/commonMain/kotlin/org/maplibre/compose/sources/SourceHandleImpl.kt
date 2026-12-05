@@ -6,8 +6,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.SourceDefinition
-import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleHandleOperationGuard
 import org.maplibre.compose.style.StyleIdentity
 import org.maplibre.compose.util.PositionQuad
@@ -21,7 +21,7 @@ internal sealed class SourceHandleImpl
 protected constructor(
   final override val id: String,
   final override val attributionHtml: String,
-  internal val style: StyleBinding,
+  internal val style: MlnFfiStyleBinding,
   private val expectedKind: String?,
   private val currentKind: () -> String?,
   private val operations: StyleHandleOperationGuard,
@@ -134,7 +134,7 @@ internal class GeoJsonSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -199,7 +199,7 @@ internal open class VectorTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   expectedKind: String = "vector",
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
@@ -241,7 +241,7 @@ internal class CustomVectorTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -259,12 +259,12 @@ internal constructor(
 
   override fun invalidateBounds(bounds: BoundingBox) {
     mutationOperation("a bounds invalidation") {
-      style.invalidateCustomVectorSourceBounds(id, bounds)
+      style.invalidateCustomSourceRegion(id, bounds)
     }
   }
 
   override fun invalidateTile(tile: TileCoordinate) {
-    mutationOperation("a tile invalidation") { style.invalidateCustomVectorSourceTile(id, tile) }
+    mutationOperation("a tile invalidation") { style.invalidateCustomSourceTile(id, tile) }
   }
 }
 
@@ -272,7 +272,7 @@ internal class CustomGeometrySourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -283,12 +283,12 @@ internal constructor(
 
   override fun invalidateBounds(bounds: BoundingBox) {
     mutationOperation("a bounds invalidation") {
-      style.invalidateCustomGeometrySourceBounds(id, bounds)
+      style.invalidateCustomSourceRegion(id, bounds)
     }
   }
 
   override fun invalidateTile(tile: TileCoordinate) {
-    mutationOperation("a tile invalidation") { style.invalidateCustomGeometrySourceTile(id, tile) }
+    mutationOperation("a tile invalidation") { style.invalidateCustomSourceTile(id, tile) }
   }
 }
 
@@ -296,7 +296,7 @@ internal class ImageSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -327,7 +327,7 @@ internal class RasterTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -341,7 +341,7 @@ internal class RasterDemTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -360,14 +360,14 @@ internal class UnmodeledSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: StyleBinding,
+  style: MlnFfiStyleBinding,
   kind: String,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) : SourceHandleImpl(id, attributionHtml, style, kind, currentKind, operations)
 
 /** Builds a handle from the metadata of a published source. */
-internal fun StyleBinding.sourceHandle(
+internal fun MlnFfiStyleBinding.sourceHandle(
   id: String,
   kind: String,
   attributionHtml: String,

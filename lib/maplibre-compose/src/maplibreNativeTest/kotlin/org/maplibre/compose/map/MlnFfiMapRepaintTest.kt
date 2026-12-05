@@ -12,7 +12,6 @@ import org.maplibre.compose.layers.TestLayer
 import org.maplibre.compose.layers.asLayerProperty
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.LayerPropertyKind
 import org.maplibre.compose.style.install
 import org.maplibre.compose.style.uninstall
 import org.maplibre.compose.testing.RgbaPixel
@@ -59,7 +58,6 @@ class MlnFfiMapRepaintTest {
         "background",
         "background-color",
         JsonPrimitive("#00ff00"),
-        LayerPropertyKind.Paint,
       )
       assertEquals(1L, fixture.countFramesOver(1.seconds))
       assertTrue(fixture.readPixel(256, 256).isNear(RgbaPixel(0, 255, 0, 255)))
@@ -78,7 +76,6 @@ class MlnFfiMapRepaintTest {
         "background",
         "background-color",
         JsonPrimitive("#00ff00"),
-        LayerPropertyKind.Paint,
       )
       fixture.awaitUntil("the paint transition to finish", 5.seconds) {
         fixture.readPixel(256, 256).isNear(RgbaPixel(0, 255, 0, 255))

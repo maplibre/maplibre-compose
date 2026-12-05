@@ -38,10 +38,10 @@ class MlnFfiMapIdleTest {
       fixture.awaitSettled()
 
       val style = requireNotNull(fixture.style)
-      style.sourceIds().mapNotNull { style.getSource(it) }
-      style.layerIds()
+      style.sources().keys.mapNotNull { style.getSource(it) }
+      style.layerSummaries()
       style.getSource("missing")
-      style.getLayer("missing")
+      style.layerProperty("missing", "type")
 
       val drawn = fixture.countFramesOver(IdleWindow)
       assertTrue(

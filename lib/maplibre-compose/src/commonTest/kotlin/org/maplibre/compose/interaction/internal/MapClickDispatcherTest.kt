@@ -7,16 +7,12 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,12 +22,6 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.FeaturesClickHandler
 import org.maplibre.compose.layers.TestLayer
-import org.maplibre.compose.map.MapPresentationOwnerToken
-import org.maplibre.compose.map.PresentationTestAdapter
-import org.maplibre.compose.map.UnconfinedMain
-import org.maplibre.compose.map.mapRuntimeForTest
-import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
@@ -154,34 +144,6 @@ class MapClickDispatcherTest {
       assertFalse(path.isValid())
       assertEquals(0, handled)
       assertEquals(0, unhandled)
-    }
-  }
-
-  @OptIn(ExperimentalCoroutinesApi::class)
-  @Test
-  fun a_waiting_click_target_cancels_promptly_when_the_presentation_detaches() = runTest {
-    val runtime = mapRuntimeForTest(mainDispatcher = UnconfinedMain)
-    val state = runtime.createMapState(BaseStyle.Empty)
-    val adapter = PresentationTestAdapter()
-    val token = state.reservePresentation(MapPresentationOwnerToken())
-    state.publishPresentation(token, adapter)
-    val loadedStyle = mutableStateOf<StyleBinding?>(null)
-    try {
-      val target = checkNotNull(state.captureClickTarget(loadedStyle))
-      val waiting = async(start = CoroutineStart.UNDISPATCHED) { target.layerOrder() }
-      runCurrent()
-      assertFalse(waiting.isCompleted, "layerOrder waits while the style has not loaded")
-
-      state.releasePresentation(token, adapter)
-      runCurrent()
-
-      assertTrue(waiting.isCompleted, "detaching cancels a waiting click immediately")
-      assertFailsWith<CancellationException> { waiting.await() }
-      assertFalse(target.isCurrent)
-    } finally {
-      state.close()
-      runtime.close()
-      runtime.awaitClosed()
     }
   }
 

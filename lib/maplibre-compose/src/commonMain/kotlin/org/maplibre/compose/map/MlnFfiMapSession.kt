@@ -118,15 +118,15 @@ private val HandledMapEvents: RuntimeEventFlag =
  */
 internal class MlnFfiMapSession(
   private val lifecycleAuthority: MapLifecycleAuthority,
-  callbacks: MapAdapter.Callbacks,
+  callbacks: MapSessionCallbacks,
   renderBackend: MapRenderBackend,
   scaleFactor: Double = 1.0,
   internal var layoutDirection: LayoutDirection,
   private val owner: MlnFfiRuntime,
-) : MapAdapter, MlnFfiMapRenderer, MlnFfiRenderSessions, GestureInputTarget {
+) : MlnFfiMapRenderer, MlnFfiRenderSessions, GestureInputTarget {
 
-  internal var callbacks: MapAdapter.Callbacks = callbacks
-  internal var durableCallbacks: MapAdapter.Callbacks = EmptyMapAdapterCallbacks
+  internal var callbacks: MapSessionCallbacks = callbacks
+  internal var durableCallbacks: MapSessionCallbacks = EmptyMapSessionCallbacks
   @Volatile private var closing = false
   private val closure = CompletableDeferred<Result<Unit>>()
   private var attaching: CompletableDeferred<Result<Unit>>? = null
@@ -283,6 +283,7 @@ internal class MlnFfiMapSession(
   internal val isClosing: Boolean
     get() = closing
 
+  /** Requests cleanup; [awaitClosed] waits for it. Callable from any thread. */
   override fun close() = owner.postToMain {
     if (closing) return@postToMain
     closing = true
@@ -304,7 +305,7 @@ internal class MlnFfiMapSession(
     }
   }
 
-  override suspend fun awaitClosed() = closure.await().getOrThrow()
+  suspend fun awaitClosed() = closure.await().getOrThrow()
 
   private fun isCurrentStyleRequest(request: StyleRequestId): Boolean =
     !isClosing && request === styleLoadTracker.requestId
@@ -320,7 +321,7 @@ internal class MlnFfiMapSession(
     renderBackend: MapRenderBackend = backend,
     density: Double = scaleFactor,
   ): Boolean {
-    if (isClosing || !lifecycleAuthority.selectAdapterForPresentation(this)) return false
+    if (isClosing || !lifecycleAuthority.selectSessionForPresentation(this)) return false
     beginAttach(renderBackend, density)
     return true
   }
@@ -367,7 +368,7 @@ internal class MlnFfiMapSession(
    * Ends the current presentation. From here on the engine reports to the map state's durable
    * callbacks; the next presentation installs its own after it attaches.
    */
-  override suspend fun detachPresentation() {
+  suspend fun detachPresentation() {
     callbacks = durableCallbacks
     val pendingAttach = attaching
     attaching = null
@@ -566,9 +567,9 @@ internal class MlnFfiMapSession(
 
   // endregion
 
-  // region MapAdapter
+  // region map commands
 
-  override fun setBaseStyle(style: BaseStyle) {
+  fun setBaseStyle(style: BaseStyle) {
     if (style == requestedStyle) return
     requestedStyle = style
     val request = styleLoadTracker.request()
@@ -586,7 +587,14 @@ internal class MlnFfiMapSession(
     map?.let { applyRequestedStyle(it, style, request) }
   }
 
-  override suspend fun reconcileStyleRevision(revision: StyleSnapshot): Boolean {
+  /**
+   * Applies a style-composition revision: submits its writes on main, then waits for their outcome.
+   * [MapSessionCallbacks.onStyleReady] reports initial readiness.
+   *
+   * @return true if the engine rejected a source, layer, or move, so the latest revision should be
+   *   applied again.
+   */
+  suspend fun reconcileStyleRevision(revision: StyleSnapshot): Boolean {
     val binding = checkNotNull(styleBinding)
     try {
       val prepared = styleReconciler.prepare(binding, revision)
@@ -707,9 +715,9 @@ internal class MlnFfiMapSession(
   /** Applied when a map is created. Getters read [viewport] after native applies it. */
   private var requestedCamera: CameraPosition? = null
 
-  override fun getCameraPosition(): CameraPosition = viewport.camera
+  fun getCameraPosition(): CameraPosition = viewport.camera
 
-  override fun setCameraPosition(cameraPosition: CameraPosition, guard: CameraCommandGuard?) {
+  fun setCameraPosition(cameraPosition: CameraPosition, guard: CameraCommandGuard? = null) {
     if (guard?.isValid() == false) return
     requestedCamera = cameraPosition
 
@@ -721,7 +729,7 @@ internal class MlnFfiMapSession(
     )
   }
 
-  override fun setViewportInsets(insets: PaddingValues) {
+  fun setViewportInsets(insets: PaddingValues) {
     val resolved = insets.toDpPadding(layoutDirection)
     if (!viewport.setInsets(resolved)) return
 
@@ -730,7 +738,7 @@ internal class MlnFfiMapSession(
     applyViewportInsets(map)
   }
 
-  override suspend fun cameraForBounds(
+  suspend fun cameraForBounds(
     boundingBox: BoundingBox,
     bearing: Double,
     pitch: Double,
@@ -743,7 +751,7 @@ internal class MlnFfiMapSession(
       ?.toCameraPosition(insets)
   }
 
-  override suspend fun cameraForGeometry(
+  suspend fun cameraForGeometry(
     geometry: Geometry,
     bearing: Double,
     pitch: Double,
@@ -759,7 +767,7 @@ internal class MlnFfiMapSession(
       ?.toCameraPosition(insets)
   }
 
-  override suspend fun fitCameraToBounds(
+  suspend fun fitCameraToBounds(
     boundingBox: BoundingBox,
     bearing: Double,
     pitch: Double,
@@ -768,7 +776,7 @@ internal class MlnFfiMapSession(
     guard: CameraCommandGuard?,
   ) {
     if (guard?.isValid() == false) return
-    // MapState waits for the current attachment's viewport before it calls this adapter.
+    // MapState waits for the current attachment's viewport before it calls this session.
     check(viewport.hasViewport && !isClosing) {
       "A bounds fit requires the current presentation viewport"
     }
@@ -828,10 +836,10 @@ internal class MlnFfiMapSession(
     return camera
   }
 
-  override suspend fun animateCamera(
+  suspend fun animateCamera(
     update: CameraUpdate,
     animation: CameraAnimation,
-    guard: CameraCommandGuard?,
+    guard: CameraCommandGuard? = null,
   ) {
     startTransitionAwaitingRelease(
       animation.toAnimationOptions(),
@@ -848,13 +856,13 @@ internal class MlnFfiMapSession(
     }
   }
 
-  override suspend fun animateCameraAround(
+  suspend fun animateCameraAround(
     anchor: CameraAnchor,
     zoom: Double?,
     bearing: Double?,
     pitch: Double?,
     animation: CameraAnimation.Ease,
-    guard: CameraCommandGuard?,
+    guard: CameraCommandGuard? = null,
   ) {
     startTransitionAwaitingRelease(
       animation.toAnimationOptions(),
@@ -894,7 +902,7 @@ internal class MlnFfiMapSession(
     }
   }
 
-  override suspend fun animateCameraToBounds(
+  suspend fun animateCameraToBounds(
     boundingBox: BoundingBox,
     bearing: Double,
     pitch: Double,
@@ -981,10 +989,10 @@ internal class MlnFfiMapSession(
     }
   }
 
-  override fun getCameraConstraints(): CameraConstraints =
-    cameraConstraints ?: CameraConstraints.Standard
+  /** The constraints last applied with [setCameraConstraints], or the defaults before any. */
+  fun getCameraConstraints(): CameraConstraints = cameraConstraints ?: CameraConstraints.Standard
 
-  override fun setCameraConstraints(value: CameraConstraints) {
+  fun setCameraConstraints(value: CameraConstraints) {
     if (value == cameraConstraints) return
 
     cameraConstraints = value
@@ -1006,7 +1014,7 @@ internal class MlnFfiMapSession(
     )
   }
 
-  override fun setRenderSettings(value: RenderOptions) {
+  fun setRenderSettings(value: RenderOptions) {
     if (maximumFps != value.maximumFps) {
       maximumFps = value.maximumFps
       presentation.requestRender()
@@ -1035,7 +1043,7 @@ internal class MlnFfiMapSession(
     }
   }
 
-  override fun setTileLodSettings(value: TileLodOptions) {
+  fun setTileLodSettings(value: TileLodOptions) {
     if (value == tileLodOptions) return
 
     tileLodOptions = value
@@ -1058,20 +1066,24 @@ internal class MlnFfiMapSession(
     return result
   }
 
-  override suspend fun queryRenderedFeatures(
+  suspend fun queryRenderedFeatures(
     offset: DpOffset,
-    layerIds: Set<String>?,
-    predicate: JsonElement?,
+    layerIds: Set<String>? = null,
+    predicate: JsonElement? = null,
   ): List<Feature<Geometry, JsonObject?>> = query(offset.toQueryGeometry(), layerIds, predicate)
 
-  override suspend fun queryRenderedFeatures(
+  suspend fun queryRenderedFeatures(
     rect: DpRect,
-    layerIds: Set<String>?,
-    predicate: JsonElement?,
+    layerIds: Set<String>? = null,
+    predicate: JsonElement? = null,
   ): List<Feature<Geometry, JsonObject?>> = query(rect.toQueryGeometry(), layerIds, predicate)
 
-  /** Queries layers with the same hit area together, then groups the hits by their style layer. */
-  override suspend fun queryRenderedFeaturesByLayer(
+  /**
+   * Queries each layer in [hitPadding] on its own around [offset]: a point for zero padding,
+   * otherwise a square of that radius. Returns each layer's features front first. Layers with the
+   * same hit area are queried together, then the hits are grouped by their style layer.
+   */
+  suspend fun queryRenderedFeaturesByLayer(
     offset: DpOffset,
     hitPadding: Map<String, Dp>,
   ): Map<String, List<Feature<Geometry, JsonObject?>>> {
@@ -1140,17 +1152,27 @@ internal class MlnFfiMapSession(
       emptyList()
     }
 
-  override fun getViewport() = viewport.getViewport()
+  /**
+   * The viewport the map last adopted, with every property read from the same transform, or null
+   * before the map has one. It answers from where the map's size actually lands, so a read made
+   * from [MapSessionCallbacks.onViewportChanged] already describes a finished resize.
+   */
+  fun getViewport() = viewport.getViewport()
 
-  override fun isCameraMoving(): Boolean = viewport.cameraMoving || cameraTransitions.isMoving
+  /**
+   * Whether the engine reports a camera change in progress, such as an animated transition or a
+   * gesture the engine holds. Answers from the same engine state as [getViewport], so a read made
+   * from a camera event describes the camera that event left.
+   */
+  fun isCameraMoving(): Boolean = viewport.cameraMoving || cameraTransitions.isMoving
 
   override fun positionFromScreenLocation(offset: DpOffset) =
     viewport.positionFromScreenLocation(offset)
 
-  override fun screenLocationFromPosition(position: Position) =
-    viewport.screenLocationFromPosition(position)
+  fun screenLocationFromPosition(position: Position) = viewport.screenLocationFromPosition(position)
 
-  override fun overlayScreenLocationFromPosition(position: Position) =
+  /** Projects overlay content using the camera of the displayed frame when available. */
+  fun overlayScreenLocationFromPosition(position: Position) =
     viewport.overlayScreenLocationFromPosition(position)
 
   override fun readySession(): RenderSessionHandle? = presentation.readySession()
@@ -1220,7 +1242,7 @@ internal class MlnFfiMapSession(
     if (presentationActive) callbacks.onGestureActive(this, active)
   }
 
-  override fun stopCameraMovement(guard: CameraCommandGuard) {
+  fun stopCameraMovement(guard: CameraCommandGuard) {
     if (!guard.isValid()) return
     map?.discarding?.cancelCameraTransitions()
   }

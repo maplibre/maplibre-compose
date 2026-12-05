@@ -162,7 +162,7 @@ class AndroidMapPresentationTest {
           fixture.onMain { presenter.attachSurface(first.surface, 256, 192, 1f) }
           first.awaitColor(Red)
           val presentation = fixture.onMain {
-            (state.currentMapAttachment?.adapter as MlnFfiMapSession).presentation
+            checkNotNull(state.currentMapAttachment).session.presentation
           }
           // Session readiness is not Compose state, so poll it.
           pollOnMain("the presented session") { presentation.readySession() != null }

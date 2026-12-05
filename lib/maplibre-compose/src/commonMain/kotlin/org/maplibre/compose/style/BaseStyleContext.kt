@@ -27,5 +27,5 @@ internal class BaseStyleContext(
 }
 
 /** The context that a style composition against this loaded style reads. */
-internal fun StyleBinding.toBaseStyleContext(): BaseStyleContext =
+internal fun MlnFfiStyleBinding.toBaseStyleContext(): BaseStyleContext =
   BaseStyleContext(baseLayers, baseSources, { isLoaded }, { animatorDurationScale })

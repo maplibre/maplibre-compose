@@ -17,11 +17,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.map.MapPresentationOwnerToken
-import org.maplibre.compose.map.MapSnapshotRequest
-import org.maplibre.compose.map.PresentationTestAdapter
 import org.maplibre.compose.map.mapRuntimeForTest
-import org.maplibre.compose.map.viewportFor
+import org.maplibre.compose.map.projectingViewport
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
@@ -37,13 +34,11 @@ class PointerPinButtonTest {
   private fun assertPinCenterIsContent(modifier: Modifier) = runComposeUiTest {
     val runtime = mapRuntimeForTest()
     val map = runtime.createMapState(BaseStyle.Empty)
-    val adapter =
-      object : PresentationTestAdapter() {
-          override fun screenLocationFromPosition(position: Position) =
-            DpOffset(position.longitude.dp, position.latitude.dp)
-        }
-        .apply { currentViewport = viewportFor(MapSnapshotRequest(DpSize(300.dp, 300.dp))) }
-    map.publishPresentation(map.reservePresentation(MapPresentationOwnerToken()), adapter)
+    map.setViewportForTest(
+      projectingViewport(DpSize(300.dp, 300.dp)) { position ->
+        DpOffset(position.longitude.dp, position.latitude.dp)
+      },
+    )
     setContent {
       MapOverlayHost(
         mapState = map,

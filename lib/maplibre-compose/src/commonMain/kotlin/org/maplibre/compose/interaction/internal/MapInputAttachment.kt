@@ -35,7 +35,7 @@ internal fun rememberMapInput(
   source: MapInputAttachment?,
 ): MapInputModifiers {
   val target = source?.target
-  val attached = target != null && state.currentMapAttachment?.adapter === target
+  val attached = target != null && state.currentMapAttachment?.session === target
   val currentSource = rememberUpdatedState(source)
   val focusRequester = remember { FocusRequester() }
   val focus = remember { InputFocus { engaged -> currentSource.value?.setEngaged(engaged) } }

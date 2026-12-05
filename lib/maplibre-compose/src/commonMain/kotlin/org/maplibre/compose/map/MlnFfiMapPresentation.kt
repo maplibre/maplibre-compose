@@ -17,12 +17,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import kotlinx.coroutines.CancellationException
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
-import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.MapInputAttachment
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.interaction.internal.captureClickTarget
 import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.rememberStyleComposition
 import org.maplibre.compose.style.toBaseStyleContext
 
@@ -53,20 +52,20 @@ internal fun <T> MlnFfiMapPresentation(
     } else {
       // The dispatcher reads this state directly: a click can arrive between the style binding's
       // invalidation and the recomposition that clears it.
-      val rememberedStyleState = remember { mutableStateOf<StyleBinding?>(null) }
+      val rememberedStyleState = remember { mutableStateOf<MlnFfiStyleBinding?>(null) }
       var rememberedStyle by rememberedStyleState
       val desiredRevisionState =
         rememberStyleComposition(
           content = state.styleContent,
           maybeStyle = rememberedStyle,
-          baseStyle = StyleBinding::toBaseStyleContext,
+          baseStyle = MlnFfiStyleBinding::toBaseStyleContext,
           replaceableSourceIds =
             state.style.declaredRevision.sources.mapTo(mutableSetOf()) { it.id },
           replaceableLayerIds =
             state.style.declaredRevision.layers.mapTo(mutableSetOf()) { it.definition.id },
           applyRevision = { style, revision ->
             // A loaded engine can receive content before its physical presentation is published.
-            val map = state.lifecycle.currentAdapter()
+            val map = state.lifecycle.session
             if (map != null && state.styleAuthority.style.currentLoadedStyle() === style) {
               state.styleAuthority.applyStyleRevision(map, style, revision)
             }
@@ -90,8 +89,7 @@ internal fun <T> MlnFfiMapPresentation(
       val inputScope = rememberCoroutineScope()
       DisposableEffect(mapAttachment, clickDispatcher) {
         val presented = mapAttachment ?: return@DisposableEffect onDispose {}
-        val target =
-          presented.adapter as? GestureInputTarget ?: return@DisposableEffect onDispose {}
+        val target = presented.session
         val input =
           RecognizedMapInput(
             target,
@@ -105,7 +103,7 @@ internal fun <T> MlnFfiMapPresentation(
             target,
             clickDispatcher::capture,
             { currentInteractions.value },
-            { engaged -> state.attachmentAuthority.setEngaged(presented.adapter, engaged) },
+            { engaged -> state.attachmentAuthority.setEngaged(presented.session, engaged) },
           )
         onDispose {
           input.cancel()
@@ -137,7 +135,7 @@ internal fun <T> MlnFfiMapPresentation(
       val layoutDirection = LocalLayoutDirection.current
       val baseStyle = state.style.baseStyle
       val session =
-        state.lifecycle.adapter {
+        state.lifecycle.session {
           MlnFfiMapSession(
             lifecycleAuthority = state.lifecycle,
             callbacks = callbacks,
@@ -146,7 +144,7 @@ internal fun <T> MlnFfiMapPresentation(
             layoutDirection = layoutDirection,
             owner = state.runtime.mlnFfiRuntime,
           )
-        } as MlnFfiMapSession
+        }
       session.durableCallbacks = state.durableStyleCallbacks()
       session.callbacks = callbacks
       session.layoutDirection = layoutDirection
@@ -183,7 +181,7 @@ internal fun <T> MlnFfiMapPresentation(
           session.callbacks = currentCallbacks.value
           if (!session.isPresentationPublished) {
             currentPublish.value(session)
-            if (state.currentMapAttachment?.adapter !== session) return@LaunchedEffect
+            if (state.currentMapAttachment?.session !== session) return@LaunchedEffect
           }
           session.publishRetainedStyle()
         } catch (error: CancellationException) {
@@ -227,11 +225,11 @@ private class MapStateAttachment(
 
   override fun onAbandoned() = Unit
 
-  fun publish(map: MapAdapter) {
+  fun publish(map: MlnFfiMapSession) {
     state.publishPresentation(checkNotNull(token) { "The map presentation is not reserved" }, map)
   }
 
-  fun release(map: MapAdapter? = null) {
+  fun release(map: MlnFfiMapSession? = null) {
     token?.let { state.releasePresentation(it, map) }
   }
 }

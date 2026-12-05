@@ -34,7 +34,7 @@ import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.createMlnFfiMapRuntime
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.RecordingList
 import org.maplibre.compose.testing.RecordingMapCallbacks
@@ -60,7 +60,7 @@ private constructor(
 
   private val stylePublishedBeforeSessionReady = AtomicBoolean(false)
   private val recorder = RecordingMapCallbacks { map, style ->
-    if (style != null && (map as MlnFfiMapSession).loadedStyleIdentity !== style.identity) {
+    if (style != null && map.loadedStyleIdentity !== style.identity) {
       stylePublishedBeforeSessionReady.store(true)
     }
   }
@@ -75,7 +75,7 @@ private constructor(
     get() = recorder.errors
 
   /** The live style, once one has loaded. */
-  val style: StyleBinding?
+  val style: MlnFfiStyleBinding?
     get() = recorder.style
 
   private val ownsRuntime = sharedRuntime == null

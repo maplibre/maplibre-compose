@@ -41,13 +41,11 @@ import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.LocalViewport
-import org.maplibre.compose.map.MapEvent
-import org.maplibre.compose.map.MapPresentationOwnerToken
 import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.PresentationTestAdapter
 import org.maplibre.compose.map.UnconfinedMain
 import org.maplibre.compose.map.mapRuntimeForTest
+import org.maplibre.compose.map.projectingViewport
 import org.maplibre.compose.map.viewportFor
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.DpPadding
@@ -59,11 +57,7 @@ class MapOverlayTest {
   fun viewport_readers_update_without_recomposing_the_enclosing_overlay() = runComposeUiTest {
     val runtime = mapRuntimeForTest(mainDispatcher = UnconfinedMain)
     val map = runtime.createMapState(BaseStyle.Empty)
-    val adapter =
-      PresentationTestAdapter().apply {
-        currentViewport = viewportFor(MapSnapshotRequest(DpSize(300.dp, 300.dp)))
-      }
-    map.publishPresentation(map.reservePresentation(), adapter)
+    map.setViewportForTest(viewportFor(MapSnapshotRequest(DpSize(300.dp, 300.dp))))
     var overlayCompositions = 0
     var observedWidth = 0.dp
 
@@ -80,8 +74,7 @@ class MapOverlayTest {
     val initialCompositions = overlayCompositions
     assertEquals(300.dp, observedWidth)
     runOnIdle {
-      adapter.currentViewport = viewportFor(MapSnapshotRequest(DpSize(400.dp, 300.dp)))
-      map.attachmentAuthority.onEvent(adapter, MapEvent.CameraMoved)
+      map.setViewportForTest(viewportFor(MapSnapshotRequest(DpSize(400.dp, 300.dp))))
     }
     waitForIdle()
     assertEquals(400.dp, observedWidth)
@@ -96,12 +89,9 @@ class MapOverlayTest {
     val first = runtime.createMapState(BaseStyle.Empty)
     val second = runtime.createMapState(BaseStyle.Empty)
     for ((map, x) in listOf(first to 100.dp, second to 200.dp)) {
-      val adapter =
-        object : PresentationTestAdapter() {
-            override fun screenLocationFromPosition(position: Position) = DpOffset(x, 100.dp)
-          }
-          .apply { currentViewport = viewportFor(MapSnapshotRequest(DpSize(x + 200.dp, 300.dp))) }
-      map.publishPresentation(map.reservePresentation(MapPresentationOwnerToken()), adapter)
+      map.setViewportForTest(
+        projectingViewport(DpSize(x + 200.dp, 300.dp)) { position -> DpOffset(x, 100.dp) },
+      )
     }
     var outer by mutableStateOf(first)
     val sharedModifier =
@@ -251,13 +241,11 @@ class MapOverlayTest {
   fun geographic_placement_converts_nested_coordinates_when_the_parent_moves() = runComposeUiTest {
     val runtime = mapRuntimeForTest()
     val map = runtime.createMapState(BaseStyle.Empty)
-    val adapter =
-      object : PresentationTestAdapter() {
-          override fun screenLocationFromPosition(position: Position) =
-            DpOffset(position.longitude.dp, position.latitude.dp)
-        }
-        .apply { currentViewport = viewportFor(MapSnapshotRequest(DpSize(300.dp, 300.dp))) }
-    map.publishPresentation(map.reservePresentation(MapPresentationOwnerToken()), adapter)
+    map.setViewportForTest(
+      projectingViewport(DpSize(300.dp, 300.dp)) { position ->
+        DpOffset(position.longitude.dp, position.latitude.dp)
+      },
+    )
     var offset by mutableStateOf(20.dp)
     val towards = PlacedTowardsState()
     setUnitDensityContent {
@@ -300,12 +288,9 @@ class MapOverlayTest {
     runComposeUiTest {
       val runtime = mapRuntimeForTest()
       val map = runtime.createMapState(BaseStyle.Empty)
-      val adapter =
-        object : PresentationTestAdapter() {
-            override fun screenLocationFromPosition(position: Position) = DpOffset(100.dp, 100.dp)
-          }
-          .apply { currentViewport = viewportFor(MapSnapshotRequest(DpSize(300.dp, 300.dp))) }
-      map.publishPresentation(map.reservePresentation(MapPresentationOwnerToken()), adapter)
+      map.setViewportForTest(
+        projectingViewport(DpSize(300.dp, 300.dp)) { position -> DpOffset(100.dp, 100.dp) },
+      )
       setUnitDensityContent {
         MapOverlayHost(
           mapState = map,
@@ -373,13 +358,11 @@ class MapOverlayTest {
   fun placed_towards_updates_and_releases_state_without_removing_the_child() = runComposeUiTest {
     val runtime = mapRuntimeForTest()
     val map = runtime.createMapState(BaseStyle.Empty)
-    val adapter =
-      object : PresentationTestAdapter() {
-          override fun screenLocationFromPosition(position: Position) =
-            DpOffset(position.longitude.dp, position.latitude.dp)
-        }
-        .apply { currentViewport = viewportFor(MapSnapshotRequest(DpSize(300.dp, 300.dp))) }
-    map.publishPresentation(map.reservePresentation(MapPresentationOwnerToken()), adapter)
+    map.setViewportForTest(
+      projectingViewport(DpSize(300.dp, 300.dp)) { position ->
+        DpOffset(position.longitude.dp, position.latitude.dp)
+      },
+    )
     val first = PlacedTowardsState()
     val second = PlacedTowardsState()
     var state by mutableStateOf(first)

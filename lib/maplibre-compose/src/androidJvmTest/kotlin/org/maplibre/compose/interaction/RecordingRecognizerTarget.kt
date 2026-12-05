@@ -7,10 +7,7 @@ import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
 import org.maplibre.compose.interaction.internal.MapInputAttachment
-import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.PresentationTestAdapter
-import org.maplibre.compose.map.viewportFor
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureNextTick
 import org.maplibre.nativeffi.GestureResult
@@ -18,11 +15,11 @@ import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.spatialk.geojson.Position
 
 /**
- * A presented map whose gesture recognizer records the input that compose translates for it, and
- * answers with [result].
+ * A gesture recognizer, installed as [state]'s map input, that records the input that compose
+ * translates for it and answers with [result]. Every gesture it admits holds the camera until it
+ * completes.
  */
-internal class RecordingRecognizerTarget(private val state: MapState) :
-  PresentationTestAdapter(), GestureInputTarget {
+internal class RecordingRecognizerTarget(private val state: MapState) : GestureInputTarget {
   val inputs = mutableListOf<GestureInput>()
   var slops: GestureSlops? = null
     private set
@@ -30,20 +27,17 @@ internal class RecordingRecognizerTarget(private val state: MapState) :
   var result: (GestureInput) -> GestureResult = { NoResult }
 
   init {
-    currentViewport = viewportFor(MapSnapshotRequest(DpSize(100.dp, 100.dp)))
-    state.publishPresentation(state.reservePresentation(), this)
-    state.attachmentAuthority.synchronizeCamera(this)
     state.inputAttachment =
       MapInputAttachment(
         target = this,
         captureClickPath = { null },
         interactions = { MapInteractions.Standard },
-        setEngaged = { engaged -> state.attachmentAuthority.setEngaged(this, engaged) },
+        setEngaged = {},
       )
   }
 
   override val isGestureReady: Boolean
-    get() = !state.isClosed && currentViewport != null
+    get() = !state.isClosed
 
   override fun cancelGesture(token: CameraInputToken) {
     onGestureCancelled?.invoke()
@@ -56,7 +50,15 @@ internal class RecordingRecognizerTarget(private val state: MapState) :
   override val inputGeneration: Long
     get() = state.gestureAuthority.generation
 
-  override fun acquireGesture(): CameraInputToken = state.gestureAuthority.acquire(this)
+  override fun acquireGesture(): CameraInputToken =
+    object : CameraInputToken {
+      override var acceptsCommands = true
+        private set
+
+      override fun complete() {
+        acceptsCommands = false
+      }
+    }
 
   override var onGestureCancelled: (() -> Unit)? = null
 

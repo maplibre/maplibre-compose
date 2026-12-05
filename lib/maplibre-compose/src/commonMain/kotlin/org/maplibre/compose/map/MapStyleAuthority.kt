@@ -19,7 +19,7 @@ import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.GroundScaleGlobalState
 import org.maplibre.compose.style.GroundScaleTolerance
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.groundScale
 
@@ -39,7 +39,7 @@ internal class MapStyleAuthority(
 
   private var groundScale: Float? = null
   /** The style and value of the last ground-scale write. */
-  private var writtenGroundScale: Pair<StyleBinding, Float>? = null
+  private var writtenGroundScale: Pair<MlnFfiStyleBinding, Float>? = null
   // Referential: an equal but distinct resolver still replaces the current one.
   private var missingImageResolverState: MissingImageResolver? by
     mutableStateOf(null, referentialEqualityPolicy())
@@ -60,10 +60,10 @@ internal class MapStyleAuthority(
    * Publishes the loaded style's handles and marks it ready. Source metadata that the engine
    * changed while the style loaded, such as TileJSON attribution, is then read once more.
    */
-  internal fun markStyleReady(adapter: MapAdapter) {
+  internal fun markStyleReady(session: MlnFfiMapSession) {
     lifecycle.requireMain()
     val binding = style.currentLoadedStyle() ?: return
-    if (!acceptsResources(adapter, binding) || !publishResources(binding)) return
+    if (!acceptsResources(session, binding) || !publishResources(binding)) return
     style.loadState = StyleLoadState.Ready
     writeGroundScale()
     runtime.mainScope.launch {
@@ -72,7 +72,7 @@ internal class MapStyleAuthority(
       } catch (error: CancellationException) {
         throw error
       } catch (error: Throwable) {
-        if (acceptsResources(adapter, binding)) {
+        if (acceptsResources(session, binding)) {
           MapLog.w(error) { "Could not read the loaded style's sources" }
         }
       }
@@ -80,18 +80,18 @@ internal class MapStyleAuthority(
   }
 
   /** Publishes new engine metadata for source [id], such as attribution from its TileJSON. */
-  internal suspend fun refreshStyleSource(adapter: MapAdapter, id: String) {
+  internal suspend fun refreshStyleSource(session: MlnFfiMapSession, id: String) {
     lifecycle.requireMain()
     val binding = style.currentLoadedStyle() ?: return
-    if (!acceptsResources(adapter, binding)) return
+    if (!acceptsResources(session, binding)) return
     style.refreshSource(binding, id)
   }
 
-  private fun acceptsResources(adapter: MapAdapter, binding: StyleBinding): Boolean =
-    lifecycle.acceptsAdapter(adapter) && style.isCurrentLoadedStyle(binding) && binding.isLoaded
+  private fun acceptsResources(session: MlnFfiMapSession, binding: MlnFfiStyleBinding): Boolean =
+    lifecycle.acceptsSession(session) && style.isCurrentLoadedStyle(binding) && binding.isLoaded
 
   /** Publishes the handles of [binding] while it remains the loaded style. */
-  private fun publishResources(binding: StyleBinding): Boolean {
+  private fun publishResources(binding: MlnFfiStyleBinding): Boolean {
     lifecycle.requireMain()
     if (
       lifecycle.isClosed ||
@@ -104,9 +104,12 @@ internal class MapStyleAuthority(
     return true
   }
 
-  internal fun updateLoadedStyle(adapter: MapAdapter, loadedStyle: StyleBinding?): Boolean {
+  internal fun updateLoadedStyle(
+    session: MlnFfiMapSession,
+    loadedStyle: MlnFfiStyleBinding?,
+  ): Boolean {
     lifecycle.requireMain()
-    if (!lifecycle.acceptsAdapter(adapter)) return false
+    if (!lifecycle.acceptsSession(session)) return false
     if (style.currentLoadedStyle() === loadedStyle) return true
     resourceCommands.clear()
     cancelMissingImageResolutions()
@@ -142,12 +145,12 @@ internal class MapStyleAuthority(
     binding.setGlobalStateProperty(GroundScaleGlobalState, json)
   }
 
-  override fun readyLoadedStyle(): StyleBinding? =
+  override fun readyLoadedStyle(): MlnFfiStyleBinding? =
     style.currentLoadedStyle()?.takeIf { style.loadState == StyleLoadState.Ready }
 
-  internal fun markStyleFailed(adapter: MapAdapter, reason: String?) {
+  internal fun markStyleFailed(session: MlnFfiMapSession, reason: String?) {
     lifecycle.requireMain()
-    if (lifecycle.acceptsAdapter(adapter)) style.loadState = StyleLoadState.Failed(reason)
+    if (lifecycle.acceptsSession(session)) style.loadState = StyleLoadState.Failed(reason)
   }
 
   /**
@@ -156,19 +159,19 @@ internal class MapStyleAuthority(
    * and what they had blocked goes in.
    */
   internal suspend fun applyStyleRevision(
-    adapter: MapAdapter,
-    binding: StyleBinding,
+    session: MlnFfiMapSession,
+    binding: MlnFfiStyleBinding,
     revision: StyleSnapshot,
   ) {
     currentCoroutineContext().ensureActive()
-    if (!beginStyleRevision(adapter, revision, binding)) return
+    if (!beginStyleRevision(session, revision, binding)) return
     try {
       withContext(NonCancellable) {
         var next = revision
         repeat(MaxStyleRevisionPasses) {
-          if (!acceptsResources(adapter, binding)) return@withContext
-          val rejected = adapter.reconcileStyleRevision(next)
-          if (!acceptsResources(adapter, binding)) return@withContext
+          if (!acceptsResources(session, binding)) return@withContext
+          val rejected = session.reconcileStyleRevision(next)
+          if (!acceptsResources(session, binding)) return@withContext
           publishResources(binding)
           if (!rejected) return@withContext
           next = style.declaredRevision
@@ -180,21 +183,21 @@ internal class MapStyleAuthority(
     } catch (error: CancellationException) {
       throw error
     } catch (error: Throwable) {
-      if (acceptsResources(adapter, binding)) {
+      if (acceptsResources(session, binding)) {
         MapLog.w(error) { "Could not apply style content" }
-        markStyleFailed(adapter, error.message)
+        markStyleFailed(session, error.message)
       }
     }
   }
 
   private fun beginStyleRevision(
-    adapter: MapAdapter,
+    session: MlnFfiMapSession,
     revision: StyleSnapshot,
-    binding: StyleBinding,
+    binding: MlnFfiStyleBinding,
   ): Boolean {
     lifecycle.requireMain()
     if (
-      !lifecycle.acceptsAdapter(adapter) ||
+      !lifecycle.acceptsSession(session) ||
         style.currentLoadedStyle() !== binding ||
         !binding.isLoaded
     )
@@ -213,18 +216,18 @@ internal class MapStyleAuthority(
     cancelMissingImageResolutions()
     style.setBaseStyleState(value)
     style.invalidateLoadedStyle()
-    val adapter = lifecycle.currentAdapter()
-    if (adapter == null) {
+    val session = lifecycle.session
+    if (session == null) {
       style.loadState = StyleLoadState.Pending
       return
     }
     style.loadState = StyleLoadState.Loading
-    adapter.setBaseStyle(value)
+    session.setBaseStyle(value)
   }
 
   /**
    * Starts resolution of a missing style image and returns the resolution in flight, or null when
-   * no resolver is set, no style is loaded, or this state no longer accepts [adapter]. The engine
+   * no resolver is set, no style is loaded, or this state no longer accepts [session]. The engine
    * does not wait for it, but a caller can await it to learn when the image has arrived.
    *
    * A repeated request for an id already resolving returns that resolution, so the tiles that ask
@@ -232,9 +235,9 @@ internal class MapStyleAuthority(
    *
    * The resolution runs on the runtime's main scope and consults the engine off it.
    */
-  internal fun resolveMissingImage(adapter: MapAdapter, imageId: String): Deferred<Unit>? {
+  internal fun resolveMissingImage(session: MlnFfiMapSession, imageId: String): Deferred<Unit>? {
     lifecycle.requireMain()
-    if (lifecycle.isClosed || !lifecycle.acceptsAdapter(adapter)) return null
+    if (lifecycle.isClosed || !lifecycle.acceptsSession(session)) return null
     val resolver = missingImageResolverState ?: return null
     val binding = style.currentLoadedStyle() ?: return null
     if (!style.isImageWritable(imageId) || resourceCommands.isExplicitImage(imageId)) return null
@@ -255,7 +258,7 @@ internal class MapStyleAuthority(
 
   private suspend fun supplyMissingImage(
     resolver: MissingImageResolver,
-    binding: StyleBinding,
+    binding: MlnFfiStyleBinding,
     imageId: String,
     token: Any,
   ) {
@@ -298,7 +301,7 @@ internal class MapStyleAuthority(
     pending.forEach { it.work.cancel() }
   }
 
-  override fun isCurrent(binding: StyleBinding): Boolean =
+  override fun isCurrent(binding: MlnFfiStyleBinding): Boolean =
     !lifecycle.isClosed && style.isReadyBinding(binding)
 
   /** Invalidates the loaded style when the map closes. */
@@ -308,17 +311,17 @@ internal class MapStyleAuthority(
     style.invalidateLoadedStyle()
   }
 
-  internal fun beginStyleLoadForNewAdapter() {
+  internal fun beginStyleLoadForNewSession() {
     lifecycle.requireMain()
     style.invalidateLoadedStyle()
     style.loadState = StyleLoadState.Loading
   }
 
-  /** Sends the durable base style to [adapter] while it awaits publication. */
-  internal fun configurePendingAdapter(adapter: MapAdapter) {
+  /** Sends the durable base style to [session] while it awaits publication. */
+  internal fun configurePendingSession(session: MlnFfiMapSession) {
     lifecycle.requireMain()
-    if (!lifecycle.isPendingPublication(adapter)) return
-    adapter.setBaseStyle(style.baseStyle)
+    if (!lifecycle.isPendingPublication(session)) return
+    session.setBaseStyle(style.baseStyle)
   }
 
   override fun requireOpen() {

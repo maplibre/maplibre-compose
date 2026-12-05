@@ -51,7 +51,7 @@ internal class MapAttachment
 internal constructor(
   private val owner: MapAttachmentAuthority,
   internal val token: MapPresentationToken,
-  internal val adapter: MapAdapter,
+  internal val session: MlnFfiMapSession,
 ) {
   @Volatile private var live = true
   private var validState: Boolean by mutableStateOf(true)
@@ -86,7 +86,7 @@ internal constructor(
     cameraPadding: DpPadding?,
     fitPadding: DpPadding,
   ): CameraPosition? = afterViewport {
-    adapter.cameraForBounds(boundingBox, bearing, pitch, cameraPadding, fitPadding)
+    session.cameraForBounds(boundingBox, bearing, pitch, cameraPadding, fitPadding)
   }
 
   suspend fun cameraForGeometry(
@@ -96,7 +96,7 @@ internal constructor(
     cameraPadding: DpPadding?,
     fitPadding: DpPadding,
   ): CameraPosition? = afterViewport {
-    adapter.cameraForGeometry(geometry, bearing, pitch, cameraPadding, fitPadding)
+    session.cameraForGeometry(geometry, bearing, pitch, cameraPadding, fitPadding)
   }
 
   suspend fun fitCameraToBounds(
@@ -107,7 +107,7 @@ internal constructor(
     fitPadding: DpPadding,
     guard: CameraCommandGuard?,
   ): Unit = afterViewport {
-    adapter.fitCameraToBounds(boundingBox, bearing, pitch, cameraPadding, fitPadding, guard)
+    session.fitCameraToBounds(boundingBox, bearing, pitch, cameraPadding, fitPadding, guard)
   }
 
   suspend fun animateCamera(
@@ -115,7 +115,7 @@ internal constructor(
     animation: CameraAnimation = CameraAnimation.Ease.Standard,
     guard: CameraCommandGuard? = null,
   ): Unit = afterViewport {
-    adapter.animateCamera(update, animation, guard)
+    session.animateCamera(update, animation, guard)
   }
 
   suspend fun animateCameraAround(
@@ -126,7 +126,7 @@ internal constructor(
     animation: CameraAnimation.Ease,
     guard: CameraCommandGuard? = null,
   ): Unit = afterViewport {
-    adapter.animateCameraAround(anchor, zoom, bearing, pitch, animation, guard)
+    session.animateCameraAround(anchor, zoom, bearing, pitch, animation, guard)
   }
 
   suspend fun animateCameraToBounds(
@@ -138,7 +138,7 @@ internal constructor(
     animation: CameraAnimation,
     guard: CameraCommandGuard?,
   ): Unit = afterViewport {
-    adapter.animateCameraToBounds(
+    session.animateCameraToBounds(
       boundingBox,
       bearing,
       pitch,
@@ -158,7 +158,7 @@ internal constructor(
     layerIds: Set<String>? = null,
     predicate: Expression<BooleanValue> = const(true),
   ): List<Feature<Geometry, JsonObject?>> = afterViewport {
-    adapter.queryRenderedFeatures(offset, layerIds, predicate.toFilterJson())
+    session.queryRenderedFeatures(offset, layerIds, predicate.toFilterJson())
   }
 
   suspend fun queryRenderedFeatures(
@@ -166,14 +166,14 @@ internal constructor(
     layerIds: Set<String>? = null,
     predicate: Expression<BooleanValue> = const(true),
   ): List<Feature<Geometry, JsonObject?>> = afterViewport {
-    adapter.queryRenderedFeatures(rect, layerIds, predicate.toFilterJson())
+    session.queryRenderedFeatures(rect, layerIds, predicate.toFilterJson())
   }
 
   suspend fun queryRenderedFeaturesByLayer(
     offset: DpOffset,
     hitPadding: Map<String, Dp>,
   ): Map<String, List<Feature<Geometry, JsonObject?>>> = afterViewport {
-    adapter.queryRenderedFeaturesByLayer(offset, hitPadding)
+    session.queryRenderedFeaturesByLayer(offset, hitPadding)
   }
 
   internal fun updateViewport(value: Viewport?) {
@@ -216,8 +216,8 @@ internal constructor(
     engagedState = false
   }
 
-  private fun <T> withViewport(block: (MapAdapter) -> T): T? =
-    owner.withCurrentOrNull(this) { if (viewportState == null) null else block(adapter) }
+  private fun <T> withViewport(block: (MlnFfiMapSession) -> T): T? =
+    owner.withCurrentOrNull(this) { if (viewportState == null) null else block(session) }
 
   /** Runs [block] once this attachment has a viewport, while it stays current. */
   private suspend fun <T> afterViewport(block: suspend () -> T): T {
@@ -286,7 +286,18 @@ internal constructor(
    * camera, size, and visible area, and convert between positions and screen offsets through it.
    */
   public val viewport: Viewport?
-    get() = currentMapAttachment?.viewport
+    get() = currentMapAttachment?.viewport ?: viewportForTest
+
+  /** Test seam: the viewport this state reports while no map is presented. */
+  private var viewportForTest: Viewport? by mutableStateOf(null)
+
+  /**
+   * Test seam: reports [viewport] while no map is presented, and places overlays with its
+   * projection.
+   */
+  internal fun setViewportForTest(viewport: Viewport?) {
+    viewportForTest = viewport
+  }
 
   /**
    * Returns true while a gesture holds the camera or the engine reports that the camera is still
@@ -381,7 +392,7 @@ internal constructor(
     requireOpen()
     if (!guard.isValid()) return
     val attachment = currentMapAttachment ?: return
-    attachment.adapter.stopCameraMovement(
+    attachment.session.stopCameraMovement(
       CameraCommandGuard { attachmentAuthority.isCurrent(attachment) && guard.isValid() },
     )
   }
@@ -620,10 +631,11 @@ internal constructor(
     recognizedInput?.click(offset)
   }
 
-  internal fun overlayScreenLocationFromPosition(position: Position): DpOffset? =
-    withAttachmentRead {
-      it.overlayScreenLocationFromPosition(position)
-    }
+  internal fun overlayScreenLocationFromPosition(position: Position): DpOffset? {
+    val attachment =
+      currentMapAttachment ?: return viewportForTest?.screenLocationFromPosition(position)
+    return attachment.overlayScreenLocationFromPosition(position)
+  }
 
   /**
    * Waits for a viewport, then queries rendered features at [offset] in front-to-back render order.
@@ -664,20 +676,17 @@ internal constructor(
 
   internal fun publishPresentation(
     token: MapPresentationToken,
-    adapter: MapAdapter,
-  ) = lifecycle.publishPresentation(token, adapter)
+    session: MlnFfiMapSession,
+  ) = lifecycle.publishPresentation(token, session)
 
-  internal fun releasePresentation(token: MapPresentationToken, adapter: MapAdapter? = null) =
-    lifecycle.releasePresentation(token, adapter)
+  internal fun releasePresentation(token: MapPresentationToken, session: MlnFfiMapSession? = null) =
+    lifecycle.releasePresentation(token, session)
 
-  internal fun durableStyleCallbacks(): MapAdapter.Callbacks = MapStateCallbacks(this)
+  internal fun durableStyleCallbacks(): MapSessionCallbacks = MapStateCallbacks(this)
 
   private fun requireOpen() {
     check(!lifecycle.isClosed) { "The map state is closed" }
   }
-
-  private inline fun <T> withAttachmentRead(block: (MapAttachment) -> T?): T? =
-    currentMapAttachment?.let(block)
 }
 
 @JvmInline internal value class MapPresentationToken(val value: Long)

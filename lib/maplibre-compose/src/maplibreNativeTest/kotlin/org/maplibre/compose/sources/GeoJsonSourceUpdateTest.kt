@@ -29,7 +29,6 @@ import org.maplibre.compose.mlnffi.fileUrlOf
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.install
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.MapTestResult
@@ -105,7 +104,7 @@ class GeoJsonSourceUpdateTest {
         sourceHandle.asMutable!!.setData(if (latestIsUri) inline else uri)
         sourceHandle.asMutable!!.setData(if (latestIsUri) uri else inline)
 
-        (fixture.style as MlnFfiStyleBinding).awaitGeoJsonUpdates()
+        fixture.style!!.awaitGeoJsonUpdates()
         if (latestIsUri) {
           // Completion includes submission, not loading the URL's contents.
           fixture.pumpUntil("the newer URL data to replace the inline submission") {
@@ -133,11 +132,11 @@ class GeoJsonSourceUpdateTest {
         fixture.readPixel(256, 256).isNear(Circle)
       }
       handle.asMutable!!.setData(GeoJsonData.Features(pointAt(FarAway)))
-      (fixture.style as MlnFfiStyleBinding).awaitGeoJsonUpdates()
+      fixture.style!!.awaitGeoJsonUpdates()
       fixture.awaitRequestedPixel(Background)
 
       handle.asMutable!!.setData(GeoJsonData.Features(pointAt(Origin)))
-      (fixture.style as MlnFfiStyleBinding).awaitGeoJsonUpdates()
+      fixture.style!!.awaitGeoJsonUpdates()
       fixture.awaitRequestedPixel(Circle)
       fixture.state.setCameraPosition(CameraPosition(center = Origin, zoom = 6.0))
       fixture.awaitRequestedPixel(Background)
@@ -153,7 +152,7 @@ class GeoJsonSourceUpdateTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(Style)
       fixture.state.setCameraPosition(CameraPosition(center = Origin, zoom = 14.0))
-      val binding = fixture.style as MlnFfiStyleBinding
+      val binding = fixture.style!!
       val source =
         GeoJsonSource(
           SourceId,

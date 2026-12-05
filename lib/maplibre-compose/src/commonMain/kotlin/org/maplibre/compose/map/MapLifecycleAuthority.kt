@@ -16,7 +16,7 @@ import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.internal.CameraInputAuthority
 
-/** Reserves one presentation and aggregates cleanup for one map state's adapter. */
+/** Reserves one presentation and aggregates cleanup for one map state's MapLibre session. */
 internal class MapLifecycleAuthority(
   private val owner: MapState,
   private val physicalScope: CoroutineScope,
@@ -30,7 +30,10 @@ internal class MapLifecycleAuthority(
 
   fun postToMain(block: () -> Unit) = postToMain(mainDispatcher, mainThread, block)
 
-  private var adapter: MapAdapter? = null
+  /** The session that presents this state, once one exists. Main only. */
+  var session: MlnFfiMapSession? = null
+    private set
+
   private var attachment: Attachment? = null
   private val releases = mutableListOf<CompletableDeferred<Result<Unit>>>()
   private val closure = CompletableDeferred<Result<Unit>>()
@@ -44,7 +47,7 @@ internal class MapLifecycleAuthority(
     postToMain {
       attachment = null
       owner.attachmentAuthority.commitClosed()
-      val map = adapter
+      val map = session
       map?.close()
       val pending = releases.toList()
       physicalScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -63,27 +66,26 @@ internal class MapLifecycleAuthority(
 
   suspend fun awaitClosed() = closure.await().getOrThrow()
 
-  fun adapter(create: () -> MapAdapter): MapAdapter {
+  /** Returns this state's session, creating it with [create] when there is none yet. */
+  fun session(create: () -> MlnFfiMapSession): MlnFfiMapSession {
     requireMain()
     requireOpen()
-    return adapter ?: create().also { adopt(it) }
+    return session ?: create().also { adopt(it) }
   }
 
-  fun adopt(session: MapAdapter): Boolean {
+  private fun adopt(candidate: MlnFfiMapSession): Boolean {
     requireMain()
     if (isClosed) {
-      session.close()
+      candidate.close()
       return false
     }
-    check(adapter == null || adapter === session) { "The map state already has an adapter" }
-    if (adapter == null) {
-      adapter = session
-    }
+    check(session == null || session === candidate) { "The map state already has a session" }
+    session = candidate
     return true
   }
 
-  fun sessionClosing(session: MapAdapter) = postToMain {
-    if (adapter === session) close()
+  fun sessionClosing(closing: MlnFfiMapSession) = postToMain {
+    if (session === closing) close()
   }
 
   fun reservePresentation(ownerToken: MapPresentationOwnerToken): MapPresentationToken {
@@ -93,7 +95,7 @@ internal class MapLifecycleAuthority(
     check(current == null || current.releasing || current.owner === ownerToken) {
       "The map state already has a presentation"
     }
-    if (current != null && !current.releasing) releasePresentation(current.token, current.adapter)
+    if (current != null && !current.releasing) releasePresentation(current.token, current.session)
     val token = MapPresentationToken(nextPresentationToken.incrementAndFetch())
     attachment = Attachment(ownerToken, token)
     return token
@@ -105,47 +107,47 @@ internal class MapLifecycleAuthority(
     return !current.releasing && current.owner !== ownerToken
   }
 
-  fun selectAdapterForPresentation(adapter: MapAdapter): Boolean {
+  fun selectSessionForPresentation(session: MlnFfiMapSession): Boolean {
     requireMain()
     if (isClosed) return false
     val current = attachment ?: return false
-    if (current.releasing || !adopt(adapter)) return false
-    if (current.adapter == null && owner.styleAuthority.style.loadState == StyleLoadState.Pending) {
-      owner.styleAuthority.beginStyleLoadForNewAdapter()
+    if (current.releasing || !adopt(session)) return false
+    if (current.session == null && owner.styleAuthority.style.loadState == StyleLoadState.Pending) {
+      owner.styleAuthority.beginStyleLoadForNewSession()
     }
-    current.adapter = adapter
+    current.session = session
     return true
   }
 
-  fun publishPresentation(token: MapPresentationToken, adapter: MapAdapter) {
+  fun publishPresentation(token: MapPresentationToken, session: MlnFfiMapSession) {
     requireMain()
     if (isClosed) return
     val current = attachment
     check(current?.token == token && !current.releasing) {
       "The map presentation reservation is no longer current"
     }
-    if (owner.currentMapAttachment?.adapter === adapter) return
-    if (!selectAdapterForPresentation(adapter)) return
+    if (owner.currentMapAttachment?.session === session) return
+    if (!selectSessionForPresentation(session)) return
     try {
-      owner.attachmentAuthority.configurePresentationAdapter(adapter)
+      owner.attachmentAuthority.configurePresentationSession(session)
     } catch (error: CancellationException) {
       throw error
     } catch (error: Exception) {
-      owner.styleAuthority.markStyleFailed(adapter, error.message)
+      owner.styleAuthority.markStyleFailed(session, error.message)
     }
     if (isClosed || attachment !== current || current.releasing) return
-    owner.attachmentAuthority.commitPresentation(token, adapter)
-    owner.attachmentAuthority.seedPresentationViewport(token, adapter)
+    owner.attachmentAuthority.commitPresentation(token, session)
+    owner.attachmentAuthority.seedPresentationViewport(token, session)
   }
 
-  fun releasePresentation(token: MapPresentationToken, adapter: MapAdapter?) {
+  fun releasePresentation(token: MapPresentationToken, session: MlnFfiMapSession?) {
     requireMain()
     val current = attachment ?: return
     if (current.token != token || current.releasing) return
-    if (adapter != null && current.adapter !== adapter) return
+    if (session != null && current.session !== session) return
     current.releasing = true
     owner.attachmentAuthority.clearPresentation()
-    val map = current.adapter
+    val map = current.session
     if (map == null) {
       attachment = null
       return
@@ -160,21 +162,19 @@ internal class MapLifecycleAuthority(
     }
   }
 
-  fun seedCurrentPresentationViewport(adapter: MapAdapter) = postToMain {
+  fun seedCurrentPresentationViewport(session: MlnFfiMapSession) = postToMain {
     val token =
-      attachment?.takeIf { it.adapter === adapter && !it.releasing }?.token ?: return@postToMain
-    owner.attachmentAuthority.seedPresentationViewport(token, adapter)
+      attachment?.takeIf { it.session === session && !it.releasing }?.token ?: return@postToMain
+    owner.attachmentAuthority.seedPresentationViewport(token, session)
   }
 
-  fun acceptsAdapter(adapter: MapAdapter): Boolean = !isClosed && this.adapter === adapter
+  fun acceptsSession(candidate: MlnFfiMapSession): Boolean = !isClosed && session === candidate
 
-  fun acceptsPresentation(adapter: MapAdapter): Boolean =
-    !isClosed && owner.currentMapAttachment?.adapter === adapter
+  fun acceptsPresentation(session: MlnFfiMapSession): Boolean =
+    !isClosed && owner.currentMapAttachment?.session === session
 
-  fun isPendingPublication(adapter: MapAdapter): Boolean =
-    !isClosed && attachment?.adapter === adapter && attachment?.releasing == false
-
-  fun currentAdapter(): MapAdapter? = adapter
+  fun isPendingPublication(session: MlnFfiMapSession): Boolean =
+    !isClosed && attachment?.session === session && attachment?.releasing == false
 
   private fun requireOpen() {
     check(!isClosed) { "The map state is closed" }
@@ -183,7 +183,7 @@ internal class MapLifecycleAuthority(
   private class Attachment(
     val owner: MapPresentationOwnerToken,
     val token: MapPresentationToken,
-    var adapter: MapAdapter? = null,
+    var session: MlnFfiMapSession? = null,
     var releasing: Boolean = false,
   )
 

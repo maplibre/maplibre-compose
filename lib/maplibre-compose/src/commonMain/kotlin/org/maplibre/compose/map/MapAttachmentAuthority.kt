@@ -60,7 +60,7 @@ internal class MapAttachmentAuthority(
     if (!guard.isValid()) return
     cameraPositionState = position
     val attachment = current ?: return
-    attachment.adapter.setCameraPosition(position, guard)
+    attachment.session.setCameraPosition(position, guard)
   }
 
   suspend fun awaitViewport(): Viewport {
@@ -92,15 +92,15 @@ internal class MapAttachmentAuthority(
   }
 
   /**
-   * Publishes the viewport of [adapter], and the camera it was rendered with, and returns the
+   * Publishes the viewport of [session], and the camera it was rendered with, and returns the
    * presentation that holds them. A map with no readable viewport keeps the values it has, so a
    * caller that reacts to a camera event still reaches its presentation.
    */
-  internal fun synchronizeCamera(adapter: MapAdapter): MapAttachment? {
+  internal fun synchronizeCamera(session: MlnFfiMapSession): MapAttachment? {
     lifecycle.requireMain()
-    if (!lifecycle.acceptsPresentation(adapter)) return null
-    val viewport = adapter.getViewport()
-    if (!lifecycle.acceptsPresentation(adapter)) return null
+    if (!lifecycle.acceptsPresentation(session)) return null
+    val viewport = session.getViewport()
+    if (!lifecycle.acceptsPresentation(session)) return null
     val current = current ?: return null
     if (viewport != null) {
       cameraPositionState = viewport.cameraPosition
@@ -114,66 +114,66 @@ internal class MapAttachmentAuthority(
 
   /**
    * Reacts to one engine event that the lifecycle already accepted, then publishes it to [events].
-   * Ignores an [adapter] that this state no longer accepts. Publication follows the reaction, so a
+   * Ignores a [session] that this state no longer accepts. Publication follows the reaction, so a
    * collector reads the values that the event produced.
    */
-  internal fun onEvent(adapter: MapAdapter, event: MapEvent) {
+  internal fun onEvent(session: MlnFfiMapSession, event: MapEvent) {
     lifecycle.requireMain()
     val accepted =
       when (event) {
         is MapEvent.CameraMoveStarted,
         MapEvent.CameraMoved,
         is MapEvent.CameraMoveEnded ->
-          synchronizeCamera(adapter)?.also {
+          synchronizeCamera(session)?.also {
             it.setEngineMoving(
-              adapter.isCameraMoving(),
+              session.isCameraMoving(),
               started = event is MapEvent.CameraMoveStarted,
             )
           } != null
-        is MapEvent.FrameRendered -> lifecycle.acceptsPresentation(adapter)
+        is MapEvent.FrameRendered -> lifecycle.acceptsPresentation(session)
         MapEvent.StyleLoaded,
         is MapEvent.StyleLoadFailed,
         is MapEvent.SourceDataFailed,
-        MapEvent.Idle -> lifecycle.acceptsAdapter(adapter)
+        MapEvent.Idle -> lifecycle.acceptsSession(session)
         UnspecifiedMapEvent -> false
       }
     if (accepted) eventsFlow.tryEmit(event)
   }
 
   /**
-   * Reports whether a gesture holds the camera of [adapter]. A gesture can end without a camera
+   * Reports whether a gesture holds the camera of [session]. A gesture can end without a camera
    * event, so its end reads the engine's motion again.
    */
-  internal fun setGestureActive(adapter: MapAdapter, active: Boolean) {
+  internal fun setGestureActive(session: MlnFfiMapSession, active: Boolean) {
     lifecycle.requireMain()
-    val attachment = presentedAttachment(adapter) ?: return
+    val attachment = presentedAttachment(session) ?: return
     val started = active && !attachment.isGestureActive
     attachment.setGestureActive(active)
-    if (!active) attachment.setEngineMoving(adapter.isCameraMoving())
+    if (!active) attachment.setEngineMoving(session.isCameraMoving())
     if (started) gestureAuthority.gestureStarted()
   }
 
-  /** Reports the parts of the camera that the gesture under way on [adapter] moved. */
-  internal fun gestureMoved(adapter: MapAdapter, components: Set<CameraComponent>) {
+  /** Reports the parts of the camera that the gesture under way on [session] moved. */
+  internal fun gestureMoved(session: MlnFfiMapSession, components: Set<CameraComponent>) {
     lifecycle.requireMain()
-    presentedAttachment(adapter) ?: return
+    presentedAttachment(session) ?: return
     gestureAuthority.gestureMoved(components)
   }
 
-  /** Reports the engagement of the input node over [adapter]. */
-  internal fun setEngaged(adapter: MapAdapter, engaged: Boolean) {
+  /** Reports the engagement of the input node over [session]. */
+  internal fun setEngaged(session: MlnFfiMapSession, engaged: Boolean) {
     lifecycle.requireMain()
-    presentedAttachment(adapter)?.setEngaged(engaged)
+    presentedAttachment(session)?.setEngaged(engaged)
   }
 
-  /** Reads whether the engine behind [adapter] is changing the camera, outside a camera event. */
-  internal fun synchronizeCameraMotion(adapter: MapAdapter) {
+  /** Reads whether the engine behind [session] is changing the camera, outside a camera event. */
+  internal fun synchronizeCameraMotion(session: MlnFfiMapSession) {
     lifecycle.requireMain()
-    presentedAttachment(adapter)?.setEngineMoving(adapter.isCameraMoving())
+    presentedAttachment(session)?.setEngineMoving(session.isCameraMoving())
   }
 
-  private fun presentedAttachment(adapter: MapAdapter): MapAttachment? =
-    if (lifecycle.acceptsPresentation(adapter)) current else null
+  private fun presentedAttachment(session: MlnFfiMapSession): MapAttachment? =
+    if (lifecycle.acceptsPresentation(session)) current else null
 
   /**
    * Whether [candidate] is the published presentation. Readable from any thread: every path that
@@ -214,18 +214,18 @@ internal class MapAttachmentAuthority(
     presence.value = Presence()
   }
 
-  internal fun configurePresentationAdapter(adapter: MapAdapter) {
+  internal fun configurePresentationSession(session: MlnFfiMapSession) {
     lifecycle.requireMain()
-    if (!lifecycle.isPendingPublication(adapter)) return
-    adapter.setCameraPosition(cameraPositionState)
-    styleAuthority.configurePendingAdapter(adapter)
+    if (!lifecycle.isPendingPublication(session)) return
+    session.setCameraPosition(cameraPositionState)
+    styleAuthority.configurePendingSession(session)
   }
 
-  internal fun seedPresentationViewport(token: MapPresentationToken, adapter: MapAdapter) {
+  internal fun seedPresentationViewport(token: MapPresentationToken, session: MlnFfiMapSession) {
     lifecycle.requireMain()
-    val viewport = adapter.getViewport() ?: return
+    val viewport = session.getViewport() ?: return
     val current = current ?: return
-    if (current.token != token || current.adapter !== adapter || current.viewport != null) return
+    if (current.token != token || current.session !== session || current.viewport != null) return
     // The seeded camera can predate a command applied at attach; that command's own camera event
     // then corrects it through synchronizeCamera.
     cameraPositionState = viewport.cameraPosition
@@ -235,11 +235,11 @@ internal class MapAttachmentAuthority(
 
   internal fun commitPresentation(
     token: MapPresentationToken,
-    adapter: MapAdapter,
+    session: MlnFfiMapSession,
   ) {
     lifecycle.requireMain()
     check(current == null) { "The previous map attachment was not invalidated" }
-    val attachment = MapAttachment(this, token, adapter)
+    val attachment = MapAttachment(this, token, session)
     current = attachment
     presence.value = Presence(attachment)
   }

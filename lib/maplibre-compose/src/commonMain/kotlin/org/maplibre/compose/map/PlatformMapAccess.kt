@@ -39,7 +39,7 @@ public class PlatformMapScope internal constructor(public val map: MapHandle)
 public suspend fun <T> MapState.withPlatformMap(block: PlatformMapScope.() -> T): T {
   return withContext(runtime.mainDispatcher) {
     val attachment = attachmentAuthority.awaitAttachment()
-    val session = attachment.adapter as MlnFfiMapSession
+    val session = attachment.session
     if (!attachment.isLive) throw CancellationException("The presentation ended")
     session.attachPresentation()
     if (!attachment.isLive) throw CancellationException("The presentation ended")

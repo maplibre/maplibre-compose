@@ -1,7 +1,5 @@
 package org.maplibre.compose.sources
 
-import org.maplibre.compose.style.MlnFfiStyleBinding
-
 /**
  * Reads whether subsequent tile requests omit persistent storage writes for this source.
  *
@@ -13,10 +11,8 @@ import org.maplibre.compose.style.MlnFfiStyleBinding
  * @return the value, or null if this handle has expired.
  */
 public suspend fun SourceHandle.isVolatile(): Boolean? {
-  val binding = implementation.style as MlnFfiStyleBinding
-  return implementation.read {
-    binding.sourceVolatile(id)
-  }
+  val binding = implementation.style
+  return implementation.read { binding.sourceVolatile(id) }
 }
 
 /**
@@ -26,6 +22,6 @@ public suspend fun SourceHandle.isVolatile(): Boolean? {
  */
 public fun MutableSourceHandle.setVolatile(value: Boolean) {
   implementation.definitionOperation {
-    (implementation.style as MlnFfiStyleBinding).setSourceVolatile(id, value)
+    implementation.style.setSourceVolatile(id, value)
   }
 }

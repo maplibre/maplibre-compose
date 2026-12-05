@@ -63,6 +63,42 @@ class AnchorPlacementTest {
       }
     }
 
+  @Test
+  fun applying_the_same_anchors_again_keeps_the_layer_order(): MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(baseStyle("bg", "labels-low", "water", "labels-high", "top"))
+      suspend fun declare() = fixture.declare {
+        Anchor.Below({ it.id.startsWith("labels") }) {
+          BackgroundLayer("under", visible = true)
+          BackgroundLayer("also-under", visible = true)
+        }
+        Anchor.Above({ it.id.startsWith("labels") }) { BackgroundLayer("over", visible = true) }
+        Anchor.Above({ it.type == "hillshade" }) { BackgroundLayer("nowhere", visible = true) }
+        Anchor.Above("water") { BackgroundLayer("over-water", visible = true) }
+      }
+
+      declare()
+      val first = fixture.readLayerIds()
+      assertEquals(
+        listOf(
+          "nowhere",
+          "bg",
+          "under",
+          "also-under",
+          "labels-low",
+          "water",
+          "over-water",
+          "labels-high",
+          "over",
+          "top",
+        ),
+        first,
+      )
+      declare()
+      assertEquals(first, fixture.readLayerIds())
+    }
+  }
+
   /** A predicate that throws fails the style content like any other failure applying it. */
   @Test
   fun a_throwing_predicate_fails_the_style(): MapTestResult = runMapTest {

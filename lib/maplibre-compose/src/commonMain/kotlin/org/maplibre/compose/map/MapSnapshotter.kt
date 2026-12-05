@@ -47,7 +47,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.GroundScaleGlobalState
 import org.maplibre.compose.style.MapNodeApplier
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.StyleContent
 import org.maplibre.compose.style.StyleNode
 import org.maplibre.compose.style.StyleSnapshot
@@ -380,7 +380,7 @@ internal class MapSnapshotterImplementation(
         throw error.toSnapshotFailure()
       }
     val claim = claimStyle()
-    var binding: StyleBinding? = null
+    var binding: MlnFfiStyleBinding? = null
     try {
       val currentBinding = platform.prepare(claim.baseStyle, claim.revision, request)
       binding = currentBinding
@@ -443,11 +443,12 @@ internal class MapSnapshotterImplementation(
     check(!closed) { "The map snapshotter is closed" }
   }
 
-  override fun readyLoadedStyle(): StyleBinding? =
+  override fun readyLoadedStyle(): MlnFfiStyleBinding? =
     style.currentLoadedStyle()?.takeIf { style.loadState == StyleLoadState.Ready }
 
   // A closed snapshotter keeps its loaded style until cleanup finishes, so closure is checked too.
-  override fun isCurrent(binding: StyleBinding): Boolean = !closed && style.isReadyBinding(binding)
+  override fun isCurrent(binding: MlnFfiStyleBinding): Boolean =
+    !closed && style.isReadyBinding(binding)
 
   private fun claimStyle(): StyleClaim {
     if (closed) throw snapshotterClosedCancellation()
@@ -464,20 +465,20 @@ internal class MapSnapshotterImplementation(
   }
 
   /** A ready style that the engine replaced anyway, such as for a new density, is loading. */
-  private fun markReloaded(binding: StyleBinding) {
+  private fun markReloaded(binding: MlnFfiStyleBinding) {
     if (!closed && style.loadState == StyleLoadState.Ready && !style.isCurrentLoadedStyle(binding))
       style.loadState = StyleLoadState.Loading
   }
 
   /** Declares [revision] for the reused [binding] before applying it, as a map does. */
-  private fun declareRevision(binding: StyleBinding, revision: StyleSnapshot) {
+  private fun declareRevision(binding: MlnFfiStyleBinding, revision: StyleSnapshot) {
     if (!style.isCurrentLoadedStyle(binding)) return
     resourceCommands.requireNoConflicts(revision)
     style.declaredRevision = revision
   }
 
   private fun styleEvaluationOwnership(
-    binding: StyleBinding,
+    binding: MlnFfiStyleBinding,
     ownership: SnapshotStyleOwnership,
   ): SnapshotStyleOwnership {
     if (style.currentLoadedStyle() !== binding) return ownership
@@ -498,7 +499,7 @@ internal class MapSnapshotterImplementation(
   /** Publishes [binding] with the handles of the resources it holds after [revision]. */
   private fun publishStyle(
     claim: StyleClaim,
-    binding: StyleBinding,
+    binding: MlnFfiStyleBinding,
     revision: StyleSnapshot,
   ): Boolean {
     if (closed || claim.revision != baseStyleRevision) return false

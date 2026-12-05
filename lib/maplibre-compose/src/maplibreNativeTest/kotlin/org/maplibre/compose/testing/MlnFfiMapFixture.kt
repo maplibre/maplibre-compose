@@ -7,11 +7,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapStateCallbacks
+import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.createMlnFfiMapRuntime
 import org.maplibre.compose.mlnffi.BridgeMapFixture
@@ -20,7 +20,7 @@ import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
 import org.maplibre.compose.mlnffi.TestMapMain
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.StyleSnapshot
 
 /** The map runs on threads of its own, so blocking the test thread in a wait stops nothing. */
@@ -32,10 +32,10 @@ internal class MlnFfiMapFixture(val bridge: BridgeMapFixture) : MapFixture {
     state.setCameraPosition(CameraPosition(zoom = 0.0))
   }
 
-  override val session: MapAdapter
+  override val session: MlnFfiMapSession
     get() = bridge.session
 
-  override val style: StyleBinding?
+  override val style: MlnFfiStyleBinding?
     get() = bridge.style
 
   override val events: RecordingList<String>

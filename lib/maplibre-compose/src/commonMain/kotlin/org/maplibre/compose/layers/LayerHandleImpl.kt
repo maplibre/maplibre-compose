@@ -4,9 +4,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.ClearedTransition
-import org.maplibre.compose.style.LayerPropertyKind
-import org.maplibre.compose.style.LayerPropertyWrite
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.StyleHandleOperationGuard
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.TransitionSuffix
@@ -20,7 +18,7 @@ internal constructor(
   override val type: String,
   override val source: String?,
   override val sourceLayer: String?,
-  private val style: StyleBinding,
+  private val style: MlnFfiStyleBinding,
   private val isCurrentResource: () -> Boolean,
   private val operations: StyleHandleOperationGuard,
 ) : LayerHandle {
@@ -29,11 +27,11 @@ internal constructor(
   }
 
   internal fun setLayoutProperty(name: String, value: JsonElement) {
-    setProperty(name, value, LayerPropertyKind.Layout)
+    setProperty(name, value)
   }
 
   internal fun setPaintProperty(name: String, value: JsonElement) {
-    setProperty(name, value, LayerPropertyKind.Paint)
+    setProperty(name, value)
   }
 
   internal fun setPaintTransition(property: String, options: TransitionOptions?) {
@@ -50,19 +48,18 @@ internal constructor(
     require(name !in FixedRootProperties) {
       "'$name' is fixed for the generation of $type layer '$id'"
     }
-    setProperty(name, value, LayerPropertyKind.Root)
+    setProperty(name, value)
   }
 
   internal fun clearFilter() {
-    setProperty("filter", JsonNull, LayerPropertyKind.Root)
+    setProperty("filter", JsonNull)
   }
 
-  private fun setProperty(name: String, value: JsonElement, kind: LayerPropertyKind) {
+  private fun setProperty(name: String, value: JsonElement) {
     write(name) {
       operations.requireLayerWritable(id)
-      val writes = listOf(LayerPropertyWrite(id, type, name, value, kind))
       operations.post("$type layer '$id'", isCurrentResource) {
-        style.setLayerProperties(writes)
+        style.setLayerProperty(id, name, value)
       }
     }
   }
@@ -95,7 +92,7 @@ internal constructor(
   }
 }
 
-internal fun StyleBinding.layerHandle(
+internal fun MlnFfiStyleBinding.layerHandle(
   summary: LayerSummary,
   isCurrentResource: () -> Boolean,
   operations: StyleHandleOperationGuard,

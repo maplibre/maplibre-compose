@@ -16,7 +16,7 @@ import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.testing.runMapTest
 
 class MlnFfiStyleSupersessionTest {
@@ -159,8 +159,8 @@ class MlnFfiStyleSupersessionTest {
       val callbacks = fixture.session.callbacks
       var replaced = false
       fixture.session.callbacks =
-        object : MapAdapter.Callbacks by callbacks {
-          override fun onStyleChanged(map: MapAdapter, style: StyleBinding?) {
+        object : MapSessionCallbacks by callbacks {
+          override fun onStyleChanged(map: MlnFfiMapSession, style: MlnFfiStyleBinding?) {
             callbacks.onStyleChanged(map, style)
             if (style != null && !replaced) {
               replaced = true

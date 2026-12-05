@@ -95,7 +95,7 @@ class MlnFfiStyleSwitchTest {
       waitUntil(timeoutMillis = SettleTimeoutMillis) {
         state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
       }
-      val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+      val session = requireNotNull(state.currentMapAttachment).session
       var identity = assertNotNull(session.loadedStyleIdentity)
       assertStyleLayers(session, style, extraLayer)
 
@@ -141,7 +141,7 @@ class MlnFfiStyleSwitchTest {
       waitUntil(timeoutMillis = SettleTimeoutMillis) {
         state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
       }
-      val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+      val session = requireNotNull(state.currentMapAttachment).session
       waitUntilStyleLayers(session, SettleTimeoutMillis) { layers ->
         layers.filter { it in SlotLayerIds } == listOf("bg-a", "user-anchored", "base-slot")
       }
@@ -201,7 +201,7 @@ class MlnFfiStyleSwitchTest {
       waitUntil(timeoutMillis = SettleTimeoutMillis) {
         state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
       }
-      val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+      val session = requireNotNull(state.currentMapAttachment).session
 
       runOnUiThread {
         state.style.asMutable!!.baseStyle = BaseStyle.Uri(BStyleUrl)

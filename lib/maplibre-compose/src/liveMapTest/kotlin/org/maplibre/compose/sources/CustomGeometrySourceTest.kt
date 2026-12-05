@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -17,6 +18,7 @@ import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
 import org.maplibre.compose.expressions.dsl.feature
 import org.maplibre.compose.expressions.dsl.switch
+import org.maplibre.compose.layers.FillLayer
 import org.maplibre.compose.layers.TestLayer
 import org.maplibre.compose.layers.asLayerProperty
 import org.maplibre.compose.style.BaseStyle
@@ -26,6 +28,7 @@ import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RecordingList
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.createMapFixture
+import org.maplibre.compose.testing.declare
 import org.maplibre.compose.testing.pumpUntilPixel
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.BoundingBox
@@ -108,6 +111,35 @@ class CustomGeometrySourceTest {
       fixture.pumpUntil("the removed custom geometry provider to be cancelled") { state.cancelled }
     }
   }
+
+  @Test
+  fun replacing_the_provider_in_place_serves_tiles_from_the_new_provider(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(BlackStyle)
+        val options = CustomGeometrySourceOptions {
+          minZoom = 0
+          maxZoom = 0
+        }
+        val first =
+          CustomGeometrySource(SourceId, options) { tile -> cover(tile.bounds, FirstName) }
+        val second =
+          CustomGeometrySource(SourceId, options) { tile -> cover(tile.bounds, SecondName) }
+        val layerColor =
+          switch(
+            condition(test = feature["name"] eq const(SecondName), output = const(Color.Red)),
+            fallback = const(Color.Blue),
+          )
+        fixture.declare { FillLayer(LayerId, first, color = layerColor) }
+        fixture.pumpUntilPixel("the first provider to render", Center, Center, Blue)
+        val handle = assertIs<CustomGeometrySourceHandle>(fixture.state.style.sources[SourceId])
+
+        fixture.declare { FillLayer(LayerId, second, color = layerColor) }
+        assertSame(handle, fixture.state.style.sources[SourceId])
+        handle.invalidateTile(TileCoordinate(zoomLevel = 0, x = 0, y = 0))
+        fixture.pumpUntilPixel("the replacement provider to render", Center, Center, Red)
+      }
+    }
 
   /**
    * Adds a source whose fill is blue, or red once the provider names its features [SecondName], and

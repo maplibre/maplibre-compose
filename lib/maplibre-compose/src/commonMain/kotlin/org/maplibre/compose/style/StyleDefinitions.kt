@@ -1,7 +1,10 @@
 package org.maplibre.compose.style
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import org.maplibre.compose.layers.LayerSummary
 import org.maplibre.compose.sources.CustomGeometrySourceOptions
 import org.maplibre.compose.sources.CustomVectorTileSourceOptions
 import org.maplibre.compose.sources.GeoJsonData
@@ -64,9 +67,16 @@ internal data class StyleImageDefinition(
   val stretch: ImageStretch?,
 )
 
-/** Preserve every engine-reported field when describing an existing layer. */
-internal fun layerDefinitionFromJson(id: String, value: JsonObject): LayerDefinition =
-  LayerDefinition(JsonObject(value + ("id" to JsonPrimitive(id))))
+internal fun LayerDefinition.summary(): LayerSummary =
+  LayerSummary(
+    id = id,
+    type = type,
+    source = sourceId ?: value.rootString("source"),
+    sourceLayer = value.rootString("source-layer"),
+  )
+
+private fun Map<String, JsonElement>.rootString(name: String): String? =
+  (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 
 /** Compares construction inputs without allocating filtered property maps. */
 internal fun LayerDefinition.hasSameConstructionProperties(other: LayerDefinition): Boolean {

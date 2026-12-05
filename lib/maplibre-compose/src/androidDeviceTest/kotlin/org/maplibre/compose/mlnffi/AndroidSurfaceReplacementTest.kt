@@ -29,7 +29,6 @@ import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.map.resetForTest
 import org.maplibre.compose.overlay.MapOverlay
@@ -228,7 +227,7 @@ class SurfaceReplacementActivity : ComponentActivity() {
 
   fun diagnostic(): String {
     val state = if (showingReplacement) replacementState else initialState
-    val session = state?.currentMapAttachment?.adapter as? MlnFfiMapSession
+    val session = state?.currentMapAttachment?.session
     val surfaces =
       window.decorView.descendants().filterIsInstance<SurfaceView>().joinToString(
         prefix = "[",
