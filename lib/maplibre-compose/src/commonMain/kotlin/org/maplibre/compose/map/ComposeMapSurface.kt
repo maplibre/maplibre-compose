@@ -28,9 +28,9 @@ internal interface ComposeMapSurface {
   val maximumFps: Int?
 
   /**
-   * True when [prepare] runs in the display frame callback, before layout, instead of during
-   * measurement. The browser's WebGL surface shares Compose's GL context, so it must finish
-   * rendering before Compose starts its own pass.
+   * True when [prepare] and [present] run in the display frame callback, before layout, instead of
+   * during measurement. The browser's WebGL surface shares Compose's GL context, so it must finish
+   * rendering before Compose starts its own pass. Measurement presents too, as after a resize.
    */
   val preparesOnFrame: Boolean
     get() = false
@@ -101,16 +101,22 @@ internal class FrameClockPacer {
   }
 }
 
-/** A wake-up channel carries no work count. Dirtiness is consumed only when preparation starts. */
+/**
+ * A wake-up channel carries no work count. Dirtiness is consumed only when preparation starts.
+ *
+ * Renderers request frames several times a frame, and a channel send is costly on Kotlin/JS, so a
+ * request sends a wake only when none waits unreceived.
+ */
 private class MapFrameRequests : AutoCloseable {
   private val dirty = AtomicBoolean(true)
   private val closed = AtomicBoolean(false)
+  private val wakeSent = AtomicBoolean(false)
   private val wakes = Channel<Unit>(Channel.CONFLATED)
 
   fun request() {
     if (closed.load()) return
     dirty.store(true)
-    wakes.trySend(Unit)
+    if (!wakeSent.exchange(true)) wakes.trySend(Unit)
   }
 
   val pending: Boolean
@@ -118,7 +124,12 @@ private class MapFrameRequests : AutoCloseable {
 
   fun consume(): Boolean = dirty.exchange(false)
 
-  suspend fun awaitWake(): Boolean = wakes.receiveCatching().isSuccess
+  /** Waits for a wake. The waiter checks [pending] after this returns, so a later request sends. */
+  suspend fun awaitWake(): Boolean {
+    val received = wakes.receiveCatching().isSuccess
+    wakeSent.store(false)
+    return received
+  }
 
   override fun close() {
     closed.store(true)
@@ -170,22 +181,30 @@ private class MapSurfaceNode(
             val fps = surface.maximumFps
             if (currentRequests.pending && pacer.allows(frameTimeNanos, fps)) {
               if (surface.preparesOnFrame) {
-                if (!extent.isEmpty) {
-                  currentRequests.consume()
-                  if (Snapshot.withoutReadObservation { surface.prepare(extent) }) {
-                    pacer.rendered(frameTimeNanos, fps)
-                  }
-                }
+                if (!extent.isEmpty) prepareOnFrame(currentRequests, frameTimeNanos, fps)
               } else {
                 permittedFrameTimeNanos = frameTimeNanos
+                invalidateMeasurement()
               }
-              invalidateMeasurement()
-              if (surface.preparesOnFrame) invalidateDraw()
             }
           }
         }
       }
     }
+  }
+
+  /**
+   * Prepares and presents a frame in the display frame callback, which runs before layout, so
+   * overlays placed in this frame read its presentation without measuring the map again.
+   */
+  private fun prepareOnFrame(requests: MapFrameRequests, frameTimeNanos: Long, fps: Int?) {
+    requests.consume()
+    Snapshot.withoutReadObservation {
+      if (surface.prepare(extent)) pacer.rendered(frameTimeNanos, fps)
+      surface.present(extent)
+    }
+    Snapshot.sendApplyNotifications()
+    invalidateDraw()
   }
 
   fun update(next: ComposeMapSurface, presentFrames: Boolean) {
