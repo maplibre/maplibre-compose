@@ -217,7 +217,9 @@ kotlin {
 }
 ```
 
-Both targets use the same entry point:
+Both targets use the same entry point. Compose lets the browser zoom the page
+on a pinch, even over a map, so an app that fills the page sets `touch-action`
+to `none` on the element that `ComposeViewport` fills:
 
 <Code code={region(webGettingStarted, "main")} lang="kotlin" title="main.kt" />
 

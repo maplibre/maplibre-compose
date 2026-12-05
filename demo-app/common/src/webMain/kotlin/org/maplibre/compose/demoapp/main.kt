@@ -12,6 +12,8 @@ internal fun startDemo() {
   document.getElementById("ferry-root")?.remove()
   onWasmReady {
     val launch = DemoLaunch.parse(::launchParameter)
+    // Compose leaves pinch zoom to the browser; here touches drive the map and the app instead.
+    document.body!!.style.setProperty("touch-action", "none")
     ComposeViewport(document.body!!) { DemoApp(launch) }
   }
 }
