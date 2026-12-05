@@ -116,7 +116,7 @@ class MapTapDispatcherTest {
   }
 
   @Test
-  fun binding_consumption_stops_the_entire_application_and_camera_path() = runTest {
+  fun binding_consumption_stops_delivery_but_not_the_camera() = runTest {
     var delivery = 0
     var cameras = 0
     val target = { _: TapFamily ->
@@ -134,7 +134,7 @@ class MapTapDispatcherTest {
     }
     testScheduler.runCurrent()
     assertEquals(0, delivery)
-    assertEquals(0, cameras)
+    assertEquals(1, cameras)
   }
 
   @Test

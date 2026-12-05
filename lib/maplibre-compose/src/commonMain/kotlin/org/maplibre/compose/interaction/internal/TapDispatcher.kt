@@ -90,12 +90,12 @@ internal class TapDispatcher(
             if (!dispatch.path.isValid()) continue
             val event = dispatch.event
 
-            // Two-finger taps have only a camera response, so they skip application delivery.
+            // Two-finger taps have only a camera response, so they skip application delivery. A
+            // handler that consumes the click stops the remaining handlers, not the camera.
             if (event != null) {
               val callback = dispatch.family.callback(currentOptions().callbacks)
-              if (callback?.invoke(event)?.consumed == true) continue
-              if (!dispatch.path.isValid()) continue
-              if (dispatch.path.deliver(event).consumed) continue
+              val consumed = callback?.invoke(event)?.consumed == true
+              if (!consumed && dispatch.path.isValid()) dispatch.path.deliver(event)
             }
 
             if (dispatch.path.isValid()) dispatch.camera()
