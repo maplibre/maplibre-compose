@@ -6,6 +6,7 @@ import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
 import org.maplibre.nativeffi.GestureAxes
 import org.maplibre.nativeffi.GestureAxisOptions
 import org.maplibre.nativeffi.GestureBehaviorOptions
+import org.maplibre.nativeffi.GestureMetrics
 import org.maplibre.nativeffi.GestureNotch
 import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GesturePanOptions
@@ -20,7 +21,10 @@ import org.maplibre.nativeffi.UnitBezier
  * The recognizer options for these camera settings and [tapDrag]. Taps leave their zoom to compose,
  * which zooms only when no click handler consumed the tap.
  */
-internal fun CameraSettings.toGestureOptions(tapDrag: TapDragBinding): GestureOptions =
+internal fun CameraSettings.toGestureOptions(
+  tapDrag: TapDragBinding,
+  slops: GestureSlops? = null,
+): GestureOptions =
   GestureOptions(
     axes =
       GestureAxes(
@@ -59,7 +63,22 @@ internal fun CameraSettings.toGestureOptions(tapDrag: TapDragBinding): GestureOp
         doubleTap = GestureTapZoomOptions(enabled = false),
         twoFingerTap = GestureTapZoomOptions(enabled = false),
       ),
+    metrics =
+      GestureMetrics(
+        touchSlop = slops?.touch,
+        pointerSlop = slops?.let { it.touch * MouseToTouchSlopRatio },
+      ),
   )
+
+/**
+ * Compose's slops in logical pixels. The recognizer's touch and pen gestures wait for [touch], as a
+ * Compose drag or transform does, and its mouse drags for the mouse slop that Compose derives from
+ * it.
+ */
+internal data class GestureSlops(val touch: Double)
+
+/** The ratio of Compose's mouse slop to its touch slop. */
+private const val MouseToTouchSlopRatio = 0.125
 
 /** The recognizer's own rate: a zoom level every 128 dp. */
 private const val TapDragZoomPerDp = 1.0 / 128.0

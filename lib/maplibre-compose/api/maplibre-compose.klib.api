@@ -1800,6 +1800,11 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
         final var maximumCacheSizeBytes // org.maplibre.compose.map/MapRuntimeOptions.Builder.maximumCacheSizeBytes|{}maximumCacheSizeBytes[0]
             final fun <get-maximumCacheSizeBytes>(): kotlin/Long? // org.maplibre.compose.map/MapRuntimeOptions.Builder.maximumCacheSizeBytes.<get-maximumCacheSizeBytes>|<get-maximumCacheSizeBytes>(){}[0]
             final fun <set-maximumCacheSizeBytes>(kotlin/Long?) // org.maplibre.compose.map/MapRuntimeOptions.Builder.maximumCacheSizeBytes.<set-maximumCacheSizeBytes>|<set-maximumCacheSizeBytes>(kotlin.Long?){}[0]
+
+        // Targets: [apple]
+        final var userAgent // org.maplibre.compose.map/MapRuntimeOptions.Builder.userAgent|{}userAgent[0]
+            final fun <get-userAgent>(): kotlin/String? // org.maplibre.compose.map/MapRuntimeOptions.Builder.userAgent.<get-userAgent>|<get-userAgent>(){}[0]
+            final fun <set-userAgent>(kotlin/String?) // org.maplibre.compose.map/MapRuntimeOptions.Builder.userAgent.<set-userAgent>|<set-userAgent>(kotlin.String?){}[0]
     }
 
     final object Companion { // org.maplibre.compose.map/MapRuntimeOptions.Companion|null[0]
@@ -1816,19 +1821,26 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
         final fun <get-maximumCacheSizeBytes>(): kotlin/Long? // org.maplibre.compose.map/MapRuntimeOptions.maximumCacheSizeBytes.<get-maximumCacheSizeBytes>|<get-maximumCacheSizeBytes>(){}[0]
 
     // Targets: [apple]
+    final val userAgent // org.maplibre.compose.map/MapRuntimeOptions.userAgent|{}userAgent[0]
+        final fun <get-userAgent>(): kotlin/String? // org.maplibre.compose.map/MapRuntimeOptions.userAgent.<get-userAgent>|<get-userAgent>(){}[0]
+
+    // Targets: [apple]
     final fun component1(): kotlinx.io.files/Path? // org.maplibre.compose.map/MapRuntimeOptions.component1|component1(){}[0]
 
     // Targets: [apple]
     final fun component2(): kotlin/Long? // org.maplibre.compose.map/MapRuntimeOptions.component2|component2(){}[0]
 
     // Targets: [apple]
-    final fun component3(): org.maplibre.compose.resource/MapRequestInterceptor? // org.maplibre.compose.map/MapRuntimeOptions.component3|component3(){}[0]
+    final fun component3(): kotlin/String? // org.maplibre.compose.map/MapRuntimeOptions.component3|component3(){}[0]
 
     // Targets: [apple]
-    final fun component4(): org.maplibre.compose.resource/MapResourceProvider? // org.maplibre.compose.map/MapRuntimeOptions.component4|component4(){}[0]
+    final fun component4(): org.maplibre.compose.resource/MapRequestInterceptor? // org.maplibre.compose.map/MapRuntimeOptions.component4|component4(){}[0]
 
     // Targets: [apple]
-    final fun component5(): kotlinx.coroutines/CoroutineDispatcher // org.maplibre.compose.map/MapRuntimeOptions.component5|component5(){}[0]
+    final fun component5(): org.maplibre.compose.resource/MapResourceProvider? // org.maplibre.compose.map/MapRuntimeOptions.component5|component5(){}[0]
+
+    // Targets: [apple]
+    final fun component6(): kotlinx.coroutines/CoroutineDispatcher // org.maplibre.compose.map/MapRuntimeOptions.component6|component6(){}[0]
 
     // Targets: [js, wasmJs]
     final fun component1(): org.maplibre.compose.resource/MapRequestInterceptor? // org.maplibre.compose.map/MapRuntimeOptions.component1|component1(){}[0]

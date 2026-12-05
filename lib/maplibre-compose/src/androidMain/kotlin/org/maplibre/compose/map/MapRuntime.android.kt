@@ -1,5 +1,6 @@
 package org.maplibre.compose.map
 
+import android.os.Build
 import kotlinx.io.files.Path
 import org.maplibre.compose.mlnffi.AndroidMlnFfiPlatform
 
@@ -8,4 +9,27 @@ internal actual fun defaultCacheFile(): Path =
 
 internal actual fun initializeNativePlatform() {
   AndroidMlnFfiPlatform.initialize()
+}
+
+/**
+ * `com.example.app/1.2 (12) MapLibreCompose Android/14 (arm64-v8a)`, from the application's
+ * package.
+ */
+internal actual fun defaultUserAgent(): String? {
+  val context = AndroidMlnFfiPlatform.applicationContext
+  val packageName = context.packageName
+  val app = runCatching {
+    val info = context.packageManager.getPackageInfo(packageName, 0)
+    val code =
+      if (Build.VERSION.SDK_INT >= 28) info.longVersionCode
+      else @Suppress("DEPRECATION") info.versionCode.toLong()
+    listOfNotNull(packageName, info.versionName).joinToString("/") + " ($code)"
+  }
+    .getOrDefault(packageName)
+  return userAgentOf(
+    app,
+    UserAgentProduct,
+    "Android/${Build.VERSION.RELEASE}",
+    Build.SUPPORTED_ABIS.firstOrNull()?.let { "($it)" },
+  )
 }

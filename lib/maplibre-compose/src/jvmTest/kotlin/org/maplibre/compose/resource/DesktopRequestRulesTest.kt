@@ -14,7 +14,7 @@ import org.maplibre.compose.testing.runMapTest
 class DesktopRequestRulesTest {
 
   /** A request as the server received it. */
-  private data class Received(val pathAndQuery: String, val header: String?)
+  private data class Received(val pathAndQuery: String, val header: String?, val userAgent: String?)
 
   @Test
   fun native_sends_the_url_and_headers_that_the_rules_produce() = runMapTest {
@@ -25,6 +25,7 @@ class DesktopRequestRulesTest {
         Received(
           exchange.requestURI.rawPath + "?" + exchange.requestURI.rawQuery,
           exchange.requestHeaders.getFirst(HeaderName),
+          exchange.requestHeaders.getFirst("User-Agent"),
         )
       val body = EmptyStyle.encodeToByteArray()
       exchange.responseHeaders.add("Content-Type", "application/json")
@@ -44,7 +45,10 @@ class DesktopRequestRulesTest {
         )
         addQueryParameters("http://127.0.0.1:*/style.json?*", mapOf("key" to "a b", "n" to "ü"))
         // Header rules see the URL after the query parameter rules add to it.
-        addHeaders("http://127.0.0.1:*/style.json?v=1&key=*", mapOf(HeaderName to "yes"))
+        addHeaders(
+          "http://127.0.0.1:*/style.json?v=1&key=*",
+          mapOf(HeaderName to "yes", "User-Agent" to "RuleTest/1.0"),
+        )
       }
       val fixture = BridgeMapFixture.create(resourceConfig = MapResourceConfig(interceptor = rules))
       fixture.use {
@@ -55,7 +59,10 @@ class DesktopRequestRulesTest {
       val expected =
         assertNotNull(rules.rewriteUrl(MapResourceRequest(styleUrl, MapResourceKind.Style)))
       assertEquals("$origin/style.json?v=1&key=a%20b&n=%C3%BC", expected)
-      assertEquals(Received(expected.removePrefix(origin), "yes"), received.first())
+      assertEquals(
+        Received(expected.removePrefix(origin), "yes", "RuleTest/1.0"),
+        received.first(),
+      )
     } finally {
       server.stop(0)
     }

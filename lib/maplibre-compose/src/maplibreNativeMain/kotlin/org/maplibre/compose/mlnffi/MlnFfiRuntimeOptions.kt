@@ -14,6 +14,8 @@ import org.maplibre.compose.resource.MlnFfiResourceProviderFactory
 internal data class MlnFfiRuntimeOptions(
   val cacheFile: Path,
   val maximumCacheSizeBytes: Long? = null,
+  /** The runtime's default User-Agent, or null for MapLibre's own. */
+  val userAgent: String? = null,
   val requestInterceptor: MapRequestInterceptor? = null,
   val resourceProvider: MapResourceProvider? = null,
   val logger: MapLog? = MapLog,

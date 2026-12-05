@@ -38,6 +38,7 @@ import org.maplibre.nativeffi.GestureDeltaEnd
 import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GesturePointerFlag
@@ -68,6 +69,10 @@ internal class NativeGestureInput(
   private val ticker = GestureTicker(target, scope, ::answer)
   private var configured: Pair<CameraSettings, TapDragBinding>? = null
 
+  /** Compose's slops in logical pixels, which the recognizer's drags and transforms wait for. */
+  private var slops: GestureSlops? = null
+  private var appliedOptions: GestureOptions? = null
+
   /** The camera authority of the pointers and deltas in progress. */
   private var token: CameraInputToken? = null
 
@@ -80,15 +85,7 @@ internal class NativeGestureInput(
   /**
    * A pointer that the recognizer holds. A pointer without [drags] only taps, so it never moves.
    */
-  private class Pressed(
-    val id: UInt,
-    val kind: PointerKind,
-    val downPosition: Offset,
-    val drags: Boolean,
-  ) {
-    /** The moves that wait for the gesture to pass the touch slop. */
-    val waiting = mutableListOf<Move>()
-  }
+  private class Pressed(val id: UInt, val drags: Boolean)
 
   private var nextPointerId = 1u
 
@@ -104,10 +101,16 @@ internal class NativeGestureInput(
   }
 
   fun configure(value: InputConfiguration) {
-    val next = value.camera.settings to value.bindings.tapDrag
-    if (configured == next) return
-    configured = next
-    target.setGestureOptions(next.first.toGestureOptions(next.second))
+    configured = value.camera.settings to value.bindings.tapDrag
+    applyOptions()
+  }
+
+  private fun applyOptions() {
+    val (camera, tapDrag) = configured ?: return
+    val options = camera.toGestureOptions(tapDrag, slops)
+    if (options == appliedOptions) return
+    appliedOptions = options
+    target.setGestureOptions(options)
   }
 
   fun cancel() {
@@ -239,6 +242,8 @@ internal class NativeGestureInput(
 
   /** Translates the pointer events of this node until it leaves the composition. */
   suspend fun PointerInputScope.recognize(scrollConverter: ScrollConverter) {
+    slops = GestureSlops(touch = (viewConfiguration.touchSlop / density).toDouble())
+    applyOptions()
     try {
       awaitPointerEventScope {
         while (true) {
@@ -247,7 +252,7 @@ internal class NativeGestureInput(
             event.type == PointerEventType.Scroll ->
               onScroll(event, this, scrollConverter(event, this, size))
             isPlatformTransform(event.type) -> onPlatformTransform(event, this)
-            else -> onPointers(event, this, viewConfiguration.touchSlop)
+            else -> onPointers(event, this)
           }
         }
       }
@@ -258,19 +263,16 @@ internal class NativeGestureInput(
   }
 
   /**
-   * Whether the held pointers' moves reach the recognizer. A touch gesture's moves wait until one
-   * of its pointers passes the touch slop, so a child or parent that claims the drag first, as a
-   * Compose drag does past the same slop, takes it before the map moves.
+   * Whether the recognizer took the held pointers' gesture: it passed its slop and moves the
+   * camera. Until then the map consumes none of their moves, so a child or parent that claims the
+   * pointers first, as a Compose drag or transform does past the same slop, takes them before the
+   * map moves.
    */
-  private var moving = false
+  private var claimed = false
 
-  private fun onPointers(
-    event: PointerEvent,
-    density: androidx.compose.ui.unit.Density,
-    touchSlop: Float,
-  ) {
-    // A pointer that something else claimed before the gesture moved the map leaves without a tap.
-    if (!moving && event.changes.any { it.id in pressed && it.isConsumed }) {
+  private fun onPointers(event: PointerEvent, density: androidx.compose.ui.unit.Density) {
+    // A pointer that something else claimed before the map did leaves without a tap.
+    if (!claimed && event.changes.any { it.id in pressed && it.isConsumed }) {
       cancelPointers()
       return
     }
@@ -289,23 +291,7 @@ internal class NativeGestureInput(
           change.historical.map { Move(change, it.position, it.uptimeMillis) } +
             Move(change, change.position, change.uptimeMillis)
         }
-    if (!moving) {
-      for (move in moves) checkNotNull(pressed[move.change.id]).waiting += move
-      val passed =
-        pressed.values.any { held ->
-          held.kind == PointerKind.MOUSE ||
-            held.waiting.any { (it.position - held.downPosition).getDistance() > touchSlop }
-        }
-      if (passed) {
-        moving = true
-        accept()
-        val waiting = pressed.values.flatMap { it.waiting }
-        pressed.values.forEach { it.waiting.clear() }
-        send(waiting, density)
-      }
-    } else {
-      send(moves, density)
-    }
+    send(moves, density)
 
     for (change in event.changes) {
       when {
@@ -332,7 +318,12 @@ internal class NativeGestureInput(
     for (move in moves.sortedBy { it.uptime }) {
       val id = pressed[move.change.id]?.id ?: continue
       val input = GestureInput.PointerMove(GesturePointer(id, move.position.toPoint(density)))
-      if (handle(input, eventTime(move.uptime))?.handled == true) move.change.consume()
+      val result = handle(input, eventTime(move.uptime)) ?: continue
+      if (result.pointerGestureActive && !claimed) {
+        claimed = true
+        accept()
+      }
+      if (claimed && result.handled) move.change.consume()
     }
   }
 
@@ -359,7 +350,7 @@ internal class NativeGestureInput(
     if (pressed.isEmpty()) uptimeOffset = null
     val id = nextPointerId++
     val kind = change.type.toKind()
-    pressed[change.id] = Pressed(id, kind, change.position, drags = dragAction != null)
+    pressed[change.id] = Pressed(id, drags = dragAction != null)
     downs[id] = sample
     // Touches pinch, twist, and tilt together, and a held second tap zooms.
     val flags =
@@ -411,7 +402,7 @@ internal class NativeGestureInput(
   }
 
   private fun endPointers() {
-    moving = false
+    claimed = false
     token?.complete()
     token = null
   }

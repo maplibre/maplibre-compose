@@ -89,6 +89,7 @@ internal class RecordingRecognizerTarget(private val state: MapState) :
         boxZoomActive = false,
         boxZoom = ScreenBox(),
         events = emptyList(),
+        pointerGestureActive = false,
       )
   }
 }

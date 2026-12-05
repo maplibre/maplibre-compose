@@ -323,19 +323,27 @@ class MlnFfiMapCompositionTest {
           onAllNodesWithTag(MapLoadPlaceholderTag).fetchSemanticsNodes().isEmpty()
       }
       val before = state.cameraPosition
-      // Small steps cross the map's former component thresholds before host touch slop.
-      // Move both contacts in one event so pair motion does not include artificial pan/twist.
-      for (kind in 0..2) {
+      // Small steps cross the recognizer's axis thresholds before host touch slop. Kinds: pan,
+      // outward pinch, twist, inward pinch. Move both contacts in one event so pair motion does
+      // not include artificial pan/twist.
+      for (kind in 0..3) {
         pans = 0
         pinches = 0
         twists = 0
         performTouchInputOnUiThread(onNodeWithTag("map")) {
-          down(0, point(90f, 150f))
-          down(1, point(210f, 150f))
+          val startRadius = if (kind == 3) 120f else 60f
+          down(0, point(150f - startRadius, 150f))
+          down(1, point(150f + startRadius, 150f))
           repeat(40) { index ->
             val step = index + 1f
             val centerX = 150f + if (kind == 0) step else 0f
-            val radius = 60f + if (kind == 1) step else 0f
+            // The inward pinch starts wider, so that Compose's detector passes its slop.
+            val radius =
+              when (kind) {
+                1 -> 60f + step
+                3 -> 120f - step
+                else -> 60f
+              }
             val angle = if (kind == 2) step * 0.75f * kotlin.math.PI / 180.0 else 0.0
             val dx = (radius * cos(angle)).toFloat()
             val dy = (radius * sin(angle)).toFloat()
@@ -350,7 +358,8 @@ class MlnFfiMapCompositionTest {
         assertEquals(before, state.cameraPosition, "camera changed during transform $kind")
         when (kind) {
           0 -> assertTrue(pans > 0, "child received no pan")
-          1 -> assertTrue(pinches > 0, "child received no pinch")
+          1,
+          3 -> assertTrue(pinches > 0, "child received no pinch")
           2 -> assertTrue(twists > 0, "child received no twist")
         }
       }

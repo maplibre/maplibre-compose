@@ -116,7 +116,7 @@ class MapRequestRulesTest {
       MapRequestRules { addQueryParameters("**", mapOf("" to "v")) }
     }
     assertFailsWith<IllegalArgumentException> {
-      MapRequestRules { addHeaders("**", mapOf("User-Agent" to "v")) }
+      MapRequestRules { addHeaders("**", mapOf("Host" to "v")) }
     }
     assertFailsWith<IllegalArgumentException> {
       MapRequestRules { addHeaders("**", mapOf("Bad Name" to "v")) }

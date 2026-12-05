@@ -14,3 +14,5 @@ internal actual fun defaultCacheFile(): Path {
 }
 
 internal actual fun initializeNativePlatform() {}
+
+internal actual fun defaultUserAgent(): String? = appleUserAgent("iOS")
