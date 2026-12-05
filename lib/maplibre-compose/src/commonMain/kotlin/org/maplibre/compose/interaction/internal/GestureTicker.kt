@@ -14,7 +14,7 @@ import org.maplibre.nativeffi.GestureResult
  * Each tick's result goes to [onResult]. [scope] needs a frame clock.
  */
 internal class GestureTicker(
-  private val target: NativeGestureTarget,
+  private val target: GestureInputTarget,
   private val scope: CoroutineScope,
   private val onResult: (GestureResult) -> Unit,
 ) {

@@ -34,7 +34,7 @@ internal fun mapRuntimeForTest(
   closeResources: suspend () -> Unit = {},
 ): MapRuntime =
   MapRuntime(
-    platformContext = null,
+    mlnFfiRuntime = null,
     closeResources = closeResources,
     logger = logger,
     physicalScope = physicalScope,

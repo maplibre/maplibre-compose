@@ -8,7 +8,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
-import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 

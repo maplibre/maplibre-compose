@@ -9,7 +9,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.DefaultStyleCompositionEvaluator
 import org.maplibre.compose.map.MapAdapter
@@ -208,8 +207,9 @@ internal class RecordingMapCallbacks(
     callbacks?.onEvent(map, event)
   }
 
-  override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? =
+  override fun resolveMissingImage(map: MapAdapter, imageId: String) {
     callbacks?.resolveMissingImage(map, imageId)
+  }
 
   override fun onGestureActive(map: MapAdapter, active: Boolean) {
     events += "gesture($active)"

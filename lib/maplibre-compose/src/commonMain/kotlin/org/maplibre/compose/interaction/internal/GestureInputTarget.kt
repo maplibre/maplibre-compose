@@ -1,17 +1,25 @@
 package org.maplibre.compose.interaction.internal
 
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import org.maplibre.compose.camera.internal.CameraInputToken
-import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.ScreenPoint
+import org.maplibre.spatialk.geojson.Position
 
 /**
- * A presented MapLibre Native map, whose gesture recognizer turns the input that compose translates
- * into camera movement. Main thread only.
+ * A presented map, whose gesture recognizer turns the input that Compose translates into camera
+ * movement. Screen distances are dp. Main thread only.
  */
-internal interface NativeGestureTarget : GestureInputTarget {
+internal interface GestureInputTarget {
+  val isGestureReady: Boolean
+
+  /** Revokes accepted commands and submits backend cancellation. */
+  fun cancelGesture(token: CameraInputToken)
+
+  fun positionFromScreenLocation(offset: DpOffset): Position?
+
   /** Accepted input invalidates older asynchronous camera fallthrough, such as a tap's zoom. */
   fun observeInput(): Long
 
@@ -53,5 +61,5 @@ internal interface NativeGestureTarget : GestureInputTarget {
 }
 
 /** The middle of the map, around which input without a position zooms and turns. */
-internal fun NativeGestureTarget.viewportCenter(): ScreenPoint =
+internal fun GestureInputTarget.viewportCenter(): ScreenPoint =
   ScreenPoint(viewportSize.width.value / 2.0, viewportSize.height.value / 2.0)

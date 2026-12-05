@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
+import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.MapInputAttachment
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.style.StyleBinding

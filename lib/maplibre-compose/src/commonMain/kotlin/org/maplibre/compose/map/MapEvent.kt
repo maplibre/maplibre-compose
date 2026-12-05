@@ -44,7 +44,7 @@ public sealed interface MapEvent {
    *
    * @property animated True for an animated transition and false for an immediate change.
    */
-  public data class CameraMoveStarted internal constructor(val animated: Boolean?) : MapEvent
+  public data class CameraMoveStarted internal constructor(val animated: Boolean) : MapEvent
 
   /** The camera reached a new value inside a change that [CameraMoveStarted] began. */
   public data object CameraMoved : MapEvent
@@ -54,7 +54,7 @@ public sealed interface MapEvent {
    *
    * @property animated True for an animated transition and false for an immediate change.
    */
-  public data class CameraMoveEnded internal constructor(val animated: Boolean?) : MapEvent
+  public data class CameraMoveEnded internal constructor(val animated: Boolean) : MapEvent
 
   /**
    * The engine finished rendering one frame.

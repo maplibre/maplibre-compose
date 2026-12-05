@@ -77,8 +77,7 @@ class EngineEventTest {
         "the move reported no progress: ${fixture.engineEvents}",
       )
 
-      val animated = (fixture.engineEvents[started] as MapEvent.CameraMoveStarted).animated
-      assertEquals(true, animated)
+      assertTrue((fixture.engineEvents[started] as MapEvent.CameraMoveStarted).animated)
     }
   }
 

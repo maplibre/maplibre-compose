@@ -20,7 +20,7 @@ class RuntimeBoundOfflineStorageTest {
   fun runtime_without_storage_fails() = runTest {
     val runtime =
       MapRuntime(
-        platformContext = null,
+        mlnFfiRuntime = null,
         closeResources = {},
         logger = null,
         mainDispatcher = TestMainDispatcher(),
@@ -125,7 +125,7 @@ class RuntimeBoundOfflineStorageTest {
     closeResources: suspend () -> Unit = {},
   ) =
     MapRuntime(
-      platformContext = null,
+      mlnFfiRuntime = null,
       closeResources = closeResources,
       logger = null,
       createOfflineStorage = { RuntimeBoundOfflineStorage(backend, it) },

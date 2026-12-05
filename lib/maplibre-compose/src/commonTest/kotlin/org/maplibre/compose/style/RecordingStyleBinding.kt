@@ -7,17 +7,22 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import org.maplibre.compose.layers.TestLayer
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.sources.CustomGeometrySourceOptions
 import org.maplibre.compose.sources.CustomVectorTileSourceOptions
 import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.GeoJsonOptions
 import org.maplibre.compose.sources.GeometryTileProvider
 import org.maplibre.compose.sources.Source
 import org.maplibre.compose.sources.TileCoordinate
 import org.maplibre.compose.sources.VectorTileProvider
+import org.maplibre.compose.sources.putGeoJsonOptions
 import org.maplibre.compose.sources.reconstructedSource
+import org.maplibre.compose.sources.toDataJson
 import org.maplibre.compose.util.PreparedImage
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
@@ -30,7 +35,6 @@ internal class RecordingStyleBinding(
   images: List<Pair<String, ImageBitmap>> = emptyList(),
   sources: List<Source> = emptyList(),
   layers: List<TestLayer> = emptyList(),
-  override val supportsRasterDemScheme: Boolean = true,
   private val refusedSourceRemovals: Set<String> = emptySet(),
   private val refusedImageReplacements: Set<String> = emptySet(),
   private val refusedLayerProperties: Set<String> = emptySet(),
@@ -152,6 +156,20 @@ internal class RecordingStyleBinding(
     sources[sourceId] = source
     return acceptedStyleCommand()
   }
+
+  override fun addGeoJsonSource(
+    sourceId: String,
+    data: GeoJsonData,
+    options: GeoJsonOptions,
+  ): StyleCommand =
+    addSource(
+      sourceId,
+      buildJsonObject {
+        put("type", "geojson")
+        put("data", data.toDataJson())
+        putGeoJsonOptions(options)
+      },
+    )
 
   override fun removeSource(sourceId: String): StyleCommand {
     if (sourceId in refusedSourceRemovals) {
@@ -333,8 +351,6 @@ internal class RecordingStyleBinding(
   override fun setTransition(options: TransitionOptions) {
     transition = options
   }
-
-  override val supportsPlacementTransitions: Boolean = true
 
   override suspend fun placementTransitions(): Boolean? = placementTransitionsEnabled.takeIf {
     isLoaded

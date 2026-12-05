@@ -7,8 +7,6 @@ import org.maplibre.compose.sources.CustomVectorTileSourceOptions
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonOptions
 import org.maplibre.compose.sources.GeometryTileProvider
-import org.maplibre.compose.sources.RasterDemDecoding
-import org.maplibre.compose.sources.TileSetOptions
 import org.maplibre.compose.sources.VectorTileProvider
 import org.maplibre.compose.util.ImageStretch
 import org.maplibre.compose.util.PreparedImage
@@ -43,14 +41,6 @@ internal sealed interface SourceDefinition {
     override val id: String,
     val options: CustomVectorTileSourceOptions,
     val provider: VectorTileProvider,
-  ) : SourceDefinition
-
-  data class RasterDem(
-    override val id: String,
-    val tiles: List<String>,
-    val options: TileSetOptions,
-    val tileSize: Int,
-    val decoding: RasterDemDecoding,
   ) : SourceDefinition
 }
 

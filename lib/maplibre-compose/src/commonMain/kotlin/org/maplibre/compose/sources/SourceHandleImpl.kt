@@ -412,7 +412,6 @@ internal fun sourceKind(definition: SourceDefinition?, source: Source?): String?
     is SourceDefinition.CustomVector -> "custom-vector"
     is SourceDefinition.GeoJson -> "geojson"
     is SourceDefinition.Image -> "image"
-    is SourceDefinition.RasterDem -> "raster-dem"
     is SourceDefinition.Json -> (definition.value["type"] as? JsonPrimitive)?.content
     null -> (source?.toJson()?.get("type") as? JsonPrimitive)?.content
   }

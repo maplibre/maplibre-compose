@@ -66,6 +66,7 @@ import org.maplibre.compose.layers.LayerHandle
 import org.maplibre.compose.layers.LayerSummary
 import org.maplibre.compose.layers.layerHandle
 import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceProvider
@@ -180,12 +181,16 @@ internal fun platformMainDispatcher(): CoroutineDispatcher =
 @Stable
 public class MapRuntime
 internal constructor(
-  internal val platformContext: Any?,
+  /**
+   * The engine runtime that this runtime's maps and snapshotters use, or null where MapLibre cannot
+   * load, such as in an IDE preview or a unit test.
+   */
+  mlnFfiRuntime: MlnFfiRuntime?,
   private val closeResources: suspend () -> Unit,
   internal val logger: MapLog?,
   /**
-   * Creates the offline storage from the runtime's open check. Only MapLibre Native passes one; its
-   * `offlineStorage` extension exposes the result.
+   * Creates the offline storage from the runtime's open check. Only the non-browser platforms pass
+   * one; their `offlineStorage` extension exposes the result.
    */
   createOfflineStorage: ((requireRuntimeOpen: () -> Unit) -> AutoCloseable)? = null,
   internal val physicalScope: CoroutineScope =
@@ -206,6 +211,11 @@ internal constructor(
   private val closure = CompletableDeferred<Result<Unit>>()
   private var closed = false
   private var closedState: Boolean by mutableStateOf(false)
+  private val mlnFfiRuntimeOrNull = mlnFfiRuntime
+
+  /** @throws IllegalStateException if this runtime has no engine runtime, as in an IDE preview. */
+  internal val mlnFfiRuntime: MlnFfiRuntime
+    get() = checkNotNull(mlnFfiRuntimeOrNull) { "This MapRuntime has no MapLibre runtime" }
 
   /** The storage from [createOfflineStorage], or null where the runtime has none. */
   internal val boundOfflineStorage: AutoCloseable? = createOfflineStorage?.invoke(::requireOpen)
@@ -1482,7 +1492,7 @@ private fun defaultMapRuntime(): MapRuntime {
   if (!LocalInspectionMode.current) return DefaultMapRuntime.instance
   val runtime = remember {
     MapRuntime(
-      platformContext = null,
+      mlnFfiRuntime = null,
       closeResources = {},
       logger = null,
       mainDispatcher = UnconfinedMain,

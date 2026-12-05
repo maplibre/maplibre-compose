@@ -35,7 +35,7 @@ class MlnFfiStylePresentationTest {
       val binding =
         MlnFfiStyleBinding(
           map = loaded.mapForTest,
-          owner = fixture.state.runtime.nativeOwner,
+          owner = fixture.state.runtime.mlnFfiRuntime,
           contents = LoadedStyleContents.read(loaded.mapForTest),
           sessionOpen = { loaded.isLoaded },
         )

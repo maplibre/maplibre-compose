@@ -17,15 +17,10 @@ import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.util.toStyleJson
 import org.maplibre.spatialk.geojson.toJson
 
-internal fun JsonObjectBuilder.putTileSetOptions(
-  options: TileSetOptions,
-  includeScheme: Boolean = true,
-) {
+internal fun JsonObjectBuilder.putTileSetOptions(options: TileSetOptions) {
   put("minzoom", options.minZoom)
   put("maxzoom", options.maxZoom)
-  if (includeScheme) {
-    put("scheme", options.scheme.value)
-  }
+  put("scheme", options.scheme.value)
   options.boundingBox?.let { box ->
     putJsonArray("bounds") {
       add(box.west)

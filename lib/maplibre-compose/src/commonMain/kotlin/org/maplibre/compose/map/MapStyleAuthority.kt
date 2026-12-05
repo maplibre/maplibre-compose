@@ -226,8 +226,9 @@ internal class MapStyleAuthority(
   }
 
   /**
-   * Starts resolution of a missing style image and returns the resolution, or null when no resolver
-   * is set, no style is loaded, or this state no longer accepts [adapter].
+   * Starts resolution of a missing style image and returns the resolution in flight, or null when
+   * no resolver is set, no style is loaded, or this state no longer accepts [adapter]. The engine
+   * does not wait for it, but a caller can await it to learn when the image has arrived.
    *
    * A repeated request for an id already resolving returns that resolution, so the tiles that ask
    * for the image while the first call runs share one resolver call.
@@ -263,7 +264,7 @@ internal class MapStyleAuthority(
   ) {
     var rememberFailure = false
     try {
-      if (binding.imageExists(imageId) == true) return
+      if (binding.imageExists(imageId)) return
       val resolved =
         try {
           resolver.resolve(MissingImageRequest(imageId))

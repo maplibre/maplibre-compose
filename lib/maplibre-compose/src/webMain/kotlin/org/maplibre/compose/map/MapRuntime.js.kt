@@ -4,10 +4,8 @@ import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
 import org.maplibre.compose.resource.MapRequestInterceptor
-import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceProvider
 
 @Immutable
@@ -48,35 +46,12 @@ public actual fun createMapRuntime(
   block: MapRuntimeOptions.Builder.() -> Unit,
 ): MapRuntime {
   val options = MapRuntimeOptions(from, block)
-  val logger = MapLog
-  val resourceConfig =
-    MapResourceConfig(options.requestInterceptor, options.resourceProvider, logger)
-  val mainDispatcher =
-    if (options.mainDispatcher === Dispatchers.Main) platformMainDispatcher()
-    else options.mainDispatcher
-  val owner =
-    MlnFfiRuntime(
-      MlnFfiRuntimeOptions(
-        requestInterceptor = options.requestInterceptor,
-        resourceProvider = options.resourceProvider,
-        logger = logger,
-        mainDispatcher = mainDispatcher,
-      ),
-      resourceConfig,
-    )
-  val runtime =
-    MapRuntime(
-      platformContext = owner,
-      closeResources = {
-        owner.close()
-        owner.awaitClosed()
-      },
-      logger = logger,
-      mainDispatcher = mainDispatcher,
-      createSnapshotterAdapter = { createNativeSnapshotterAdapter(owner) },
-      resourceConfig = resourceConfig,
-    )
-  owner.onFailure = { runtime.close() }
-  owner.start()
-  return runtime
+  return createMlnFfiMapRuntime(
+    MlnFfiRuntimeOptions(
+      requestInterceptor = options.requestInterceptor,
+      resourceProvider = options.resourceProvider,
+      logger = MapLog,
+      mainDispatcher = options.mainDispatcher.takeUnless { it === Dispatchers.Main },
+    ),
+  )
 }

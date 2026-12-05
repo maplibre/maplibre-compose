@@ -58,7 +58,7 @@ private fun rememberMlnFfiMapSession(
         renderBackend = renderBackend,
         scaleFactor = scaleFactor,
         layoutDirection = layoutDirection,
-        owner = state.runtime.nativeOwner,
+        owner = state.runtime.mlnFfiRuntime,
       )
     } as MlnFfiMapSession
 

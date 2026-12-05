@@ -1408,7 +1408,7 @@ class MapPresentationTest {
     assertNotNull(fixture.state.styleAuthority.resolveMissingImage(fixture.adapter, "icon")).await()
     assertNotNull(fixture.state.styleAuthority.resolveMissingImage(fixture.adapter, "icon")).await()
 
-    assertTrue(binding.imageExists("icon") == true)
+    assertTrue(binding.imageExists("icon"))
     assertEquals(1, calls, "the map asked the resolver twice for one image ID")
     fixture.close()
   }
@@ -1664,7 +1664,7 @@ class MapPresentationTest {
     resolution.await()
 
     assertTrue(
-      binding.imageExists("icon") == true,
+      binding.imageExists("icon"),
       "replacing the resolver abandoned the request that the engine made",
     )
     fixture.close()
@@ -1719,7 +1719,7 @@ class MapPresentationTest {
     assertNull(fixture.state.style.sources["owned"]!!.asMutable)
     assertNull(fixture.state.style.images["owned"]!!.asMutable)
     assertTrue(binding.getSource("owned") != null)
-    assertTrue(binding.imageExists("owned") == true)
+    assertTrue(binding.imageExists("owned"))
     fixture.close()
   }
 
@@ -1839,7 +1839,7 @@ class MapPresentationTest {
     fixture.state.durableStyleCallbacks().onStyleReady(fixture.adapter)
     assertNotNull(fixture.state.styleAuthority.resolveMissingImage(fixture.adapter, "shared"))
       .await()
-    assertTrue(binding.imageExists("shared") == true)
+    assertTrue(binding.imageExists("shared"))
 
     // A generated image ID can match one the resolver supplied; the declaration is not misuse.
     fixture.applyRevision(
@@ -1906,7 +1906,7 @@ class MapPresentationTest {
       )
     }
     assertEquals(StyleLoadState.Ready, fixture.state.style.loadState)
-    assertTrue(binding.imageExists("shared") == true)
+    assertTrue(binding.imageExists("shared"))
     fixture.close()
   }
 

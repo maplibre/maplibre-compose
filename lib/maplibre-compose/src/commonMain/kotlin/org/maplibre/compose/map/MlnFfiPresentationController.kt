@@ -5,12 +5,8 @@ import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
-import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.RenderSessionHandle
-
-internal val MapRuntime.nativeOwner: MlnFfiRuntime
-  get() = platformContext as MlnFfiRuntime
 
 /**
  * Owns one host attachment's render session and GPU target borrows for [MlnFfiMapSession].

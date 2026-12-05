@@ -2,8 +2,8 @@ package org.maplibre.compose.map
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
+import org.maplibre.compose.interaction.internal.GestureInputTarget
 
 /** Identifies the platform presentation host that owns the current UI surface. */
 @Composable internal expect fun mapPresentationHostIdentity(): Any

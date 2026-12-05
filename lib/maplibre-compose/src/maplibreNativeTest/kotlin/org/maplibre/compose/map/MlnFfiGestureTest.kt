@@ -162,7 +162,7 @@ class MlnFfiGestureTest {
           this + inputJob + InputFrameClock,
         )
       try {
-        // Fast enough to glide on every platform's momentum, short of half the world at zoom 0.
+        // Fast enough to glide, short of half the world at zoom 0.
         input.fling(DpOffset(400.dp, 0.dp))
 
         fixture.awaitUntil("the glide to end") { "gesture(false)" in fixture.events }

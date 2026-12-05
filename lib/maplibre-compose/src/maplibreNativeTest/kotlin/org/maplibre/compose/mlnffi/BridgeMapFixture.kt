@@ -32,7 +32,6 @@ import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.createNativeMapRuntime
-import org.maplibre.compose.map.nativeOwner
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
@@ -101,7 +100,7 @@ private constructor(
       renderBackend = driver.backends.producer,
       scaleFactor = initialExtent.scaleFactor,
       layoutDirection = LayoutDirection.Ltr,
-      owner = runtime.nativeOwner,
+      owner = runtime.mlnFfiRuntime,
     )
 
   fun bindState(state: MapState) {
@@ -532,7 +531,8 @@ private constructor(
     ): BridgeMapFixture {
       FfiTestPlatform.initialize()
       val driver = FfiTestPlatform.createRenderDriver()
-      val cacheFile = runtime?.nativeOwner?.options?.cacheFile ?: FfiTestPlatform.createCacheFile()
+      val cacheFile =
+        runtime?.mlnFfiRuntime?.options?.cacheFile ?: FfiTestPlatform.createCacheFile()
       return try {
         BridgeMapFixture(driver, cacheFile, initialExtent, resourceConfig, runtime, present)
       } catch (error: Throwable) {

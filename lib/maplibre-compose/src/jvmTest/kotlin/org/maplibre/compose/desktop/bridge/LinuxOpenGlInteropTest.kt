@@ -15,7 +15,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -79,7 +78,6 @@ import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.createNativeMapRuntime
-import org.maplibre.compose.map.nativeOwner
 import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
@@ -351,7 +349,7 @@ class LinuxOpenGlInteropTest {
 
         override fun onEvent(map: MapAdapter, event: MapEvent) {}
 
-        override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? = null
+        override fun resolveMissingImage(map: MapAdapter, imageId: String) {}
 
         override fun onGestureActive(map: MapAdapter, active: Boolean) {}
 
@@ -377,7 +375,7 @@ class LinuxOpenGlInteropTest {
         logger = null,
         renderBackend = host.backends.producer,
         layoutDirection = LayoutDirection.Ltr,
-        owner = runtime.nativeOwner,
+        owner = runtime.mlnFfiRuntime,
       )
 
     private val hostSession =
