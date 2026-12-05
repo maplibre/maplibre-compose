@@ -51,8 +51,8 @@ import org.maplibre.nativeffi.Wake
  * the host has finished reading them.
  *
  * A host that presents to a [PlatformWindowTarget] or a [MetalSurfaceTarget] can keep its session
- * when its window or layer goes away: [releaseTarget] lets go of it, and the next frame gives the
- * session the host's next one.
+ * when its window or layer goes away: [MlnFfiPresentationController.releaseTarget] lets go of it,
+ * and the next frame gives the session the host's next one.
  */
 internal actual fun createMlnFfiPresentation(
   backend: MapRenderBackend,
