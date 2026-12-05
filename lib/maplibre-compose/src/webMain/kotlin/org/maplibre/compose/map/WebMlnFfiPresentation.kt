@@ -108,15 +108,12 @@ internal class WebMlnFfiPresentation(
         driver = RenderDriverKind.CALLER_GRAPHICS_THREAD,
         producerSyncKinds = GpuSyncKindFlag.QUEUE_ORDER or GpuSyncKindFlag.CPU_COMPLETE,
         frameWake = Wake { if (!releaseRequested && !rendering) host.requestFrame() },
+        // Only the host's frame pass demands a frame, so a paused host draws nothing while driver
+        // work, such as queries, still runs.
         redrawWake =
           Wake {
             redrawRequested = true
-            if (!releaseRequested) {
-              if (!rendering && phase == Phase.Ready) {
-                queueDemand(this)
-              }
-              host.requestFrame()
-            }
+            if (!releaseRequested) host.requestFrame()
           },
         // A ready Compose session's work runs in the next frame pass, inside Compose's GL period.
         driverWorkWake =
@@ -256,9 +253,6 @@ internal class WebMlnFfiPresentation(
   override fun requestRender() {
     val current = attachment ?: return
     current.redrawRequested = true
-    if (!current.rendering && current.phase == Phase.Ready && !current.releaseRequested) {
-      queueDemand(current)
-    }
     current.host.requestFrame()
   }
 
@@ -423,7 +417,6 @@ internal class WebMlnFfiPresentation(
       current.redrawRequested = true
       attachCount++
       onAttached()
-      queueDemand(current)
       current.host.requestFrame()
     }
 
@@ -517,7 +510,6 @@ internal class WebMlnFfiPresentation(
           current.redrawRequested = true
           retargetCount++
           onAttached()
-          queueDemand(current)
           current.host.requestFrame()
         }
         current.serviceNow(notifyHostGlState = false)
