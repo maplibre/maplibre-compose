@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import org.jetbrains.compose.resources.stringResource
-import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.map
 import org.maplibre.compose.generated.map_engaged
@@ -65,7 +64,6 @@ internal fun Modifier.mapInput(
   rotaryNotchPixels: Float,
   boxZoom: BoxZoomPreview,
 ): Modifier {
-  val gestures = target as NativeGestureTarget
   // The semantics block observes no snapshot state, so engagement is read here.
   val engaged = focus.isEngaged
   val currentOptions = rememberUpdatedState(options)
@@ -73,9 +71,9 @@ internal fun Modifier.mapInput(
   val haptics = rememberUpdatedState(rememberBearingHapticFeedback())
   val scrollConverter = rememberScrollConverter()
   val input =
-    remember(gestures, focus) {
+    remember(target, focus) {
       NativeGestureInput(
-        gestures,
+        target,
         scope,
         focusRequester,
         focus,
@@ -97,13 +95,11 @@ internal fun Modifier.mapInput(
     }
     // Key and rotary events reach the focused node, so these precede the focus target in the chain.
     .onKeyEvent {
-      focus.isFocused &&
-        (gestures.isGestureReady || it.type == KeyEventType.KeyUp) &&
-        input.onKey(it)
+      focus.isFocused && (target.isGestureReady || it.type == KeyEventType.KeyUp) && input.onKey(it)
     }
     .onRotaryScrollEvent {
       focus.isFocused &&
-        gestures.isGestureReady &&
+        target.isGestureReady &&
         rotary &&
         input.onRotary(it.verticalScrollPixels / rotaryNotchPixels)
     }

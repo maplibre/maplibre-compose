@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.interaction.internal.CameraConfiguration
 import org.maplibre.compose.interaction.internal.CameraSettings
+import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapAttachment
 import org.maplibre.compose.map.MapAttachmentChangedException

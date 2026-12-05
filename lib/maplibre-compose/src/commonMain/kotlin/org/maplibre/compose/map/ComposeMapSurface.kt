@@ -30,7 +30,11 @@ import kotlinx.coroutines.launch
 internal interface ComposeMapSurface {
   val maximumFps: Int?
 
-  /** WebGL shares Compose's context and must finish rendering before layout starts. */
+  /**
+   * True when [prepare] runs in the display frame callback, before layout, instead of during
+   * measurement. The browser's WebGL surface shares Compose's GL context, so it must finish
+   * rendering before Compose starts its own pass.
+   */
   val preparesOnFrame: Boolean
     get() = false
 

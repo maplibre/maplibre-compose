@@ -3,9 +3,7 @@ package org.maplibre.compose.style
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.put
 import org.maplibre.compose.layers.LayerSummary
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.sources.CustomGeometrySourceOptions
@@ -16,9 +14,6 @@ import org.maplibre.compose.sources.GeometryTileProvider
 import org.maplibre.compose.sources.Source
 import org.maplibre.compose.sources.TileCoordinate
 import org.maplibre.compose.sources.VectorTileProvider
-import org.maplibre.compose.sources.putGeoJsonOptions
-import org.maplibre.compose.sources.rasterDemSourceJson
-import org.maplibre.compose.sources.toDataJson
 import org.maplibre.compose.util.PreparedImage
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
@@ -81,8 +76,8 @@ internal interface StyleBinding {
 
   fun removeImage(id: String): StyleCommand
 
-  /** @return whether [id] exists, or null when the implementation cannot determine the result. */
-  suspend fun imageExists(id: String): Boolean?
+  /** @return whether the style holds an image with [id]. */
+  suspend fun imageExists(id: String): Boolean
 
   suspend fun getSource(id: String): Source?
 
@@ -182,19 +177,10 @@ internal interface StyleBinding {
   /** Replaces the loaded style's global transition. */
   fun setTransition(options: TransitionOptions)
 
-  /** Returns true if this engine can switch the symbol placement cross-fade at runtime. */
-  val supportsPlacementTransitions: Boolean
-
-  /**
-   * @return whether symbol placement changes cross-fade. An engine without
-   *   [supportsPlacementTransitions] reports true.
-   */
+  /** @return whether symbol placement changes cross-fade. */
   suspend fun placementTransitions(): Boolean?
 
-  /**
-   * Sets whether symbol placement changes cross-fade. An engine without
-   * [supportsPlacementTransitions] logs a warning and keeps the cross-fade.
-   */
+  /** Sets whether symbol placement changes cross-fade. */
   fun setPlacementTransitions(enabled: Boolean)
 
   /** Reads effective global values. */
@@ -230,11 +216,6 @@ internal interface StyleBinding {
    */
   fun setProjection(projection: JsonObject)
 
-  /**
-   * Returns true if this engine accepts `scheme` on a raster DEM source. The style spec omits it.
-   */
-  val supportsRasterDemScheme: Boolean
-
   /** Adds a source from its style-spec definition. */
   fun addSource(sourceId: String, source: JsonObject): StyleCommand
 
@@ -252,21 +233,6 @@ internal interface StyleBinding {
         addCustomGeometrySource(definition.id, definition.options, definition.provider)
       is SourceDefinition.CustomVector ->
         addCustomVectorSource(definition.id, definition.options, definition.provider)
-      is SourceDefinition.RasterDem -> {
-        val json =
-          try {
-            rasterDemSourceJson(
-              tiles = definition.tiles,
-              options = definition.options,
-              tileSize = definition.tileSize,
-              decoding = definition.decoding,
-              includeScheme = supportsRasterDemScheme,
-            )
-          } catch (error: StyleMutationException) {
-            return rejectedStyleCommand(error)
-          }
-        addSource(definition.id, json)
-      }
     }
   }
 
@@ -298,19 +264,8 @@ internal interface StyleBinding {
   /** Sets an image source's four corners in MapLibre order. */
   fun setImageSourceCoordinates(sourceId: String, coordinates: List<Position>)
 
-  /**
-   * Adds a GeoJSON source from its data and options. The default implementation writes style-spec
-   * JSON. An engine can override this function to use a typed API.
-   */
-  fun addGeoJsonSource(sourceId: String, data: GeoJsonData, options: GeoJsonOptions): StyleCommand =
-    addSource(
-      sourceId,
-      buildJsonObject {
-        put("type", "geojson")
-        put("data", data.toDataJson())
-        putGeoJsonOptions(options)
-      },
-    )
+  /** Adds a GeoJSON source from its data and options. */
+  fun addGeoJsonSource(sourceId: String, data: GeoJsonData, options: GeoJsonOptions): StyleCommand
 
   /**
    * Submits immutable [data] to the current installation of [sourceId].

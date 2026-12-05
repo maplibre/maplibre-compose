@@ -27,7 +27,6 @@ import org.maplibre.compose.map.MapStateCallbacks
 import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.createMapRuntime
-import org.maplibre.compose.map.nativeOwner
 import org.maplibre.compose.mlnffi.ComposeRenderBackend
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
@@ -54,7 +53,7 @@ internal class WebMlnFfiMapFixture(private var extent: MapExtent) : MapFixture {
     )
   private val mlnSession =
     MlnFfiMapSession(
-      owner = runtime.nativeOwner,
+      owner = runtime.mlnFfiRuntime,
       lifecycleAuthority = state.lifecycle,
       renderBackend = MapRenderBackend.OpenGl,
       callbacks = recorder,

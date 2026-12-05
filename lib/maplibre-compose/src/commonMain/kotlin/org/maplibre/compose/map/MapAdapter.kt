@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.camera.CameraAnchor
@@ -194,10 +193,10 @@ internal interface MapAdapter {
     fun onEvent(map: MapAdapter, event: MapEvent)
 
     /**
-     * Starts resolution of the style image [imageId] that the loaded style does not hold, and
-     * returns the resolution. Null means that nothing will supply the image.
+     * Reports that the loaded style lacks the style image [imageId]. The state may supply it later
+     * through the style binding; the engine does not wait for it.
      */
-    fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>?
+    fun resolveMissingImage(map: MapAdapter, imageId: String)
 
     /**
      * Reports whether a gesture holds the camera. MapLibre Native does not emit this; the session's
@@ -233,7 +232,7 @@ internal object EmptyMapAdapterCallbacks : MapAdapter.Callbacks {
 
   override fun onEvent(map: MapAdapter, event: MapEvent) = Unit
 
-  override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? = null
+  override fun resolveMissingImage(map: MapAdapter, imageId: String) = Unit
 
   override fun onGestureActive(map: MapAdapter, active: Boolean) = Unit
 
@@ -285,8 +284,9 @@ internal class MapStateCallbacks(
     owner.attachmentAuthority.onEvent(map, event)
   }
 
-  override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? =
+  override fun resolveMissingImage(map: MapAdapter, imageId: String) {
     owner.styleAuthority.resolveMissingImage(map, imageId)
+  }
 
   override fun onGestureActive(map: MapAdapter, active: Boolean) {
     owner.attachmentAuthority.setGestureActive(map, active)

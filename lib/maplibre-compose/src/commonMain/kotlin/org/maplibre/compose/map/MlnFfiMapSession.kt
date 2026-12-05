@@ -29,8 +29,8 @@ import org.maplibre.compose.expressions.ast.CompiledExpression
 import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.interaction.internal.CameraSettings
+import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
-import org.maplibre.compose.interaction.internal.NativeGestureTarget
 import org.maplibre.compose.interaction.internal.toGestureOptions
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MapRenderBackend
@@ -125,7 +125,7 @@ internal class MlnFfiMapSession(
   scaleFactor: Double = 1.0,
   internal var layoutDirection: LayoutDirection,
   private val owner: MlnFfiRuntime,
-) : MapAdapter, MlnFfiMapRenderer, MlnFfiRenderSessions, NativeGestureTarget {
+) : MapAdapter, MlnFfiMapRenderer, MlnFfiRenderSessions, GestureInputTarget {
 
   internal var callbacks: MapAdapter.Callbacks = callbacks
   internal var durableCallbacks: MapAdapter.Callbacks = EmptyMapAdapterCallbacks

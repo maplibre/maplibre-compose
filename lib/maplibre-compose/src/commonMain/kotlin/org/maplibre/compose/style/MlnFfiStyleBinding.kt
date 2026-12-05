@@ -261,7 +261,7 @@ internal open class MlnFfiStyleBinding(
 
   override fun removeImage(id: String): StyleCommand = command { it.removeStyleImage(id) }
 
-  override suspend fun imageExists(id: String): Boolean? = query { it.getStyleImage(id) } != null
+  override suspend fun imageExists(id: String): Boolean = query { it.getStyleImage(id) } != null
 
   override suspend fun getSource(id: String): Source? = query {
     it.getStyleSource(id)
@@ -349,9 +349,6 @@ internal open class MlnFfiStyleBinding(
     it.getStyleSource(sourceId)
   }
     ?.isVolatile
-
-  final override val supportsRasterDemScheme: Boolean
-    get() = true
 
   override fun addSource(sourceId: String, source: JsonObject): StyleCommand =
     addSourceWith { map ->
@@ -839,8 +836,6 @@ internal open class MlnFfiStyleBinding(
     write("The style transition") { it.setStyleTransitionOptions(next) }
     transitionOptions = next
   }
-
-  override val supportsPlacementTransitions: Boolean = true
 
   override suspend fun placementTransitions(): Boolean? =
     query { it.getStyleTransitionOptions() }.enablePlacementTransitions ?: true

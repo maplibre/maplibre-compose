@@ -60,7 +60,7 @@ import org.maplibre.nativeffi.ScreenPoint
  * input of their own, so they become deltas.
  */
 internal class NativeGestureInput(
-  private val target: NativeGestureTarget,
+  private val target: GestureInputTarget,
   private val scope: CoroutineScope,
   private val focusRequester: FocusRequester,
   private val focus: InputFocus,

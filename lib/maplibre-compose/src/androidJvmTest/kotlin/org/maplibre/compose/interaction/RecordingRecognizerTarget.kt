@@ -4,9 +4,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.internal.CameraInputToken
+import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
 import org.maplibre.compose.interaction.internal.MapInputAttachment
-import org.maplibre.compose.interaction.internal.NativeGestureTarget
 import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.PresentationTestAdapter
@@ -22,7 +22,7 @@ import org.maplibre.spatialk.geojson.Position
  * answers with [result].
  */
 internal class RecordingRecognizerTarget(private val state: MapState) :
-  PresentationTestAdapter(), NativeGestureTarget {
+  PresentationTestAdapter(), GestureInputTarget {
   val inputs = mutableListOf<GestureInput>()
   var slops: GestureSlops? = null
     private set

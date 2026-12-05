@@ -137,19 +137,12 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
         }
       }
     }
-    // A frame without stats has no completeness, so the idle event also counts as the first
-    // complete
-    // frame.
     val firstFrame =
       scope.async(start = CoroutineStart.UNDISPATCHED) {
         state.events.first { event ->
-          val complete =
-            when (event) {
-              is MapEvent.FrameRendered -> event.stats?.mode == RenderStats.Mode.Full
-              MapEvent.Idle -> true
-              else -> false
-            }
-          complete && state.style.loadState is StyleLoadState.Ready
+          event is MapEvent.FrameRendered &&
+            event.stats?.mode == RenderStats.Mode.Full &&
+            state.style.loadState is StyleLoadState.Ready
         }
         sinceCreation()
       }

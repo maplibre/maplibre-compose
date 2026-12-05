@@ -8,6 +8,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.Json
@@ -139,7 +140,7 @@ class LayerPropertyRoundTripTest {
       layer.root("filter", JsonNull)
       style.run { installation.update(layer.definition()) }
       val cleared = fixture.readLayerProperty(layer.id, "filter")
-      assertTrue(cleared == null || cleared == JsonNull, "cleared filter: $cleared")
+      assertNull(cleared, "cleared filter: $cleared")
       assertEquals(emptyList(), fixture.errors)
     }
   }
@@ -170,11 +171,8 @@ class LayerPropertyRoundTripTest {
       layer.paintTransition("background-color", null)
       style.run { installation.update(layer.definition(), scale) }
       val cleared = fixture.readLayerProperty(layer.id, "background-color-transition")
-      // A cleared transition reads back as no value, or as an empty object, which states no timing.
-      assertTrue(
-        cleared == null || cleared == JsonObject(emptyMap()),
-        "cleared transition: $cleared",
-      )
+      // MapLibre reports no transition once it is cleared, so the layer falls back to the style's.
+      assertNull(cleared, "cleared transition: $cleared")
       assertEquals(emptyList(), fixture.errors)
     }
   }

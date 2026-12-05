@@ -7,14 +7,9 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.maplibre.compose.style.SourceDefinition
-import org.maplibre.compose.style.StyleMutationException
 
 /** A map data source of DEM raster images. */
 public class RasterDemTileSource : Source {
-
-  /** The tiled form's inputs, or null for a TileJSON URL or a source from the style. */
-  private val tileSet: TileSet?
 
   private val json: JsonObject
 
@@ -30,7 +25,6 @@ public class RasterDemTileSource : Source {
     uri: String,
     tileSize: Int = 512,
   ) : super(id) {
-    tileSet = null
     json = buildJsonObject {
       put("type", "raster-dem")
       put("url", uri)
@@ -70,86 +64,26 @@ public class RasterDemTileSource : Source {
     from: TileSetOptions = TileSetOptions.Standard,
     block: TileSetOptions.Builder.() -> Unit = {},
   ) : super(id) {
-    val tileSet =
-      TileSet(
-        tiles.toList(),
-        TileSetOptions(from, block),
-        tileSize,
-        RasterDemDecoding(encoding, redFactor, greenFactor, blueFactor, baseShift),
-      )
-    this.tileSet = tileSet
-    json =
-      rasterDemSourceJson(
-        tiles = tileSet.tiles,
-        options = tileSet.options,
-        tileSize = tileSet.tileSize,
-        decoding = tileSet.decoding,
-        includeScheme = true,
-      )
+    json = buildJsonObject {
+      put("type", "raster-dem")
+      putJsonArray("tiles") { tiles.forEach { add(it) } }
+      put("tileSize", tileSize)
+      put("encoding", encoding.value)
+      if (encoding == RasterDemEncoding.Custom) {
+        put("redFactor", redFactor)
+        put("greenFactor", greenFactor)
+        put("blueFactor", blueFactor)
+        put("baseShift", baseShift)
+      }
+      putTileSetOptions(TileSetOptions(from, block))
+    }
   }
 
   internal constructor(id: String, definition: JsonObject) : super(id) {
-    tileSet = null
     json = definition
   }
 
   override fun toJson(): JsonObject = json
-
-  override fun definition(): SourceDefinition {
-    val tileSet = tileSet ?: return super.definition()
-    return SourceDefinition.RasterDem(
-      id = id,
-      tiles = tileSet.tiles,
-      options = tileSet.options,
-      tileSize = tileSet.tileSize,
-      decoding = tileSet.decoding,
-    )
-  }
-
-  private class TileSet(
-    val tiles: List<String>,
-    val options: TileSetOptions,
-    val tileSize: Int,
-    val decoding: RasterDemDecoding,
-  )
-}
-
-/** The style spec's `encoding` and the custom factors that go with it. */
-internal data class RasterDemDecoding(
-  val encoding: RasterDemEncoding,
-  val redFactor: Float,
-  val greenFactor: Float,
-  val blueFactor: Float,
-  val baseShift: Float,
-)
-
-internal fun rasterDemSourceJson(
-  tiles: List<String>,
-  options: TileSetOptions,
-  tileSize: Int,
-  decoding: RasterDemDecoding,
-  includeScheme: Boolean,
-): JsonObject {
-  if (!includeScheme && options.scheme != TileScheme.Xyz) {
-    throw StyleMutationException(
-      "this engine has no scheme on a raster-dem source and reads only XYZ tiles; use " +
-        "TileScheme.Xyz",
-      null,
-    )
-  }
-  return buildJsonObject {
-    put("type", "raster-dem")
-    putJsonArray("tiles") { tiles.forEach { add(it) } }
-    put("tileSize", tileSize)
-    put("encoding", decoding.encoding.value)
-    if (decoding.encoding == RasterDemEncoding.Custom) {
-      put("redFactor", decoding.redFactor)
-      put("greenFactor", decoding.greenFactor)
-      put("blueFactor", decoding.blueFactor)
-      put("baseShift", decoding.baseShift)
-    }
-    putTileSetOptions(options, includeScheme = includeScheme)
-  }
 }
 
 /** Remember a new [RasterDemTileSource] with the given [tileSize] from the given [uri]. */

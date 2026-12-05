@@ -1,7 +1,6 @@
 package org.maplibre.compose.sources
 
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -9,10 +8,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.style.RecordingStyleBinding
 import org.maplibre.compose.style.SourceInstallation
-import org.maplibre.compose.style.StyleMutationException
-import org.maplibre.compose.style.onRejected
 
-/** A raster DEM definition resolves against the capabilities of each loaded engine. */
+/** A raster DEM source writes the style-spec JSON that MapLibre receives. */
 class RasterDemTileSourceJsonTest {
 
   @Test
@@ -83,42 +80,8 @@ class RasterDemTileSourceJsonTest {
   }
 
   @Test
-  fun an_engine_without_the_scheme_key_never_sees_it() {
-    val binding = RecordingStyleBinding(supportsRasterDemScheme = false)
-    val source =
-      RasterDemTileSource(
-        id = "dem",
-        tiles = listOf(TileTemplate),
-      ) {
-        scheme = TileScheme.Xyz
-      }
-
-    SourceInstallation(binding, source.definition())
-
-    assertFalse("scheme" in assertNotNull(binding.sources["dem"]))
-  }
-
-  @Test
-  fun tms_tiles_fail_on_an_engine_without_the_scheme_key() {
-    val binding = RecordingStyleBinding(supportsRasterDemScheme = false)
-    val source =
-      RasterDemTileSource(
-        id = "dem",
-        tiles = listOf(TileTemplate),
-      ) {
-        scheme = TileScheme.Tms
-      }
-
-    var error: StyleMutationException? = null
-    SourceInstallation(binding, source.definition()).added.onRejected { error = it }
-
-    assertContains(error?.message.orEmpty(), "TileScheme.Xyz")
-    assertFalse("dem" in binding.sources)
-  }
-
-  @Test
   fun a_tile_json_source_carries_neither_key() {
-    val binding = RecordingStyleBinding(supportsRasterDemScheme = false)
+    val binding = RecordingStyleBinding()
     val source = RasterDemTileSource(id = "dem", uri = "https://example.invalid/tiles.json")
 
     SourceInstallation(binding, source.definition())

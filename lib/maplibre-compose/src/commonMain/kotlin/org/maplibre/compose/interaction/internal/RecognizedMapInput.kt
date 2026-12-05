@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.isSpecified
 import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
-import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.GestureDelta
@@ -19,15 +18,14 @@ import org.maplibre.nativeffi.ScreenPoint
  * they apply at once and report as gestures.
  */
 internal class RecognizedMapInput(
-  target: GestureInputTarget,
+  private val target: GestureInputTarget,
   captureClickPath: (TapFamily) -> ClickPath?,
   hasClickHandlers: (TapFamily) -> Boolean,
   currentInteractions: () -> MapInteractions,
   scope: CoroutineScope,
 ) {
-  private val target = target as NativeGestureTarget
   // A host's gestures report no taps, box zooms, or notches; ticks only end idle deltas.
-  private val ticker = GestureTicker(this.target, scope) {}
+  private val ticker = GestureTicker(target, scope) {}
   private var clickGeneration = 0L
   private val taps =
     TapDispatcher(
