@@ -514,17 +514,16 @@ internal class NativeGestureInput(
       val previous = focus.claimedKeys[key]
       if (key in focus.claimedKeys && previous == null) return true
       val action = previous ?: action(key, shift, other) ?: return false
+      // A camera key that the recognizer doesn't use, as when its movement is off, stays unclaimed.
       val consumed =
         when (action) {
           FocusAction.Engage -> focus.engage(byKey = true) || previous != null
           FocusAction.Disengage -> focus.disengage() || previous != null
           FocusAction.Back -> (focus.consumesBack && focus.disengage()) || previous != null
-          else -> focus.isEngaged
+          else -> (focus.isEngaged && step(action)) || previous != null
         }
       if (!consumed) return false
       if (previous == null) focus.claimedKeys[key] = action
-      target.observeInput()
-      step(action)
       return true
     }
 
@@ -547,7 +546,8 @@ internal class NativeGestureInput(
       }
     }
 
-    private fun step(action: KeyAction) {
+    /** Sends [action]'s step and returns whether the recognizer used it. */
+    private fun step(action: KeyAction): Boolean {
       val pan = KeyPanStep
       val delta =
         when (action) {
@@ -561,9 +561,9 @@ internal class NativeGestureInput(
           CameraAction.RotateRight -> GestureDelta(bearing = KeyBearingStep)
           CameraAction.PitchUp -> GestureDelta(pitch = KeyPitchStep)
           CameraAction.PitchDown -> GestureDelta(pitch = -KeyPitchStep)
-          else -> return
+          else -> return false
         }
-      delta(delta.copy(hasAnchor = true, anchor = center(), discrete = true))
+      return delta(delta.copy(hasAnchor = true, anchor = center(), discrete = true))
     }
   }
 

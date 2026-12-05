@@ -18,6 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -28,6 +32,7 @@ import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -147,6 +152,37 @@ class MapInputModifierTest {
     map.performKeyInput { keyUp(Key.ShiftLeft) }
     waitForIdle()
     assertEquals(before, map.captureToImage().toPixelMap()[probeX, probeY])
+  }
+
+  @Test
+  fun a_camera_key_the_recognizer_does_not_use_reaches_the_parent() = runPlainComposeUiTest {
+    val parentKeys = mutableListOf<Key>()
+    setContent {
+      Box(
+        Modifier.onKeyEvent {
+          if (it.type == KeyEventType.KeyDown) parentKeys += it.key
+          false
+        },
+      ) {
+        Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state))
+      }
+    }
+    waitForIdle()
+    val map = mapNode()
+    map.requestFocus()
+    map.performKeyInput { pressKey(Key.Enter) }
+    waitForIdle()
+
+    // As when panning is off: the recognizer moves nothing.
+    target.result = { RecordingRecognizerTarget.NoResult.copy(handled = false) }
+    map.performKeyInput { pressKey(Key.DirectionLeft) }
+    waitForIdle()
+    assertEquals(listOf(Key.DirectionLeft), parentKeys)
+
+    target.result = { RecordingRecognizerTarget.NoResult.copy(handled = true) }
+    map.performKeyInput { pressKey(Key.DirectionRight) }
+    waitForIdle()
+    assertEquals(listOf(Key.DirectionLeft), parentKeys, "the map didn't claim a key it used")
   }
 
   @Test

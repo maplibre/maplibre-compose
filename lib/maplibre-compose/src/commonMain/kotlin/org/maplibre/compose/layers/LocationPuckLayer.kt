@@ -233,6 +233,8 @@ private fun ComposeLocationPuck(
     paintTransition("puck-bearing", bearingTiming)
     paintTransition("puck-accuracy-radius", accuracyTiming)
     paintTransition("puck-bearing-accuracy", sectorTiming)
+    // The arrow shows as soon as there's a bearing and hides as soon as there's none.
+    paintTransition("puck-bearing-visible", TransitionOptions(duration = Duration.ZERO))
     paint(
       "puck-position",
       JsonArray(listOf(JsonPrimitive(location.longitude), JsonPrimitive(location.latitude))),
