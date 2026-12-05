@@ -158,7 +158,7 @@ class LinuxOpenGlInteropTest {
 
           override fun close() = Unit
         }
-      val controller = MlnFfiSurfaceController(renderer, MlnFfiMapHostResult.Created(host), null)
+      val controller = MlnFfiSurfaceController(renderer, MlnFfiMapHostResult.Created(host))
       controller.attach {}
       controller.close()
       assertTrue(completions >= 2, "Both surface loss and host close must try completion")
@@ -372,7 +372,6 @@ class LinuxOpenGlInteropTest {
       MlnFfiMapSession(
         lifecycleAuthority = state.lifecycle,
         callbacks = callbacks,
-        logger = null,
         renderBackend = host.backends.producer,
         layoutDirection = LayoutDirection.Ltr,
         owner = runtime.mlnFfiRuntime,

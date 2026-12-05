@@ -18,6 +18,7 @@ import org.maplibre.compose.camera.internal.CameraCommandGuard
 import org.maplibre.compose.expressions.ast.CompiledExpression
 import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.interaction.internal.CameraComponent
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleSnapshot
@@ -275,7 +276,7 @@ internal class MapStateCallbacks(
       } catch (error: CancellationException) {
         throw error
       } catch (error: Throwable) {
-        owner.runtime.logger?.w(error) { "Could not read source '$sourceId' of the loaded style" }
+        MapLog.w(error) { "Could not read source '$sourceId' of the loaded style" }
       }
     }
   }

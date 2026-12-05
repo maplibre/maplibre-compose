@@ -6,6 +6,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.LayerSummary
+import org.maplibre.compose.logging.MapLog
 
 /**
  * Reconciles complete desired revisions into one loaded base-style generation.
@@ -238,7 +239,7 @@ internal class StyleReconciler {
     // The engine would reject a second source with the ID, so the existing one is kept as it is.
     if (definition.id in style.contents.sources) {
       rejectedSources[definition.id] = definition
-      style.logger?.w {
+      MapLog.w {
         "Source '${definition.id}' was not added: the style already has a source with this ID"
       }
       return
@@ -257,7 +258,7 @@ internal class StyleReconciler {
       }
       rejectedSources[definition.id] = definition
       rejected = true
-      style.logger?.w(error) {
+      MapLog.w(error) {
         "Source '${definition.id}' was not added, and layers over it wait until its definition " +
           "changes: ${error.message}"
       }
@@ -268,7 +269,7 @@ internal class StyleReconciler {
     sources.remove(applied.id)
     val entry = style.contents.removeSource(applied.id)
     track(applied.remove()) { error ->
-      style.logger?.w(error) { "Source '${applied.id}' was not removed: ${error.message}" }
+      MapLog.w(error) { "Source '${applied.id}' was not removed: ${error.message}" }
       // The engine kept the source, such as for a layer added outside the style API. A pending
       // replacement with the same ID will be rejected, and the source is tracked again then.
       if (binding !== style || entry == null) return@track
@@ -292,7 +293,7 @@ internal class StyleReconciler {
     // The engine would reject a second layer with the ID, so the existing one is kept as it is.
     if (style.contents.hasLayer(definition.id)) {
       rejectedLayers[definition.id] = layerRejection(style, definition, before)
-      style.logger?.w {
+      MapLog.w {
         "Layer '${definition.id}' was not added: the style already has a layer with this ID"
       }
       return null
@@ -317,7 +318,7 @@ internal class StyleReconciler {
       if ((before.isNotEmpty() && !style.contents.hasLayer(before)) || !rejection.sourceExists) {
         return@track
       }
-      style.logger?.w(error) {
+      MapLog.w(error) {
         "${applied.installation.describe()} was not added, and stays out of the style until its " +
           "definition changes: ${error.message}. Layer JSON: ${definition.value}"
       }

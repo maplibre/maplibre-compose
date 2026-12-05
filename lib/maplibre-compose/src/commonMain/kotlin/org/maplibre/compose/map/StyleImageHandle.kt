@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import kotlin.concurrent.Volatile
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.StyleBinding
 
 /**
@@ -39,7 +40,7 @@ internal class StyleImageHandleImpl(
 
   fun remove() {
     if (!begin()) {
-      binding.logger?.w { "Image '$id' ignored its removal: the handle has expired" }
+      MapLog.w { "Image '$id' ignored its removal: the handle has expired" }
       return
     }
     style.requireImageWritable(id)

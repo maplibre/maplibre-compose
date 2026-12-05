@@ -16,6 +16,7 @@ import org.maplibre.compose.mlnffi.MlnFfiMapHost
 import org.maplibre.compose.mlnffi.MlnFfiMapHostFactory
 import org.maplibre.compose.mlnffi.MlnFfiMapHostResult
 import org.maplibre.compose.mlnffi.RenderBackendPair
+import org.maplibre.compose.util.rethrowIfFatal
 
 /** Window-scoped access; each [create] allocates a separate map-scoped bridge. */
 internal abstract class DesktopComposeMapPresentationHost<C : ComposeGpuContext>(
@@ -51,7 +52,7 @@ internal abstract class DesktopComposeMapPresentationHost<C : ComposeGpuContext>
       }
       MlnFfiMapHostResult.Created(createMapHost(backends.producer))
     } catch (error: Throwable) {
-      if (error is VirtualMachineError) throw error
+      rethrowIfFatal(error)
       MlnFfiMapHostResult.Failed(
         "$description failed to bridge ${backends.producer} into Compose",
         error,

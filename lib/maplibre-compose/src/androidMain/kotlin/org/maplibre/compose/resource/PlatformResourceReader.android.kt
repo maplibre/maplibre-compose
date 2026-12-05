@@ -1,29 +1,18 @@
 package org.maplibre.compose.resource
 
-import java.io.FileNotFoundException
 import java.net.URI
-import java.net.URISyntaxException
 import org.maplibre.compose.mlnffi.AndroidMlnFfiPlatform
 
+private const val AssetPrefix = "/android_asset/"
+
 internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray =
-  try {
+  readResourceOrClassify {
     val uri = URI(url)
-    val assetPrefix = "/android_asset/"
     val path = uri.path
-    if (uri.scheme == "file" && path?.startsWith(assetPrefix) == true) {
-      val assetPath = path.removePrefix(assetPrefix)
+    if (uri.scheme == "file" && path?.startsWith(AssetPrefix) == true) {
+      val assetPath = path.removePrefix(AssetPrefix)
       AndroidMlnFfiPlatform.applicationContext.assets.open(assetPath).use { it.readBytes() }
     } else {
-      uri.toURL().openStream().use { it.readBytes() }
+      uri.readUrlBytes()
     }
-  } catch (error: Throwable) {
-    if (error is VirtualMachineError) throw error
-    throw MlnFfiResourceReadException(classify(error), error)
-  }
-
-private fun classify(error: Throwable): MlnFfiResourceReadFailure =
-  when (error) {
-    is FileNotFoundException -> MlnFfiResourceReadFailure.NotFound
-    is URISyntaxException -> MlnFfiResourceReadFailure.InvalidUrl
-    else -> MlnFfiResourceReadFailure.Unreadable
   }

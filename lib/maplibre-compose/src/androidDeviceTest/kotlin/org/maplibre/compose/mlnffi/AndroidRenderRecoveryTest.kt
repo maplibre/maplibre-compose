@@ -188,7 +188,6 @@ class AndroidRenderRecoveryTest {
         AndroidMlnFfiSurfaceController(
           renderer,
           renderer.backend,
-          logger = null,
           onFailure = {
             renderer.failures.add(it)
             renderer.completed.add(Unit)

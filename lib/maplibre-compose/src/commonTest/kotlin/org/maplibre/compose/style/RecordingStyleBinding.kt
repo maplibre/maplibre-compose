@@ -11,7 +11,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.maplibre.compose.layers.TestLayer
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.sources.CustomGeometrySourceOptions
 import org.maplibre.compose.sources.CustomVectorTileSourceOptions
 import org.maplibre.compose.sources.GeoJsonData
@@ -112,8 +111,6 @@ internal class RecordingStyleBinding(
     isLoaded = false
     onInvalidate()
   }
-
-  override val logger: MapLog? = null
 
   override fun setImage(definition: StyleImageDefinition): StyleCommand {
     if (!addImageHookInvoked) {

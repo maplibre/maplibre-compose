@@ -6,7 +6,6 @@ import org.maplibre.compose.logging.MapLog
 internal class MapResourceConfig(
   val interceptor: MapRequestInterceptor? = null,
   val provider: MapResourceProvider? = null,
-  val logger: MapLog? = null,
 )
 
 internal sealed interface MapResourceRoute {
@@ -22,9 +21,9 @@ internal sealed interface MapResourceRoute {
 }
 
 internal fun MapResourceConfig.route(request: MapResourceRequest): MapResourceRoute {
-  val rewritten = request.copy(url = interceptor.rewrittenUrl(request, logger))
+  val rewritten = request.copy(url = interceptor.rewrittenUrl(request))
   val provider = provider
-  return if (provider != null && provider.acceptsOrDeclines(rewritten, logger)) {
+  return if (provider != null && provider.acceptsOrDeclines(rewritten)) {
     MapResourceRoute.Load(rewritten, provider)
   } else {
     MapResourceRoute.Fetch(rewritten)
@@ -37,13 +36,12 @@ internal fun MapResourceConfig.route(request: MapResourceRequest): MapResourceRo
  */
 internal fun MapRequestInterceptor?.rewrittenUrl(
   request: MapResourceRequest,
-  logger: MapLog?,
 ): String {
   val rewrite =
     try {
       this?.rewriteUrl(request)
     } catch (error: Exception) {
-      logger?.w(error) { "The request interceptor failed to rewrite the URL of ${request.url}" }
+      MapLog.w(error) { "The request interceptor failed to rewrite the URL of ${request.url}" }
       null
     }
   return if (rewrite.isNullOrBlank()) request.url else rewrite
@@ -55,12 +53,11 @@ internal fun MapRequestInterceptor?.rewrittenUrl(
  */
 internal fun MapRequestInterceptor?.headersOrNone(
   request: MapResourceRequest,
-  logger: MapLog?,
 ): Map<String, String> =
   try {
     this?.headers(request) ?: emptyMap()
   } catch (error: Exception) {
-    logger?.w(error) { "The request interceptor failed to supply headers for ${request.url}" }
+    MapLog.w(error) { "The request interceptor failed to supply headers for ${request.url}" }
     emptyMap()
   }
 
@@ -70,11 +67,10 @@ internal fun MapRequestInterceptor?.headersOrNone(
  */
 internal fun MapResourceProvider.acceptsOrDeclines(
   request: MapResourceRequest,
-  logger: MapLog?,
 ): Boolean =
   try {
     accepts(request)
   } catch (error: Exception) {
-    logger?.w(error) { "The resource provider failed to classify ${request.url}" }
+    MapLog.w(error) { "The resource provider failed to classify ${request.url}" }
     false
   }

@@ -20,13 +20,12 @@ internal actual val MlnFfiBackgroundDispatcher: CoroutineDispatcher = Dispatcher
 internal actual suspend fun createMlnFfiRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
-  getLogger: () -> MapLog?,
 ): RuntimeHandle {
   val normalizedFile = cacheFile?.let(::normalizeMlnFfiPath)
   if (normalizedFile != null) {
     // MapLibre opens the database as the runtime is created, and fails if the directory is missing.
     runCatching { normalizedFile.parent?.let { SystemFileSystem.createDirectories(it) } }
-      .onFailure { getLogger()?.w(it) { "Could not create the MapLibre cache directory" } }
+      .onFailure { MapLog.w(it) { "Could not create the MapLibre cache directory" } }
   }
   MlnFfiLogBridge.ensureInstalled()
   if (normalizedFile == null)
@@ -35,7 +34,7 @@ internal actual suspend fun createMlnFfiRuntimeHandle(
     RuntimeHandle.create(mlnFfiRuntimeOptions(normalizedFile.toString(), userAgent))
   } catch (error: MaplibreException) {
     if (error.status != Status.INVALID_ARGUMENT) throw error
-    getLogger()?.w(error) {
+    MapLog.w(error) {
       "Could not open the MapLibre cache database $normalizedFile; the cache and offline packs " +
         "stay in memory until the runtime closes"
     }

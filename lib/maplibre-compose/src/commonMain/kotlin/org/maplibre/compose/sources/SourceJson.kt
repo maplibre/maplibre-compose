@@ -39,14 +39,6 @@ internal fun GeoJsonData.toDataJson(): JsonElement =
     is GeoJsonData.Features -> Json.parseToJsonElement(geoJson.toJson())
   }
 
-/** GeoJSON text for an inline value, or null when the data is a URL. */
-internal fun GeoJsonData.toInlineJson(): String? =
-  when (this) {
-    is GeoJsonData.Uri -> null
-    is GeoJsonData.JsonString -> json
-    is GeoJsonData.Features -> geoJson.toJson()
-  }
-
 /**
  * `minzoom` and `synchronousTiling` are deliberately absent: the style spec has no place for them
  * on a GeoJSON source, so the binding passes them to MapLibre Native through its typed API.

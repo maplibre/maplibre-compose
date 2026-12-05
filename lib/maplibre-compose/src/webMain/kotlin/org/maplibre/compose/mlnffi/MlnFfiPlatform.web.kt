@@ -3,27 +3,16 @@ package org.maplibre.compose.mlnffi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.nativeffi.NetworkStatus
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.loadWasmModule
 import org.maplibre.nativeffi.setNetworkStatus
-
-/** The browser runs all of this library's code on one thread, so locking does nothing. */
-internal actual class MlnFfiLock actual constructor() {
-  actual fun lock() = Unit
-
-  actual fun unlock() = Unit
-}
-
-internal actual fun currentMlnFfiThreadName(): String = "browser-main"
 
 internal actual val MlnFfiBackgroundDispatcher: CoroutineDispatcher = Dispatchers.Default
 
 internal actual suspend fun createMlnFfiRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
-  getLogger: () -> MapLog?,
 ): RuntimeHandle {
   loadWasmModule()
   MlnFfiLogBridge.ensureInstalled()

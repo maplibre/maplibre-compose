@@ -120,7 +120,6 @@ private val HandledMapEvents: RuntimeEventFlag =
 internal class MlnFfiMapSession(
   private val lifecycleAuthority: MapLifecycleAuthority,
   callbacks: MapAdapter.Callbacks,
-  @Volatile internal var logger: MapLog?,
   renderBackend: MapRenderBackend,
   scaleFactor: Double = 1.0,
   internal var layoutDirection: LayoutDirection,
@@ -157,7 +156,6 @@ internal class MlnFfiMapSession(
       backend = backend,
       isClosing = { lifecycleAuthority.isClosed || isClosing },
       canRender = { !isClosing && presentationActive },
-      getLogger = { logger },
       viewport = viewport,
       onAttached = {
         owner.postToMain {
@@ -221,7 +219,6 @@ internal class MlnFfiMapSession(
       map = map,
       owner = owner,
       contents = LoadedStyleContents.read(map),
-      loggerProvider = { logger },
       sessionOpen = { !isClosing },
       renderSessions = this,
       sourceDataFailed = { bindingIdentity, sourceId, error ->
@@ -535,7 +532,7 @@ internal class MlnFfiMapSession(
         if (presentationActive && mapEvent != null) callbacks.onEvent(this, mapEvent)
 
       RuntimeEventType.MAP_RENDER_ERROR ->
-        logger?.e { "MapLibre render error: ${event.message.ifBlank { "unknown" }}" }
+        MapLog.e { "MapLibre render error: ${event.message.ifBlank { "unknown" }}" }
 
       // MapLibre lays out again each tile that missed an image once it is added, so a resolution
       // that finishes after this batch still reaches a later frame.
@@ -550,7 +547,7 @@ internal class MlnFfiMapSession(
 
       // Event types are open value classes, so an FFI upgrade can add one this build has never
       // seen. Types this session does not select are never queued.
-      else -> logger?.d { "Unrecognized MapLibre event type ${event.type}" }
+      else -> MapLog.d { "Unrecognized MapLibre event type ${event.type}" }
     }
   }
 
@@ -697,7 +694,7 @@ internal class MlnFfiMapSession(
     if (styleLoadTracker.failed(request) && !isClosing) {
       finishStyleCommandGroup()
       callbacks.onStyleFailed(this, reason)
-      logger?.e(error) { "Failed to apply style $style: $reason" }
+      MapLog.e(error) { "Failed to apply style $style: $reason" }
       callbacks.onEvent(this, MapEvent.StyleLoadFailed(reason))
     }
   }
@@ -928,7 +925,7 @@ internal class MlnFfiMapSession(
   }
 
   private fun logNoFittingCamera() {
-    logger?.w { "No camera fits the bounds in the current viewport; the camera stays where it is" }
+    MapLog.w { "No camera fits the bounds in the current viewport; the camera stays where it is" }
   }
 
   private val CameraAnimation.updateMode: CameraUpdateMode
@@ -1028,7 +1025,7 @@ internal class MlnFfiMapSession(
       owner.inEventOrder(setProjectionMode(value.cameraProjection.toFfi())).invokeOnCompletion {
         error ->
         if (error != null) {
-          logger?.w(error) { "Could not set the projection mode" }
+          MapLog.w(error) { "Could not set the projection mode" }
           return@invokeOnCompletion
         }
         if (this@MlnFfiMapSession.map !== this@applyRenderSettings || isClosing)

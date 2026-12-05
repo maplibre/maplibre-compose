@@ -49,8 +49,6 @@ class MlnFfiRequestHooksTest {
       ),
       transform.rules,
     )
-    val headers = assertNotNull(rules.toHttpHeaderTransform())
-    assertNull(headers.callback)
     assertEquals(
       listOf(
         HttpHeaderRule(
@@ -60,13 +58,13 @@ class MlnFfiRequestHooksTest {
           headers = listOf(HttpHeader("Authorization", "Bearer t")),
         ),
       ),
-      headers.rules,
+      rules.toHttpHeaderRules(),
     )
   }
 
   @Test
   fun an_empty_rule_list_installs_no_transform() {
     assertNull(MapRequestRules.Empty.toResourceTransform())
-    assertNull(MapRequestRules.Empty.toHttpHeaderTransform())
+    assertEquals(emptyList(), MapRequestRules.Empty.toHttpHeaderRules())
   }
 }

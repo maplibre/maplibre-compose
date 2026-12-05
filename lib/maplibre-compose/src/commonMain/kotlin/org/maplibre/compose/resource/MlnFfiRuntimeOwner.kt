@@ -46,13 +46,12 @@ private constructor(
     suspend fun open(
       rawCacheFile: Path?,
       userAgent: String?,
-      getLogger: () -> MapLog?,
       what: String,
       resourceProviderFactory: MlnFfiResourceProviderFactory = ::MlnFfiResourceProvider,
       resourceConfig: MapResourceConfig = MapResourceConfig(),
       eventHandler: RuntimeEventHandler? = null,
     ): MlnFfiRuntimeOwner {
-      val runtime = createMlnFfiRuntimeHandle(rawCacheFile, userAgent, getLogger)
+      val runtime = createMlnFfiRuntimeHandle(rawCacheFile, userAgent)
       try {
         eventHandler?.let { runtime.setEventHandler(it).await() }
       } catch (error: Throwable) {
@@ -68,7 +67,7 @@ private constructor(
         }
       val provider =
         try {
-          resourceProviderFactory(getLogger, resourceConfig)
+          resourceProviderFactory(resourceConfig)
         } catch (error: Throwable) {
           runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
           runCatching { networkMonitor.close() }.exceptionOrNull()?.let(error::addSuppressed)
@@ -80,7 +79,7 @@ private constructor(
         // order, so nothing can request a resource before the provider that serves it exists.
         runtime.discarding.setResourceProvider(ResourceProvider(callback = provider::handle))
         runtime.installRequestInterceptor(resourceConfig)
-        getLogger()?.i { "Created the $what" }
+        MapLog.i { "Created the $what" }
         owner
       } catch (error: Throwable) {
         runCatching { owner.close() }.exceptionOrNull()?.let(error::addSuppressed)

@@ -15,14 +15,10 @@ internal actual fun RuntimeHandle.installHttpHeaderCallback(config: MapResourceC
     HttpHeaderTransform(
       callback = { kind, url, response ->
         val mapRequest = MapResourceRequest(url, kind.toCommon())
-        config.interceptor.headersOrNone(mapRequest, config.logger).forEach { (name, value) ->
+        config.interceptor.headersOrNone(mapRequest).forEach { (name, value) ->
           response.setHeader(name, value)
         }
       },
     ),
   )
 }
-
-/** The header rules as a native header transform, or null when there are none. */
-internal fun MapRequestRules.toHttpHeaderTransform(): HttpHeaderTransform? =
-  toHttpHeaderRules().takeIf { it.isNotEmpty() }?.let { HttpHeaderTransform(rules = it) }
