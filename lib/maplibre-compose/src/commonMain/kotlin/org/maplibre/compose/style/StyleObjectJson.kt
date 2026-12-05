@@ -14,7 +14,6 @@ import kotlinx.serialization.json.put
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.ast.ExpressionContext
 import org.maplibre.compose.expressions.ast.compile
-import org.maplibre.compose.util.toStyleJson
 
 /** The style spec's suffix for a property's own transition. */
 internal const val TransitionSuffix: String = "-transition"
@@ -35,7 +34,7 @@ internal val ClearedTransition: JsonObject = JsonObject(emptyMap())
  */
 internal fun JsonObjectBuilder.putExpression(name: String, expression: Expression<*>?) {
   if (expression == null) return
-  val json = expression.compile(ExpressionContext.None).toStyleJson()
+  val json = expression.compile(ExpressionContext.None)
   if (json !is JsonNull) put(name, json)
 }
 

@@ -14,7 +14,6 @@ import org.maplibre.compose.expressions.ast.ExpressionContext
 import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.BooleanValue
-import org.maplibre.compose.util.toStyleJson
 import org.maplibre.spatialk.geojson.toJson
 
 internal fun JsonObjectBuilder.putTileSetOptions(options: TileSetOptions) {
@@ -31,6 +30,13 @@ internal fun JsonObjectBuilder.putTileSetOptions(options: TileSetOptions) {
   }
   options.attributionHtml?.let { put("attribution", it) }
 }
+
+/** A source definition's style-spec `type`. */
+internal fun JsonObject.styleSpecTypeOrNull(): String? = (this["type"] as? JsonPrimitive)?.content
+
+/** A source definition's `attribution`, or empty when it has none. */
+internal fun JsonObject.attributionHtmlOrEmpty(): String =
+  (this["attribution"] as? JsonPrimitive)?.content.orEmpty()
 
 internal fun GeoJsonData.toDataJson(): JsonElement =
   when (this) {
@@ -63,8 +69,8 @@ internal fun JsonObjectBuilder.putClusterProperties(
 ) {
   properties.forEach { (name, aggregator) ->
     putJsonArray(name) {
-      add(aggregator.reducer.compile(ExpressionContext.None).toStyleJson())
-      add(aggregator.mapper.compile(ExpressionContext.None).toStyleJson())
+      add(aggregator.reducer.compile(ExpressionContext.None))
+      add(aggregator.mapper.compile(ExpressionContext.None))
     }
   }
 }
@@ -77,7 +83,6 @@ internal fun Expression<BooleanValue>.toFilterJson(): JsonElement? = takeUnless 
   it == const(true)
 }
   ?.compile(ExpressionContext.None)
-  ?.toStyleJson()
 
 /**
  * Rebuilds a base-style source from what MapLibre reports about it. A style-spec `type` with no

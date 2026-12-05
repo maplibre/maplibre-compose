@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
@@ -15,8 +16,6 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraCommandGuard
-import org.maplibre.compose.expressions.ast.CompiledExpression
-import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.BaseStyle
@@ -143,13 +142,13 @@ internal interface MapAdapter {
   suspend fun queryRenderedFeatures(
     offset: DpOffset,
     layerIds: Set<String>? = null,
-    predicate: CompiledExpression<BooleanValue>? = null,
+    predicate: JsonElement? = null,
   ): List<Feature<Geometry, JsonObject?>>
 
   suspend fun queryRenderedFeatures(
     rect: DpRect,
     layerIds: Set<String>? = null,
-    predicate: CompiledExpression<BooleanValue>? = null,
+    predicate: JsonElement? = null,
   ): List<Feature<Geometry, JsonObject?>>
 
   /**

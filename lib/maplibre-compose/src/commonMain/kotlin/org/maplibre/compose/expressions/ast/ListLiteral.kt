@@ -1,5 +1,6 @@
 package org.maplibre.compose.expressions.ast
 
+import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.expressions.value.ExpressionValue
 import org.maplibre.compose.expressions.value.ListValue
 
@@ -8,8 +9,8 @@ internal data class ListLiteral<T : ExpressionValue?>
 private constructor(override val value: List<Literal<T, *>>) :
   Literal<ListValue<T>, List<Literal<T, *>>> {
 
-  override fun compile(context: ExpressionContext): CompiledListLiteral<T> =
-    CompiledListLiteral.of(value.map { it.compile(context) })
+  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+    literalArray(inLiteral, value.map { it.compile(context, inLiteral = true) })
 
   override fun visit(block: (Expression<*>) -> Unit) {
     block(this)

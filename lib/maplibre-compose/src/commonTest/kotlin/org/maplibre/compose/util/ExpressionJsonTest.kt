@@ -11,12 +11,11 @@ import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.expressions.ast.BooleanLiteral
 import org.maplibre.compose.expressions.ast.ColorLiteral
-import org.maplibre.compose.expressions.ast.CompiledExpression
-import org.maplibre.compose.expressions.ast.CompiledFunctionCall
 import org.maplibre.compose.expressions.ast.DpPaddingLiteral
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.ast.ExpressionContext
 import org.maplibre.compose.expressions.ast.FloatLiteral
+import org.maplibre.compose.expressions.ast.FunctionCall
 import org.maplibre.compose.expressions.ast.NullLiteral
 import org.maplibre.compose.expressions.ast.OffsetLiteral
 import org.maplibre.compose.expressions.ast.StringLiteral
@@ -36,7 +35,7 @@ import org.maplibre.compose.expressions.value.StringValue
  */
 class ExpressionJsonTest {
 
-  private fun json(expression: CompiledExpression<*>): String = expression.toStyleJson().toString()
+  private fun json(expression: Expression<*>): String = compiled(expression).toString()
 
   private fun rgba(color: Color): List<Double> =
     json(ColorLiteral.of(color))
@@ -51,9 +50,9 @@ class ExpressionJsonTest {
   fun global_state_uses_a_literal_key_and_runtime_type_assertion() {
     assertEquals(
       """["boolean",["global-state","selected"],false]""",
-      json(compiled(globalState("selected").asBoolean(const(false)))),
+      json(globalState("selected").asBoolean(const(false))),
     )
-    assertEquals("""["global-state",""]""", json(compiled(globalState(""))))
+    assertEquals("""["global-state",""]""", json(globalState("")))
   }
 
   @Test
@@ -69,7 +68,7 @@ class ExpressionJsonTest {
     for (value in listOf(0f, 1f, 511f, 512f, 0.05f, 0.051f, 0.66f, 25.55f, -0.05f, 600f)) {
       assertEquals(
         value,
-        compiled(const(value)).toStyleJson().jsonPrimitive.float,
+        compiled(const(value)).jsonPrimitive.float,
         "literal $value",
       )
     }
@@ -90,10 +89,10 @@ class ExpressionJsonTest {
   @Test
   fun encodes_a_function_call_as_an_operator_array() {
     val expression =
-      CompiledFunctionCall.of(
+      FunctionCall.of(
         "==",
         listOf(
-          CompiledFunctionCall.of("get", listOf(StringLiteral.of("class"))),
+          FunctionCall.of("get", listOf(StringLiteral.of("class"))),
           StringLiteral.of("park"),
         ),
       )
@@ -108,7 +107,7 @@ class ExpressionJsonTest {
     args[0] = const("forest")
     args.add(const("trail"))
 
-    assertEquals("""["concat","park"]""", json(compiled(expression)))
+    assertEquals("""["concat","park"]""", json(expression))
     assertEquals(initialHash, expression.hashCode())
     val visited = mutableListOf<Expression<*>>()
     expression.visit { visited.add(it) }
@@ -125,10 +124,10 @@ class ExpressionJsonTest {
   fun writes_a_verbatim_argument_unchanged() {
     // A bare array, which the encoder would otherwise wrap in a literal.
     val expression =
-      CompiledFunctionCall.of(
+      FunctionCall.of(
         "match",
         listOf(
-          CompiledFunctionCall.of("get", listOf(StringLiteral.of("class"))),
+          FunctionCall.of("get", listOf(StringLiteral.of("class"))),
           Verbatim(JsonArray(listOf(JsonPrimitive("park"), JsonPrimitive("forest")))),
           StringLiteral.of("green"),
           StringLiteral.of("gray"),
@@ -147,6 +146,6 @@ class ExpressionJsonTest {
   @Test
   fun encodes_negative_padding_sides() {
     val padding = padding(left = 2.5.dp, top = (-2.5).dp, right = 0.1.dp, bottom = (-7.1).dp)
-    assertEquals("""["literal",[-2.5,0.1,-7.1,2.5]]""", json(compiled(padding)))
+    assertEquals("""["literal",[-2.5,0.1,-7.1,2.5]]""", json(padding))
   }
 }

@@ -2,14 +2,16 @@ package org.maplibre.compose.expressions.ast
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.MillisecondsValue
 
 /** A [Literal] representing a [Duration] value. */
 internal data class MillisecondsLiteral private constructor(override val value: Duration) :
   Literal<MillisecondsValue, Duration> {
 
-  override fun compile(context: ExpressionContext): CompiledLiteral<MillisecondsValue, Float> =
-    FloatLiteral.of(value.inWholeMilliseconds.toFloat()).cast()
+  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+    JsonPrimitive(value.inWholeMilliseconds.toFloat())
 
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)
 

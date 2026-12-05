@@ -11,8 +11,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.asBoolean
 import org.maplibre.compose.expressions.dsl.condition
 import org.maplibre.compose.expressions.dsl.const
@@ -52,17 +50,16 @@ class FeatureStateTest {
         )
       fixture.state.style.sources.add(source)
       val layer = TestLayer("circles", "circle", source)
-      layer.paint("circle-radius", (const(48.dp).compile(ExpressionContext.None)).asLayerProperty())
+      layer.paint("circle-radius", const(48.dp).asLayerProperty())
       layer.paint(
         "circle-color",
-        (switch(
-              condition(
-                feature.state("selected").asBoolean(const(false)),
-                const(Color.Red),
-              ),
-              fallback = const(Color.Blue),
-            )
-            .compile(ExpressionContext.None))
+        switch(
+            condition(
+              feature.state("selected").asBoolean(const(false)),
+              const(Color.Red),
+            ),
+            fallback = const(Color.Blue),
+          )
           .asLayerProperty(),
       )
       binding.install(layer)

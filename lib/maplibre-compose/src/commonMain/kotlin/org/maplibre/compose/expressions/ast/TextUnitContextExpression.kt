@@ -1,5 +1,6 @@
 package org.maplibre.compose.expressions.ast
 
+import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.expressions.value.ExpressionValue
 import org.maplibre.compose.expressions.value.FloatValue
 
@@ -9,7 +10,7 @@ internal data class TextUnitContextExpression<T : ExpressionValue?>(
   val emScale: Expression<FloatValue>,
   val spScale: Expression<FloatValue>,
 ) : ExpressionNode<T> {
-  override fun compile(context: ExpressionContext): CompiledExpression<T> =
+  override fun compile(context: ExpressionContext): JsonElement =
     expression.compile(
       object : ExpressionContext by context {
         override val emScale = this@TextUnitContextExpression.emScale

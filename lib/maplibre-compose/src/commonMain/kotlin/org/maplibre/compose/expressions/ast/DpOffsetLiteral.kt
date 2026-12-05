@@ -1,14 +1,15 @@
 package org.maplibre.compose.expressions.ast
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.DpOffset
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.DpOffsetValue
 
 /** A [Literal] representing a [DpOffset] value. */
 internal data class DpOffsetLiteral private constructor(override val value: DpOffset) :
   Literal<DpOffsetValue, DpOffset> {
-  override fun compile(context: ExpressionContext): CompiledLiteral<DpOffsetValue, Offset> =
-    OffsetLiteral.of(Offset(value.x.value, value.y.value)).cast()
+  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+    literalArray(inLiteral, listOf(JsonPrimitive(value.x.value), JsonPrimitive(value.y.value)))
 
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)
 

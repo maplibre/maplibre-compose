@@ -1,13 +1,16 @@
 package org.maplibre.compose.expressions.ast
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.ExpressionValue
 
 /** An [Expression] representing a function call. */
 internal data class FunctionCall
 private constructor(val name: String, val args: List<CallArgument>) :
   ExpressionNode<ExpressionValue> {
-  override fun compile(context: ExpressionContext): CompiledExpression<ExpressionValue> =
-    CompiledFunctionCall.of(name, args.map { it.compileArgument(context) })
+  override fun compile(context: ExpressionContext): JsonElement =
+    JsonArray(listOf(JsonPrimitive(name)) + args.map { it.compileArgument(context) })
 
   override fun visit(block: (Expression<*>) -> Unit) {
     block(this)

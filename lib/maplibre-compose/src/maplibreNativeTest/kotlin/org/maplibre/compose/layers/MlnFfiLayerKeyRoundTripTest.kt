@@ -5,8 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.Feature
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
@@ -46,8 +44,7 @@ class MlnFfiLayerKeyRoundTripTest {
       beforeAttach.visible = false
       beforeAttach.root(
         "filter",
-        ((Feature["class"].cast<StringValue>() eq const("park")).compile(ExpressionContext.None))
-          .asLayerProperty(),
+        (Feature["class"].cast<StringValue>() eq const("park")).asLayerProperty(),
       )
       style.install(beforeAttach)
 
@@ -59,8 +56,7 @@ class MlnFfiLayerKeyRoundTripTest {
       afterAttach.visible = false
       afterAttach.root(
         "filter",
-        ((Feature["class"].cast<StringValue>() eq const("wood")).compile(ExpressionContext.None))
-          .asLayerProperty(),
+        (Feature["class"].cast<StringValue>() eq const("wood")).asLayerProperty(),
       )
       afterHandle.update(afterAttach.definition())
 

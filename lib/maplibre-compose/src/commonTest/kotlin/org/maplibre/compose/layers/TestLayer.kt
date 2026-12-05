@@ -12,7 +12,6 @@ import org.maplibre.compose.sources.Source
 import org.maplibre.compose.style.LayerDefinition
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.toTransitionJson
-import org.maplibre.compose.util.toStyleJson
 
 /** Builds engine-facing snapshots for reconciliation and real-engine tests. */
 internal class TestLayer(val id: String, private val type: String, source: Source? = null) {
@@ -82,6 +81,6 @@ internal class TestLayer(val id: String, private val type: String, source: Sourc
 }
 
 internal fun <T : ExpressionValue?> Expression<T>.asLayerProperty(): LayerProperty<T> {
-  val json = compile(ExpressionContext.None).toStyleJson()
+  val json = compile(ExpressionContext.None)
   return LayerProperty { json }
 }

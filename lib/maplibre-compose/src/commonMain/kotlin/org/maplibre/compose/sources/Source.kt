@@ -3,7 +3,6 @@ package org.maplibre.compose.sources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.style.LocalStyleNode
 import org.maplibre.compose.style.SourceDefinition
 import org.maplibre.compose.util.formatToString
@@ -26,7 +25,13 @@ public sealed class Source(internal val id: String) {
   internal open fun definition(): SourceDefinition = SourceDefinition.Json(id, toJson())
 
   public val attributionHtml: String
-    get() = (toJson()["attribution"] as? JsonPrimitive)?.content.orEmpty()
+    get() = declaredAttributionHtml
+
+  /** The style-spec `type` of [toJson], read without building it. */
+  internal abstract val styleSpecType: String?
+
+  /** The `attribution` of [toJson], or empty, read without building it. */
+  internal abstract val declaredAttributionHtml: String
 
   override fun toString(): String = formatToString(this::class.simpleName.orEmpty(), "id" to id)
 }
@@ -53,11 +58,23 @@ public sealed class RasterSource(id: String) : Source(id)
  */
 internal class UnmodeledSource(id: String, private val json: JsonObject) : Source(id) {
   override fun toJson(): JsonObject = json
+
+  override val styleSpecType: String?
+    get() = json.styleSpecTypeOrNull()
+
+  override val declaredAttributionHtml: String
+    get() = json.attributionHtmlOrEmpty()
 }
 
 /** A base-style raster source with no public class in this version, such as video or canvas. */
 internal class UnmodeledRasterSource(id: String, private val json: JsonObject) : RasterSource(id) {
   override fun toJson(): JsonObject = json
+
+  override val styleSpecType: String?
+    get() = json.styleSpecTypeOrNull()
+
+  override val declaredAttributionHtml: String
+    get() = json.attributionHtmlOrEmpty()
 }
 
 /**
@@ -66,6 +83,12 @@ internal class UnmodeledRasterSource(id: String, private val json: JsonObject) :
  */
 internal class UnmodeledVectorSource(id: String, private val json: JsonObject) : VectorSource(id) {
   override fun toJson(): JsonObject = json
+
+  override val styleSpecType: String?
+    get() = json.styleSpecTypeOrNull()
+
+  override val declaredAttributionHtml: String
+    get() = json.attributionHtmlOrEmpty()
 }
 
 /**

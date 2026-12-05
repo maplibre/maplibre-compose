@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
@@ -25,8 +26,6 @@ import org.maplibre.compose.camera.internal.CameraCommandGuard
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.camera.internal.runCameraCommand
 import org.maplibre.compose.camera.resolveScreenPoint
-import org.maplibre.compose.expressions.ast.CompiledExpression
-import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.interaction.internal.CameraSettings
 import org.maplibre.compose.interaction.internal.GestureInputTarget
@@ -1062,13 +1061,13 @@ internal class MlnFfiMapSession(
   override suspend fun queryRenderedFeatures(
     offset: DpOffset,
     layerIds: Set<String>?,
-    predicate: CompiledExpression<BooleanValue>?,
+    predicate: JsonElement?,
   ): List<Feature<Geometry, JsonObject?>> = query(offset.toQueryGeometry(), layerIds, predicate)
 
   override suspend fun queryRenderedFeatures(
     rect: DpRect,
     layerIds: Set<String>?,
-    predicate: CompiledExpression<BooleanValue>?,
+    predicate: JsonElement?,
   ): List<Feature<Geometry, JsonObject?>> = query(rect.toQueryGeometry(), layerIds, predicate)
 
   /** Queries layers with the same hit area together, then groups the hits by their style layer. */
@@ -1109,7 +1108,7 @@ internal class MlnFfiMapSession(
   private suspend fun query(
     geometry: RenderedQueryGeometry,
     layerIds: Set<String>?,
-    predicate: CompiledExpression<BooleanValue>?,
+    predicate: JsonElement?,
   ): List<Feature<Geometry, JsonObject?>> {
     val session = presentation.readySession() ?: return emptyList()
     val result =
@@ -1123,7 +1122,7 @@ internal class MlnFfiMapSession(
     session: RenderSessionHandle,
     geometry: RenderedQueryGeometry,
     layerIds: Set<String>?,
-    predicate: CompiledExpression<BooleanValue>?,
+    predicate: JsonElement?,
   ): Completion<List<RenderedFeature>>? =
     try {
       session.queryRenderedFeatures(geometry, renderedQueryOptions(layerIds, predicate))

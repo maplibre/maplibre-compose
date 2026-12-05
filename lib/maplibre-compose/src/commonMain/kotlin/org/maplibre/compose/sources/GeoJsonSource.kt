@@ -58,6 +58,20 @@ public class GeoJsonSource : VectorSource {
       is FromStyle -> content.json
     }
 
+  override val styleSpecType: String?
+    get() =
+      when (val content = content) {
+        is Declared -> "geojson"
+        is FromStyle -> content.json.styleSpecTypeOrNull()
+      }
+
+  override val declaredAttributionHtml: String
+    get() =
+      when (val content = content) {
+        is Declared -> content.options.attributionHtml.orEmpty()
+        is FromStyle -> content.json.attributionHtmlOrEmpty()
+      }
+
   override fun definition(): SourceDefinition =
     when (val content = content) {
       is Declared ->

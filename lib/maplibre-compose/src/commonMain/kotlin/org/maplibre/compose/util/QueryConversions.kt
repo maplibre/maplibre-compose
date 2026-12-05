@@ -3,10 +3,9 @@ package org.maplibre.compose.util
 import kotlin.math.floor
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.expressions.ast.CompiledExpression
-import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.sources.ClusterIdProperty
 import org.maplibre.nativeffi.RenderedFeature
 import org.maplibre.nativeffi.RenderedFeatureQueryOptions
@@ -16,12 +15,12 @@ import org.maplibre.spatialk.geojson.Geometry as GeoJsonGeometry
 
 internal fun renderedQueryOptions(
   layerIds: Set<String>?,
-  predicate: CompiledExpression<BooleanValue>?,
+  predicate: JsonElement?,
 ): RenderedFeatureQueryOptions? {
   if (layerIds == null && predicate == null) return null
   return RenderedFeatureQueryOptions(
     layerIds = layerIds?.toList(),
-    filter = predicate?.toStyleJson()?.toString().orEmpty(),
+    filter = predicate?.toString().orEmpty(),
   )
 }
 

@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.ast.visit
 import org.maplibre.compose.expressions.value.FloatValue
 import org.maplibre.compose.expressions.value.SymbolAnchor
@@ -42,11 +41,9 @@ class SemiliteralTest {
       """["semiliteral",[["number",["get","x"]]]]""",
       styleJson(expression),
     )
-    for (tree in listOf(expression, expression.compile(ExpressionContext.None))) {
-      val visited = mutableListOf<Expression<*>>()
-      tree.visit { visited += it }
-      assertTrue(visited.any { styleJson(it) == """["get","x"]""" })
-    }
+    val visited = mutableListOf<Expression<*>>()
+    expression.visit { visited += it }
+    assertTrue(visited.any { styleJson(it) == """["get","x"]""" })
   }
 
   @Test

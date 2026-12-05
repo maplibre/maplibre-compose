@@ -18,12 +18,11 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.Viewport
-import org.maplibre.compose.expressions.ast.CompiledExpression
-import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
@@ -471,14 +470,14 @@ class MapClickDispatcherTest {
     override suspend fun queryRenderedFeatures(
       offset: DpOffset,
       layerIds: Set<String>?,
-      predicate: CompiledExpression<BooleanValue>?,
+      predicate: JsonElement?,
     ): List<Feature<Geometry, JsonObject?>> =
       query(layerIds, DpRect(offset.x, offset.y, offset.x, offset.y))
 
     override suspend fun queryRenderedFeatures(
       rect: DpRect,
       layerIds: Set<String>?,
-      predicate: CompiledExpression<BooleanValue>?,
+      predicate: JsonElement?,
     ): List<Feature<Geometry, JsonObject?>> = query(layerIds, rect)
 
     private suspend fun query(

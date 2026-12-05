@@ -61,6 +61,12 @@ public class RasterTileSource : RasterSource {
   }
 
   override fun toJson(): JsonObject = json
+
+  override val styleSpecType: String?
+    get() = json.styleSpecTypeOrNull()
+
+  override val declaredAttributionHtml: String
+    get() = json.attributionHtmlOrEmpty()
 }
 
 /** Remember a new [RasterTileSource] with the given [tileSize] from the given [uri]. */

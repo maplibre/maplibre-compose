@@ -6,8 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.TestLayer
@@ -77,7 +75,7 @@ class MlnFfiStylePresentationTest {
                 .apply {
                   paint(
                     "background-color",
-                    (const(Color.Green).compile(ExpressionContext.None)).asLayerProperty(),
+                    const(Color.Green).asLayerProperty(),
                   )
                 }
                 .definition(),
@@ -165,8 +163,7 @@ class MlnFfiStylePresentationTest {
                   .apply {
                     paint(
                       "background-color",
-                      (const(Color(ApplicationColorArgb)).compile(ExpressionContext.None))
-                        .asLayerProperty(),
+                      const(Color(ApplicationColorArgb)).asLayerProperty(),
                     )
                   }
                   .definition(),

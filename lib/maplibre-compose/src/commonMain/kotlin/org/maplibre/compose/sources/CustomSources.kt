@@ -118,6 +118,12 @@ public class CustomGeometrySource(
   override fun definition(): SourceDefinition =
     SourceDefinition.CustomGeometry(id, options, provider)
 
+  override val styleSpecType: String
+    get() = "custom-geometry"
+
+  override val declaredAttributionHtml: String
+    get() = ""
+
   override fun toJson(): JsonObject = buildJsonObject {
     put("type", "custom-geometry")
     put("minzoom", options.minZoom)
@@ -143,6 +149,12 @@ public class CustomVectorTileSource(
 ) : VectorSource(id) {
 
   override fun definition(): SourceDefinition = SourceDefinition.CustomVector(id, options, provider)
+
+  override val styleSpecType: String
+    get() = "vector"
+
+  override val declaredAttributionHtml: String
+    get() = ""
 
   override fun toJson(): JsonObject = buildJsonObject {
     put("type", "vector")

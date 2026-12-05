@@ -2,12 +2,8 @@ package org.maplibre.compose.sources
 
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import org.maplibre.nativeffi.PluginGeometrySourceOptions
 import org.maplibre.nativeffi.PluginSourceHandler
@@ -85,11 +81,38 @@ internal object MlnFfiTileSourceType {
   private fun coordinator(
     optionsJson: String,
   ): MlnFfiTileRequestCoordinator<TileRequestHandle, *>? {
-    val key =
-      (Json.parseToJsonElement(optionsJson) as? JsonObject)
-        ?.get(KeyMember)
-        ?.jsonPrimitive
-        ?.longOrNull ?: return null
+    val key = sourceKey(optionsJson) ?: return null
     return lock.withLock { coordinators[key] }
+  }
+
+  /**
+   * The integer under [KeyMember] in a custom source's [optionsJson], or null when it has none.
+   * Every tile request and cancellation reads it, so it scans the text instead of parsing a tree.
+   */
+  internal fun sourceKey(optionsJson: String): Long? {
+    var from = 0
+    while (true) {
+      val start = optionsJson.indexOf(QuotedKeyMember, from)
+      if (start < 0) return null
+      from = start + QuotedKeyMember.length
+      var i = optionsJson.skipJsonWhitespace(from)
+      // The same text as a string value, not a member name.
+      if (i >= optionsJson.length || optionsJson[i] != ':') continue
+      i = optionsJson.skipJsonWhitespace(i + 1)
+      val numberStart = i
+      if (i < optionsJson.length && optionsJson[i] == '-') i++
+      while (i < optionsJson.length && optionsJson[i] in '0'..'9') i++
+      // A fraction or exponent is not an integer key.
+      if (i < optionsJson.length && optionsJson[i] in ".eE") return null
+      return optionsJson.substring(numberStart, i).toLongOrNull()
+    }
+  }
+
+  private const val QuotedKeyMember = "\"$KeyMember\""
+
+  private fun String.skipJsonWhitespace(from: Int): Int {
+    var i = from
+    while (i < length && this[i] in " \t\n\r") i++
+    return i
   }
 }

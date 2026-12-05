@@ -11,7 +11,6 @@ import org.maplibre.compose.expressions.ast.ExpressionContext
 import org.maplibre.compose.expressions.ast.PainterLiteral
 import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.value.FloatValue
-import org.maplibre.compose.util.toStyleJson
 
 /**
  * Compiles [expression] and renders it as style JSON with platform-independent number formatting.
@@ -23,7 +22,7 @@ import org.maplibre.compose.util.toStyleJson
 internal fun styleJson(
   expression: Expression<*>,
   context: ExpressionContext = ExpressionContext.None,
-): String = expression.compile(context).toStyleJson().canonical()
+): String = expression.compile(context).canonical()
 
 private fun JsonElement.canonical(): String =
   when (this) {

@@ -3,8 +3,8 @@ package org.maplibre.compose.expressions.ast
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.isSpecified
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.FloatOffsetValue
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.FloatValue
 import org.maplibre.compose.expressions.value.TextUnitOffsetValue
 
@@ -14,7 +14,7 @@ import org.maplibre.compose.expressions.value.TextUnitOffsetValue
  */
 internal data class TextUnitOffsetCalculation
 private constructor(val x: TextUnit, val y: TextUnit) : ExpressionNode<TextUnitOffsetValue> {
-  override fun compile(context: ExpressionContext): CompiledExpression<TextUnitOffsetValue> {
+  override fun compile(context: ExpressionContext): JsonElement {
     val scale =
       when (x.type) {
         TextUnitType.Sp -> context.spScale
@@ -22,7 +22,7 @@ private constructor(val x: TextUnit, val y: TextUnit) : ExpressionNode<TextUnitO
         else -> error("Unrecognized TextUnitType: ${x.type}")
       }
 
-    return scaledTextOffset(x.value, y.value, scale, context).cast()
+    return scaledTextOffset(x.value, y.value, scale, context)
   }
 
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)
@@ -43,12 +43,13 @@ internal fun scaledTextOffset(
   y: Float,
   scale: Expression<FloatValue>,
   context: ExpressionContext,
-): CompiledExpression<FloatOffsetValue> {
+): JsonElement {
   val compiledScale = scale.compile(context)
-  val components = listOf(x, y).map { UnitConversion(const(it), compiledScale).compile(context) }
-  return if (components.all { it is FloatLiteral }) {
-    CompiledListLiteral.of(components.map { it as FloatLiteral }).cast()
+  val components =
+    listOf(x, y).map { convertUnits(JsonPrimitive(it), compiledScale, divide = false) }
+  return if (components.all { it.isNumber() }) {
+    literalArray(inLiteral = false, components)
   } else {
-    CompiledSemiliteral(components).cast()
+    semiliteral(components)
   }
 }

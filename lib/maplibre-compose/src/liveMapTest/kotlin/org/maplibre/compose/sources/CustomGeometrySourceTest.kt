@@ -12,8 +12,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.condition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
@@ -135,11 +133,10 @@ class CustomGeometrySourceTest {
     sourceLayer?.let { layer.sourceLayer = it }
     layer.paint(
       "fill-color",
-      (switch(
-            condition(test = feature["name"] eq const(SecondName), output = const(Color.Red)),
-            fallback = const(Color.Blue),
-          )
-          .compile(ExpressionContext.None))
+      switch(
+          condition(test = feature["name"] eq const(SecondName), output = const(Color.Red)),
+          fallback = const(Color.Blue),
+        )
         .asLayerProperty(),
     )
     assertNotNull(style).install(layer)

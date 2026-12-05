@@ -10,8 +10,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
@@ -35,7 +33,7 @@ class LocationPuckLayerTest {
       layer.paint("puck-accuracy-radius", JsonPrimitive(20.0))
       layer.paint(
         "puck-color",
-        const(Color.Red).compile(ExpressionContext.None).asLayerProperty(),
+        const(Color.Red).asLayerProperty(),
       )
       val handle = style.install(layer)
       it.awaitSettled()
