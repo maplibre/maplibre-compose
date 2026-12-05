@@ -108,12 +108,17 @@ internal class WebMlnFfiPresentation(
         driver = RenderDriverKind.CALLER_GRAPHICS_THREAD,
         producerSyncKinds = GpuSyncKindFlag.QUEUE_ORDER or GpuSyncKindFlag.CPU_COMPLETE,
         frameWake = Wake { if (!releaseRequested && !rendering) host.requestFrame() },
-        // Only the host's frame pass demands a frame, so a paused host draws nothing while driver
-        // work, such as queries, still runs.
+        // Demanding at once, rather than in the next frame pass, lets the session prepare the frame
+        // in its own tasks before that pass, so the pass can draw it. A paused host gets no demand.
         redrawWake =
           Wake {
             redrawRequested = true
-            if (!releaseRequested) host.requestFrame()
+            if (!releaseRequested) {
+              if (!rendering && phase == Phase.Ready && host.drawsFrames) {
+                queueDemand(this)
+              }
+              host.requestFrame()
+            }
           },
         // A ready Compose session's work runs in the next frame pass, inside Compose's GL period.
         driverWorkWake =
@@ -253,6 +258,14 @@ internal class WebMlnFfiPresentation(
   override fun requestRender() {
     val current = attachment ?: return
     current.redrawRequested = true
+    if (
+      !current.rendering &&
+        current.phase == Phase.Ready &&
+        !current.releaseRequested &&
+        current.host.drawsFrames
+    ) {
+      queueDemand(current)
+    }
     current.host.requestFrame()
   }
 
@@ -417,6 +430,7 @@ internal class WebMlnFfiPresentation(
       current.redrawRequested = true
       attachCount++
       onAttached()
+      if (current.host.drawsFrames) queueDemand(current)
       current.host.requestFrame()
     }
 
@@ -510,6 +524,7 @@ internal class WebMlnFfiPresentation(
           current.redrawRequested = true
           retargetCount++
           onAttached()
+          if (current.host.drawsFrames) queueDemand(current)
           current.host.requestFrame()
         }
         current.serviceNow(notifyHostGlState = false)
