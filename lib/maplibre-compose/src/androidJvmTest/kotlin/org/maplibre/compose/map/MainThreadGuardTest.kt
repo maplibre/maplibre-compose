@@ -1,11 +1,14 @@
 package org.maplibre.compose.map
 
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.CameraPosition
@@ -91,5 +94,43 @@ class MainThreadGuardTest {
     assertFalse(ran)
     state.close()
     runtime.close()
+  }
+
+  @Test
+  fun a_platform_main_dispatcher_still_counts_as_main_after_its_thread_is_replaced() {
+    val main = ReplaceableMainDispatcher()
+    val guard = MainThreadGuard(main)
+
+    // AWT replaces an idle event dispatch thread; the next main-thread turn runs on a new one.
+    main.runOnNewMainThread { guard.requireMain() }
+    main.runOnNewMainThread { guard.requireMain() }
+
+    assertIs<IllegalStateException>(runCatching { guard.requireMain() }.exceptionOrNull())
+  }
+}
+
+/** A main dispatcher whose thread, like AWT's event dispatch thread, can be replaced. */
+private class ReplaceableMainDispatcher : MainCoroutineDispatcher() {
+  @Volatile private var mainThread: Thread? = null
+
+  override val immediate: MainCoroutineDispatcher
+    get() = this
+
+  override fun isDispatchNeeded(context: CoroutineContext): Boolean =
+    Thread.currentThread() !== mainThread
+
+  override fun dispatch(context: CoroutineContext, block: Runnable) = runOnNewMainThread {
+    block.run()
+  }
+
+  fun runOnNewMainThread(block: () -> Unit) {
+    var failure: Throwable? = null
+    val thread = Thread {
+      mainThread = Thread.currentThread()
+      failure = runCatching(block).exceptionOrNull()
+    }
+    thread.start()
+    thread.join()
+    failure?.let { throw it }
   }
 }
