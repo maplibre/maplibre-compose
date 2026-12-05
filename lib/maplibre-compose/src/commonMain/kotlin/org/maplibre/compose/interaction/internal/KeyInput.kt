@@ -7,11 +7,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
-import org.maplibre.compose.interaction.CameraAction
-import org.maplibre.compose.interaction.FocusAction
-import org.maplibre.compose.interaction.InputAction
 import org.maplibre.compose.interaction.KeyAction
-import org.maplibre.compose.interaction.UnspecifiedAction
 
 /**
  * The focus and engagement of one [mapInput] node. The node writes both states, and [onChanged]
@@ -31,13 +27,6 @@ internal class InputFocus(private val onChanged: (engaged: Boolean) -> Unit) {
 
   /** A null action retains only consumption until release after cancellation. */
   val claimedKeys = mutableStateMapOf<Key, KeyAction?>()
-
-  /** Engagement belongs to the key handler, so a map without one never engages or stays engaged. */
-  var hasKeyBindings = false
-    set(value) {
-      field = value
-      if (!value) disengage()
-    }
 
   var isFocused = false
     private set
@@ -63,7 +52,7 @@ internal class InputFocus(private val onChanged: (engaged: Boolean) -> Unit) {
 
   /** Returns false when the node is not focused, because only a focused node engages. */
   fun engage(byKey: Boolean): Boolean {
-    if (!isFocused || !hasKeyBindings) return false
+    if (!isFocused) return false
     isEngaged = true
     engagedByKey = byKey
     showFocus()
@@ -94,23 +83,3 @@ internal class InputFocus(private val onChanged: (engaged: Boolean) -> Unit) {
   /** Reports the current state again, for a listener that missed earlier writes. */
   fun replay() = onChanged(isEngaged)
 }
-
-internal val KeyAction.isCamera: Boolean
-  get() =
-    when (this) {
-      CameraAction.PanLeft,
-      CameraAction.PanRight,
-      CameraAction.PanUp,
-      CameraAction.PanDown,
-      CameraAction.ZoomIn,
-      CameraAction.ZoomOut,
-      CameraAction.RotateLeft,
-      CameraAction.RotateRight,
-      CameraAction.PitchUp,
-      CameraAction.PitchDown -> true
-      FocusAction.Engage,
-      FocusAction.Disengage,
-      FocusAction.Back,
-      InputAction.None,
-      UnspecifiedAction -> false
-    }

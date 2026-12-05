@@ -20,7 +20,6 @@ import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Density
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.map
@@ -55,9 +54,7 @@ internal fun inputEnvironment(): InputEnvironment =
 internal fun Modifier.mapInput(
   target: GestureInputTarget,
   captureClickPath: (TapFamily) -> ClickPath?,
-  hasClickHandlers: (TapFamily) -> Boolean,
   options: InputConfiguration,
-  density: Density,
   focusRequester: FocusRequester,
   focus: InputFocus,
   environment: InputEnvironment,
@@ -80,14 +77,12 @@ internal fun Modifier.mapInput(
         boxZoom,
         { currentOptions.value },
         captureClickPath,
-        hasClickHandlers,
         { haptics.value(it) },
       )
     }
   DisposableEffect(input) { onDispose { input.cancel() } }
 
   val rotary = rotaryNotchPixels > 0f && rotaryNotchPixels.isFinite()
-  focus.hasKeyBindings = true
 
   return this.semantics {
       contentDescription = environment.contentDescription

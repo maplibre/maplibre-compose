@@ -67,10 +67,9 @@ internal class NativeGestureInput(
   private val boxZoom: BoxZoomPreview,
   private val options: () -> InputConfiguration,
   captureClickPath: (TapFamily) -> ClickPath?,
-  hasClickHandlers: (TapFamily) -> Boolean,
   private val onHaptic: (HapticFeedbackType) -> Unit,
 ) {
-  private val taps = TapDispatcher(scope, captureClickPath, hasClickHandlers, options)
+  private val taps = TapDispatcher(scope, captureClickPath, options)
   private val ticker = GestureTicker(target, scope, ::answer)
 
   /** The camera authority of the pointers in progress. */
@@ -187,7 +186,7 @@ internal class NativeGestureInput(
   /** Delivers a tap that the recognizer reported to the click handlers. */
   private fun emitTap(family: TapFamily, sample: GesturePointerSample) {
     accept()
-    taps.dispatch(family, sample) {}
+    taps.dispatch(family, sample)
   }
 
   /** Sends a delta that isn't a pointer's, as one complete input. */

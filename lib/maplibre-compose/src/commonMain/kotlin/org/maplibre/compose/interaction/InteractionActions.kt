@@ -3,122 +3,61 @@ package org.maplibre.compose.interaction
 import androidx.compose.runtime.Immutable
 
 /**
- * Actions shared by every input binding.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-@Immutable
-internal sealed interface InputAction {
-  /**
-   * Leaves matching input unclaimed and stops trying later mapping rows. Tap callbacks and feature
-   * click handlers still run.
-   */
-  public data object None : InputAction, DragAction, ScrollAction, TapAction, KeyAction
-}
-
-/**
- * A built-in action for a single-pointer drag.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-@Immutable internal sealed interface DragAction
-
-/**
- * A built-in action for scrolling.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-@Immutable internal sealed interface ScrollAction
-
-/**
- * A built-in action executed after tap callbacks and feature click handlers leave a tap unhandled.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-@Immutable internal sealed interface TapAction
-
-/**
- * Camera steps, [FocusAction] commands, and [InputAction.None] available to a key binding. Camera
- * actions require the map to be engaged. A camera key press moves one configured step; holding the
- * key continues movement. Focus commands execute on key press without camera motion.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
+ * A camera step or [FocusAction] command that a key performs. Camera actions require the map to be
+ * engaged. A camera key press moves one step; holding the key continues movement. Focus commands
+ * execute on key press without camera motion.
  */
 @Immutable internal sealed interface KeyAction
 
-/**
- * Built-in camera movements, restricted by the camera settings in [MapInteractions]. Movement
- * requires a ready map presentation. Negative configured steps or gains reverse these directions.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
+/** Camera steps that keys perform. Movement requires a ready map presentation. */
 @Immutable
-internal sealed interface CameraAction {
-  /** Moves map content by drag or scroll displacement. */
-  public data object Pan : CameraAction, DragAction, ScrollAction
+internal sealed interface CameraAction : KeyAction {
+  /** Increases zoom by one step. */
+  data object ZoomIn : CameraAction
 
-  /** Rotates from horizontal dragging and pitches from vertical dragging. */
-  public data object RotatePitch : CameraAction, DragAction
+  /** Decreases zoom by one step. */
+  data object ZoomOut : CameraAction
 
-  /** Fits the geographic bounds of the dragged rectangle. Requires both pan and zoom. */
-  public data object FitBounds : CameraAction, DragAction
+  /** Moves the camera left by one pan step. */
+  data object PanLeft : CameraAction
 
-  /** Zooms from vertical scrolling. Horizontal-only events remain unclaimed. */
-  public data object Zoom : CameraAction, ScrollAction
+  /** Moves the camera right by one pan step. */
+  data object PanRight : CameraAction
 
-  /** Increases zoom by the tap or key binding's zoom step. */
-  public data object ZoomIn : CameraAction, TapAction, KeyAction
+  /** Moves the camera up by one pan step. */
+  data object PanUp : CameraAction
 
-  /** Decreases zoom by the tap or key binding's zoom step. */
-  public data object ZoomOut : CameraAction, TapAction, KeyAction
+  /** Moves the camera down by one pan step. */
+  data object PanDown : CameraAction
 
-  /** Moves the camera left by the key binding's pan step. */
-  public data object PanLeft : CameraAction, KeyAction
+  /** Decreases bearing by one rotate step. */
+  data object RotateLeft : CameraAction
 
-  /** Moves the camera right by the key binding's pan step. */
-  public data object PanRight : CameraAction, KeyAction
+  /** Increases bearing by one rotate step. */
+  data object RotateRight : CameraAction
 
-  /** Moves the camera up by the key binding's pan step. */
-  public data object PanUp : CameraAction, KeyAction
+  /** Increases pitch by one pitch step. */
+  data object PitchUp : CameraAction
 
-  /** Moves the camera down by the key binding's pan step. */
-  public data object PanDown : CameraAction, KeyAction
-
-  /** Decreases bearing by the key binding's rotate step. */
-  public data object RotateLeft : CameraAction, KeyAction
-
-  /** Increases bearing by the key binding's rotate step. */
-  public data object RotateRight : CameraAction, KeyAction
-
-  /** Increases pitch by the key binding's pitch step. */
-  public data object PitchUp : CameraAction, KeyAction
-
-  /** Decreases pitch by the key binding's pitch step. */
-  public data object PitchDown : CameraAction, KeyAction
+  /** Decreases pitch by one pitch step. */
+  data object PitchDown : CameraAction
 }
 
 /**
- * Key commands for the focused map's engagement mode. They do not move the camera. Engagement
- * requires at least one reachable, permitted camera key mapping; removing those mappings or losing
- * Compose focus disengages the map.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
+ * Key commands for the focused map's engagement mode. They do not move the camera. Losing Compose
+ * focus disengages the map.
  */
 @Immutable
-internal sealed interface FocusAction {
+internal sealed interface FocusAction : KeyAction {
   /** Engages the focused map so camera keys move it rather than traverse Compose focus. */
-  public data object Engage : FocusAction, KeyAction
+  data object Engage : FocusAction
 
   /** Disengages the map. A new press is unclaimed when the map is already disengaged. */
-  public data object Disengage : FocusAction, KeyAction
+  data object Disengage : FocusAction
 
   /**
    * Disengages a map engaged through a key. Pointer engagement leaves Back unclaimed so the
    * application's navigation can handle it.
    */
-  public data object Back : FocusAction, KeyAction
+  data object Back : FocusAction
 }
-
-// Keeps caller matches non-exhaustive when new built-in actions are added.
-internal object UnspecifiedAction :
-  InputAction, CameraAction, FocusAction, DragAction, ScrollAction, TapAction, KeyAction
