@@ -45,13 +45,16 @@ class MapSurfaceFrameClockTest {
       waitForIdle()
       val measuresAfterLayout = mapMeasures
       val drawsAfterLayout = surface.draws
+      val preparedAfterLayout = surface.prepared
 
-      repeat(3) {
-        runOnIdle { surface.requestFrame() }
+      // Requests in one frame prepare one frame, and a request after the map idles wakes it.
+      for (requests in listOf(1, 3, 2)) {
+        runOnIdle { repeat(requests) { surface.requestFrame() } }
         waitForIdle()
         assertEquals(surface.prepared, overlayPlacements.last())
       }
 
+      assertEquals(preparedAfterLayout + 3, surface.prepared)
       assertEquals(measuresAfterLayout, mapMeasures)
       assertEquals(drawsAfterLayout + 3, surface.draws)
     }

@@ -101,16 +101,22 @@ internal class FrameClockPacer {
   }
 }
 
-/** A wake-up channel carries no work count. Dirtiness is consumed only when preparation starts. */
+/**
+ * A wake-up channel carries no work count. Dirtiness is consumed only when preparation starts.
+ *
+ * Renderers request frames several times a frame, and a channel send is costly on Kotlin/JS, so a
+ * request sends a wake only when none waits unreceived.
+ */
 private class MapFrameRequests : AutoCloseable {
   private val dirty = AtomicBoolean(true)
   private val closed = AtomicBoolean(false)
+  private val wakeSent = AtomicBoolean(false)
   private val wakes = Channel<Unit>(Channel.CONFLATED)
 
   fun request() {
     if (closed.load()) return
     dirty.store(true)
-    wakes.trySend(Unit)
+    if (!wakeSent.exchange(true)) wakes.trySend(Unit)
   }
 
   val pending: Boolean
@@ -118,7 +124,12 @@ private class MapFrameRequests : AutoCloseable {
 
   fun consume(): Boolean = dirty.exchange(false)
 
-  suspend fun awaitWake(): Boolean = wakes.receiveCatching().isSuccess
+  /** Waits for a wake. The waiter checks [pending] after this returns, so a later request sends. */
+  suspend fun awaitWake(): Boolean {
+    val received = wakes.receiveCatching().isSuccess
+    wakeSent.store(false)
+    return received
+  }
 
   override fun close() {
     closed.store(true)
