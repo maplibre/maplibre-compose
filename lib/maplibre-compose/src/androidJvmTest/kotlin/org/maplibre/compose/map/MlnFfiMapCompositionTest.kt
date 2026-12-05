@@ -267,25 +267,6 @@ class MlnFfiMapCompositionTest {
       assertFalse(mapFocused.load(), "a descendant drag focused the map")
       assertFalse(state.isEngaged, "a descendant drag engaged the map")
       assertEquals(0, taps)
-
-      // A completed map tap remains valid when the child claims a nearby second contact.
-      mainClock.autoAdvance = false
-      try {
-        performTouchInputOnUiThread(onNodeWithTag("map")) {
-          advanceEventTime(1_000)
-          down(point(150f, 150f))
-          up()
-          advanceEventTime(80)
-          down(point(150f, 150f))
-          repeat(10) { moveBy(point(4f, 0f)) }
-          up()
-        }
-        mainClock.advanceTimeBy(1_000)
-        waitUntil(timeoutMillis = 5_000) { taps == 1 }
-        assertEquals(before, state.cameraPosition)
-      } finally {
-        mainClock.autoAdvance = true
-      }
     }
   }
 

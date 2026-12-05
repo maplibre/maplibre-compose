@@ -82,6 +82,9 @@ internal class NativeGestureInput(
   /** The sample each recognizer pointer went down with, kept for the taps its lift reports. */
   private val downs = mutableMapOf<UInt, GesturePointerSample>()
 
+  /** Taps that the recognizer reported and may still confirm as single taps, by pointer. */
+  private val unconfirmedTaps = mutableMapOf<UInt, GesturePointerSample>()
+
   private var nextPointerId = 1u
 
   /** The held keys' modes that the recognizer last got. */
@@ -102,6 +105,7 @@ internal class NativeGestureInput(
     cancelInput()
     cancelKeys()
     ticker.cancel()
+    unconfirmedTaps.clear()
     target.setGestureSlops(null)
     if (target.onGestureCancelled == ::cancelInput) target.onGestureCancelled = null
   }
@@ -138,21 +142,30 @@ internal class NativeGestureInput(
     deliver(result.events)
   }
 
+  /**
+   * A single tap that the recognizer confirmed is a click, a double tap is a double click, and a
+   * long press is a long click.
+   */
   private fun deliver(events: List<GestureEvent>) {
-    for ((index, event) in events.withIndex()) {
+    for (event in events) {
       when (event) {
-        is GestureEvent.Tap -> {
-          // The second tap of a double tap is a double click, not a click.
-          val next = events.getOrNull(index + 1)
-          if (next is GestureEvent.DoubleTap && next.value.id == event.value.id) continue
-          val sample = downs[event.value.id] ?: continue
-          val family =
-            if (PointerButton.Secondary in sample.buttons) TapFamily.SecondaryClick
-            else TapFamily.Tap
-          emitTap(family, sample.at(event.value.position))
-        }
-        is GestureEvent.DoubleTap ->
+        is GestureEvent.Tap ->
+          downs[event.value.id]?.let {
+            unconfirmedTaps[event.value.id] = it.at(event.value.position)
+          }
+        is GestureEvent.SingleTap ->
+          unconfirmedTaps.remove(event.value.id)?.let {
+            emitTap(
+              if (PointerButton.Secondary in it.buttons) TapFamily.SecondaryClick
+              else TapFamily.Tap,
+              it,
+            )
+          }
+        is GestureEvent.DoubleTap -> {
+          // The first tap won't be confirmed as a single tap.
+          unconfirmedTaps.clear()
           downs[event.value.id]?.let { emitTap(TapFamily.DoubleTap, it.at(event.value.position)) }
+        }
         is GestureEvent.LongPress ->
           downs[event.value.id]?.let { emitTap(TapFamily.LongPress, it.at(event.value.position)) }
         is GestureEvent.Notch ->
@@ -287,6 +300,8 @@ internal class NativeGestureInput(
       val result = handle(input, eventTime(move.uptime)) ?: continue
       if (result.pointerGestureActive && !claimed) {
         claimed = true
+        // A tap followed by this gesture, such as a quick zoom, won't be confirmed as a single tap.
+        unconfirmedTaps.clear()
         accept()
       }
       if (claimed && result.handled) move.change.consume()
@@ -342,7 +357,8 @@ internal class NativeGestureInput(
     val held = pressed.values.toList()
     pressed.clear()
     for (id in held) {
-      target.handleGesture(GestureInput.PointerCancel(GesturePointer(id)), now)
+      // Through handle, so a tap that this press could have paired with is still confirmed.
+      handle(GestureInput.PointerCancel(GesturePointer(id)), now)
       downs.remove(id)
     }
     boxZoom.clear()
