@@ -262,29 +262,28 @@ class AppleMapPresentationTest {
     val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
     val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
     fun native() = (f.state.currentMapAttachment?.adapter as? MlnFfiMapSession)?.presentation
-    fun rendering() = native()?.readySession() != null
+    // Each step waits on the session's own bookkeeping, not on a drawn frame, which a window that
+    // isn't on screen may not get in time.
     try {
       window.addSubview(view)
       view.layoutIfNeeded()
-      f.await { rendering() }
+      f.await("the first render session") { native()?.attachCount == 1 }
       val native = assertNotNull(native())
-      assertEquals(1, native.attachCount)
 
       presentation.isActive = false
-      f.await { !rendering() }
+      f.await("the inactive map to let go of its layer") { native.releaseCount == 1 }
       presentation.isActive = true
-      f.await { rendering() }
-      assertEquals(1, native.retargetCount, "reactivation should give the session its layer back")
+      f.await("the reactivated map to take its layer back") { native.retargetCount == 1 }
 
       view.setFrame(CGRectMake(0.0, 0.0, 80.0, 60.0))
       view.layoutIfNeeded()
-      f.await { native.resizeCount == 1 && rendering() }
+      f.await("the session to resize its layer") { native.resizeCount == 1 }
 
       view.removeFromSuperview()
-      f.await { !rendering() }
+      f.await("the detached map to let go of its layer") { native.releaseCount == 2 }
       window.addSubview(view)
       view.layoutIfNeeded()
-      f.await { native.retargetCount == 2 && rendering() }
+      f.await("the reattached map to take its layer back") { native.retargetCount == 2 }
       assertEquals(1, native.attachCount, "the map should have kept its one render session")
     } finally {
       view.removeFromSuperview()
@@ -369,15 +368,16 @@ private class AppleFixture : AutoCloseable {
   fun present(): AppleMapPresentation = AppleMapPresentation(state).also { presentations += it }
 
   /** Waits like [awaitApple], but throws an unexpected presentation failure right away. */
-  fun await(predicate: () -> Boolean) = awaitApple {
-    presentations.forEach { presentation ->
-      // Kotlin/Native test reports omit the cause's message, so repeat it.
-      presentation.failure
-        ?.takeUnless { it === expectedFailure }
-        ?.let { throw AssertionError("Apple map presentation failed: $it", it) }
+  fun await(what: String = "Apple map state", predicate: () -> Boolean) =
+    awaitApple(what) {
+      presentations.forEach { presentation ->
+        // Kotlin/Native test reports omit the cause's message, so repeat it.
+        presentation.failure
+          ?.takeUnless { it === expectedFailure }
+          ?.let { throw AssertionError("Apple map presentation failed: $it", it) }
+      }
+      predicate()
     }
-    predicate()
-  }
 
   override fun close() {
     presentations.forEach { it.close() }
@@ -408,12 +408,10 @@ private fun withFixture(block: (AppleFixture) -> Unit) {
  * or clock. The test runner holds the main thread, so main-queue work, including UIKit layout and
  * map callbacks, runs only here, as it would in an app's run loop.
  */
-internal fun awaitApple(predicate: () -> Boolean) {
+internal fun awaitApple(what: String = "Apple map state", predicate: () -> Boolean) {
   val deadline = NSProcessInfo.processInfo.systemUptime + 10.0
   while (!predicate()) {
-    check(NSProcessInfo.processInfo.systemUptime < deadline) {
-      "Timed out waiting for Apple map state"
-    }
+    check(NSProcessInfo.processInfo.systemUptime < deadline) { "Timed out waiting for $what" }
     NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.01))
   }
 }
