@@ -11,6 +11,7 @@ import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
 import org.maplibre.compose.mlnffi.MlnFfiRecoverableFrameException
 import org.maplibre.compose.mlnffi.ProductionBridgeTestRenderDriver
+import org.maplibre.compose.mlnffi.TextureRingTarget
 
 class SharedTextureMapHostTest {
 
@@ -21,6 +22,7 @@ class SharedTextureMapHostTest {
     try {
       val extent = MapExtent.fromPhysical(64, 64, 1.0)
       val first = assertIs<MlnFfiMapFrameAcquisition.Acquired>(driver.acquireFrame(extent)).frame
+      assertEquals(2, assertIs<TextureRingTarget>(first.target).slots.size)
       first.releaseAfterReads = { releases++ }
       driver.completeProducerAccess(first)
       driver.releaseFrame(first)

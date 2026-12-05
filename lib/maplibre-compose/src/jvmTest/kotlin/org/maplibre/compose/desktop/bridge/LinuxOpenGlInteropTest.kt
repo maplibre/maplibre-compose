@@ -89,7 +89,6 @@ import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
 import org.maplibre.compose.mlnffi.MlnFfiMapHostResult
 import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
 import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
-import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
 import org.maplibre.compose.mlnffi.MlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.TestMapMain
@@ -236,9 +235,9 @@ class LinuxOpenGlInteropTest {
                 presentationHost.replaceContext(secondEgl)
                 val second = map.awaitFrame(secondEgl, FirstExtent)
                 assertTrue(
-                  second.generation != first.generation,
+                  second.target.generation != first.target.generation,
                   "replacement context must allocate a new shared target, " +
-                    "got generation ${second.generation} after ${first.generation}",
+                    "got generation ${second.target.generation} after ${first.target.generation}",
                 )
                 assertNear(
                   FirstPixel,
@@ -408,7 +407,7 @@ class LinuxOpenGlInteropTest {
       egl: EglTestContext,
       style: BaseStyle,
       extent: MapExtent,
-    ): MlnFfiRenderTarget {
+    ): MlnFfiMapFrame {
       val expectedStyleLoads = styleLoads.value + 1
       renderer.setBaseStyle(style)
       // A frame rendered before the style applies would still show the previous one.
@@ -426,8 +425,8 @@ class LinuxOpenGlInteropTest {
     }
 
     /** Renders at [extent] with [egl] current, and again whenever the map asks, until one draws. */
-    suspend fun awaitFrame(egl: EglTestContext, extent: MapExtent): MlnFfiRenderTarget {
-      var rendered: MlnFfiRenderTarget? = null
+    suspend fun awaitFrame(egl: EglTestContext, extent: MapExtent): MlnFfiMapFrame {
+      var rendered: MlnFfiMapFrame? = null
       var lastResult: MlnFfiFrameResult? = null
       withTimeoutOrNull(TestTimeout) {
         while (true) {
@@ -435,7 +434,7 @@ class LinuxOpenGlInteropTest {
           val requested = frameRequests.value
           val visit = egl.withCurrent { renderFrame(extent) }
           lastResult = visit.result
-          rendered = visit.target
+          rendered = visit.frame
           if (rendered != null) break
           if (visit.result == MlnFfiFrameResult.RetryNextFrame) delay(FrameInterval)
           else frameRequests.first { it != requested }
@@ -453,7 +452,7 @@ class LinuxOpenGlInteropTest {
         val result = host.withProducerAccess(frame) { renderer.render(hostSession, frame) }
         if (result is MlnFfiFrameResult.Rendered) {
           host.completeProducerAccess(frame)
-          return FrameVisit(result, frame.target)
+          return FrameVisit(result, frame)
         }
         return FrameVisit(result, null)
       } finally {
@@ -478,7 +477,7 @@ class LinuxOpenGlInteropTest {
       cacheDirectory.toFile().deleteRecursively()
     }
 
-    private class FrameVisit(val result: MlnFfiFrameResult, val target: MlnFfiRenderTarget?)
+    private class FrameVisit(val result: MlnFfiFrameResult, val frame: MlnFfiMapFrame?)
   }
 
   private class EglTestContext private constructor() : AutoCloseable {
@@ -528,7 +527,8 @@ class LinuxOpenGlInteropTest {
       return action()
     }
 
-    fun drawAndRead(host: LinuxOpenGlMapHost, target: MlnFfiRenderTarget): RgbaPixel {
+    fun drawAndRead(host: LinuxOpenGlMapHost, frame: MlnFfiMapFrame): RgbaPixel {
+      val target = frame.target
       destination.canvas.clear(0xff00ff00.toInt())
       var drew = false
       CanvasDrawScope().draw(
@@ -541,7 +541,7 @@ class LinuxOpenGlInteropTest {
           host.draw(
             this,
             target,
-            0,
+            frame.slot,
             MlnFfiMapDestination(0, 0, target.extent.physicalWidth, target.extent.physicalHeight),
           )
       }

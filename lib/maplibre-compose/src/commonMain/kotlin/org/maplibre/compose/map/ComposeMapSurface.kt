@@ -77,7 +77,8 @@ internal class MapFramePacer(private val followsFrameClock: Boolean = false) {
 
 /**
  * Frame rate caps for drivers that follow a display frame clock. Each display frame asks [allows]
- * with its frame time, so a cap never makes a map miss a frame that it could draw on.
+ * with its frame time, so a cap never makes a map miss a frame that it could draw on, and calls
+ * [rendered] only when a frame actually completes.
  *
  * Allowed frames fall on a grid of the cap's period, so that over any span the map draws no more
  * than the cap's rate, give or take one frame. A frame up to a tenth of a period early takes the
@@ -86,38 +87,33 @@ internal class MapFramePacer(private val followsFrameClock: Boolean = false) {
  */
 internal class FrameClockPacer {
   private var next: Long? = null
-  private var drewBetweenFrames = false
+  private var lastFps: Int? = null
 
   fun allows(frameTimeNanos: Long, maximumFps: Int?): Boolean {
+    val fps = maximumFps?.takeIf { it > 0 } ?: return true
+    if (fps != lastFps) return true
+    val point = next ?: return true
+    val period = 1_000_000_000L / fps
+    return frameTimeNanos >= point - period / 10
+  }
+
+  /** Records a frame that completed on the display frame at [frameTimeNanos]. */
+  fun rendered(frameTimeNanos: Long, maximumFps: Int?) {
     val fps = maximumFps?.takeIf { it > 0 }
     if (fps == null) {
       next = null
-      drewBetweenFrames = false
-      return true
+      lastFps = null
+      return
     }
     val period = 1_000_000_000L / fps
-    if (drewBetweenFrames) {
-      // That drawing took this frame's place on a new grid.
-      drewBetweenFrames = false
-      next = frameTimeNanos + period
-      return false
-    }
-    val point = next
+    val point = if (fps == lastFps) next else null
+    lastFps = fps
     next =
       when {
         point == null || frameTimeNanos >= point + period -> frameTimeNanos + period
         frameTimeNanos >= point - period / 10 -> point + period
-        else -> return false
+        else -> point
       }
-    return true
-  }
-
-  /**
-   * Counts a frame that the driver drew without asking [allows], such as for a resize, which has no
-   * frame time of its own: the next frame starts the grid in its place.
-   */
-  fun drewBetweenFrames() {
-    drewBetweenFrames = true
   }
 }
 
@@ -171,31 +167,33 @@ private class MapSurfaceNode(
   private var pacer = FrameClockPacer()
   private var wakeJob: Job? = null
   private var extent = MapExtent.Empty
-  private var framePermitted = false
+  private var permittedFrameTimeNanos: Long? = null
 
   override fun onAttach() {
     requests = MapFrameRequests()
     pacer = FrameClockPacer()
     extent = MapExtent.Empty
-    framePermitted = false
+    permittedFrameTimeNanos = null
     val currentRequests = requests
     surface.setPresentFrames(presentFrames)
     surface.attach(currentRequests::request)
     wakeJob = coroutineScope.launch {
       while (currentRequests.awaitWake()) {
         // Draws on the first display frame that the frame rate cap allows.
-        while (currentRequests.pending && !framePermitted) {
-          // A surface that prepares on the frame waits for a size first.
-          if (surface.preparesOnFrame && extent.isEmpty) break
+        while (currentRequests.pending && permittedFrameTimeNanos == null) {
+          if (extent.isEmpty) break
           withFrameNanos { frameTimeNanos ->
-            if (currentRequests.pending && pacer.allows(frameTimeNanos, surface.maximumFps)) {
+            val fps = surface.maximumFps
+            if (currentRequests.pending && pacer.allows(frameTimeNanos, fps)) {
               if (surface.preparesOnFrame) {
                 if (!extent.isEmpty) {
                   currentRequests.consume()
-                  Snapshot.withoutReadObservation { surface.prepare(extent) }
+                  if (Snapshot.withoutReadObservation { surface.prepare(extent) }) {
+                    pacer.rendered(frameTimeNanos, fps)
+                  }
                 }
               } else {
-                framePermitted = true
+                permittedFrameTimeNanos = frameTimeNanos
               }
               invalidateMeasurement()
               if (surface.preparesOnFrame) invalidateDraw()
@@ -234,16 +232,23 @@ private class MapSurfaceNode(
     extent = next
     if (resized) requests.request()
     var attempted = false
-    // A resize draws at once, so that the image keeps up with the layout.
-    if (
-      !surface.preparesOnFrame && !next.isEmpty && (framePermitted || resized) && requests.pending
+    val frameTimeNanos = permittedFrameTimeNanos
+    val uncapped = surface.maximumFps?.takeIf { it > 0 } == null
+    if (next.isEmpty) {
+      permittedFrameTimeNanos = null
+    } else if (
+      !surface.preparesOnFrame &&
+        (frameTimeNanos != null || (resized && uncapped)) &&
+        requests.pending
     ) {
-      if (!framePermitted) pacer.drewBetweenFrames()
-      framePermitted = false
+      permittedFrameTimeNanos = null
       requests.consume()
       attempted = true
       // Publish before sibling overlays are placed; drawing would be too late.
-      Snapshot.withoutReadObservation { surface.prepare(next) }
+      if (Snapshot.withoutReadObservation { surface.prepare(next) }) {
+        if (frameTimeNanos != null) pacer.rendered(frameTimeNanos, surface.maximumFps)
+        else pacer.rendered(0L, null)
+      }
     }
     Snapshot.withoutReadObservation { surface.present(next) }
     // Placement readers must observe the projection published during this measurement.

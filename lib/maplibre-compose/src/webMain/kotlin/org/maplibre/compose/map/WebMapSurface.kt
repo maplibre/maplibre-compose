@@ -117,11 +117,14 @@ internal class WebMapSurface(
       frame = null
       if (!closed && isActive) {
         try {
-          if (!pacer.allows((time.toKotlinDouble() * 1_000_000).toLong(), renderer?.maximumFps)) {
+          val frameTimeNanos = (time.toKotlinDouble() * 1_000_000).toLong()
+          val fps = renderer?.maximumFps
+          if (!pacer.allows(frameTimeNanos, fps)) {
             requestFrame()
             return@requestAnimationFrame
           }
           if (renderer?.render(GlJsFrameTarget.OwnCanvas, extent) == true) {
+            pacer.rendered(frameTimeNanos, fps)
             if (presentFrames) {
               hasPresentedFrame = true
               updateVisibility()
