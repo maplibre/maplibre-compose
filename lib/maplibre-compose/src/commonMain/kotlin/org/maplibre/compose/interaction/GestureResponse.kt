@@ -5,7 +5,7 @@ package org.maplibre.compose.interaction
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-public enum class GestureAnchor {
+internal enum class GestureAnchor {
   /** The point under the pointer. */
   Input,
 
@@ -19,7 +19,7 @@ public enum class GestureAnchor {
  *
  * Closed. A vertical drag goes either up or down.
  */
-public enum class QuickZoomDirection {
+internal enum class QuickZoomDirection {
   /** Dragging down zooms in and dragging up zooms out, as in Google Maps. */
   DownZoomsIn,
 

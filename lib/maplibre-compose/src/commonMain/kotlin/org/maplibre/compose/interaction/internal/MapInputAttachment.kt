@@ -36,7 +36,6 @@ internal class MapInputModifiers(val input: Modifier, val decoration: Modifier)
 internal fun rememberMapInput(
   state: MapState,
   source: MapInputAttachment?,
-  bindings: ResolvedInteractionBindings,
 ): MapInputModifiers {
   val target = source?.target
   val attached = target != null && state.currentMapAttachment?.adapter === target
@@ -53,7 +52,7 @@ internal fun rememberMapInput(
         target,
         source.captureClickPath,
         source.hasClickHandlers,
-        InputConfiguration(source.interactions(), bindings),
+        InputConfiguration(source.interactions()),
         LocalDensity.current,
         focusRequester,
         focus,

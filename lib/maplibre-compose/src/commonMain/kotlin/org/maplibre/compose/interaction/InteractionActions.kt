@@ -8,7 +8,7 @@ import androidx.compose.runtime.Immutable
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 @Immutable
-public sealed interface InputAction {
+internal sealed interface InputAction {
   /**
    * Leaves matching input unclaimed and stops trying later mapping rows. Tap callbacks and feature
    * click handlers still run.
@@ -21,21 +21,21 @@ public sealed interface InputAction {
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-@Immutable public sealed interface DragAction
+@Immutable internal sealed interface DragAction
 
 /**
  * A built-in action for scrolling.
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-@Immutable public sealed interface ScrollAction
+@Immutable internal sealed interface ScrollAction
 
 /**
  * A built-in action executed after tap callbacks and feature click handlers leave a tap unhandled.
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-@Immutable public sealed interface TapAction
+@Immutable internal sealed interface TapAction
 
 /**
  * Camera steps, [FocusAction] commands, and [InputAction.None] available to a key binding. Camera
@@ -44,7 +44,7 @@ public sealed interface InputAction {
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-@Immutable public sealed interface KeyAction
+@Immutable internal sealed interface KeyAction
 
 /**
  * Built-in camera movements, restricted by the camera settings in [MapInteractions]. Movement
@@ -53,7 +53,7 @@ public sealed interface InputAction {
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 @Immutable
-public sealed interface CameraAction {
+internal sealed interface CameraAction {
   /** Moves map content by drag or scroll displacement. */
   public data object Pan : CameraAction, DragAction, ScrollAction
 
@@ -105,7 +105,7 @@ public sealed interface CameraAction {
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 @Immutable
-public sealed interface FocusAction {
+internal sealed interface FocusAction {
   /** Engages the focused map so camera keys move it rather than traverse Compose focus. */
   public data object Engage : FocusAction, KeyAction
 

@@ -42,7 +42,7 @@ actual constructor(
       hasClickHandlers,
       // A host that recognizes its own gestures has no Compose bindings; taps take the standard
       // ones.
-      { InputConfiguration(currentInteractions(), ResolvedInteractionBindings.standard()) },
+      { InputConfiguration(currentInteractions()) },
     )
 
   actual fun pan(delta: DpOffset) {

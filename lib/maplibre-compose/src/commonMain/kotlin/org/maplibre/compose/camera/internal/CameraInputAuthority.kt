@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.internal.BearingHapticDetector
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.interaction.internal.CameraConfiguration
+import org.maplibre.compose.interaction.internal.CameraSettings
 import org.maplibre.compose.interaction.internal.GestureMomentum
 import org.maplibre.compose.interaction.internal.GlideVelocity
 import org.maplibre.compose.interaction.internal.ReleaseVelocity
@@ -82,6 +83,12 @@ internal class CameraInputAuthority(private val owner: MapState) {
 
   val generation: Long
     get() = inputGeneration
+
+  /**
+   * The camera settings of the presentation's [org.maplibre.compose.interaction.MapInteractions].
+   */
+  val settings: CameraSettings
+    get() = configuration.settings
 
   private val movedComponents = mutableSetOf<CameraComponent>()
 

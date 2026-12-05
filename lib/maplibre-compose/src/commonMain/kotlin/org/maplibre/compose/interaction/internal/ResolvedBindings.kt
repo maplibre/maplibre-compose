@@ -142,6 +142,8 @@ internal data class ResolvedInteractionBindings(
   val rotary: RotaryBinding = RotaryBinding(),
 ) {
   companion object {
+    val Standard: ResolvedInteractionBindings by lazy { standard() }
+
     fun standard(): ResolvedInteractionBindings {
       val mouse = setOf(PointerType.Mouse)
       val touch =

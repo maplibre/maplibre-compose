@@ -28,7 +28,10 @@ import org.maplibre.compose.camera.resolveScreenPoint
 import org.maplibre.compose.expressions.ast.CompiledExpression
 import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.interaction.internal.CameraComponent
+import org.maplibre.compose.interaction.internal.CameraSettings
+import org.maplibre.compose.interaction.internal.GestureSlops
 import org.maplibre.compose.interaction.internal.NativeGestureTarget
+import org.maplibre.compose.interaction.internal.toGestureOptions
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
@@ -74,7 +77,6 @@ import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.GestureInput
-import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GestureRecognizerHandle
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.LogicalExtent
@@ -189,7 +191,10 @@ internal class MlnFfiMapSession(
 
   /** The map's gesture recognizer, while the map exists. Main only. */
   private var recognizer: GestureRecognizerHandle? = null
-  private var gestureOptions: GestureOptions? = null
+  private var gestureSlops: GestureSlops? = null
+
+  /** What the recognizer's options were last made from. */
+  private var gestureOptionsSource: Pair<CameraSettings, GestureSlops?>? = null
   private val gestureClock = TimeSource.Monotonic.markNow()
   private var lastGestureTime = 0.0
 
@@ -403,7 +408,8 @@ internal class MlnFfiMapSession(
       check(owner.register(created, child)) { "The map runtime is closed" }
       created.ready.await()
       this@MlnFfiMapSession.map = created
-      recognizer = created.gestureRecognizerCreate(gestureOptions)
+      recognizer = created.gestureRecognizerCreate(null)
+      gestureOptionsSource = null
     } catch (error: Throwable) {
       this@MlnFfiMapSession.map = null
       owner.unregister(created)
@@ -1183,20 +1189,28 @@ internal class MlnFfiMapSession(
     return lastGestureTime
   }
 
-  override fun setGestureOptions(options: GestureOptions) {
-    if (options == gestureOptions) return
-    gestureOptions = options
-    recognizer?.setOptions(options)
+  override fun setGestureSlops(slops: GestureSlops?) {
+    gestureSlops = slops
+  }
+
+  /** Brings the recognizer's options up to date with the map's camera settings before input. */
+  private fun GestureRecognizerHandle.syncOptions() {
+    val source = lifecycleAuthority.gestureCamera.settings to gestureSlops
+    if (source == gestureOptionsSource) return
+    gestureOptionsSource = source
+    setOptions(source.first.toGestureOptions(source.second))
   }
 
   override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult? {
     val recognizer = recognizer ?: return null
+    recognizer.syncOptions()
     lastGestureTime = maxOf(lastGestureTime, timeMs)
     return recognizer.handle(input, lastGestureTime)
   }
 
   override fun tickGestures(timeMs: Double): GestureResult? {
     val recognizer = recognizer ?: return null
+    recognizer.syncOptions()
     lastGestureTime = maxOf(lastGestureTime, timeMs)
     return recognizer.tick(lastGestureTime)
   }

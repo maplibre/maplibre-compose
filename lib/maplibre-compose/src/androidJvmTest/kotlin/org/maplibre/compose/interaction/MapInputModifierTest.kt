@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -41,9 +43,10 @@ import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.mlnffi.runPlainComposeUiTest
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
-import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
 import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.GestureMode
+import org.maplibre.nativeffi.GesturePointerFlag
 import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.nativeffi.ScreenPoint
 
@@ -59,7 +62,7 @@ class MapInputModifierTest {
   }
 
   @Test
-  fun a_presented_map_pans_when_the_modifier_recognizes_a_drag() = runPlainComposeUiTest {
+  fun a_touch_reaches_the_recognizer_able_to_pan_and_pinch() = runPlainComposeUiTest {
     setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state)) }
     waitForIdle()
     mapNode().performTouchInput {
@@ -68,67 +71,29 @@ class MapInputModifierTest {
       up()
     }
     waitForIdle()
-    assertTrue(target.inputs.first() is GestureInput.PointerDown, "inputs: ${target.inputs}")
+    val down = target.inputs.first()
+    assertTrue(down is GestureInput.PointerDown, "inputs: ${target.inputs}")
+    assertEquals(GestureDragAction.PAN, down.value.dragAction)
+    assertTrue(GesturePointerFlag.ALLOW_PINCH in down.value.flags, "flags: ${down.value.flags}")
     assertTrue(target.inputs.any { it is GestureInput.PointerMove }, "inputs: ${target.inputs}")
     assertTrue(target.inputs.last() is GestureInput.PointerUp, "inputs: ${target.inputs}")
   }
 
   @Test
-  fun a_disabled_drag_binding_does_not_pan() = runPlainComposeUiTest {
+  fun the_recognizer_waits_for_compose_touch_slop() = runPlainComposeUiTest {
+    var touchSlop = 0f
     setContent {
-      Box(
-        Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state) {
-          drag { enabled = false }
-        },
-      )
+      touchSlop = LocalViewConfiguration.current.touchSlop / LocalDensity.current.density
+      Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state))
     }
     waitForIdle()
+    // Compose starts the node's pointer input with its first event.
     mapNode().performTouchInput {
       down(center)
-      moveBy(Offset(200f, 0f))
       up()
     }
     waitForIdle()
-    assertTrue(
-      target.inputs.none { it is GestureInput.PointerMove },
-      "a disabled drag binding still moved a pointer: ${target.inputs}",
-    )
-  }
-
-  @Test
-  fun the_quick_zoom_binding_sets_the_recognizer_direction_and_anchor() = runPlainComposeUiTest {
-    setContent {
-      Box(
-        Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state) {
-          tapDrag {
-            direction = QuickZoomDirection.UpZoomsIn
-            anchor = GestureAnchor.Input
-          }
-        },
-      )
-    }
-    waitForIdle()
-    val options = checkNotNull(target.options)
-    val tapDrag = options.gestures.tapDrag
-    assertTrue(checkNotNull(tapDrag.zoomPerPx) < 0.0, "dragging up didn't zoom in: $options")
-    assertEquals(FfiGestureAnchor.FOCAL_POINT, tapDrag.anchor)
-  }
-
-  @Test
-  fun starting_from_no_bindings_ignores_a_drag() = runPlainComposeUiTest {
-    setContent {
-      Box(
-        Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state, InteractionBindings.None),
-      )
-    }
-    waitForIdle()
-    mapNode().performTouchInput {
-      down(center)
-      moveBy(Offset(200f, 0f))
-      up()
-    }
-    waitForIdle()
-    assertEquals(emptyList(), target.inputs, "a drag reached the map without bindings")
+    assertEquals(touchSlop.toDouble(), target.slops?.touch)
   }
 
   @Test
@@ -172,8 +137,8 @@ class MapInputModifierTest {
       moveTo(Offset(120f, 80f))
     }
     waitForIdle()
-    val down = target.inputs.filterIsInstance<GestureInput.PointerDown>().single()
-    assertEquals(GestureDragAction.BOX_ZOOM, down.value.dragAction)
+    val modes = target.inputs.filterIsInstance<GestureInput.Modes>().last()
+    assertTrue(GestureMode.BOX_ZOOM in modes.value, "modes: $modes")
     assertTrue(
       before != map.captureToImage().toPixelMap()[probeX, probeY],
       "no selection was drawn",

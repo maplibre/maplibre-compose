@@ -39,7 +39,7 @@ internal class ComposeRecognizedMapInput(
       hasClickHandlers,
       // A host that recognizes its own gestures has no Compose bindings; taps take the standard
       // ones.
-      { InputConfiguration(currentInteractions(), ResolvedInteractionBindings.standard()) },
+      { InputConfiguration(currentInteractions()) },
     )
   private val startedAt = TimeSource.Monotonic.markNow()
 
@@ -71,9 +71,7 @@ internal class ComposeRecognizedMapInput(
 
   fun click(offset: DpOffset) {
     offset.requireFinite()
-    cancelCamera()
     target.observeInput()
-    target.interruptCamera()
     taps.dispatch(
       TapFamily.Tap,
       GesturePointerSample(

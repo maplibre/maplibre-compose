@@ -89,7 +89,7 @@ internal class DragFitBoundsBuilder(from: DragFitBoundsSettings) {
 }
 
 @MapInteractionDsl
-public class DragBindingBuilder internal constructor(from: DragBinding) {
+internal class DragBindingBuilder internal constructor(from: DragBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -222,7 +222,7 @@ internal class TransformPitchBuilder(from: TransformPitchBinding) {
 
 /** Quick zoom: a touch taps, then presses again and drags vertically to zoom. */
 @MapInteractionDsl
-public class TapDragBuilder internal constructor(from: TapDragBinding) {
+internal class TapDragBuilder internal constructor(from: TapDragBinding) {
   public var enabled: Boolean = from.enabled
   internal var pointerTypes: Set<PointerType>? = from.pointerTypes
   internal var modifiers: ModifierMatch? = from.modifiers
@@ -294,7 +294,7 @@ internal class TransformBuilder(from: TransformBinding) {
 }
 
 @MapInteractionDsl
-public class ScrollBindingBuilder internal constructor(from: ScrollBinding) {
+internal class ScrollBindingBuilder internal constructor(from: ScrollBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -327,7 +327,7 @@ public class ScrollBindingBuilder internal constructor(from: ScrollBinding) {
 }
 
 @MapInteractionDsl
-public class TapBindingBuilder internal constructor(from: TapBinding) {
+internal class TapBindingBuilder internal constructor(from: TapBinding) {
   public var enabled: Boolean = from.enabled
   /** Android accessibility gestures may report [PointerType.Unknown]. */
   public var pointerTypes: Set<PointerType>? = from.pointerTypes
@@ -361,7 +361,7 @@ public class TapBindingBuilder internal constructor(from: TapBinding) {
  * throws [IllegalArgumentException] for a step that is not finite.
  */
 @MapInteractionDsl
-public class KeyBindingBuilder internal constructor(from: KeyBinding) {
+internal class KeyBindingBuilder internal constructor(from: KeyBinding) {
   public var enabled: Boolean = from.enabled
   private var rows = from.mappings
 
@@ -406,7 +406,7 @@ public class KeyBindingBuilder internal constructor(from: KeyBinding) {
 
 /** Zoom from rotary input, such as a watch crown. Only Android reports rotary input. */
 @MapInteractionDsl
-public class RotaryBindingBuilder internal constructor(from: RotaryBinding) {
+internal class RotaryBindingBuilder internal constructor(from: RotaryBinding) {
   public var enabled: Boolean = from.enabled
 
   /**
@@ -430,7 +430,7 @@ public class RotaryBindingBuilder internal constructor(from: RotaryBinding) {
  */
 @ExperimentalMaplibreComposeApi
 @Immutable
-public data class InteractionBindings
+internal data class InteractionBindings
 internal constructor(internal val resolved: ResolvedInteractionBindings) {
   /** Edits [from]; omitted settings inherit. */
   public constructor(
@@ -453,7 +453,7 @@ internal constructor(internal val resolved: ResolvedInteractionBindings) {
 
 /** Input admission, mappings, and source-specific recognition tuning. */
 @MapInteractionDsl
-public class InteractionBindingsBuilder internal constructor(from: ResolvedInteractionBindings) {
+internal class InteractionBindingsBuilder internal constructor(from: ResolvedInteractionBindings) {
   private val dragBuilder = DragBindingBuilder(from.drag)
   private val transformBuilder = TransformBuilder(from.transform)
   private val scrollBuilder = ScrollBindingBuilder(from.scroll)

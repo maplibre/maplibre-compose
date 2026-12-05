@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.internal.CameraInputToken
+import org.maplibre.compose.interaction.internal.GestureSlops
 import org.maplibre.compose.interaction.internal.MapInputAttachment
 import org.maplibre.compose.interaction.internal.NativeGestureTarget
 import org.maplibre.compose.map.MapSnapshotRequest
@@ -12,7 +13,6 @@ import org.maplibre.compose.map.PresentationTestAdapter
 import org.maplibre.compose.map.viewportFor
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureNextTick
-import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.spatialk.geojson.Position
@@ -24,7 +24,7 @@ import org.maplibre.spatialk.geojson.Position
 internal class RecordingRecognizerTarget(private val state: MapState) :
   PresentationTestAdapter(), NativeGestureTarget {
   val inputs = mutableListOf<GestureInput>()
-  var options: GestureOptions? = null
+  var slops: GestureSlops? = null
     private set
 
   var result: (GestureInput) -> GestureResult = { NoResult }
@@ -69,8 +69,8 @@ internal class RecordingRecognizerTarget(private val state: MapState) :
 
   override fun gestureNow(): Double = time
 
-  override fun setGestureOptions(options: GestureOptions) {
-    this.options = options
+  override fun setGestureSlops(slops: GestureSlops?) {
+    this.slops = slops
   }
 
   override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult {

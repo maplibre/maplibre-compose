@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.DpSize
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.nativeffi.GestureInput
-import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.ScreenPoint
 
@@ -40,8 +39,11 @@ internal interface NativeGestureTarget : GestureInputTarget {
   /** The recognizer's clock now, without moving it forward. */
   fun gestureNow(): Double
 
-  /** Applies [options] to the map's recognizer, now and for maps created later. */
-  fun setGestureOptions(options: GestureOptions)
+  /**
+   * Sets the slops of the Compose input node that feeds the recognizer, or null without one. The
+   * map's camera settings set the rest of the recognizer's options.
+   */
+  fun setGestureSlops(slops: GestureSlops?)
 
   /** The recognizer's result for [input], or null while the map has none. */
   fun handleGesture(input: GestureInput, timeMs: Double): GestureResult?

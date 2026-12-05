@@ -1339,9 +1339,9 @@ internal constructor(
   /**
    * Pans the map by [delta] in logical pixels, as a gesture would.
    *
-   * [panBy], [scaleBy], [fling], and [click] pass gestures that your code recognized. They follow
-   * the camera permissions and callbacks in [org.maplibre.compose.interaction.MapInteractions],
-   * interrupt a camera animation in progress, and report [CameraMoveReason.Gesture]. They do
+   * [panBy], [scaleBy], and [fling] pass gestures that your code recognized. They follow the camera
+   * settings and callbacks in [org.maplibre.compose.interaction.MapInteractions], interrupt a
+   * camera animation in progress, and report [CameraMoveReason.Gesture]. They and [click] do
    * nothing while no map is presented.
    *
    * @param delta A positive x moves the content right.
@@ -1370,7 +1370,7 @@ internal constructor(
 
   /**
    * Dispatches a click at [offset], in logical pixels, to the click callbacks and interactive
-   * layers. See [panBy].
+   * layers. It doesn't move or stop the camera.
    */
   public fun click(offset: DpOffset) {
     recognizedInput?.click(offset)

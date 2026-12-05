@@ -3,6 +3,7 @@ package org.maplibre.compose.interaction.internal
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -11,6 +12,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
@@ -19,7 +21,12 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.log2
@@ -27,9 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.interaction.CameraAction
 import org.maplibre.compose.interaction.FocusAction
-import org.maplibre.compose.interaction.InputAction
 import org.maplibre.compose.interaction.KeyAction
-import org.maplibre.compose.interaction.KeyModifier
 import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.compose.util.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis
@@ -38,7 +43,7 @@ import org.maplibre.nativeffi.GestureDeltaEnd
 import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
-import org.maplibre.nativeffi.GestureOptions
+import org.maplibre.nativeffi.GestureMode
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GesturePointerFlag
@@ -47,12 +52,12 @@ import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
 
 /**
- * Translates one input node's events for [target]'s gesture recognizer, which recognizes them and
- * moves the camera. Main thread only.
+ * Passes one input node's events to [target]'s gesture recognizer, which recognizes them and moves
+ * the camera as the map's camera settings allow. Main thread only.
  *
- * The recognizer takes points in logical pixels and times on one clock that only goes forward. Taps
- * that it reports go to click handlers first; a tap that none consumed zooms as its binding says,
- * with a discrete delta that the recognizer eases.
+ * The recognizer takes points in logical pixels and times on one clock that only goes forward. The
+ * taps that it reports go to click handlers. Scrolling, keys, and rotary input have no recognizer
+ * input of their own, so they become deltas.
  */
 internal class NativeGestureInput(
   private val target: NativeGestureTarget,
@@ -67,27 +72,20 @@ internal class NativeGestureInput(
 ) {
   private val taps = TapDispatcher(scope, captureClickPath, hasClickHandlers, options)
   private val ticker = GestureTicker(target, scope, ::answer)
-  private var configured: Pair<CameraSettings, TapDragBinding>? = null
 
-  /** Compose's slops in logical pixels, which the recognizer's drags and transforms wait for. */
-  private var slops: GestureSlops? = null
-  private var appliedOptions: GestureOptions? = null
-
-  /** The camera authority of the pointers and deltas in progress. */
+  /** The camera authority of the pointers in progress. */
   private var token: CameraInputToken? = null
 
-  /** The pointers that the recognizer holds, by Compose pointer. */
-  private val pressed = mutableMapOf<PointerId, Pressed>()
+  /** The recognizer's pointer ids of the pointers that it holds, by Compose pointer. */
+  private val pressed = mutableMapOf<PointerId, UInt>()
 
   /** The sample each recognizer pointer went down with, kept for the taps its lift reports. */
   private val downs = mutableMapOf<UInt, GesturePointerSample>()
 
-  /**
-   * A pointer that the recognizer holds. A pointer without [drags] only taps, so it never moves.
-   */
-  private class Pressed(val id: UInt, val drags: Boolean)
-
   private var nextPointerId = 1u
+
+  /** The held keys' modes that the recognizer last got. */
+  private var modes = GestureMode.NONE
 
   private val keys = NativeKeyInput()
 
@@ -100,23 +98,11 @@ internal class NativeGestureInput(
     cancelPinch()
   }
 
-  fun configure(value: InputConfiguration) {
-    configured = value.camera.settings to value.bindings.tapDrag
-    applyOptions()
-  }
-
-  private fun applyOptions() {
-    val (camera, tapDrag) = configured ?: return
-    val options = camera.toGestureOptions(tapDrag, slops)
-    if (options == appliedOptions) return
-    appliedOptions = options
-    target.setGestureOptions(options)
-  }
-
   fun cancel() {
     cancelInput()
     cancelKeys()
     ticker.cancel()
+    target.setGestureSlops(null)
     if (target.onGestureCancelled == ::cancelInput) target.onGestureCancelled = null
   }
 
@@ -138,14 +124,9 @@ internal class NativeGestureInput(
 
   private fun handle(input: GestureInput, timeMs: Double): GestureResult? {
     val result = target.handleGesture(input, timeMs) ?: return null
-    follow(result)
-    return result
-  }
-
-  /** Answers the result's events, and ticks the recognizer when the result asks. */
-  private fun follow(result: GestureResult) {
     answer(result)
     ticker.schedule(result)
+    return result
   }
 
   private fun answer(result: GestureResult) {
@@ -174,10 +155,6 @@ internal class NativeGestureInput(
           downs[event.value.id]?.let { emitTap(TapFamily.DoubleTap, it.at(event.value.position)) }
         is GestureEvent.LongPress ->
           downs[event.value.id]?.let { emitTap(TapFamily.LongPress, it.at(event.value.position)) }
-        is GestureEvent.TwoFingerTap ->
-          downs.values.firstOrNull()?.let {
-            emitTap(TapFamily.TwoFingerTap, it.at(event.value.position))
-          }
         is GestureEvent.Notch ->
           if (event.value.axis == GestureAxis.BEARING) {
             options().camera.settings.rotate.haptics.getOrNull(event.value.kind.toInt())?.let {
@@ -194,34 +171,10 @@ internal class NativeGestureInput(
     return copy(screenOffset = offset, position = target.positionFromScreenLocation(offset))
   }
 
-  /**
-   * Delivers a tap to the click handlers, and zooms as its binding says if none consumed it and no
-   * newer input came first.
-   */
+  /** Delivers a tap that the recognizer reported to the click handlers. */
   private fun emitTap(family: TapFamily, sample: GesturePointerSample) {
-    val options = options()
-    if (!family.matches(options, sample)) return
     accept()
-    val binding = family.binding(options)
-    val action = binding.select(sample, options.camera.settings)
-    val generation = target.observeInput()
-    taps.dispatch(family, sample) camera@{
-      val direction =
-        when (action) {
-          CameraAction.ZoomIn -> 1.0
-          CameraAction.ZoomOut -> -1.0
-          else -> return@camera
-        }
-      if (target.inputGeneration != generation) return@camera
-      delta(
-        GestureDelta(
-          hasAnchor = true,
-          anchor = sample.screenOffset.toScreenPoint(),
-          discrete = true,
-          zoom = direction * binding.zoomStepLevels,
-        ),
-      )
-    }
+    taps.dispatch(family, sample) {}
   }
 
   /** Sends a delta that isn't a pointer's, as one complete input. */
@@ -242,8 +195,8 @@ internal class NativeGestureInput(
 
   /** Translates the pointer events of this node until it leaves the composition. */
   suspend fun PointerInputScope.recognize(scrollConverter: ScrollConverter) {
-    slops = GestureSlops(touch = (viewConfiguration.touchSlop / density).toDouble())
-    applyOptions()
+    // Compose's detectors take pointers at its touch slop, so the map takes them no sooner.
+    target.setGestureSlops(GestureSlops(touch = (viewConfiguration.touchSlop / density).toDouble()))
     try {
       awaitPointerEventScope {
         while (true) {
@@ -270,19 +223,20 @@ internal class NativeGestureInput(
    */
   private var claimed = false
 
-  private fun onPointers(event: PointerEvent, density: androidx.compose.ui.unit.Density) {
+  private fun onPointers(event: PointerEvent, density: Density) {
     // A pointer that something else claimed before the map did leaves without a tap.
     if (!claimed && event.changes.any { it.id in pressed && it.isConsumed }) {
       cancelPointers()
       return
     }
+    sendModes(event)
 
     // The samples that the event batched for the held pointers that moved, in time order across
     // pointers, so the recognizer measures each release's speed from them.
     val moves =
       event.changes
         .filter {
-          pressed[it.id]?.drags == true &&
+          it.id in pressed &&
             it.pressed &&
             !it.isConsumed &&
             (it.positionChanged() || it.historical.isNotEmpty())
@@ -299,24 +253,36 @@ internal class NativeGestureInput(
         // Compose cancels a gesture, as when a parent takes the pointers, with releases that are
         // already consumed.
         change.changedToUpIgnoreConsumed() && change.id in pressed -> {
-          val held = checkNotNull(pressed.remove(change.id))
-          val pointer = GesturePointer(held.id, change.position.toPoint(density))
+          val id = checkNotNull(pressed.remove(change.id))
+          val pointer = GesturePointer(id, change.position.toPoint(density))
           val input =
             if (change.isConsumed) GestureInput.PointerCancel(pointer)
             else GestureInput.PointerUp(pointer)
           if (handle(input, eventTime(change.uptimeMillis))?.handled == true) change.consume()
-          downs.remove(held.id)
+          downs.remove(id)
           if (pressed.isEmpty()) endPointers()
         }
       }
     }
   }
 
+  /** Held Ctrl turns a drag into rotating, and held Shift into a box zoom or a zoom-out tap. */
+  private fun sendModes(event: PointerEvent) {
+    val keys = event.keyboardModifiers
+    var next = GestureMode.NONE
+    if (keys.isCtrlPressed) next = next or GestureMode.ROTATE
+    if (keys.isShiftPressed) next = next or GestureMode.BOX_ZOOM or GestureMode.ZOOM_OUT
+    if (next == modes) return
+    modes = next
+    val timeMs = if (pressed.isEmpty()) time() else eventTime(event.changes.first().uptimeMillis)
+    handle(GestureInput.Modes(next), timeMs)
+  }
+
   private class Move(val change: PointerInputChange, val position: Offset, val uptime: Long)
 
-  private fun send(moves: List<Move>, density: androidx.compose.ui.unit.Density) {
+  private fun send(moves: List<Move>, density: Density) {
     for (move in moves.sortedBy { it.uptime }) {
-      val id = pressed[move.change.id]?.id ?: continue
+      val id = pressed[move.change.id] ?: continue
       val input = GestureInput.PointerMove(GesturePointer(id, move.position.toPoint(density)))
       val result = handle(input, eventTime(move.uptime)) ?: continue
       if (result.pointerGestureActive && !claimed) {
@@ -327,64 +293,46 @@ internal class NativeGestureInput(
     }
   }
 
-  private fun onDown(
-    event: PointerEvent,
-    change: PointerInputChange,
-    density: androidx.compose.ui.unit.Density,
-  ) {
+  private fun onDown(event: PointerEvent, change: PointerInputChange, density: Density) {
     if (!target.isGestureReady) return
-    val options = options()
-    val sample = event.gestureSample(target, density, change.position, setOf(change.type))
-    val dragAction =
-      when (options.bindings.drag.select(sample, options.camera.settings)) {
-        CameraAction.Pan -> GestureDragAction.PAN
-        CameraAction.RotatePitch -> GestureDragAction.ROTATE
-        CameraAction.FitBounds -> GestureDragAction.BOX_ZOOM
-        // A pointer with no drag still taps, if a tap binding wants it.
-        else -> if (hasTapDemand(sample)) null else return
-      }
     target.observeInput()
-    // A press takes the camera from programmatic movement before the drag starts.
+    // A press takes the camera from programmatic movement.
     val token = token ?: target.acquireGesture().also { token = it }
     if (!token.acceptsCommands) return
     if (pressed.isEmpty()) uptimeOffset = null
     val id = nextPointerId++
     val kind = change.type.toKind()
-    pressed[change.id] = Pressed(id, drags = dragAction != null)
+    val sample = event.gestureSample(target, density, change.position, setOf(change.type))
+    pressed[change.id] = id
     downs[id] = sample
-    // Touches pinch, twist, and tilt together, and a held second tap zooms.
-    val flags =
-      if (kind == PointerKind.TOUCH) {
-        GesturePointerFlag.ALLOW_PINCH or GesturePointerFlag.ALLOW_TAP_DRAG
-      } else {
-        GesturePointerFlag.NONE
-      }
     val down =
       GesturePointerDown(
         id,
         kind,
         sample.screenOffset.toScreenPoint(),
-        dragAction ?: GestureDragAction.NONE,
-        flags,
+        dragAction(kind, event.buttons),
+        // Touches pinch, twist, and tilt together, and a held second tap zooms.
+        if (kind == PointerKind.TOUCH) {
+          GesturePointerFlag.ALLOW_PINCH or GesturePointerFlag.ALLOW_TAP_DRAG
+        } else {
+          GesturePointerFlag.NONE
+        },
       )
     handle(GestureInput.PointerDown(down), eventTime(change.uptimeMillis))
   }
+
+  /** A mouse's main button pans and its secondary button rotates. Touches and pens pan. */
+  private fun dragAction(kind: PointerKind, buttons: PointerButtons): GestureDragAction =
+    when {
+      kind != PointerKind.MOUSE || buttons.isPrimaryPressed -> GestureDragAction.PAN
+      buttons.isSecondaryPressed -> GestureDragAction.ROTATE
+      else -> GestureDragAction.NONE
+    }
 
   /** The map recognized a drag or a tap: it takes focus, and engages for keys. */
   private fun accept() {
     runCatching { focusRequester.requestFocus() }
     focus.engage(byKey = false)
-  }
-
-  private fun hasTapDemand(sample: GesturePointerSample): Boolean {
-    val options = options()
-    return TapFamily.entries.any { family ->
-      family.matches(options, sample) &&
-        (taps.hasHandlers(family) ||
-          family.binding(options).select(sample, options.camera.settings).let {
-            it != null && it != InputAction.None
-          })
-    }
   }
 
   /** Ends the held pointers without a tap or a glide, as when the camera is taken from them. */
@@ -393,9 +341,9 @@ internal class NativeGestureInput(
     val now = time()
     val held = pressed.values.toList()
     pressed.clear()
-    for (pointer in held) {
-      target.handleGesture(GestureInput.PointerCancel(GesturePointer(pointer.id)), now)
-      downs.remove(pointer.id)
+    for (id in held) {
+      target.handleGesture(GestureInput.PointerCancel(GesturePointer(id)), now)
+      downs.remove(id)
     }
     boxZoom.clear()
     endPointers()
@@ -419,18 +367,17 @@ internal class NativeGestureInput(
    * which glide on when it ends. A trackpad pan comes with the platform's own inertia, so its
    * deltas end when they idle.
    */
-  private fun onPlatformTransform(event: PointerEvent, density: androidx.compose.ui.unit.Density) {
+  private fun onPlatformTransform(event: PointerEvent, density: Density) {
     val change = event.changes.firstOrNull() ?: return
     if (change.isConsumed) {
       cancelPinch()
       return
     }
-    val options = options()
     val position = change.position.toPoint(density)
     val handled =
       when (event.type) {
         PointerEventType.ScaleStart -> {
-          if (!target.isGestureReady || !options.camera.settings.zoom.enabled) return
+          if (!target.isGestureReady) return
           val token = target.acquireGesture()
           if (!token.acceptsCommands) return
           pinchToken?.complete()
@@ -497,52 +444,34 @@ internal class NativeGestureInput(
 
   // region scroll, keys, and rotary
 
-  private fun onScroll(
-    event: PointerEvent,
-    density: androidx.compose.ui.unit.Density,
-    delta: androidx.compose.ui.geometry.Offset,
-  ) {
+  /** A wheel zooms around the pointer. */
+  private fun onScroll(event: PointerEvent, density: Density, delta: Offset) {
     if (event.changes.any { it.isConsumed }) return
     val normalized = normalizeScroll(delta, density) ?: return
-    val options = options()
-    val sample = event.gestureSample(null, density)
-    val position = sample.screenOffset.toScreenPoint()
-    val gesture =
-      when (options.bindings.scroll.select(sample, options.camera.settings)) {
-        CameraAction.Pan ->
-          GestureDelta(
-            hasAnchor = true,
-            anchor = position,
-            pan = ScreenPoint(normalized.x.value.toDouble(), normalized.y.value.toDouble()),
-          )
-        CameraAction.Zoom -> {
-          if (normalized.y.value == 0f) return
-          GestureDelta(
-            hasAnchor = true,
-            anchor = position,
-            zoom = normalized.y.value * options.bindings.scroll.zoomPerDp,
-          )
-        }
-        else -> return
-      }
-    if (delta(gesture)) event.changes.forEach { it.consume() }
+    if (normalized.y.value == 0f) return
+    val change = event.changes.firstOrNull() ?: return
+    val zoom =
+      GestureDelta(
+        hasAnchor = true,
+        anchor = change.position.toPoint(density),
+        zoom = normalized.y.value * ScrollZoomPerDp,
+      )
+    if (delta(zoom)) event.changes.forEach { it.consume() }
   }
 
   fun onRotary(notches: Float): Boolean {
     if (notches == 0f || !notches.isFinite()) return false
-    val levels = -notches * options().bindings.rotary.zoomStepLevels
+    val levels = -notches * RotaryZoomStepLevels
     return delta(GestureDelta(hasAnchor = true, anchor = center(), discrete = true, zoom = levels))
   }
 
-  fun onKey(event: KeyEvent): Boolean {
-    val modifiers = buildSet {
-      if (event.isShiftPressed) add(KeyModifier.Shift)
-      if (event.isCtrlPressed) add(KeyModifier.Ctrl)
-      if (event.isAltPressed) add(KeyModifier.Alt)
-      if (event.isMetaPressed) add(KeyModifier.Meta)
-    }
-    return keys.onSample(event.key, event.type, modifiers)
-  }
+  fun onKey(event: KeyEvent): Boolean =
+    keys.onSample(
+      event.key,
+      event.type,
+      shift = event.isShiftPressed,
+      other = event.isCtrlPressed || event.isAltPressed || event.isMetaPressed,
+    )
 
   fun cancelKeys() {
     focus.claimedKeys.keys.toList().forEach { focus.claimedKeys[it] = null }
@@ -552,16 +481,14 @@ internal class NativeGestureInput(
   private fun center(): ScreenPoint = target.viewportCenter()
 
   /**
-   * Each press of a camera key, and each of its repeats, sends one step as a discrete delta, which
-   * the recognizer eases; a quick run of them merges into one ease that speeds up.
+   * Arrows pan, and with Shift turn and tilt; plus and minus zoom. Enter engages the map for keys,
+   * and Escape or Back disengages it. Each press of a camera key, and each of its repeats, sends
+   * one step as a discrete delta, which the recognizer eases; a quick run of them merges into one
+   * ease that speeds up.
    */
   private inner class NativeKeyInput {
-    fun onSample(
-      key: androidx.compose.ui.input.key.Key,
-      type: KeyEventType,
-      modifiers: Set<KeyModifier>,
-    ): Boolean {
-      // Releases close an existing claim even if its binding was removed while the key was held.
+    fun onSample(key: Key, type: KeyEventType, shift: Boolean, other: Boolean): Boolean {
+      // Releases close an existing claim.
       if (type == KeyEventType.KeyUp) {
         if (key !in focus.claimedKeys) return false
         focus.claimedKeys.remove(key)
@@ -570,40 +497,54 @@ internal class NativeGestureInput(
       if (type != KeyEventType.KeyDown) return false
       val previous = focus.claimedKeys[key]
       if (key in focus.claimedKeys && previous == null) return true
-      val settings = options()
-      if (!settings.hasCameraKeys) return false
-      val action: KeyAction =
-        previous
-          ?: settings.bindings.keys.select(key, modifiers, settings.camera.settings)
-          ?: return false
+      val action = previous ?: action(key, shift, other) ?: return false
       val consumed =
         when (action) {
           FocusAction.Engage -> focus.engage(byKey = true) || previous != null
           FocusAction.Disengage -> focus.disengage() || previous != null
           FocusAction.Back -> (focus.consumesBack && focus.disengage()) || previous != null
-          else -> action.isCamera && focus.isEngaged
+          else -> focus.isEngaged
         }
       if (!consumed) return false
       if (previous == null) focus.claimedKeys[key] = action
       target.observeInput()
-      if (action.isCamera) step(action, settings.bindings.keys)
+      step(action)
       return true
     }
 
-    private fun step(action: KeyAction, keys: KeyBinding) {
-      val pan = keys.panStep.value.toDouble()
+    private fun action(key: Key, shift: Boolean, other: Boolean): KeyAction? {
+      if (other) return null
+      return when (key) {
+        Key.DirectionLeft -> if (shift) CameraAction.RotateLeft else CameraAction.PanLeft
+        Key.DirectionRight -> if (shift) CameraAction.RotateRight else CameraAction.PanRight
+        Key.DirectionUp -> if (shift) CameraAction.PitchUp else CameraAction.PanUp
+        Key.DirectionDown -> if (shift) CameraAction.PitchDown else CameraAction.PanDown
+        Key.Plus,
+        Key.Equals -> CameraAction.ZoomIn
+        Key.Minus -> CameraAction.ZoomOut.takeIf { !shift }
+        Key.Enter,
+        Key.NumPadEnter,
+        Key.DirectionCenter -> FocusAction.Engage.takeIf { !shift }
+        Key.Escape -> FocusAction.Disengage
+        Key.Back -> FocusAction.Back
+        else -> null
+      }
+    }
+
+    private fun step(action: KeyAction) {
+      val pan = KeyPanStep
       val delta =
         when (action) {
           CameraAction.PanLeft -> GestureDelta(pan = ScreenPoint(pan, 0.0))
           CameraAction.PanRight -> GestureDelta(pan = ScreenPoint(-pan, 0.0))
           CameraAction.PanUp -> GestureDelta(pan = ScreenPoint(0.0, pan))
           CameraAction.PanDown -> GestureDelta(pan = ScreenPoint(0.0, -pan))
-          CameraAction.ZoomIn -> GestureDelta(zoom = keys.zoomStepLevels)
-          CameraAction.ZoomOut -> GestureDelta(zoom = -keys.zoomStepLevels)
-          CameraAction.RotateLeft -> GestureDelta(bearing = -keys.bearingStepDegrees)
-          CameraAction.RotateRight -> GestureDelta(bearing = keys.bearingStepDegrees)
-          CameraAction.PitchUp -> GestureDelta(pitch = keys.pitchStepDegrees)
-          CameraAction.PitchDown -> GestureDelta(pitch = -keys.pitchStepDegrees)
+          CameraAction.ZoomIn -> GestureDelta(zoom = 1.0)
+          CameraAction.ZoomOut -> GestureDelta(zoom = -1.0)
+          CameraAction.RotateLeft -> GestureDelta(bearing = -KeyBearingStep)
+          CameraAction.RotateRight -> GestureDelta(bearing = KeyBearingStep)
+          CameraAction.PitchUp -> GestureDelta(pitch = KeyPitchStep)
+          CameraAction.PitchDown -> GestureDelta(pitch = -KeyPitchStep)
           else -> return
         }
       delta(delta.copy(hasAnchor = true, anchor = center(), discrete = true))
@@ -612,12 +553,24 @@ internal class NativeGestureInput(
 
   // endregion
 
-  private fun androidx.compose.ui.geometry.Offset.toPoint(
-    density: androidx.compose.ui.unit.Density,
-  ): ScreenPoint = ScreenPoint(x / density.density.toDouble(), y / density.density.toDouble())
+  private fun Offset.toPoint(density: Density): ScreenPoint =
+    ScreenPoint(x / density.density.toDouble(), y / density.density.toDouble())
 
   private fun ScreenPoint.toDp(): DpOffset = DpOffset(x.toFloat().dp, y.toFloat().dp)
 }
+
+/** Zoom levels per dp of wheel scrolling. */
+private const val ScrollZoomPerDp = 1.0 / 300.0
+
+/** Zoom levels per rotary detent. */
+private const val RotaryZoomStepLevels = 0.15
+
+/** Logical pixels per arrow key press. */
+private const val KeyPanStep = 100.0
+
+/** Degrees per Shift+arrow press. */
+private const val KeyBearingStep = 15.0
+private const val KeyPitchStep = 10.0
 
 private fun PointerType.toKind(): PointerKind =
   when (this) {

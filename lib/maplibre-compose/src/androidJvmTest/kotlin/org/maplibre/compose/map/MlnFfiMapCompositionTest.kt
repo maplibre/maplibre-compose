@@ -68,10 +68,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.interaction.CameraAction
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.compose.layers.BackgroundLayer
 import org.maplibre.compose.layers.Layer
 import org.maplibre.compose.layers.RasterLayer
@@ -414,7 +412,6 @@ class MlnFfiMapCompositionTest {
         val start = CameraPosition(center = Position(0.0, 0.0), zoom = 12.0, pitch = 60.0)
         val state = runtime.createMapState(baseStyle = BaseStyle.Empty, cameraPosition = start)
         var configuration by mutableStateOf(MapInteractions.Standard)
-        var uiOptions by mutableStateOf(MapUiOptions.None)
         var density = 1f
         setFfiTestMapContent(runtimeOptions) {
           density = LocalDensity.current.density
@@ -422,7 +419,6 @@ class MlnFfiMapCompositionTest {
             modifier = Modifier.size(300.dp).testTag("pitched-fling-map"),
             state = state,
             interactions = configuration,
-            uiOptions = uiOptions,
           )
         }
         waitUntil(timeoutMillis = RenderTimeoutMillis) {
@@ -444,15 +440,6 @@ class MlnFfiMapCompositionTest {
                 }
               }
             }
-            uiOptions =
-              MapUiOptions(MapUiOptions.None) {
-                bindings {
-                  drag {
-                    enabled = true
-                    mappings { on(button = PointerButton.Primary, action = CameraAction.Pan) }
-                  }
-                }
-              }
             state.setCameraPosition(start)
           }
           // The recognizer takes the new momentum setting when the map recomposes, which the camera

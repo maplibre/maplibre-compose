@@ -105,6 +105,44 @@ class MlnFfiGestureTest {
   }
 
   @Test
+  fun host_gestures_follow_the_maps_camera_settings() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitRendered()
+      fixture.bindState(fixture.state)
+      val session = fixture.session
+      session.reconcileStyleRevision(StyleSnapshot.Empty)
+      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
+      val inputJob = Job(coroutineContext[Job])
+      val input =
+        RecognizedMapInput(
+          session,
+          { null },
+          { false },
+          { MapInteractions.Standard },
+          this + inputJob + InputFrameClock,
+        )
+      try {
+        val before = session.getCameraPosition().center
+        fixture.state.gestureAuthority.updateConfiguration(
+          MapInteractions { camera { pan { enabled = false } } }.camera,
+        )
+        input.pan(DpOffset(100.dp, 0.dp))
+        fixture.awaitFrames()
+        assertEquals(before, session.getCameraPosition().center, "a locked pan moved the camera")
+
+        fixture.state.gestureAuthority.updateConfiguration(MapInteractions.Standard.camera)
+        input.pan(DpOffset(100.dp, 0.dp))
+        fixture.awaitUntil("the pan to move the camera") {
+          session.getCameraPosition().center != before
+        }
+      } finally {
+        inputJob.cancel()
+      }
+    }
+  }
+
+  @Test
   fun a_camera_command_takes_the_camera_from_a_held_pointer() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)

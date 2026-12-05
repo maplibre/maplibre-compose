@@ -12,10 +12,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.demoapp.design.DropdownRow
 import org.maplibre.compose.demoapp.design.SectionHeader
-import org.maplibre.compose.interaction.CameraAction
-import org.maplibre.compose.interaction.KeyModifier
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.interaction.ModifierMatch.Containing
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.TileLodOptions
@@ -89,9 +86,6 @@ class DemoSettings(val launchRenderOptions: RenderOptions = RenderOptions.Standa
   var rotateEnabled by mutableStateOf(true)
   var pitchEnabled by mutableStateOf(true)
 
-  /** A wheel or trackpad pans instead of zooming; Ctrl while scrolling zooms. */
-  var scrollPans by mutableStateOf(false)
-
   var flightStyle by mutableStateOf(FlightStyle.Fly)
   var paceFlightBySpeed by mutableStateOf(false)
   var flightDurationMillis by mutableStateOf(2000f)
@@ -106,22 +100,6 @@ class DemoSettings(val launchRenderOptions: RenderOptions = RenderOptions.Standa
         pitch { enabled = pitchEnabled }
       }
     }
-
-  /** [uiOptions] with the scroll binding the settings ask for. */
-  val boundUiOptions: MapUiOptions
-    get() =
-      if (!scrollPans) uiOptions
-      else
-        MapUiOptions(uiOptions) {
-          bindings {
-            scroll {
-              mappings {
-                on(modifiers = Containing(KeyModifier.Ctrl), action = CameraAction.Zoom)
-                otherwise(CameraAction.Pan)
-              }
-            }
-          }
-        }
 
   val flightAnimation: CameraAnimation
     get() =

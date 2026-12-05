@@ -1,30 +1,21 @@
 package org.maplibre.compose.interaction.internal
 
-import org.maplibre.compose.interaction.GestureAnchor
-import org.maplibre.compose.interaction.QuickZoomDirection
-import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
 import org.maplibre.nativeffi.GestureAxes
 import org.maplibre.nativeffi.GestureAxisOptions
-import org.maplibre.nativeffi.GestureBehaviorOptions
 import org.maplibre.nativeffi.GestureMetrics
 import org.maplibre.nativeffi.GestureNotch
 import org.maplibre.nativeffi.GestureOptions
 import org.maplibre.nativeffi.GesturePanOptions
-import org.maplibre.nativeffi.GestureTapDragOptions
-import org.maplibre.nativeffi.GestureTapZoomOptions
 import org.maplibre.nativeffi.MomentumDecay as FfiMomentumDecay
 import org.maplibre.nativeffi.MomentumDecayModel
 import org.maplibre.nativeffi.MomentumSnap
 import org.maplibre.nativeffi.UnitBezier
 
 /**
- * The recognizer options for these camera settings and [tapDrag]. Taps leave their zoom to compose,
- * which zooms only when no click handler consumed the tap.
+ * The recognizer options for these camera settings, with Compose's [slops] when a Compose input
+ * node feeds the recognizer. Gestures otherwise behave as the recognizer's defaults say.
  */
-internal fun CameraSettings.toGestureOptions(
-  tapDrag: TapDragBinding,
-  slops: GestureSlops? = null,
-): GestureOptions =
+internal fun CameraSettings.toGestureOptions(slops: GestureSlops?): GestureOptions =
   GestureOptions(
     axes =
       GestureAxes(
@@ -46,23 +37,6 @@ internal fun CameraSettings.toGestureOptions(
           ),
         pitch = axis(pitch.enabled, pitch.momentum, pitch.snapping, emptyList()),
       ),
-    gestures =
-      GestureBehaviorOptions(
-        tapDrag =
-          GestureTapDragOptions(
-            enabled = tapDrag.enabled,
-            zoomPerPx =
-              if (tapDrag.direction == QuickZoomDirection.DownZoomsIn) TapDragZoomPerDp
-              else -TapDragZoomPerDp,
-            anchor =
-              when (tapDrag.anchor) {
-                GestureAnchor.Input -> FfiGestureAnchor.FOCAL_POINT
-                GestureAnchor.CameraCenter -> FfiGestureAnchor.CAMERA_CENTER
-              },
-          ),
-        doubleTap = GestureTapZoomOptions(enabled = false),
-        twoFingerTap = GestureTapZoomOptions(enabled = false),
-      ),
     metrics =
       GestureMetrics(
         touchSlop = slops?.touch,
@@ -79,9 +53,6 @@ internal data class GestureSlops(val touch: Double)
 
 /** The ratio of Compose's mouse slop to its touch slop. */
 private const val MouseToTouchSlopRatio = 0.125
-
-/** The recognizer's own rate: a zoom level every 128 dp. */
-private const val TapDragZoomPerDp = 1.0 / 128.0
 
 private fun axis(
   enabled: Boolean,

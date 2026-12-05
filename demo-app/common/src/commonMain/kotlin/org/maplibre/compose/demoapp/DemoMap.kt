@@ -349,7 +349,7 @@ fun DemoMap(
   }
   val pointerPin = selectedDemo?.pointerPin
   val baseInteractions = state.settings.interactions
-  val baseUiOptions = state.settings.boundUiOptions
+  val baseUiOptions = state.settings.uiOptions
   val placementPadding =
     PaddingValues.Absolute(
       left = viewportInsets.left + MapOverlay.Spacing,
