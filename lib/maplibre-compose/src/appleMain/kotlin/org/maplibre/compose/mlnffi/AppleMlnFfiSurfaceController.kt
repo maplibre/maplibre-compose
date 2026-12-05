@@ -1,7 +1,6 @@
 package org.maplibre.compose.mlnffi
 
 import kotlin.concurrent.Volatile
-import kotlin.time.Duration
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.toLong
@@ -11,13 +10,11 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.compose.util.throwCleanupFailures
-import org.maplibre.nativeffi.FramePacingOptions
 import platform.Foundation.NSThread
 import platform.QuartzCore.CAMetalLayer
 
@@ -38,16 +35,7 @@ internal class AppleMlnFfiSurfaceController(
   logger: MapLog?,
   maximumFps: Int? = null,
   private val onFailure: (Throwable) -> Unit,
-) :
-  MlnFfiSurfaceRenderLoop<CAMetalLayer>(
-    renderer,
-    logger,
-    "Apple",
-    // The session's pacing keeps the frame-rate limit.
-    maximumFps = null,
-    retainsSessionAcrossSurfaces = true,
-  ),
-  AutoCloseable {
+) : MlnFfiSurfaceRenderLoop<CAMetalLayer>(renderer, logger, "Apple", maximumFps), AutoCloseable {
   override val isClosed: Boolean
     get() = closeRequested
 
@@ -57,13 +45,6 @@ internal class AppleMlnFfiSurfaceController(
   private val completion = CompletableDeferred<Result<Unit>>()
   private val cleanupFailures = mutableListOf<Throwable>()
   @Volatile private var closeRequested = false
-  private var pacerFps = maximumFps
-
-  override val frameDemands: MlnFfiFrameDemands
-    get() =
-      MlnFfiFrameDemands.Paced(
-        FramePacingOptions(maximumFramesPerSecond = pacerFps?.takeIf { it > 0 }?.toUInt()),
-      )
 
   /** Retains the layer until native teardown has released it. */
   fun surfaceLayoutChanged(layer: CAMetalLayer, extent: MapExtent) {
@@ -72,7 +53,7 @@ internal class AppleMlnFfiSurfaceController(
       if (layer !== surface) {
         // The render session uses the old layer until it lets go of it.
         loseSurface()
-        attachSurface(extent) { layer }
+        attachSurface(extent, layer)
       } else resizeSurface(extent, reallocates = false)
     }
   }
@@ -111,24 +92,14 @@ internal class AppleMlnFfiSurfaceController(
 
   suspend fun awaitClosed() = completion.await().getOrThrow()
 
-  override fun setMaximumFps(maximumFps: Int?) {
-    schedule(Duration.ZERO) {
-      if (closed || pacerFps == maximumFps) return@schedule
-      pacerFps = maximumFps
-      // The next frame pass gives the session the new rate.
-      requestFrame()
-    }
-  }
-
-  override fun enqueueRenderer(action: () -> Unit): Boolean =
-    schedule(Duration.ZERO, action) != null
+  override fun enqueueRenderer(action: () -> Unit): Boolean = schedule(action) != null
 
   override fun isRenderThread(): Boolean = NSThread.isMainThread
 
-  override fun schedule(delay: Duration, action: () -> Unit): ScheduledAction? {
+  override fun schedule(action: () -> Unit): ScheduledAction? {
     if (closeRequested) return null
+    // Dispatchers.Main always dispatches, so the action runs later even when called on main.
     val job = scope.launch {
-      delay(delay)
       try {
         action()
       } catch (error: Throwable) {

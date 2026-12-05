@@ -5,12 +5,10 @@ package org.maplibre.compose.mlnffi
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.time.Duration
-import kotlin.time.TimeSource
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.map.MapFramePacer
 import org.maplibre.compose.util.rethrowIfFatal
+import org.maplibre.nativeffi.FramePacingOptions
 
 /**
  * How many times one surface controller rebuilds its render session after a recoverable frame
@@ -29,14 +27,14 @@ internal const val MaxRenderRecoveryAttempts = 3
  * state belongs to the render thread. [requestFrame], [setActive], [setMaximumFps],
  * [withRendererAccess], and [enqueueRenderer] may be called from any thread.
  *
- * A failure that is not recoverable, or a recoverable one after [MaxRenderRecoveryAttempts]
- * rebuilds, is terminal: the controller releases its surface, reports the failure through
- * [onTerminalFailure], and ignores later surfaces, resizes, and activation changes.
+ * The render session demands its own frames, paced to at most [maximumFps]; a frame pass only takes
+ * the session's frame results. The session outlives each surface: losing the surface or becoming
+ * inactive only releases the session's target through [MlnFfiMapRenderer.onTargetLost], and the
+ * next surface replaces it. Only closing or a failure ends the session.
  *
- * When [retainsSessionAcrossSurfaces], the renderer's session outlives each surface: losing the
- * surface or becoming inactive only releases the session's target through
- * [MlnFfiMapRenderer.onTargetLost], and the next surface replaces it. Only closing or a failure
- * ends the session.
+ * A failure that is not recoverable, or a recoverable one after [MaxRenderRecoveryAttempts]
+ * rebuilds, is terminal: the controller ends the session, reports the failure through
+ * [onTerminalFailure], and ignores later surfaces, resizes, and activation changes.
  */
 internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
   protected val renderer: MlnFfiMapRenderer,
@@ -44,8 +42,6 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
   /** Names the platform in log and failure messages. */
   private val platformName: String,
   maximumFps: Int?,
-  followsFrameClock: Boolean = false,
-  private val retainsSessionAcrossSurfaces: Boolean = false,
 ) : MlnFfiMapHostSession {
   /** A queued render-thread action that can be removed before it starts. */
   fun interface ScheduledAction {
@@ -57,14 +53,10 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
   protected abstract fun isRenderThread(): Boolean
 
   /**
-   * Queues [action] for the render thread to run after [delay]. Returns null once the thread
+   * Queues [action] for the render thread to run later, never inline. Returns null once the thread
    * accepts no more work. Safe to call from any thread.
    */
-  protected abstract fun schedule(delay: Duration, action: () -> Unit): ScheduledAction?
-
-  /** Schedules a frame pass after the host's frame boundary and [delay]. */
-  protected open fun scheduleFrame(delay: Duration, action: () -> Unit): ScheduledAction? =
-    schedule(delay, action)
+  protected abstract fun schedule(action: () -> Unit): ScheduledAction?
 
   /** Runs [action] on the render thread and waits for its result. Not called on that thread. */
   protected abstract fun <T> runAndWait(action: () -> T): T
@@ -76,12 +68,9 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
     generation: Long,
   ): MlnFfiRenderTarget
 
-  /** Frees the platform resources of [surface] after the renderer let go of it. May throw. */
-  protected open fun releaseSurface(surface: S) {}
-
   /**
-   * Reports a terminal failure. The surface is already released, unless [releaseFailure] says why
-   * it could not be.
+   * Reports a terminal failure. The session has already ended, unless [releaseFailure] says why it
+   * could not.
    */
   protected abstract fun onTerminalFailure(
     message: String,
@@ -99,7 +88,6 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
   private var scheduledFrame: ScheduledAction? = null
   /** Teardowns queued from other threads; frames that run before them draw nothing. */
   private val queuedTeardowns = AtomicInt(0)
-  private val pacer = MapFramePacer(followsFrameClock = followsFrameClock)
   private var maximumFps = maximumFps
   private var active = true
   private var rendererAttached = false
@@ -108,28 +96,31 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
   private var terminalFailure = false
   private var recoveryAttempts = 0
 
-  /** Records [maximumFps] for the delay before the next frame. */
-  open fun setMaximumFps(maximumFps: Int?) {
-    schedule(Duration.ZERO) {
+  final override val frameDemands: MlnFfiFrameDemands
+    get() =
+      MlnFfiFrameDemands.Paced(
+        FramePacingOptions(maximumFramesPerSecond = maximumFps?.takeIf { it > 0 }?.toUInt()),
+      )
+
+  /** Caps the session's frame rate; null or a value below 1 removes the cap. */
+  fun setMaximumFps(maximumFps: Int?) {
+    schedule {
       checkRenderThread()
       if (closed || this.maximumFps == maximumFps) return@schedule
       this.maximumFps = maximumFps
-      if (scheduledFrame != null) {
-        cancelFrame()
-        requestFrameOnRenderThread()
-      }
+      // The next frame pass gives the session the new rate.
+      requestFrameOnRenderThread()
     }
   }
 
   fun setActive(active: Boolean) {
-    schedule(Duration.ZERO) {
+    schedule {
       checkRenderThread()
       if (closed || terminalFailure || this.active == active) return@schedule
       this.active = active
       cancelFrame()
       try {
-        // Retiring the session cancels a parked demand before it can draw while inactive. A
-        // retained session only lets go of its target, and the next frame gives it back.
+        // The session only lets go of its target, and the next frame gives it back.
         if (surface != null) {
           if (active) {
             if (!rendererAttached) {
@@ -137,12 +128,7 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
               renderer.onSurfaceAvailable(this)
             }
           } else if (rendererAttached) {
-            if (retainsSessionAcrossSurfaces) {
-              renderer.onTargetLost(this)
-            } else {
-              renderer.onSurfaceLost(this)
-              rendererAttached = false
-            }
+            renderer.onTargetLost(this)
           }
         }
         if (active) requestFrameOnRenderThread()
@@ -156,7 +142,7 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
     if (isRenderThread()) {
       requestFrameOnRenderThread()
     } else {
-      schedule(Duration.ZERO) { if (!closed) requestFrameOnRenderThread() }
+      schedule { if (!closed) requestFrameOnRenderThread() }
     }
   }
 
@@ -169,20 +155,16 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
       action()
       return true
     }
-    return schedule(Duration.ZERO, action) != null
+    return schedule(action) != null
   }
 
-  /** Replaces the surface with the one [create] returns. Ignored once closed or failed. */
-  protected fun attachSurface(extent: MapExtent, create: () -> S) {
+  /** Replaces the current surface with [surface]. Ignored once closed or failed. */
+  protected fun attachSurface(extent: MapExtent, surface: S) {
     checkRenderThread()
     if (closed || terminalFailure) return
     try {
-      if (retainsSessionAcrossSurfaces) {
-        // The session keeps rendering into the previous surface until a frame replaces it.
-        surface?.let(::releaseSurface)
-        surface = null
-      } else detachSurface()
-      surface = create()
+      // The session keeps rendering into the previous surface until a frame replaces it.
+      this.surface = surface
       this.extent = extent
       generation++
       if (active && !rendererAttached) {
@@ -216,34 +198,31 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
   }
 
   /**
-   * Handles the platform taking the surface away. A retained session only lets go of the surface,
-   * and otherwise, or after a terminal failure, this works as [detachSurface].
+   * Handles the platform taking the surface away: the session only lets go of the surface. After a
+   * terminal failure, this works as [detachSurface].
    */
   protected fun loseSurface() {
     checkRenderThread()
-    if (!retainsSessionAcrossSurfaces || terminalFailure) return detachSurface()
+    if (terminalFailure) return detachSurface()
     cancelFrame()
-    val current = surface ?: return
+    if (surface == null) return
     if (rendererAttached) renderer.onTargetLost(this)
-    releaseSurface(current)
     surface = null
     extent = MapExtent.Empty
   }
 
   /**
-   * Makes the renderer close its session, then releases the surface. Throws when either step fails,
-   * and then keeps the surface so a later call can retry.
+   * Makes the renderer close its session, then drops the surface. Throws when closing fails, and
+   * then keeps the surface so a later call can retry.
    */
   protected fun detachSurface() {
     checkRenderThread()
     cancelFrame()
-    // The render session names this surface, so it must be closed before the surface is freed.
+    // The render session names this surface, so it must be closed before the surface is dropped.
     if (rendererAttached) {
       renderer.onSurfaceLost(this)
       rendererAttached = false
     }
-    val current = surface ?: return
-    releaseSurface(current)
     surface = null
     extent = MapExtent.Empty
   }
@@ -300,7 +279,7 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
     ) {
       return
     }
-    scheduledFrame = scheduleFrame(pacer.remaining(maximumFps)) { renderFrame() }
+    scheduledFrame = schedule { renderFrame() }
   }
 
   private fun renderFrame() {
@@ -319,20 +298,14 @@ internal abstract class MlnFfiSurfaceRenderLoop<S : Any>(
       return
     }
 
-    if (pacer.remaining(maximumFps) > Duration.ZERO) {
-      requestFrameOnRenderThread()
-      return
-    }
-
     val frameId = nextFrameId++
     val target = renderTarget(currentSurface, currentExtent, generation)
     val frame = MlnFfiMapFrame(target)
 
-    val start = TimeSource.Monotonic.markNow()
     try {
       when (renderer.render(this, frame)) {
         // The session wakes the host for each frame.
-        is MlnFfiFrameResult.Rendered -> pacer.rendered(start)
+        is MlnFfiFrameResult.Rendered -> Unit
 
         MlnFfiFrameResult.RetryNextFrame -> requestFrameOnRenderThread()
         MlnFfiFrameResult.AwaitUpdate -> Unit

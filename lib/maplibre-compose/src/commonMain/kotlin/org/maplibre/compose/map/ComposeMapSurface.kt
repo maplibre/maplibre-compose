@@ -19,9 +19,6 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -60,23 +57,6 @@ internal interface ComposeMapSurface {
 
   /** Releases resources when the owning composition is disposed. */
   fun close()
-}
-
-/** Frame pacing shared by frame-clock and platform-queue drivers. */
-internal class MapFramePacer(private val followsFrameClock: Boolean = false) {
-  private var lastRender: TimeMark? = null
-
-  fun remaining(maximumFps: Int?): Duration {
-    val last = lastRender ?: return Duration.ZERO
-    val fps = maximumFps?.takeIf { it > 0 } ?: return Duration.ZERO
-    // Frame-clock drivers need tolerance at the display cadence; timer queues use the full cap.
-    val interval = if (followsFrameClock) 0.9 / fps else 1.0 / fps
-    return (interval.seconds - last.elapsedNow()).coerceAtLeast(Duration.ZERO)
-  }
-
-  fun rendered(start: TimeMark) {
-    lastRender = start
-  }
 }
 
 /**
