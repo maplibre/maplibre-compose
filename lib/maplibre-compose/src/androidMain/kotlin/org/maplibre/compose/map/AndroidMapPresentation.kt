@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,9 +35,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.mlnffi.AndroidFramePacing
 import org.maplibre.compose.mlnffi.AndroidMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
+import org.maplibre.compose.mlnffi.selectAndroidRenderBackend
 
 /**
  * Presents [state] on an Android [Surface] that your code owns, without a Compose UI view.
@@ -93,8 +94,6 @@ public class AndroidMapPresentation(
   private var binding: SurfaceBinding? by mutableStateOf(null)
   private var active by mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
   private var controller: AndroidMlnFfiSurfaceController? = null
-  /** The display frames that pace map rendering. Read when a style can first be presented. */
-  internal var vsync: AndroidVsync = ChoreographerVsync
   private var composition: PresentationComposition? = null
   private var closed = false
   private val lifecycleObserver = LifecycleEventObserver { _, event ->
@@ -129,19 +128,15 @@ public class AndroidMapPresentation(
     check(lifecycle.currentState != Lifecycle.State.DESTROYED) { "The lifecycle is destroyed" }
     check(!state.isClosed) { "The map state is closed" }
     val runtimeBackends = loadRuntimeBackends(logger)
-    val backend = runtimeBackends.firstOrNull() ?: MapRenderBackend.OpenGl
     val owner = MapPresentationOwnerToken()
     try {
       composition =
-        PresentationComposition(scope, { mainHandler.post(it) }) { Content(backend, owner) }
+        PresentationComposition(scope, { mainHandler.post(it) }) { Content(runtimeBackends, owner) }
     } catch (error: Throwable) {
       scope.cancel()
       throw error
     }
     lifecycle.addObserver(lifecycleObserver)
-    if (backend !in runtimeBackends) {
-      fail(IllegalStateException("No Android map render backend is available"))
-    }
     scope.launch {
       snapshotFlow { state.isClosed }.first { it }
       // Apply notifications can resume this collector inside the map's lifecycle lock.
@@ -261,7 +256,19 @@ public class AndroidMapPresentation(
   }
 
   @Composable
-  private fun Content(backend: MapRenderBackend, owner: MapPresentationOwnerToken) {
+  private fun Content(runtimeBackends: Set<MapRenderBackend>, owner: MapPresentationOwnerToken) {
+    val requestedBackend = options.renderOptions.renderBackend
+    val selection =
+      remember(requestedBackend) { selectAndroidRenderBackend(runtimeBackends, requestedBackend) }
+    val unavailable = selection.diagnostic
+    if (unavailable != null) {
+      DisposableEffect(unavailable) {
+        mainHandler.post { fail(IllegalStateException(unavailable)) }
+        onDispose {}
+      }
+      return
+    }
+    val backend = selection.bridge.producer
     val configuration = configuration
     val density = binding?.density ?: (configuration.densityDpi / 160f)
     val configuredContext =
@@ -274,8 +281,11 @@ public class AndroidMapPresentation(
         if (configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) LayoutDirection.Rtl
         else LayoutDirection.Ltr,
     ) {
-      MlnFfiMapPresentation(backend, state, owner, options) { session, _, canPresentFrames ->
-        SurfaceHost(session, backend, canPresentFrames)
+      // A new backend choice re-creates the presentation, even when it selects the same backend.
+      key(requestedBackend) {
+        MlnFfiMapPresentation(backend, state, owner, options) { session, _, canPresentFrames ->
+          SurfaceHost(session, backend, canPresentFrames)
+        }
       }
     }
   }
@@ -295,10 +305,6 @@ public class AndroidMapPresentation(
           backend,
           logger,
           maximumFps,
-          // Car screens keep showing the map while the phone display, and so its Choreographer, is
-          // off, which a frame pacer would wait for.
-          pacing = AndroidFramePacing.RedrawClock,
-          vsync = vsync,
         ) { error ->
           mainHandler.post { fail(error) }
         }

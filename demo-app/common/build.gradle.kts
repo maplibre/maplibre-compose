@@ -67,8 +67,6 @@ kotlin {
     jvmMain {
       dependsOn(androidJvmMain)
       dependsOn(nonAndroidMain)
-      // The n-gon layer plugin that deps:ngon-plugin builds.
-      resources.srcDir(layout.buildDirectory.dir("generated/ngonPlugin"))
     }
 
     appleMain {

@@ -18,7 +18,6 @@ import org.maplibre.compose.util.toStyleJson
 internal class TestLayer(val id: String, private val type: String, source: Source? = null) {
   private val values =
     mutableMapOf<String, JsonElement>("id" to JsonPrimitive(id), "type" to JsonPrimitive(type))
-  var filterUnsupportedProperties: Boolean = false
 
   init {
     source?.let { values["source"] = JsonPrimitive(it.id) }
@@ -79,11 +78,7 @@ internal class TestLayer(val id: String, private val type: String, source: Sourc
 
   fun toJson(): JsonObject = JsonObject(values.filterValues { it != JsonNull })
 
-  fun definition(): LayerDefinition =
-    LayerDefinition(
-      toJson(),
-      filterUnsupportedProperties = filterUnsupportedProperties,
-    )
+  fun definition(): LayerDefinition = LayerDefinition(toJson())
 }
 
 internal fun <T : ExpressionValue?> Expression<T>.asLayerProperty(): LayerProperty<T> {

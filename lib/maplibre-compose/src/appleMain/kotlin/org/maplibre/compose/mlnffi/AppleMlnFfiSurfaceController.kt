@@ -17,9 +17,7 @@ import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.compose.util.throwCleanupFailures
-import org.maplibre.nativeffi.FramePacerHandle
-import org.maplibre.nativeffi.FramePacerOptions
-import org.maplibre.nativeffi.appleFramePacerCreate
+import org.maplibre.nativeffi.FramePacingOptions
 import platform.Foundation.NSThread
 import platform.QuartzCore.CAMetalLayer
 
@@ -27,10 +25,9 @@ import platform.QuartzCore.CAMetalLayer
  * Hosts a map in a `CAMetalLayer` from the main thread; the native Metal worker renders and
  * presents into the layer.
  *
- * A frame pacer from `appleFramePacerCreate` demands the render session's frames at the display's
- * refreshes, within [maximumFps]. On macOS that pacer follows the main display, the one with the
- * menu bar, even while the layer's window is on another display. A frame wake queues a pass on main
- * that only takes the session's frame results.
+ * The render session demands its own frames at the display's refreshes, within [maximumFps]. On
+ * macOS it follows the main display, the one with the menu bar, even while the layer's window is on
+ * another display. A frame wake queues a pass on main that only takes the session's frame results.
  *
  * The render session outlives its layer: when the layer goes away or the host becomes inactive, the
  * session only releases its target, and the next layer becomes its new target, so the map keeps its
@@ -46,7 +43,7 @@ internal class AppleMlnFfiSurfaceController(
     renderer,
     logger,
     "Apple",
-    // The frame pacer keeps the frame-rate limit.
+    // The session's pacing keeps the frame-rate limit.
     maximumFps = null,
     retainsSessionAcrossSurfaces = true,
   ),
@@ -62,16 +59,11 @@ internal class AppleMlnFfiSurfaceController(
   @Volatile private var closeRequested = false
   private var pacerFps = maximumFps
 
-  /**
-   * Main thread. Created when the first layer's session attaches, and replaced when [maximumFps]
-   * changes.
-   */
-  internal var framePacer: FramePacerHandle? = null
-    private set
-
   override val frameDemands: MlnFfiFrameDemands
     get() =
-      MlnFfiFrameDemands.Paced(framePacer ?: createFramePacer(pacerFps).also { framePacer = it })
+      MlnFfiFrameDemands.Paced(
+        FramePacingOptions(maximumFramesPerSecond = pacerFps?.takeIf { it > 0 }?.toUInt()),
+      )
 
   /** Retains the layer until native teardown has released it. */
   fun surfaceLayoutChanged(layer: CAMetalLayer, extent: MapExtent) {
@@ -111,9 +103,6 @@ internal class AppleMlnFfiSurfaceController(
     closeRequested = true
     scope.launch {
       runCatching { detachSurface() }.exceptionOrNull()?.let(cleanupFailures::add)
-      // Sessions that this pacer still served stay paced until they are released.
-      framePacer?.release()
-      framePacer = null
       closed = true
       completion.complete(runCatching { cleanupFailures.throwCleanupFailures() })
       scope.cancel()
@@ -126,13 +115,7 @@ internal class AppleMlnFfiSurfaceController(
     schedule(Duration.ZERO) {
       if (closed || pacerFps == maximumFps) return@schedule
       pacerFps = maximumFps
-      val previous = framePacer ?: return@schedule
-      // A pacer's rate is fixed. The next frame pass hands the new pacer to the session, which then
-      // leaves the old one.
-      // TODO: change the pacer's rate in place once
-      // https://github.com/maplibre/maplibre-native-ffi/issues/1758 allows it.
-      framePacer = createFramePacer(maximumFps)
-      previous.release()
+      // The next frame pass gives the session the new rate.
       requestFrame()
     }
   }
@@ -190,12 +173,5 @@ internal class AppleMlnFfiSurfaceController(
   private companion object {
     /** The FFI selects the system default Metal device for a null handle. */
     val DefaultMetalDevice = NativeHandle(0L)
-
-    fun createFramePacer(maximumFps: Int?): FramePacerHandle =
-      appleFramePacerCreate(
-        maximumFps
-          ?.takeIf { it > 0 }
-          ?.let { FramePacerOptions(maximumFramesPerSecond = it.toUInt()) },
-      )
   }
 }

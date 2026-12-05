@@ -7,7 +7,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.internal.CameraInputTarget
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
@@ -34,9 +33,6 @@ internal class MlnFfiMapFixture(val bridge: BridgeMapFixture) : MapFixture {
   }
 
   override val session: MapAdapter
-    get() = bridge.session
-
-  override val gestures: CameraInputTarget
     get() = bridge.session
 
   override val style: StyleBinding?

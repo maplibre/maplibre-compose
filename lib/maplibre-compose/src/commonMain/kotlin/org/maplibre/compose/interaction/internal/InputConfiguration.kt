@@ -4,12 +4,12 @@ import kotlin.time.Duration
 import org.maplibre.compose.interaction.MapInteractions
 
 /**
- * What the Compose input recognizers read: the map's [MapInteractions] with the host's bindings.
+ * What the Compose input recognizers read: the map's [MapInteractions] with the input bindings.
  * Recognizers compare [settings] to decide whether a change restarts input.
  */
 internal class InputConfiguration(
   val interactions: MapInteractions,
-  val bindings: ResolvedInteractionBindings,
+  val bindings: ResolvedInteractionBindings = ResolvedInteractionBindings.Standard,
 ) {
   val camera: CameraConfiguration
     get() = interactions.camera
@@ -35,7 +35,6 @@ internal class InputConfiguration(
   override fun hashCode(): Int = listOf(interactions, bindings).hashCode()
 
   companion object {
-    val Standard =
-      InputConfiguration(MapInteractions.Standard, ResolvedInteractionBindings.standard())
+    val Standard = InputConfiguration(MapInteractions.Standard)
   }
 }

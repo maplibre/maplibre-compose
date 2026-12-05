@@ -34,10 +34,6 @@ public value class RasterDemEncoding internal constructor(public val value: Stri
     /**
      * Tiles decoded with the `redFactor`, `greenFactor`, `blueFactor`, and `baseShift` that the
      * [RasterDemTileSource] was given.
-     *
-     * MapLibre Native doesn't support this encoding
-     * ([#2783](https://github.com/maplibre/maplibre-native/issues/2783)). On Android, iOS, and
-     * desktop, the source uses [Mapbox] instead and ignores the factors.
      */
     public val Custom: RasterDemEncoding = RasterDemEncoding("custom")
   }

@@ -8,7 +8,6 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.mlnffi.EglContextHandles
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MetalSurfaceTarget
 import org.maplibre.compose.mlnffi.MetalTextureTarget
@@ -20,35 +19,21 @@ import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
 import org.maplibre.compose.mlnffi.MlnFfiRecoverableFrameException
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.MlnFfiSignal
-import org.maplibre.compose.mlnffi.OpenGlContextHandles
-import org.maplibre.compose.mlnffi.OpenGlSurfaceTarget
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
 import org.maplibre.compose.mlnffi.PlatformWindowTarget
-import org.maplibre.compose.mlnffi.VulkanContextHandles
-import org.maplibre.compose.mlnffi.WglContextHandles
 import org.maplibre.compose.mlnffi.currentMlnFfiThreadName
 import org.maplibre.compose.mlnffi.firstSlot
 import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.nativeffi.Completion
-import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.FrameDemand
 import org.maplibre.nativeffi.FrameDemandFlag
-import org.maplibre.nativeffi.FramePacerHandle
+import org.maplibre.nativeffi.FramePacingOptions
+import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapView
 import org.maplibre.nativeffi.MaplibreException
-import org.maplibre.nativeffi.NativePointer
-import org.maplibre.nativeffi.OpenGlBorrowedTexture
-import org.maplibre.nativeffi.OpenGlBorrowedTextureDescriptor
-import org.maplibre.nativeffi.OpenGlBorrowedTextureReplacement
-import org.maplibre.nativeffi.OpenGlClientApi
-import org.maplibre.nativeffi.OpenGlContextDescriptor
-import org.maplibre.nativeffi.OpenGlContextDescriptorData
-import org.maplibre.nativeffi.OpenGlContextOwnership
-import org.maplibre.nativeffi.OpenGlSurfaceDescriptor
-import org.maplibre.nativeffi.OpenGlSurfaceReplacement
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderFrameResult
 import org.maplibre.nativeffi.RenderResult
@@ -56,16 +41,14 @@ import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderSessionCapabilityFlag
 import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.Status
-import org.maplibre.nativeffi.VulkanContextDescriptor
 import org.maplibre.nativeffi.Wake
-import org.maplibre.nativeffi.WglContextDescriptor
 
 /**
  * One host attachment owns its render session and every borrow of its GPU target.
  *
- * A frame pacer demands the session's frames, or the session's redraw wake asks the host for a
- * frame pass, which demands one, as [MlnFfiFrameDemands] describes. Acquired frames stay acquired
- * until the host has finished reading them.
+ * The session paces its own frames to the display, or its redraw wake asks the host for a frame
+ * pass, which demands one, as [MlnFfiFrameDemands] describes. Acquired frames stay acquired until
+ * the host has finished reading them.
  *
  * A host that presents to a [PlatformWindowTarget] or a [MetalSurfaceTarget] can keep its session
  * when its window or layer goes away: [releaseTarget] lets go of it, and the next frame gives the
@@ -93,13 +76,20 @@ internal class NativePresentation(
     @Volatile var ready = false
     @Volatile var target: MlnFfiRenderTarget? = null
     var demandPending = false
-    /** The frame pacer that demands the session's frames, when the host has one. */
-    var pacer: FramePacerHandle? = null
+    /** The pacing that the session demands its frames with, when the host paces them. */
+    var pacing: FramePacingOptions? = null
+    /**
+     * The host's GPU objects that [session] renders on, wrapped, or null for a device that the
+     * session created. It outlives the session.
+     */
+    var device: GpuDeviceHandle? = null
+    /** The [MlnFfiRenderTarget.deviceKey] of [device]. */
+    var deviceKey: Any? = null
     /** Whether the session let go of its window, and waits for the host's next one. */
     var targetReleased = false
     /**
      * Set by the redraw wake, and for each new target, which has nothing on it until a demand. The
-     * next frame pass of a host without a pacer takes it and demands a frame.
+     * next frame pass of a host that doesn't pace the session takes it and demands a frame.
      */
     val redrawRequested = AtomicBoolean(false)
     @Volatile var releaseRequested = false
@@ -200,13 +190,17 @@ internal class NativePresentation(
       session = null
       ready = false
       demandPending = false
-      pacer = null
+      pacing = null
       targetReleased = false
       redrawRequested.store(false)
       try {
         await(closing, closing.release())
       } finally {
         target = null
+        // Released only once the session no longer renders on it.
+        device?.close()
+        device = null
+        deviceKey = null
       }
     }
 
@@ -396,7 +390,7 @@ internal class NativePresentation(
     val session = attachment.session ?: return MlnFfiFrameResult.AwaitUpdate
     val demands = host.frameDemands
     if (demands is MlnFfiFrameDemands.Paced) {
-      return takePacedFrames(attachment, session, demands, frame, captureProjection)
+      return takePacedFrames(attachment, map, session, demands, frame, captureProjection)
     }
     val completed =
       try {
@@ -413,7 +407,7 @@ internal class NativePresentation(
       }
     val outcome =
       if (completed == null) MlnFfiFrameResult.AwaitUpdate
-      else presentResult(attachment, session, frame, completed, captureProjection)
+      else presentResult(attachment, map, session, frame, completed, captureProjection)
     // After the acquisition, so that a single borrowed texture keeps the completed frame until the
     // host holds it.
     demandAfterRedraw(attachment, session)
@@ -436,6 +430,7 @@ internal class NativePresentation(
 
   private fun presentResult(
     attachment: RendererAttachment,
+    map: MapHandle,
     session: RenderSessionHandle,
     frame: MlnFfiMapFrame,
     result: RenderFrameResult,
@@ -483,12 +478,13 @@ internal class NativePresentation(
     } catch (error: MaplibreException) {
       throw MlnFfiRecoverableFrameException("The MapLibre render session failed", error)
     }
-    return presented(attachment, frame, presentedView, captureProjection)
+    return presented(attachment, map, frame, presentedView, captureProjection)
   }
 
-  /** Renderer thread. Takes the frames that the host's frame pacer demanded. */
+  /** Renderer thread. Takes the frames that the session's pacing demanded. */
   private fun takePacedFrames(
     attachment: RendererAttachment,
+    map: MapHandle,
     session: RenderSessionHandle,
     demands: MlnFfiFrameDemands.Paced,
     frame: MlnFfiMapFrame,
@@ -496,9 +492,9 @@ internal class NativePresentation(
   ): MlnFfiFrameResult {
     val rendered =
       try {
-        if (attachment.pacer !== demands.pacer) {
-          session.setFramePacer(demands.pacer)
-          attachment.pacer = demands.pacer
+        if (attachment.pacing != demands.options) {
+          session.setFramePacing(demands.options)
+          attachment.pacing = demands.options
         }
         val results = session.drainFrameResults()
         if (results.any { it.disposition == RenderResult.FAILED })
@@ -513,7 +509,7 @@ internal class NativePresentation(
       } catch (error: MaplibreException) {
         throw sessionFailed(session, error)
       }
-    return presented(attachment, frame, rendered.view, captureProjection)
+    return presented(attachment, map, frame, rendered.view, captureProjection)
   }
 
   /** A frame to ask for again, which this pass demands. */
@@ -524,6 +520,7 @@ internal class NativePresentation(
 
   private fun presented(
     attachment: RendererAttachment,
+    map: MapHandle,
     frame: MlnFfiMapFrame,
     presentedView: MapView,
     captureProjection: Boolean,
@@ -538,7 +535,8 @@ internal class NativePresentation(
       }
     }
     return MlnFfiFrameResult.Rendered(
-      if (captureProjection) viewport.captureFrameProjection(presentedView, frame.target.extent)
+      if (captureProjection)
+        viewport.captureFrameProjection(map, presentedView, frame.target.extent)
       else null,
     )
   }
@@ -568,7 +566,7 @@ internal class NativePresentation(
     ) {
       // A Metal session resizes its layer itself, keeping the same layer.
       try {
-        live.discarding.resize(extent.toLogicalSize())
+        live.discarding.resize(extent.toLogicalExtent())
       } catch (error: MaplibreException) {
         throw sessionFailed(live, error)
       }
@@ -631,25 +629,24 @@ internal class NativePresentation(
     attachment.target = target
     val demands = attachment.host.frameDemands
     val options = attachment.attachOptions(driver, demands)
+    (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+    val device = wrapTargetDevice(target)
     val started: RenderSessionHandle =
-      when (val first = target.firstSlot) {
-        is OpenGlTextureTarget -> {
-          first.makeContextCurrent()
-          map.attachOpenGlBorrowedTexture(
-            target.slotsOf<OpenGlTextureTarget>().toOpenGlDescriptor(extent),
-            options,
-          )
-        }
-        is OpenGlSurfaceTarget -> map.attachOpenGlSurface(first.toDescriptor(extent), options)
-        else -> attachPlatformTarget(map, target, extent, options)
+      try {
+        map.attachTarget(target, extent, device, options)
+      } catch (error: Throwable) {
+        device?.close()
+        throw error
       }
+    attachment.device = device
+    attachment.deviceKey = target.deviceKey
     attachment.session = started
     attachment.driver = driver
     attachment.target = target
     try {
       if (demands is MlnFfiFrameDemands.Paced) {
-        started.setFramePacer(demands.pacer)
-        attachment.pacer = demands.pacer
+        started.setFramePacing(demands.options)
+        attachment.pacing = demands.options
       }
       attachment.await(started, started.ready)
       attachment.acquiresFrames =
@@ -672,26 +669,24 @@ internal class NativePresentation(
     target: MlnFfiRenderTarget,
     extent: MapExtent,
   ): Boolean {
+    // A session renders on the device it attached with.
+    if (target.deviceKey != attachment.deviceKey) return false
     try {
       val replacement: Completion<*>? =
-        when (val first = target.firstSlot) {
-          is OpenGlTextureTarget -> {
-            first.makeContextCurrent()
-            session.setOpenGlBorrowedTextureTarget(
-              target.slotsOf<OpenGlTextureTarget>().toOpenGlReplacement(extent),
-            )
-          }
-          is OpenGlSurfaceTarget -> session.setOpenGlSurfaceTarget(first.toReplacement(extent))
+        when (target) {
           is PlatformWindowTarget ->
-            if (previous is PlatformWindowTarget && previous.window === first.window) {
+            if (previous is PlatformWindowTarget && previous.window === target.window) {
               // The session resizes its window's surface and the map in order with its frames.
-              session.discarding.resize(extent.toLogicalSize())
+              session.discarding.resize(extent.toLogicalExtent())
               // The resized window has no image yet, but a Vulkan session has nothing new to draw
-              // until the map changes, so a pacer would leave the window black.
+              // until the map changes, so paced frames would leave the window black.
               session.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
               null
-            } else replacePlatformTarget(session, target, extent)
-          else -> replacePlatformTarget(session, target, extent)
+            } else session.replaceTarget(target, extent)
+          else -> {
+            (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+            session.replaceTarget(target, extent)
+          }
         }
       replacement?.let { attachment.await(session, it) }
       attachment.targetReleased = false
@@ -726,92 +721,4 @@ internal class NativePresentation(
       cause,
     )
   }
-
-  private fun List<OpenGlTextureTarget>.toOpenGlDescriptor(
-    extent: MapExtent,
-  ): OpenGlBorrowedTextureDescriptor {
-    val first = first()
-    return OpenGlBorrowedTextureDescriptor(
-      logicalSize = extent.toLogicalSize(),
-      physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt(),
-      physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt(),
-      context = first.context.toFfi(),
-      textures = map { OpenGlBorrowedTexture(it.textureName.toUInt()) },
-      target = first.textureTarget.toUInt(),
-    )
-  }
-
-  private fun List<OpenGlTextureTarget>.toOpenGlReplacement(extent: MapExtent) =
-    OpenGlBorrowedTextureReplacement(
-      logicalSize = extent.toLogicalSize(),
-      physicalWidth = extent.physicalWidth.coerceAtLeast(1).toUInt(),
-      physicalHeight = extent.physicalHeight.coerceAtLeast(1).toUInt(),
-      textures = map { OpenGlBorrowedTexture(it.textureName.toUInt()) },
-    )
-
-  private fun OpenGlSurfaceTarget.toDescriptor(extent: MapExtent) =
-    OpenGlSurfaceDescriptor(
-      logicalSize = extent.toLogicalSize(),
-      context = context.toFfi(),
-      surface = NativePointer.ofAddress(surface.address),
-    )
-
-  private fun OpenGlSurfaceTarget.toReplacement(extent: MapExtent) =
-    OpenGlSurfaceReplacement(
-      logicalSize = extent.toLogicalSize(),
-      surface = NativePointer.ofAddress(surface.address),
-    )
 }
-
-internal fun VulkanContextHandles.toFfi() =
-  VulkanContextDescriptor(
-    instance = NativePointer.ofAddress(instance.address),
-    physicalDevice = NativePointer.ofAddress(physicalDevice.address),
-    device = NativePointer.ofAddress(device.address),
-    graphicsQueue = NativePointer.ofAddress(graphicsQueue.address),
-    graphicsQueueFamilyIndex = graphicsQueueFamilyIndex.toUInt(),
-    getInstanceProcAddr = NativePointer.ofAddress(getInstanceProcAddr.address),
-    getDeviceProcAddr = NativePointer.ofAddress(getDeviceProcAddr.address),
-  )
-
-internal fun OpenGlContextHandles.toFfi(): OpenGlContextDescriptor =
-  when (this) {
-    is EglContextHandles -> toFfi()
-    is WglContextHandles -> toFfi()
-  }
-
-internal fun EglContextHandles.toFfi(): OpenGlContextDescriptor {
-  val dedicated = ownership == OpenGlContextOwnership.DEDICATED
-  return OpenGlContextDescriptor(
-    ownership = ownership,
-    data =
-      OpenGlContextDescriptorData.Egl(
-        EglContextDescriptor(
-          display = NativePointer.ofAddress(display.address),
-          config = NativePointer.ofAddress(config.address),
-          shareContext =
-            if (dedicated) NativePointer.NULL_POINTER
-            else NativePointer.ofAddress(shareContext.address),
-          clientApi =
-            if (dedicated && clientApi == OpenGlClientApi.UNSPECIFIED) OpenGlClientApi.GLES
-            else clientApi,
-          getProcAddress = NativePointer.ofAddress(getProcAddress.address),
-        ),
-      ),
-  )
-}
-
-internal fun WglContextHandles.toFfi(): OpenGlContextDescriptor =
-  OpenGlContextDescriptor(
-    ownership = ownership,
-    data =
-      OpenGlContextDescriptorData.Wgl(
-        WglContextDescriptor(
-          deviceContext = NativePointer.ofAddress(deviceContext.address),
-          shareContext =
-            if (ownership == OpenGlContextOwnership.DEDICATED) NativePointer.NULL_POINTER
-            else NativePointer.ofAddress(shareContext.address),
-          getProcAddress = NativePointer.ofAddress(getProcAddress.address),
-        ),
-      ),
-  )

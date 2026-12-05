@@ -32,8 +32,9 @@ Some tools stay outside `mise install`:
   packages accepts their licenses; run Android tasks with `MISE_ENV=android`.
 - **Xcode:** `mise run install-xcode`. It is several gigabytes, so
   `mise install` only fetches the `xcodes` CLI that manages it.
-- **Vulkan:** the desktop tests drive a real GPU through a headless Vulkan
-  device and fail on a host without one. macOS gets MoltenVK through LWJGL.
+- **Vulkan:** on Linux and Windows, the desktop tests drive a real GPU through a
+  headless Vulkan device and fail on a host without one. macOS tests render with
+  Metal.
 
 Desktop uses the published
 [`maplibre-native-ffi`](https://github.com/maplibre/maplibre-native-ffi)

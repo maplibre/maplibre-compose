@@ -156,7 +156,7 @@ internal fun LayerPropertyCache.snapshot(
   val builder = LayerProperties(this)
   return try {
     builder.properties()
-    builder.finish("layer", "plugin", null, false)
+    builder.finish("layer", "plugin", null)
   } finally {
     builder.close()
     end()

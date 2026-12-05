@@ -12,10 +12,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.demoapp.design.DropdownRow
 import org.maplibre.compose.demoapp.design.SectionHeader
-import org.maplibre.compose.interaction.CameraAction
-import org.maplibre.compose.interaction.KeyModifier
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.interaction.ModifierMatch.Containing
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.TileLodOptions
@@ -69,12 +66,15 @@ enum class FlightStyle(val title: String) {
   Ease("Ease"),
 }
 
-/** App-wide diagnostics and toggles, available regardless of which demo is open. */
+/**
+ * App-wide diagnostics and toggles, available regardless of which demo is open.
+ * [launchRenderOptions] are the render options the launcher chose, which benchmarks start from too.
+ */
 @Stable
-class DemoSettings {
+class DemoSettings(val launchRenderOptions: RenderOptions = RenderOptions.Standard) {
   var mapStyleMode by mutableStateOf(MapStyleMode.System)
   var paletteMode by mutableStateOf(defaultPaletteMode)
-  var renderOptions by mutableStateOf(RenderOptions.Standard)
+  var renderOptions by mutableStateOf(launchRenderOptions)
   var uiOptions by mutableStateOf(MapUiOptions.Standard)
   var showFpsOverlay by mutableStateOf(false)
   var showCameraOverlay by mutableStateOf(false)
@@ -85,9 +85,6 @@ class DemoSettings {
   var panEnabled by mutableStateOf(true)
   var rotateEnabled by mutableStateOf(true)
   var pitchEnabled by mutableStateOf(true)
-
-  /** A wheel or trackpad pans instead of zooming; Ctrl while scrolling zooms. */
-  var scrollPans by mutableStateOf(false)
 
   var flightStyle by mutableStateOf(FlightStyle.Fly)
   var paceFlightBySpeed by mutableStateOf(false)
@@ -104,22 +101,6 @@ class DemoSettings {
       }
     }
 
-  /** [uiOptions] with the scroll binding the settings ask for. */
-  val boundUiOptions: MapUiOptions
-    get() =
-      if (!scrollPans) uiOptions
-      else
-        MapUiOptions(uiOptions) {
-          bindings {
-            scroll {
-              mappings {
-                on(modifiers = Containing(KeyModifier.Ctrl), action = CameraAction.Zoom)
-                otherwise(CameraAction.Pan)
-              }
-            }
-          }
-        }
-
   val flightAnimation: CameraAnimation
     get() =
       when (flightStyle) {
@@ -134,7 +115,10 @@ class DemoSettings {
       }
 }
 
-@Composable fun rememberDemoSettings() = remember { DemoSettings() }
+@Composable
+fun rememberDemoSettings(launchRenderOptions: RenderOptions = RenderOptions.Standard) = remember {
+  DemoSettings(launchRenderOptions)
+}
 
 /** Settings for the platform's debug flags, frame rate cap, and render mode. */
 @Composable expect fun RenderSettingsItems(settings: DemoSettings)

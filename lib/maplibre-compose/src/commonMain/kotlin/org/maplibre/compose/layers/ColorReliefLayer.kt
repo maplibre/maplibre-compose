@@ -30,8 +30,6 @@ import org.maplibre.compose.util.MaplibreComposable
  *   transition.
  * @param resampling The resampling/interpolation method to use for overscaling, also known as
  *   texture magnification filter.
- *
- *   Not yet supported on native.
  */
 @Composable
 @MaplibreComposable
@@ -51,7 +49,6 @@ public fun ColorReliefLayer(
     id = id,
     source = source,
     type = "color-relief",
-    filterUnsupportedProperties = true,
     onClick = null,
     onLongClick = null,
   ) {

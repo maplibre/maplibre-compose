@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.nativeffi.CameraChangeMode
+import org.maplibre.nativeffi.CameraChangePartFlag
 import org.maplibre.nativeffi.CameraChangeSource
 import org.maplibre.nativeffi.RenderMode
 import org.maplibre.nativeffi.RenderingStats
@@ -61,7 +62,11 @@ class MlnFfiMapEventsTest {
           RuntimeEventType.MAP_CAMERA_WILL_CHANGE,
           payload =
             RuntimeEventPayload.CameraChange(
-              RuntimeEventCameraChange(mode = mode, source = CameraChangeSource.COMMAND),
+              RuntimeEventCameraChange(
+                mode = mode,
+                source = CameraChangeSource.COMMAND,
+                parts = CameraChangePartFlag.NONE,
+              ),
             ),
         )
         .toMapEvent()

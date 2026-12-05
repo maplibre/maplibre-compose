@@ -1,6 +1,6 @@
 ---
 title: Handle gestures and clicks
-description: Limit camera movement, respond to clicks on the map and its layers, and change what gestures do.
+description: Limit camera movement and respond to clicks on the map and its layers.
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -12,8 +12,8 @@ import interaction from "../../../../demo-app/common/src/commonMain/kotlin/org/m
 
 Users can pan, zoom, rotate, and pitch the map by default.
 <Api of="MapInteractions" /> sets which of these camera movements users can
-make and what your app does when they click. <Api of="MapUiOptions" /> sets
-which gesture, scroll, or key does what.
+make and what your app does when they click. MapLibre recognizes the gestures
+itself, so each gesture, scroll, and key does the same thing on every map.
 
 ## Default controls
 
@@ -29,21 +29,22 @@ pitched:
 
 Settings that you leave out keep their defaults. To turn off every camera
 movement, pass `MapInteractions.None`; clicks still reach the layers'
-`onClick` handlers. To make the map ignore all input, including clicks, pass
-`MapUiOptions.None` as `uiOptions`. To keep the camera inside an area or a zoom
-range instead, see
+`onClick` handlers. To keep the camera inside an area or a zoom range instead,
+see
 [Limit where the camera can go](/maplibre-compose/camera/#limit-where-the-camera-can-go).
 
 ## Detect when the user moves the camera
 
 Some app behavior should stop when the user moves the map, such as
 [following the user's location](/maplibre-compose/location/). Pass a function
-to <Api of="PanCameraBuilder.onStart" display="onStart" />, and the map calls it
-each time the user starts to pan:
+to <Api of="CameraBuilder.onGestureStart" display="onGestureStart" />, and the
+map calls it each time a gesture starts to move the camera:
 
-<Code code={region(interaction, "pan-start")} lang="kotlin" title="App.kt" />
+<Code code={region(interaction, "gesture-start")} lang="kotlin" title="App.kt" />
 
-`zoom`, `rotate`, and `pitch` have `onStart` too.
+To react to one part of the camera, such as a rotation, pass a function to
+`onStart` in `pan`, `zoom`, `rotate`, or `pitch` instead. The map calls it each
+time a gesture starts to move that part.
 
 ## Respond to map clicks
 
@@ -75,17 +76,6 @@ layer down until one handler returns `ClickResult.Consume`. If none does,
 <Api of="ClickCallbackBuilder.onUnhandled" display="onUnhandled" /> runs. To
 change how the selected feature looks, see
 [Query and highlight features](/maplibre-compose/features/).
-
-## Change what scrolling does
-
-Scrolling zooms the map by default. This map pans when the user scrolls and
-zooms when they hold Ctrl and scroll:
-
-<Code code={region(interaction, "scroll-mappings")} lang="kotlin" title="App.kt" />
-
-A `mappings` block replaces the default mappings. The map uses the first `on`
-row that matches the input, and `otherwise` matches any other input. Drags, taps, and keys
-have their own `mappings` blocks in `bindings`.
 
 ## Snap rotation to bearings
 

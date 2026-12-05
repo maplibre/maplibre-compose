@@ -14,7 +14,10 @@ internal expect object FfiTestPlatform {
   /** Removes the cache path and any platform-owned directory containing it. */
   fun deleteCacheFile(file: Path)
 
-  /** Creates the render driver for the native runtime packaged into this test process. */
+  /** The backend this test process renders with, as an application would choose it. */
+  val renderBackend: MapRenderBackend
+
+  /** Creates the render driver for [renderBackend]. */
   fun createRenderDriver(): FfiTestRenderDriver
 
   /** Records a test as skipped in the platform's test runner. */
@@ -44,8 +47,8 @@ internal expect fun unusedLoopbackPort(): Int
 /**
  * Platform/backend mechanics underneath the shared real-map fixture.
  *
- * One test process contains one native runtime; a loaded MapLibre Native library cannot be replaced
- * in-process, so CI supplies another process or APK for every other applicable runtime.
+ * One test process renders with one backend, [FfiTestPlatform.renderBackend]; CI supplies another
+ * process for every other backend of the platform.
  */
 internal interface FfiTestRenderDriver : MlnFfiMapHost {
   /** Presents one completed producer frame through the platform's production bridge. */

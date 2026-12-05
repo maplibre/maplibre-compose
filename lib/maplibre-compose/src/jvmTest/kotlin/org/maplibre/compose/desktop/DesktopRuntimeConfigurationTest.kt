@@ -23,7 +23,7 @@ class DesktopRuntimeConfigurationTest {
     val options = MapRuntimeOptions(from = MapRuntimeOptions.Standard) {}
 
     assertNull(options.cacheFile)
-    assertEquals(50L * 1024 * 1024, options.maximumCacheSizeBytes)
+    assertNull(options.maximumCacheSizeBytes)
     assertEquals(Dispatchers.Main, options.mainDispatcher)
     assertEquals(MapRuntimeOptions.Standard, options)
   }

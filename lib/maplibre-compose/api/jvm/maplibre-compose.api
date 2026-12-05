@@ -1217,123 +1217,9 @@ public final class org/maplibre/compose/interaction/BearingHapticsBuilder {
 	public static synthetic fun notch-Rh5PaNs$default (Lorg/maplibre/compose/interaction/BearingHapticsBuilder;DDIILjava/lang/Object;)V
 }
 
-public abstract interface class org/maplibre/compose/interaction/CameraAction {
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$FitBounds : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/DragAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$FitBounds;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$Pan : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/DragAction, org/maplibre/compose/interaction/ScrollAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$Pan;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$PanDown : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$PanDown;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$PanLeft : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$PanLeft;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$PanRight : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$PanRight;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$PanUp : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$PanUp;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$PitchDown : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$PitchDown;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$PitchUp : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$PitchUp;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$RotateLeft : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$RotateLeft;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$RotatePitch : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/DragAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$RotatePitch;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$RotateRight : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$RotateRight;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$Zoom : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/ScrollAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$Zoom;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$ZoomIn : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction, org/maplibre/compose/interaction/TapAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$ZoomIn;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/CameraAction$ZoomOut : org/maplibre/compose/interaction/CameraAction, org/maplibre/compose/interaction/KeyAction, org/maplibre/compose/interaction/TapAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/CameraAction$ZoomOut;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class org/maplibre/compose/interaction/CameraBuilder {
 	public static final field $stable I
+	public final fun onGestureStart (Lkotlin/jvm/functions/Function0;)V
 	public final fun pan (Lkotlin/jvm/functions/Function1;)V
 	public final fun pitch (Lkotlin/jvm/functions/Function1;)V
 	public final fun rotate (Lkotlin/jvm/functions/Function1;)V
@@ -1364,96 +1250,27 @@ public final class org/maplibre/compose/interaction/ClickResult : java/lang/Enum
 	public static fun values ()[Lorg/maplibre/compose/interaction/ClickResult;
 }
 
+public final class org/maplibre/compose/interaction/CurveMomentumBuilder {
+	public static final field $stable I
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getDurationExponent ()D
+	public final fun getEasing ()Lorg/maplibre/compose/camera/CubicBezier;
+	public final fun getMaxDistance ()D
+	public final fun getMaxSpeed ()D
+	public final fun getMinSpeed ()D
+	public final fun getReferenceSpeed ()D
+	public final fun setDuration-LRDsOJo (J)V
+	public final fun setDurationExponent (D)V
+	public final fun setEasing (Lorg/maplibre/compose/camera/CubicBezier;)V
+	public final fun setMaxDistance (D)V
+	public final fun setMaxSpeed (D)V
+	public final fun setMinSpeed (D)V
+	public final fun setReferenceSpeed (D)V
+}
+
 public final class org/maplibre/compose/interaction/DoubleClickCallbackBuilder {
 	public static final field $stable I
 	public final fun onEvent (Lkotlin/jvm/functions/Function1;)V
-}
-
-public abstract interface class org/maplibre/compose/interaction/DragAction {
-}
-
-public final class org/maplibre/compose/interaction/DragBindingBuilder {
-	public static final field $stable I
-	public final fun fitBounds (Lkotlin/jvm/functions/Function1;)V
-	public final fun getEnabled ()Z
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun mappings (Lkotlin/jvm/functions/Function1;)V
-	public final fun pan (Lkotlin/jvm/functions/Function1;)V
-	public final fun rotatePitch (Lkotlin/jvm/functions/Function1;)V
-	public final fun setEnabled (Z)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-}
-
-public final class org/maplibre/compose/interaction/DragFitBoundsBuilder {
-	public static final field $stable I
-	public final fun getMouseStartSlop-D9Ej5fM ()F
-	public final fun getStartSlop-D9Ej5fM ()F
-	public final fun setMouseStartSlop-0680j_4 (F)V
-	public final fun setStartSlop-0680j_4 (F)V
-}
-
-public final class org/maplibre/compose/interaction/DragMappingsBuilder {
-	public static final field $stable I
-	public final fun on (Ljava/util/Set;Lorg/maplibre/compose/interaction/PointerButton;Lorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/DragAction;)V
-	public static synthetic fun on$default (Lorg/maplibre/compose/interaction/DragMappingsBuilder;Ljava/util/Set;Lorg/maplibre/compose/interaction/PointerButton;Lorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/DragAction;ILjava/lang/Object;)V
-	public final fun otherwise (Lorg/maplibre/compose/interaction/DragAction;)V
-}
-
-public final class org/maplibre/compose/interaction/DragPanBuilder {
-	public static final field $stable I
-	public final fun getMouseStartSlop-D9Ej5fM ()F
-	public final fun getStartSlop-D9Ej5fM ()F
-	public final fun setMouseStartSlop-0680j_4 (F)V
-	public final fun setStartSlop-0680j_4 (F)V
-}
-
-public final class org/maplibre/compose/interaction/DragRotatePitchBuilder {
-	public static final field $stable I
-	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
-	public final fun getBearingDegreesPerDp ()D
-	public final fun getMouseStartSlop-D9Ej5fM ()F
-	public final fun getPitchDegreesPerDp ()D
-	public final fun getStartSlop-D9Ej5fM ()F
-	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
-	public final fun setBearingDegreesPerDp (D)V
-	public final fun setMouseStartSlop-0680j_4 (F)V
-	public final fun setPitchDegreesPerDp (D)V
-	public final fun setStartSlop-0680j_4 (F)V
-}
-
-public final class org/maplibre/compose/interaction/EaseMomentumBuilder {
-	public static final field $stable I
-	public final fun getMaxDistance ()D
-	public final fun getMinSpeed ()D
-	public final fun setMaxDistance (D)V
-	public final fun setMinSpeed (D)V
-}
-
-public abstract interface class org/maplibre/compose/interaction/FocusAction {
-}
-
-public final class org/maplibre/compose/interaction/FocusAction$Back : org/maplibre/compose/interaction/FocusAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/FocusAction$Back;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/FocusAction$Disengage : org/maplibre/compose/interaction/FocusAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/FocusAction$Disengage;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/FocusAction$Engage : org/maplibre/compose/interaction/FocusAction, org/maplibre/compose/interaction/KeyAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/FocusAction$Engage;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/interaction/FrictionMomentumBuilder {
@@ -1470,85 +1287,11 @@ public final class org/maplibre/compose/interaction/FrictionMomentumBuilder {
 	public final fun setStopSpeed (D)V
 }
 
-public final class org/maplibre/compose/interaction/GestureAnchor : java/lang/Enum {
-	public static final field CameraCenter Lorg/maplibre/compose/interaction/GestureAnchor;
-	public static final field Input Lorg/maplibre/compose/interaction/GestureAnchor;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lorg/maplibre/compose/interaction/GestureAnchor;
-	public static fun values ()[Lorg/maplibre/compose/interaction/GestureAnchor;
-}
-
-public abstract interface class org/maplibre/compose/interaction/InputAction {
-}
-
-public final class org/maplibre/compose/interaction/InputAction$None : org/maplibre/compose/interaction/DragAction, org/maplibre/compose/interaction/InputAction, org/maplibre/compose/interaction/KeyAction, org/maplibre/compose/interaction/ScrollAction, org/maplibre/compose/interaction/TapAction {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/interaction/InputAction$None;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/InteractionBindings {
-	public static final field $stable I
-	public static final field Companion Lorg/maplibre/compose/interaction/InteractionBindings$Companion;
-	public fun <init> (Lorg/maplibre/compose/interaction/InteractionBindings;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lorg/maplibre/compose/interaction/InteractionBindings;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/InteractionBindings$Companion {
-	public final fun getNone ()Lorg/maplibre/compose/interaction/InteractionBindings;
-	public final fun getStandard ()Lorg/maplibre/compose/interaction/InteractionBindings;
-}
-
-public final class org/maplibre/compose/interaction/InteractionBindingsBuilder {
-	public static final field $stable I
-	public final fun doubleTap (Lkotlin/jvm/functions/Function1;)V
-	public final fun drag (Lkotlin/jvm/functions/Function1;)V
-	public final fun keys (Lkotlin/jvm/functions/Function1;)V
-	public final fun longPress (Lkotlin/jvm/functions/Function1;)V
-	public final fun rotary (Lkotlin/jvm/functions/Function1;)V
-	public final fun scroll (Lkotlin/jvm/functions/Function1;)V
-	public final fun secondaryClick (Lkotlin/jvm/functions/Function1;)V
-	public final fun tap (Lkotlin/jvm/functions/Function1;)V
-	public final fun tapDrag (Lkotlin/jvm/functions/Function1;)V
-	public final fun transform (Lkotlin/jvm/functions/Function1;)V
-	public final fun twoFingerTap (Lkotlin/jvm/functions/Function1;)V
-}
-
 public final class org/maplibre/compose/interaction/InteractionCallbacksBuilder {
 	public static final field $stable I
 	public final fun click (Lkotlin/jvm/functions/Function1;)V
 	public final fun doubleClick (Lkotlin/jvm/functions/Function1;)V
 	public final fun longClick (Lkotlin/jvm/functions/Function1;)V
-}
-
-public abstract interface class org/maplibre/compose/interaction/KeyAction {
-}
-
-public final class org/maplibre/compose/interaction/KeyBindingBuilder {
-	public static final field $stable I
-	public final fun getBearingStepDegrees ()D
-	public final fun getEnabled ()Z
-	public final fun getPanStep-D9Ej5fM ()F
-	public final fun getPitchStepDegrees ()D
-	public final fun getZoomStepLevels ()D
-	public final fun mappings (Lkotlin/jvm/functions/Function1;)V
-	public final fun setBearingStepDegrees (D)V
-	public final fun setEnabled (Z)V
-	public final fun setPanStep-0680j_4 (F)V
-	public final fun setPitchStepDegrees (D)V
-	public final fun setZoomStepLevels (D)V
-}
-
-public final class org/maplibre/compose/interaction/KeyMappingsBuilder {
-	public static final field $stable I
-	public final fun on-1BqyeyM (JLorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/KeyAction;)V
-	public static synthetic fun on-1BqyeyM$default (Lorg/maplibre/compose/interaction/KeyMappingsBuilder;JLorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/KeyAction;ILjava/lang/Object;)V
-	public final fun otherwise (Lorg/maplibre/compose/interaction/KeyAction;)V
 }
 
 public abstract interface class org/maplibre/compose/interaction/KeyModifier {
@@ -1592,7 +1335,7 @@ public final class org/maplibre/compose/interaction/LongClickCallbackBuilder {
 }
 
 public final class org/maplibre/compose/interaction/MapInputKt {
-	public static final fun mapInput (Landroidx/compose/ui/Modifier;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/interaction/InteractionBindings;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun mapInput (Landroidx/compose/ui/Modifier;Lorg/maplibre/compose/map/MapState;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
 }
 
 public abstract interface annotation class org/maplibre/compose/interaction/MapInteractionDsl : java/lang/annotation/Annotation {
@@ -1603,9 +1346,7 @@ public final class org/maplibre/compose/interaction/MapInteractions {
 	public static final field Companion Lorg/maplibre/compose/interaction/MapInteractions$Companion;
 	public fun <init> (Lorg/maplibre/compose/interaction/MapInteractions;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/interaction/MapInteractions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1-UwyO8pc ()J
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAnimationDuration-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1614,8 +1355,6 @@ public final class org/maplibre/compose/interaction/MapInteractions$Builder {
 	public static final field $stable I
 	public final fun callbacks (Lkotlin/jvm/functions/Function1;)V
 	public final fun camera (Lkotlin/jvm/functions/Function1;)V
-	public final fun getAnimationDuration-UwyO8pc ()J
-	public final fun setAnimationDuration-LRDsOJo (J)V
 }
 
 public final class org/maplibre/compose/interaction/MapInteractions$Companion {
@@ -1623,61 +1362,14 @@ public final class org/maplibre/compose/interaction/MapInteractions$Companion {
 	public final fun getStandard ()Lorg/maplibre/compose/interaction/MapInteractions;
 }
 
-public abstract class org/maplibre/compose/interaction/ModifierMatch {
-	public static final field $stable I
-}
-
-public final class org/maplibre/compose/interaction/ModifierMatch$Containing : org/maplibre/compose/interaction/ModifierMatch {
-	public static final field $stable I
-	public fun <init> ([Lorg/maplibre/compose/interaction/KeyModifier;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getModifiers ()Ljava/util/Set;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/interaction/ModifierMatch$Exactly : org/maplibre/compose/interaction/ModifierMatch {
-	public static final field $stable I
-	public fun <init> ([Lorg/maplibre/compose/interaction/KeyModifier;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getModifiers ()Ljava/util/Set;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class org/maplibre/compose/interaction/MomentumBuilder {
 	public static final field $stable I
-	public final fun ease (Lorg/maplibre/compose/interaction/MomentumPlanner;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun ease$default (Lorg/maplibre/compose/interaction/MomentumBuilder;Lorg/maplibre/compose/interaction/MomentumPlanner;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun curve (Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun curve$default (Lorg/maplibre/compose/interaction/MomentumBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun friction (Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun friction$default (Lorg/maplibre/compose/interaction/MomentumBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun getEnabled ()Z
 	public final fun setEnabled (Z)V
-}
-
-public final class org/maplibre/compose/interaction/MomentumGlide {
-	public static final field $stable I
-	public synthetic fun <init> (DJLorg/maplibre/compose/camera/CubicBezier;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()D
-	public final fun component2-UwyO8pc ()J
-	public final fun component3 ()Lorg/maplibre/compose/camera/CubicBezier;
-	public final fun copy-8Mi8wO0 (DJLorg/maplibre/compose/camera/CubicBezier;)Lorg/maplibre/compose/interaction/MomentumGlide;
-	public static synthetic fun copy-8Mi8wO0$default (Lorg/maplibre/compose/interaction/MomentumGlide;DJLorg/maplibre/compose/camera/CubicBezier;ILjava/lang/Object;)Lorg/maplibre/compose/interaction/MomentumGlide;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDistance ()D
-	public final fun getDuration-UwyO8pc ()J
-	public final fun getEasing ()Lorg/maplibre/compose/camera/CubicBezier;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class org/maplibre/compose/interaction/MomentumPlanner {
-	public static final field Companion Lorg/maplibre/compose/interaction/MomentumPlanner$Companion;
-	public abstract fun plan (D)Lorg/maplibre/compose/interaction/MomentumGlide;
-}
-
-public final class org/maplibre/compose/interaction/MomentumPlanner$Companion {
-	public final fun getAndroidFling ()Lorg/maplibre/compose/interaction/MomentumPlanner;
 }
 
 public final class org/maplibre/compose/interaction/PanCameraBuilder {
@@ -1741,24 +1433,6 @@ public final class org/maplibre/compose/interaction/PointerButton$Tertiary : org
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/interaction/QuickZoomDirection : java/lang/Enum {
-	public static final field DownZoomsIn Lorg/maplibre/compose/interaction/QuickZoomDirection;
-	public static final field UpZoomsIn Lorg/maplibre/compose/interaction/QuickZoomDirection;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lorg/maplibre/compose/interaction/QuickZoomDirection;
-	public static fun values ()[Lorg/maplibre/compose/interaction/QuickZoomDirection;
-}
-
-public final class org/maplibre/compose/interaction/RotaryBindingBuilder {
-	public static final field $stable I
-	public final fun getEnabled ()Z
-	public final fun getIdleDuration-UwyO8pc ()J
-	public final fun getZoomStepLevels ()D
-	public final fun setEnabled (Z)V
-	public final fun setIdleDuration-LRDsOJo (J)V
-	public final fun setZoomStepLevels (D)V
-}
-
 public final class org/maplibre/compose/interaction/RotateCameraBuilder {
 	public static final field $stable I
 	public final fun getEnabled ()Z
@@ -1768,31 +1442,6 @@ public final class org/maplibre/compose/interaction/RotateCameraBuilder {
 	public final fun setEnabled (Z)V
 	public final fun snapping (Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun snapping$default (Lorg/maplibre/compose/interaction/RotateCameraBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-}
-
-public abstract interface class org/maplibre/compose/interaction/ScrollAction {
-}
-
-public final class org/maplibre/compose/interaction/ScrollBindingBuilder {
-	public static final field $stable I
-	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
-	public final fun getEnabled ()Z
-	public final fun getIdleDuration-UwyO8pc ()J
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun getZoomPerDp ()D
-	public final fun mappings (Lkotlin/jvm/functions/Function1;)V
-	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
-	public final fun setEnabled (Z)V
-	public final fun setIdleDuration-LRDsOJo (J)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-	public final fun setZoomPerDp (D)V
-}
-
-public final class org/maplibre/compose/interaction/ScrollMappingsBuilder {
-	public static final field $stable I
-	public final fun on (Ljava/util/Set;Lorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/ScrollAction;)V
-	public static synthetic fun on$default (Lorg/maplibre/compose/interaction/ScrollMappingsBuilder;Ljava/util/Set;Lorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/ScrollAction;ILjava/lang/Object;)V
-	public final fun otherwise (Lorg/maplibre/compose/interaction/ScrollAction;)V
 }
 
 public final class org/maplibre/compose/interaction/SnappingBuilder {
@@ -1807,115 +1456,6 @@ public final class org/maplibre/compose/interaction/SnappingBuilder {
 	public final fun setOffset (D)V
 	public final fun setSpacing (D)V
 	public final fun setTolerance (D)V
-}
-
-public abstract interface class org/maplibre/compose/interaction/TapAction {
-}
-
-public final class org/maplibre/compose/interaction/TapBindingBuilder {
-	public static final field $stable I
-	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
-	public final fun getEnabled ()Z
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun getZoomStepLevels ()D
-	public final fun mappings (Lkotlin/jvm/functions/Function1;)V
-	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
-	public final fun setEnabled (Z)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-	public final fun setZoomStepLevels (D)V
-}
-
-public final class org/maplibre/compose/interaction/TapDragBuilder {
-	public static final field $stable I
-	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
-	public final fun getDirection ()Lorg/maplibre/compose/interaction/QuickZoomDirection;
-	public final fun getEnabled ()Z
-	public final fun getModifiers ()Lorg/maplibre/compose/interaction/ModifierMatch;
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun getStartSlop-D9Ej5fM ()F
-	public final fun getZoomLevelsPerViewport ()D
-	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
-	public final fun setDirection (Lorg/maplibre/compose/interaction/QuickZoomDirection;)V
-	public final fun setEnabled (Z)V
-	public final fun setModifiers (Lorg/maplibre/compose/interaction/ModifierMatch;)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-	public final fun setStartSlop-0680j_4 (F)V
-	public final fun setZoomLevelsPerViewport (D)V
-}
-
-public final class org/maplibre/compose/interaction/TapMappingsBuilder {
-	public static final field $stable I
-	public final fun on (Ljava/util/Set;Lorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/TapAction;)V
-	public static synthetic fun on$default (Lorg/maplibre/compose/interaction/TapMappingsBuilder;Ljava/util/Set;Lorg/maplibre/compose/interaction/ModifierMatch;Lorg/maplibre/compose/interaction/TapAction;ILjava/lang/Object;)V
-	public final fun otherwise (Lorg/maplibre/compose/interaction/TapAction;)V
-}
-
-public final class org/maplibre/compose/interaction/TransformBuilder {
-	public static final field $stable I
-	public final fun pan (Lkotlin/jvm/functions/Function1;)V
-	public final fun pitch (Lkotlin/jvm/functions/Function1;)V
-	public final fun rotate (Lkotlin/jvm/functions/Function1;)V
-	public final fun zoom (Lkotlin/jvm/functions/Function1;)V
-}
-
-public final class org/maplibre/compose/interaction/TransformPanBuilder {
-	public static final field $stable I
-	public final fun getEnabled ()Z
-	public final fun getModifiers ()Lorg/maplibre/compose/interaction/ModifierMatch;
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun getStartSlop-D9Ej5fM ()F
-	public final fun setEnabled (Z)V
-	public final fun setModifiers (Lorg/maplibre/compose/interaction/ModifierMatch;)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-	public final fun setStartSlop-0680j_4 (F)V
-}
-
-public final class org/maplibre/compose/interaction/TransformPitchBuilder {
-	public static final field $stable I
-	public final fun getEnabled ()Z
-	public final fun getModifiers ()Lorg/maplibre/compose/interaction/ModifierMatch;
-	public final fun getPitchDegreesPerDp ()D
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun getStartSlop-D9Ej5fM ()F
-	public final fun setEnabled (Z)V
-	public final fun setModifiers (Lorg/maplibre/compose/interaction/ModifierMatch;)V
-	public final fun setPitchDegreesPerDp (D)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-	public final fun setStartSlop-0680j_4 (F)V
-}
-
-public final class org/maplibre/compose/interaction/TransformRotateBuilder {
-	public static final field $stable I
-	public final fun getAllowDuringZoom ()Z
-	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
-	public final fun getEnabled ()Z
-	public final fun getModifiers ()Lorg/maplibre/compose/interaction/ModifierMatch;
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun getRotationScale ()D
-	public final fun getStartAngle ()D
-	public final fun setAllowDuringZoom (Z)V
-	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
-	public final fun setEnabled (Z)V
-	public final fun setModifiers (Lorg/maplibre/compose/interaction/ModifierMatch;)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-	public final fun setRotationScale (D)V
-	public final fun setStartAngle (D)V
-}
-
-public final class org/maplibre/compose/interaction/TransformZoomBuilder {
-	public static final field $stable I
-	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
-	public final fun getEnabled ()Z
-	public final fun getModifiers ()Lorg/maplibre/compose/interaction/ModifierMatch;
-	public final fun getPointerTypes ()Ljava/util/Set;
-	public final fun getStartSpanSlop-D9Ej5fM ()F
-	public final fun getZoomScale ()D
-	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
-	public final fun setEnabled (Z)V
-	public final fun setModifiers (Lorg/maplibre/compose/interaction/ModifierMatch;)V
-	public final fun setPointerTypes (Ljava/util/Set;)V
-	public final fun setStartSpanSlop-0680j_4 (F)V
-	public final fun setZoomScale (D)V
 }
 
 public final class org/maplibre/compose/interaction/ZoomCameraBuilder {
@@ -2077,17 +1617,56 @@ public final class org/maplibre/compose/layers/LineLayerKt {
 	public static final fun LineLayer-eqlZw5w (Ljava/lang/String;Lorg/maplibre/compose/sources/VectorSource;Ljava/lang/String;FFLorg/maplibre/compose/expressions/ast/Expression;ZLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLandroidx/compose/runtime/Composer;IIIIII)V
 }
 
-public final class org/maplibre/compose/layers/LocationIndicatorDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/layers/LocationIndicatorDefaults;
-	public final fun bearingImage-Iv8Zu3U (JLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/expressions/ast/Expression;
-	public final fun shadowImage-Iv8Zu3U (JLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/expressions/ast/Expression;
-	public final fun topImage-dgg9oW8 (JJLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/expressions/ast/Expression;
+public final class org/maplibre/compose/layers/LocationPuckLayerKt {
+	public static final fun LocationPuckLayer-2CZ--a4 (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;FFZLorg/maplibre/compose/layers/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
+	public static final fun LocationPuckLayer-6m4wxSo (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;FFZLorg/maplibre/compose/layers/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
 }
 
-public final class org/maplibre/compose/layers/LocationIndicatorLayerComposableKt {
-	public static final fun LocationIndicatorLayer-Ni5awnM (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;FFZLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;JJLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;FFFFFLorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;IIII)V
-	public static final fun LocationIndicatorLayer-Y1F1E78 (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;FFZLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;JJLorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;Lorg/maplibre/compose/expressions/ast/Expression;FFFFFLorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;IIII)V
+public final class org/maplibre/compose/layers/LocationPuckStyle {
+	public static final field $stable I
+	public static final field Companion Lorg/maplibre/compose/layers/LocationPuckStyle$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (FJFJFJFJFJJFJFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FJFJFJFJFJJFJFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-D9Ej5fM ()F
+	public final fun component10-0d7_KjU ()J
+	public final fun component11-0d7_KjU ()J
+	public final fun component12-D9Ej5fM ()F
+	public final fun component13-0d7_KjU ()J
+	public final fun component14 ()F
+	public final fun component15-D9Ej5fM ()F
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-D9Ej5fM ()F
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-D9Ej5fM ()F
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-D9Ej5fM ()F
+	public final fun component8-0d7_KjU ()J
+	public final fun component9-D9Ej5fM ()F
+	public final fun copy-ccXvd0M (FJFJFJFJFJJFJFF)Lorg/maplibre/compose/layers/LocationPuckStyle;
+	public static synthetic fun copy-ccXvd0M$default (Lorg/maplibre/compose/layers/LocationPuckStyle;FJFJFJFJFJJFJFFILjava/lang/Object;)Lorg/maplibre/compose/layers/LocationPuckStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccuracyBorderColor-0d7_KjU ()J
+	public final fun getAccuracyBorderWidth-D9Ej5fM ()F
+	public final fun getAccuracyColor-0d7_KjU ()J
+	public final fun getBearingAccuracyColor-0d7_KjU ()J
+	public final fun getBearingAccuracyRadius-D9Ej5fM ()F
+	public final fun getBearingArrowColor-0d7_KjU ()J
+	public final fun getBearingRadius-D9Ej5fM ()F
+	public final fun getBorderColor-0d7_KjU ()J
+	public final fun getBorderWidth-D9Ej5fM ()F
+	public final fun getColor-0d7_KjU ()J
+	public final fun getPerspectiveCompensation ()F
+	public final fun getRadius-D9Ej5fM ()F
+	public final fun getShadowColor-0d7_KjU ()J
+	public final fun getShadowRadius-D9Ej5fM ()F
+	public final fun getTiltDisplacement-D9Ej5fM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/layers/LocationPuckStyle$Companion {
+	public final fun getStandard ()Lorg/maplibre/compose/layers/LocationPuckStyle;
 }
 
 public abstract interface class org/maplibre/compose/layers/MutableLayerHandle : org/maplibre/compose/layers/LayerHandle {
@@ -2391,35 +1970,6 @@ public final class org/maplibre/compose/map/CameraProjection$Perspective : org/m
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/map/DebugOverlays {
-	public static final field $stable I
-	public fun <init> (Lorg/maplibre/compose/map/DebugOverlays;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lorg/maplibre/compose/map/DebugOverlays;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Z
-	public final fun component2 ()Z
-	public final fun component3 ()Z
-	public final fun component4 ()Z
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCollisionBoxes ()Z
-	public final fun getTileBorders ()Z
-	public final fun getTileParseStatus ()Z
-	public final fun getTileTimestamps ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/map/DebugOverlays$Builder {
-	public static final field $stable I
-	public final fun getCollisionBoxes ()Z
-	public final fun getTileBorders ()Z
-	public final fun getTileParseStatus ()Z
-	public final fun getTileTimestamps ()Z
-	public final fun setCollisionBoxes (Z)V
-	public final fun setTileBorders (Z)V
-	public final fun setTileParseStatus (Z)V
-	public final fun setTileTimestamps (Z)V
-}
-
 public final class org/maplibre/compose/map/DefaultMapRuntime {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/map/DefaultMapRuntime;
@@ -2537,16 +2087,18 @@ public final class org/maplibre/compose/map/MapRuntimeOptions {
 	public fun <init> (Lorg/maplibre/compose/map/MapRuntimeOptions;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/map/MapRuntimeOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlinx/io/files/Path;
-	public final fun component2 ()J
-	public final fun component3 ()Lorg/maplibre/compose/resource/MapRequestInterceptor;
-	public final fun component4 ()Lorg/maplibre/compose/resource/MapResourceProvider;
-	public final fun component5 ()Lkotlinx/coroutines/CoroutineDispatcher;
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lorg/maplibre/compose/resource/MapRequestInterceptor;
+	public final fun component5 ()Lorg/maplibre/compose/resource/MapResourceProvider;
+	public final fun component6 ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
-	public final fun getMaximumCacheSizeBytes ()J
+	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
 	public final fun getRequestInterceptor ()Lorg/maplibre/compose/resource/MapRequestInterceptor;
 	public final fun getResourceProvider ()Lorg/maplibre/compose/resource/MapResourceProvider;
+	public final fun getUserAgent ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2555,14 +2107,16 @@ public final class org/maplibre/compose/map/MapRuntimeOptions$Builder {
 	public static final field $stable I
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
-	public final fun getMaximumCacheSizeBytes ()J
+	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
 	public final fun getRequestInterceptor ()Lorg/maplibre/compose/resource/MapRequestInterceptor;
 	public final fun getResourceProvider ()Lorg/maplibre/compose/resource/MapResourceProvider;
+	public final fun getUserAgent ()Ljava/lang/String;
 	public final fun setCacheFile (Lkotlinx/io/files/Path;)V
 	public final fun setMainDispatcher (Lkotlinx/coroutines/CoroutineDispatcher;)V
-	public final fun setMaximumCacheSizeBytes (J)V
+	public final fun setMaximumCacheSizeBytes (Ljava/lang/Long;)V
 	public final fun setRequestInterceptor (Lorg/maplibre/compose/resource/MapRequestInterceptor;)V
 	public final fun setResourceProvider (Lorg/maplibre/compose/resource/MapResourceProvider;)V
+	public final fun setUserAgent (Ljava/lang/String;)V
 }
 
 public final class org/maplibre/compose/map/MapRuntimeOptions$Companion {
@@ -2694,13 +2248,11 @@ public final class org/maplibre/compose/map/MapUiOptions {
 
 public final class org/maplibre/compose/map/MapUiOptions$Builder {
 	public static final field $stable I
-	public final fun bindings (Lkotlin/jvm/functions/Function1;)V
 	public final fun getLoadColor-0d7_KjU ()J
 	public final fun setLoadColor-8_81llA (J)V
 }
 
 public final class org/maplibre/compose/map/MapUiOptions$Companion {
-	public final fun getNone ()Lorg/maplibre/compose/map/MapUiOptions;
 	public final fun getStandard ()Lorg/maplibre/compose/map/MapUiOptions;
 }
 
@@ -2737,6 +2289,15 @@ public final class org/maplibre/compose/map/PlatformMapScope {
 	public final fun getMap ()Lorg/maplibre/nativeffi/MapHandle;
 }
 
+public final class org/maplibre/compose/map/RenderBackend : java/lang/Enum {
+	public static final field Metal Lorg/maplibre/compose/map/RenderBackend;
+	public static final field OpenGl Lorg/maplibre/compose/map/RenderBackend;
+	public static final field Vulkan Lorg/maplibre/compose/map/RenderBackend;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/maplibre/compose/map/RenderBackend;
+	public static fun values ()[Lorg/maplibre/compose/map/RenderBackend;
+}
+
 public final class org/maplibre/compose/map/RenderOptions {
 	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/map/RenderOptions$Companion;
@@ -2744,12 +2305,12 @@ public final class org/maplibre/compose/map/RenderOptions {
 	public synthetic fun <init> (Lorg/maplibre/compose/map/RenderOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()Lorg/maplibre/compose/map/TileLodOptions;
-	public final fun component3 ()Lorg/maplibre/compose/map/DebugOverlays;
-	public final fun component4 ()Lorg/maplibre/compose/map/CameraProjection;
+	public final fun component3 ()Lorg/maplibre/compose/map/CameraProjection;
+	public final fun component4 ()Lorg/maplibre/compose/map/RenderBackend;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCameraProjection ()Lorg/maplibre/compose/map/CameraProjection;
-	public final fun getDebug ()Lorg/maplibre/compose/map/DebugOverlays;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
+	public final fun getRenderBackend ()Lorg/maplibre/compose/map/RenderBackend;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2757,17 +2318,17 @@ public final class org/maplibre/compose/map/RenderOptions {
 
 public final class org/maplibre/compose/map/RenderOptions$Builder {
 	public static final field $stable I
-	public final fun debug (Lkotlin/jvm/functions/Function1;)V
 	public final fun getCameraProjection ()Lorg/maplibre/compose/map/CameraProjection;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
+	public final fun getRenderBackend ()Lorg/maplibre/compose/map/RenderBackend;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
 	public final fun setCameraProjection (Lorg/maplibre/compose/map/CameraProjection;)V
 	public final fun setMaximumFps (Ljava/lang/Integer;)V
+	public final fun setRenderBackend (Lorg/maplibre/compose/map/RenderBackend;)V
 	public final fun setTileLod (Lorg/maplibre/compose/map/TileLodOptions;)V
 }
 
 public final class org/maplibre/compose/map/RenderOptions$Companion {
-	public final fun getDebug ()Lorg/maplibre/compose/map/RenderOptions;
 	public final fun getStandard ()Lorg/maplibre/compose/map/RenderOptions;
 }
 

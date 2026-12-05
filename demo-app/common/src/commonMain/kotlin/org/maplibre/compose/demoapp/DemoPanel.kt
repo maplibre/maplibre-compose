@@ -366,20 +366,6 @@ private fun InputSettingsItems(settings: DemoSettings) {
     color = MaterialTheme.colorScheme.onSurfaceVariant,
   )
 
-  SectionHeader("Scroll wheel")
-  SegmentedRow(
-    options = listOf(false, true),
-    selected = settings.scrollPans,
-    optionLabel = { if (it) "Pan" else "Zoom" },
-    onSelect = { settings.scrollPans = it },
-  )
-  Text(
-    "Pan moves the map with a wheel or trackpad; hold Ctrl to zoom. Touch is unaffected.",
-    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-  )
-
   SectionHeader("Map controls")
   SwitchRow("Material 3 controls", settings.useMaterial3Controls) {
     settings.useMaterial3Controls = it

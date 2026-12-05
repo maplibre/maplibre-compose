@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraInputAuthority
+import org.maplibre.compose.interaction.internal.CameraComponent
 
 /**
  * Tracks the current [MapAttachment] of one [MapState], hands out attachments and viewports to
@@ -146,8 +147,17 @@ internal class MapAttachmentAuthority(
   internal fun setGestureActive(adapter: MapAdapter, active: Boolean) {
     lifecycle.requireMain()
     val attachment = presentedAttachment(adapter) ?: return
+    val started = active && !attachment.isGestureActive
     attachment.setGestureActive(active)
     if (!active) attachment.setEngineMoving(adapter.isCameraMoving())
+    if (started) gestureAuthority.gestureStarted()
+  }
+
+  /** Reports the parts of the camera that the gesture under way on [adapter] moved. */
+  internal fun gestureMoved(adapter: MapAdapter, components: Set<CameraComponent>) {
+    lifecycle.requireMain()
+    presentedAttachment(adapter) ?: return
+    gestureAuthority.gestureMoved(components)
   }
 
   /** Reports the engagement of the input node over [adapter]. */

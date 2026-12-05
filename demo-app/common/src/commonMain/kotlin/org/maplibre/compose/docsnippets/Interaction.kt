@@ -6,13 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
-import org.maplibre.compose.interaction.CameraAction
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.KeyModifier
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.interaction.ModifierMatch.Containing
 import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.GeoJsonData
@@ -64,22 +60,6 @@ fun Interaction() {
       },
   )
   // #endregion bearing-haptics
-
-  // #region scroll-mappings
-  MaplibreMap(
-    uiOptions =
-      MapUiOptions {
-        bindings {
-          scroll {
-            mappings {
-              on(modifiers = Containing(KeyModifier.Ctrl), action = CameraAction.Zoom)
-              otherwise(CameraAction.Pan)
-            }
-          }
-        }
-      },
-  )
-  // #endregion scroll-mappings
 }
 
 // #region map-click
@@ -102,13 +82,13 @@ fun ClickableMap(onLocationSelected: (Position) -> Unit) {
 
 // #endregion map-click
 
-// #region pan-start
+// #region gesture-start
 @Composable
-fun TrackingMap(onUserPanned: () -> Unit) {
-  MaplibreMap(interactions = MapInteractions { camera { pan { onStart(onUserPanned) } } })
+fun TrackingMap(onUserMoved: () -> Unit) {
+  MaplibreMap(interactions = MapInteractions { camera { onGestureStart(onUserMoved) } })
 }
 
-// #endregion pan-start
+// #endregion gesture-start
 
 // #region layer-click
 @Composable

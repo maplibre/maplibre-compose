@@ -113,7 +113,6 @@ public fun FillExtrusionLayer(
     id = id,
     source = source,
     type = "fill-extrusion",
-    filterUnsupportedProperties = true,
     onClick = onClick,
     onLongClick = onLongClick,
     onDoubleClick = onDoubleClick,

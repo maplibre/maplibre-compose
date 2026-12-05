@@ -30,21 +30,66 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.internal.CameraInputTarget
+import org.maplibre.compose.camera.internal.GestureInputTarget
 import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.map
 import org.maplibre.compose.generated.map_engaged
 import org.maplibre.compose.generated.map_not_engaged
 
 /**
- * Neither backend owns platform gestures: MapLibre Native declines to, and GL JS is composited
- * under Compose where its own DOM handlers never fire.
+ * Recognizes the map's pointer, scroll, key, and rotary input on the node that covers it, and moves
+ * [target]'s camera with it. Each platform recognizes gestures its own way.
  *
  * The map is a focus target while key or rotary bindings need one. Releases of previously claimed
  * keys remain handled when their bindings are disabled. [rotaryNotchPixels] is the scroll distance
  * of one rotary detent; zero disables rotary zoom.
  */
 @Composable
-internal fun Modifier.mapInput(
+internal expect fun Modifier.mapInput(
+  target: GestureInputTarget,
+  captureClickPath: (TapFamily) -> ClickPath?,
+  hasClickHandlers: (TapFamily) -> Boolean,
+  options: InputConfiguration,
+  density: Density,
+  focusRequester: FocusRequester,
+  focus: InputFocus,
+  environment: InputEnvironment,
+  rotaryNotchPixels: Float,
+  boxZoom: BoxZoomPreview,
+): Modifier
+
+/** The composition locals that one [mapInput] node reads, resolved where the node is composed. */
+internal class InputEnvironment(
+  val contentDescription: String,
+  val engaged: String,
+  val notEngaged: String,
+  val indication: Indication?,
+)
+
+@Composable
+internal fun inputEnvironment(): InputEnvironment =
+  InputEnvironment(
+    contentDescription = stringResource(Res.string.map),
+    engaged = stringResource(Res.string.map_engaged),
+    notEngaged = stringResource(Res.string.map_not_engaged),
+    indication = LocalIndication.current,
+  )
+
+/** Compose reports physical pixels; MapLibre projects in logical ones. */
+internal fun Offset.toLogicalDpOffset(density: Density): DpOffset =
+  DpOffset((x / density.density).dp, (y / density.density).dp)
+
+/**
+ * Compose's own gesture recognizers, which the browser's map takes its input through: GL JS is
+ * composited under Compose, where its own DOM handlers never fire. MapLibre Native recognizes its
+ * gestures itself.
+ *
+ * The map is a focus target while key or rotary bindings need one. Releases of previously claimed
+ * keys remain handled when their bindings are disabled. [rotaryNotchPixels] is the scroll distance
+ * of one rotary detent; zero disables rotary zoom.
+ */
+@Composable
+internal fun Modifier.composeMapInput(
   target: CameraInputTarget,
   captureClickPath: (TapFamily) -> ClickPath?,
   hasClickHandlers: (TapFamily) -> Boolean,
@@ -133,23 +178,6 @@ internal fun Modifier.mapInput(
     )
 }
 
-/** The composition locals that one [mapInput] node reads, resolved where the node is composed. */
-internal class InputEnvironment(
-  val contentDescription: String,
-  val engaged: String,
-  val notEngaged: String,
-  val indication: Indication?,
-)
-
-@Composable
-internal fun inputEnvironment(): InputEnvironment =
-  InputEnvironment(
-    contentDescription = stringResource(Res.string.map),
-    engaged = stringResource(Res.string.map_engaged),
-    notEngaged = stringResource(Res.string.map_not_engaged),
-    indication = LocalIndication.current,
-  )
-
 private fun Modifier.pointerGestures(
   target: CameraInputTarget,
   captureClickPath: (TapFamily) -> ClickPath?,
@@ -223,7 +251,3 @@ private fun Modifier.pointerGestures(
       router.cancel()
     }
   }
-
-/** Compose reports physical pixels; MapLibre projects in logical ones. */
-internal fun Offset.toLogicalDpOffset(density: Density): DpOffset =
-  DpOffset((x / density.density).dp, (y / density.density).dp)

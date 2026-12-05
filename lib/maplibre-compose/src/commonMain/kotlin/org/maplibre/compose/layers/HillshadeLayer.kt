@@ -51,9 +51,6 @@ import org.maplibre.compose.util.MaplibreComposable
  *   transition.
  * @param resampling The resampling/interpolation method to use for overscaling, also known as
  *   texture magnification filter.
- *
- *   Not yet supported on native
- *   ([maplibre-native#4117](https://github.com/maplibre/maplibre-native/issues/4117)).
  */
 @Composable
 @MaplibreComposable
@@ -82,7 +79,6 @@ public fun HillshadeLayer(
     id = id,
     source = source,
     type = "hillshade",
-    filterUnsupportedProperties = true,
     onClick = null,
     onLongClick = null,
   ) {

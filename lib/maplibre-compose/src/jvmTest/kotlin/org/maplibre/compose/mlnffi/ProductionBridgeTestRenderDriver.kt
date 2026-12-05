@@ -78,7 +78,6 @@ import org.maplibre.compose.desktop.bridge.ObjectiveC
 import org.maplibre.compose.desktop.mapHostFactory
 import org.maplibre.compose.desktop.skiko.AwtComposeMapPresentationHost
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.map.tryLoadRuntimeBackends
 import org.maplibre.compose.testing.RgbaPixel
 
 internal class ProductionBridgeTestRenderDriver
@@ -119,19 +118,13 @@ private constructor(
 
   companion object {
     fun create(): ProductionBridgeTestRenderDriver {
-      val runtimeBackend =
-        tryLoadRuntimeBackends().getOrThrow().singleOrNull()
-          ?: error(
-            "Desktop bridge tests require exactly one packaged runtime backend; found " +
-              tryLoadRuntimeBackends().getOrThrow().joinToString().ifEmpty { "none" },
-          )
-      val producer = runtimeBackend
+      val producer = FfiTestPlatform.renderBackend
       val environment = DesktopTestGpuEnvironment.create()
       return try {
         val factory = environment.presentationHost.mapHostFactory
         val backends =
           factory.bridges.singleOrNull { it.producer == producer }
-            ?: error("${factory.description} cannot bridge packaged runtime $producer")
+            ?: error("${factory.description} cannot bridge $producer")
         val bridge =
           when (val result = factory.create(backends)) {
             is MlnFfiMapHostResult.Created -> result.host

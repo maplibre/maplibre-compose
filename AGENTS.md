@@ -95,7 +95,7 @@ native controls, and `demo-app/wearos` presents a map with Wear Compose
 controls.
 
 Launch the demo directly in a screen instead of tapping through the menu. Every
-launcher reads `route`, `camera`, and `extent`:
+launcher reads `route`, `camera`, `extent`, and `backend`:
 
 - `route`: `demo/<id>`, `benchmarks`, `benchmark/<id>`, `settings`, or
   `settings/<location|input|camera|rendering>`. A demo id is its name in
@@ -106,11 +106,15 @@ launcher reads `route`, `camera`, and `extent`:
 - `extent`: `WIDTHxHEIGHT` in dp, desktop and native macOS only. `400x800` is
   the compact bottom-sheet layout; `900x700` and `1200x800` are the medium and
   expanded sidebars.
+- `backend`: `metal`, `vulkan`, or `opengl`, the render backend the map starts
+  with; MapLibre Native launchers only. Without it, the map uses the platform
+  default, and Android apps use the backend they were built with,
+  `-Pmaplibre.android.backend` (`opengl` unless set).
 
 `mise run demo:desktop`, `demo:desktop-nucleus`, and `demo:android` take them as
-`--route`, `--camera`, and `--extent` flags. Without the tasks: desktop and
-macOS binaries take `--route=<route>` and friends on the command line, Android
-reads string extras
+`--route`, `--camera`, `--extent`, and `--backend` flags. Without the tasks:
+desktop and macOS binaries take `--route=<route>` and friends on the command
+line, Android reads string extras
 (`adb shell am start -n org.maplibre.compose.demoapp/.MainActivity --es route demo/castello-plan`),
 iOS takes the same command-line form through `xcrun simctl launch`, and the
 browser reads the query string (`/?route=settings/input`).

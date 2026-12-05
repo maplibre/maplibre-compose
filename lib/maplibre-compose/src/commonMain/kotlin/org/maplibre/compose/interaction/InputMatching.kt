@@ -66,7 +66,7 @@ internal val ReportedKeyModifiers: List<KeyModifier> =
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 @Immutable
-public sealed class ModifierMatch private constructor() {
+internal sealed class ModifierMatch private constructor() {
   /** Matches when the pressed modifier keys are [modifiers] and no others. */
   public class Exactly(vararg modifiers: KeyModifier) : ModifierMatch() {
     public val modifiers: Set<KeyModifier> = modifiers.toSet()

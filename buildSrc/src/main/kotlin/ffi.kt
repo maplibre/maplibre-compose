@@ -1,33 +1,25 @@
 /**
- * Desktop platforms with published MapLibre Native FFI runtimes. Applications select one supported
- * render backend.
+ * Desktop platforms with published MapLibre Native FFI runtimes. Each platform's runtime carries
+ * every backend of [supportedBackends], and applications choose one at run time.
  */
 enum class DesktopHostPlatform(
   private val os: String,
   private val arch: String,
 
-  /** Every backend this platform runs, in preference order. */
+  /** Every backend this platform runs, in the order the desktop hosts prefer them. */
   val supportedBackends: List<RenderBackend>,
 ) {
   LinuxX64("linux", "x64", listOf(RenderBackend.VULKAN, RenderBackend.OPENGL)),
   LinuxArm64("linux", "arm64", listOf(RenderBackend.VULKAN, RenderBackend.OPENGL)),
-  MacosArm64(
-    "macos",
-    "arm64",
-    listOf(RenderBackend.METAL, RenderBackend.VULKAN, RenderBackend.OPENGL),
-  ),
+  MacosArm64("macos", "arm64", listOf(RenderBackend.METAL)),
   WindowsX64("windows", "x64", listOf(RenderBackend.VULKAN, RenderBackend.OPENGL)),
   WindowsArm64("windows", "arm64", listOf(RenderBackend.VULKAN, RenderBackend.OPENGL));
 
-  enum class RenderBackend(val artifactInfix: String) {
-    METAL("metal"),
-    VULKAN("vulkan"),
-    OPENGL("opengl"),
+  enum class RenderBackend {
+    METAL,
+    VULKAN,
+    OPENGL,
   }
-
-  /** The backend packaged when the build does not select one, the first of [supportedBackends]. */
-  val defaultRenderBackend: RenderBackend
-    get() = supportedBackends.first()
 
   /** Classifier of the natives jar for this platform, e.g. `natives-linux-x64`. */
   val nativesClassifier: String
@@ -44,41 +36,25 @@ enum class DesktopHostPlatform(
   val artifactSuffix: String
     get() = "$os-$arch"
 
-  /** Our runtime artifact for [backend] on this platform. */
-  fun runtimeArtifactId(backend: RenderBackend): String =
-    "maplibre-compose-runtime-${backend.artifactInfix}-$artifactSuffix"
+  /** Our runtime artifact for this platform, e.g. `maplibre-compose-runtime-linux-x64`. */
+  val runtimeArtifactId: String
+    get() = "maplibre-compose-runtime-$artifactSuffix"
 
-  /** Module carrying [backend]'s native runtime, without a version. */
-  fun runtimeModule(backend: RenderBackend): String =
-    "org.maplibre.nativeffi:maplibre-native-ffi-runtime-${backend.artifactInfix}-jvm"
-
-  /** Whether Compose presentation needs LWJGL OpenGL natives, regardless of the map backend. */
-  private val presentsThroughOpenGl: Boolean
-    get() = os == "linux"
-
-  /** Full dependency notation for [backend]'s native runtime on this platform. */
-  fun runtimeDependency(backend: RenderBackend, version: String): String =
-    "${runtimeModule(backend)}:$version:$nativesClassifier"
+  /** Full dependency notation for the FFI's native runtime on this platform. */
+  fun runtimeDependency(version: String): String =
+    "org.maplibre.nativeffi:maplibre-native-ffi-runtime-jvm:$version:$nativesClassifier"
 
   /**
-   * Every native artifact an application needs to run a map with [backend] here: the FFI's runtime
-   * for that backend, and the LWJGL natives whichever Compose host loads.
+   * Every native artifact an application needs to run a map with any of [supportedBackends] here:
+   * the FFI's runtime, and the LWJGL natives whichever Compose host loads.
    */
-  fun runtimeDependencies(
-    backend: RenderBackend,
-    ffiVersion: String,
-    lwjglVersion: String,
-  ): List<String> = buildList {
-    add(runtimeDependency(backend, ffiVersion))
+  fun runtimeDependencies(ffiVersion: String, lwjglVersion: String): List<String> = buildList {
+    add(runtimeDependency(ffiVersion))
     add("org.lwjgl:lwjgl:$lwjglVersion:$lwjglNativesClassifier")
-    if (presentsThroughOpenGl || (os == "windows" && backend == RenderBackend.OPENGL))
+    // Compose presents through OpenGL on Linux, and Windows bridges the OpenGL backend into
+    // Direct3D 12 or ANGLE through desktop OpenGL.
+    if (os == "linux" || (os == "windows" && RenderBackend.OPENGL in supportedBackends))
       add("org.lwjgl:lwjgl-opengl:$lwjglVersion:$lwjglNativesClassifier")
-    if (backend == RenderBackend.OPENGL && os == "macos") {
-      add("org.lwjgl:lwjgl-opengles:$lwjglVersion:$lwjglNativesClassifier")
-    }
-    if (backend == RenderBackend.VULKAN && os == "macos") {
-      add("org.lwjgl:lwjgl-vulkan:$lwjglVersion:$lwjglNativesClassifier")
-    }
   }
 
   companion object {
@@ -111,25 +87,4 @@ enum class DesktopHostPlatform(
         )
     }
   }
-}
-
-/**
- * The backend the `maplibre.desktop.backend` Gradle property selects for this platform, or the
- * default when the property is unset.
- *
- * Pass `providers.gradleProperty("maplibre.desktop.backend").orNull`; the property names a backend
- * by its artifact infix, as in `-Pmaplibre.desktop.backend=opengl`.
- */
-fun DesktopHostPlatform.selectedRenderBackend(
-  requested: String?,
-): DesktopHostPlatform.RenderBackend {
-  if (requested.isNullOrBlank()) return defaultRenderBackend
-  val backend =
-    DesktopHostPlatform.RenderBackend.entries.singleOrNull { it.artifactInfix == requested }
-  check(backend != null && backend in supportedBackends) {
-    "Backend '$requested' does not run on $artifactSuffix. Choose one of " +
-      supportedBackends.joinToString { it.artifactInfix } +
-      '.'
-  }
-  return backend
 }

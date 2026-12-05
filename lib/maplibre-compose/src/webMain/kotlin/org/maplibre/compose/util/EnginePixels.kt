@@ -12,8 +12,8 @@ import web.images.ImageData
 
 /**
  * Straight-alpha RGBA8. MapLibre GL JS premultiplies at texture upload: an image source's texture
- * and a style image set `UNPACK_PREMULTIPLY_ALPHA_WEBGL`, and the location indicator's shader
- * premultiplies. Scaling the colour channels here would darken a translucent image twice.
+ * and a style image set `UNPACK_PREMULTIPLY_ALPHA_WEBGL`. Scaling the colour channels here would
+ * darken a translucent image twice.
  *
  * The views that [imageData] and [styleImageData] return share these bytes, which nothing writes
  * after construction; GL JS only reads them.
@@ -36,7 +36,7 @@ internal actual class EnginePixels(
   fun imageData(): ImageData =
     ImageData(Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength), width, height)
 
-  /** For `addImage`, which copies the bytes, and for the location indicator's texture upload. */
+  /** For `addImage`, which copies the bytes. */
   fun styleImageData(): StyleImageData = unsafeJso {
     width = this@EnginePixels.width.toDouble()
     height = this@EnginePixels.height.toDouble()

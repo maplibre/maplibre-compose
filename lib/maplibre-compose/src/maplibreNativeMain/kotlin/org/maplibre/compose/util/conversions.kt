@@ -77,7 +77,8 @@ internal fun CameraUpdate.toCameraOptions(viewportInsets: EdgeInsets): CameraOpt
     padding = padding?.inside(viewportInsets),
   )
 
-private fun DpPadding.inside(viewportInsets: EdgeInsets): EdgeInsets =
+/** This padding inside [viewportInsets], as native padding. */
+internal fun DpPadding.inside(viewportInsets: EdgeInsets): EdgeInsets =
   (viewportInsets.toCameraPadding() + this).toEdgeInsets()
 
 internal fun EdgeInsets.relativeTo(insets: EdgeInsets): DpPadding =

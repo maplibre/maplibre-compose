@@ -260,12 +260,7 @@ class LayerPropertyRoundTripTest {
         Case("icon-image", """["image","marker"]""") {
           it.layout("icon-image", (image("marker").c()).asLayerProperty())
         },
-        Case(
-          "text-field",
-          """{"sections":[{"text":"Hello","fontStack":null,"textColor":null,"scale":null,
-             "image":null}]}""",
-          """["format","Hello",{}]""",
-        ) {
+        Case("text-field", """["format","Hello",{}]""") {
           it.layout("text-field", (format(span("Hello")).c()).asLayerProperty())
         },
         Case(
@@ -297,11 +292,7 @@ class LayerPropertyRoundTripTest {
               .asLayerProperty(),
           )
         },
-        Case(
-          "text-color",
-          """["rgba",17.0,34.0,51.0,0.5019607843137255]""",
-          "\"rgba(17, 34, 51, 0.5019607843137255)\"",
-        ) {
+        Case("text-color", "\"rgba(17, 34, 51, 0.5019607843137255)\"") {
           it.paint("text-color", (const(Color(0x80112233)).c()).asLayerProperty())
         },
         Case(

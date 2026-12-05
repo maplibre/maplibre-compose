@@ -6,7 +6,7 @@ import androidx.compose.runtime.Immutable
  * A graphics backend MapLibre Native can render a map with.
  *
  * MapLibre is the *producer*: it renders into a target that Compose later draws. Which backends are
- * available depends on the MapLibre Native FFI runtime the application packaged.
+ * available depends on the platform's MapLibre Native FFI runtime.
  */
 internal enum class MapRenderBackend {
   Metal,

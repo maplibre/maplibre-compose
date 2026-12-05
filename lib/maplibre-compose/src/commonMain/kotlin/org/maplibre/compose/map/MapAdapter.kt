@@ -18,6 +18,7 @@ import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraCommandGuard
 import org.maplibre.compose.expressions.ast.CompiledExpression
 import org.maplibre.compose.expressions.value.BooleanValue
+import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleSnapshot
@@ -205,6 +206,12 @@ internal interface MapAdapter {
      */
     fun onGestureActive(map: MapAdapter, active: Boolean)
 
+    /**
+     * Reports the parts of the camera that the active gesture moved, for an engine that recognizes
+     * gestures itself. Compose's own recognizers report their parts as they apply them.
+     */
+    fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>)
+
     /** Reports a viewport the map adopted without a camera event, such as after a resize. */
     fun onViewportChanged(map: MapAdapter)
 
@@ -230,6 +237,8 @@ internal object EmptyMapAdapterCallbacks : MapAdapter.Callbacks {
   override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? = null
 
   override fun onGestureActive(map: MapAdapter, active: Boolean) = Unit
+
+  override fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>) = Unit
 
   override fun onViewportChanged(map: MapAdapter) = Unit
 
@@ -282,6 +291,10 @@ internal class MapStateCallbacks(
 
   override fun onGestureActive(map: MapAdapter, active: Boolean) {
     owner.attachmentAuthority.setGestureActive(map, active)
+  }
+
+  override fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>) {
+    owner.attachmentAuthority.gestureMoved(map, components)
   }
 
   override fun onViewportChanged(map: MapAdapter) {

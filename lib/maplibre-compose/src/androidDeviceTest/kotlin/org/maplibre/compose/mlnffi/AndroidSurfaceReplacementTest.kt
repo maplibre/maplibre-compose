@@ -138,8 +138,8 @@ class ReusableSurfaceActivity : ComponentActivity() {
         DisposableEffect(Unit) { onDispose { surfaceDisposed.countDown() } }
         AndroidMlnFfiSurface(
           renderer = renderer,
-          runtimeBackends = setOf(MapRenderBackend.OpenGl),
           backend = MapRenderBackend.OpenGl,
+          unavailable = null,
           renderMode = AndroidRenderMode.Surface,
           modifier = Modifier.fillMaxSize(),
           logger = null,

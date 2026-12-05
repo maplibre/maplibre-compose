@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import org.maplibre.compose.demoapp.renderOptionsWithBackend
 import org.maplibre.compose.map.AndroidMapPresentation
 import org.maplibre.compose.map.MapState
 
@@ -28,6 +29,7 @@ internal class CarMapSurface(
       state = state,
       lifecycle = lifecycle,
       configuration = carConfiguration(carContext.resources.configuration),
+      renderOptions = renderOptionsWithBackend(BuildConfig.RENDER_BACKEND),
     )
   private val appManager = carContext.getCarService(AppManager::class.java)
   private var surface: Surface? = null

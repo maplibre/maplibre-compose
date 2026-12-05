@@ -27,7 +27,6 @@ public class LayerProperties internal constructor(private val cache: LayerProper
   private val layout = linkedMapOf<String, JsonElement>()
   private val paint = linkedMapOf<String, JsonElement>()
   private var images: MutableMap<StyleProperty, LayerProperty<*>>? = null
-  private var unsupported: MutableMap<String, String>? = null
   private var open = true
 
   /**
@@ -127,18 +126,7 @@ public class LayerProperties internal constructor(private val cache: LayerProper
     } else images?.remove(entry.path)
   }
 
-  internal fun unsupported(name: String, reason: String) {
-    check(open) { "LayerProperties is only valid during its properties block" }
-    val reasons = unsupported ?: mutableMapOf<String, String>().also { unsupported = it }
-    reasons[name] = reason
-  }
-
-  internal fun finish(
-    id: String,
-    type: String,
-    managedSourceId: String?,
-    filterUnsupportedProperties: Boolean,
-  ): LayerPropertySnapshot {
+  internal fun finish(id: String, type: String, managedSourceId: String?): LayerPropertySnapshot {
     check(open) { "LayerProperties was already finished" }
     close()
     if (layout.isNotEmpty()) root["layout"] = JsonObject(layout)
@@ -147,14 +135,7 @@ public class LayerProperties internal constructor(private val cache: LayerProper
     root["id"] = JsonPrimitive(id)
     root["type"] = JsonPrimitive(type)
     if (sourceId != null) root["source"] = JsonPrimitive(sourceId)
-    return LayerPropertySnapshot(
-      LayerDefinition(
-        JsonObject(root),
-        unsupported.orEmpty(),
-        filterUnsupportedProperties,
-      ),
-      images.orEmpty(),
-    )
+    return LayerPropertySnapshot(LayerDefinition(JsonObject(root)), images.orEmpty())
   }
 
   internal fun close() {

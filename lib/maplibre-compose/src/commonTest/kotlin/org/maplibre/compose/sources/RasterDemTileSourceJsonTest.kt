@@ -34,26 +34,8 @@ class RasterDemTileSourceJsonTest {
   }
 
   @Test
-  fun an_engine_without_the_custom_encoding_takes_mapbox() {
-    val binding = RecordingStyleBinding(supportsCustomDemEncoding = false)
-    val source =
-      RasterDemTileSource(
-        id = "dem",
-        tiles = listOf(TileTemplate),
-        encoding = RasterDemEncoding.Custom,
-        redFactor = 2f,
-      )
-
-    SourceInstallation(binding, source.definition())
-
-    val json = assertNotNull(binding.sources["dem"])
-    assertEquals("mapbox", json["encoding"]?.jsonPrimitive?.content)
-    assertFalse("redFactor" in json)
-  }
-
-  @Test
-  fun an_engine_with_the_custom_encoding_takes_its_factors() {
-    val binding = RecordingStyleBinding(supportsCustomDemEncoding = true)
+  fun the_engine_receives_the_custom_factors() {
+    val binding = RecordingStyleBinding()
     val source =
       RasterDemTileSource(
         id = "dem",

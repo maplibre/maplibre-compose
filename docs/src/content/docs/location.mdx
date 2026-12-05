@@ -26,7 +26,7 @@ The example uses these APIs:
 - <Api of="rememberLocationState" /> collects location updates from the provider
   while the screen is visible and stores the latest one in
   <Api of="LocationState.lastLocation" />.
-- <Api of="org.maplibre.compose.layers.LocationIndicatorLayer" /> draws a dot at
+- <Api of="org.maplibre.compose.layers.LocationPuckLayer" /> draws a puck at
   that location, with a circle that shows its accuracy. It draws nothing until
   the provider reports a location.
 - <Api of="LocationTrackingEffect" /> runs its block each time the location or
@@ -37,7 +37,7 @@ The example uses these APIs:
   `updateBearing = BearingUpdate.Ignore` to preserve the camera's bearing.
 
 An optional heading provider supplies the device's compass direction, which
-the dot displays when available.
+the puck's arrow shows when available.
 <Api of="rememberDefaultHeadingProvider" /> reads the compass on Android and
 iOS, and supplies no heading on other platforms.
 

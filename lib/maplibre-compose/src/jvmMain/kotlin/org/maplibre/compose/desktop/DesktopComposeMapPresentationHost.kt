@@ -70,12 +70,9 @@ internal class MetalPresentationHost(
     description,
     gpuContext,
     runOnGpuThread,
-    listOf(MapRenderBackend.Metal, MapRenderBackend.Vulkan, MapRenderBackend.OpenGl).map {
-      RenderBackendPair(it, ComposeRenderBackend.Metal)
-    },
+    listOf(RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal)),
   ) {
-  override fun createMapHost(producer: MapRenderBackend): MlnFfiMapHost =
-    MetalMapHost(this, producer)
+  override fun createMapHost(producer: MapRenderBackend): MlnFfiMapHost = MetalMapHost(this)
 }
 
 internal class Direct3D12PresentationHost(

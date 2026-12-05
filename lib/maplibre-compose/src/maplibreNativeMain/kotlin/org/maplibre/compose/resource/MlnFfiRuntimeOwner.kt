@@ -9,6 +9,7 @@ import kotlinx.io.files.SystemFileSystem
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MlnFfiLogBridge
 import org.maplibre.compose.mlnffi.normalizeMlnFfiPath
+import org.maplibre.compose.sources.MlnFfiTileSourceType
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.ResourceProvider
 import org.maplibre.nativeffi.RuntimeEventHandler
@@ -43,20 +44,32 @@ private constructor(
     }
 
   companion object {
+    /** Runtimes serve custom tile sources through the library's plugin source type. */
+    private fun runtimeOptions(cachePath: String, userAgent: String?) =
+      RuntimeOptions(
+        cachePath = cachePath,
+        registry = MlnFfiTileSourceType.registry,
+        userAgent = userAgent.orEmpty(),
+      )
+
     /**
      * Creates a runtime on [cacheFile], or with its cache in memory when MapLibre can't open or
      * create that file, so a bad cache location costs persistence rather than the map.
      */
-    private suspend fun createRuntime(cacheFile: Path, getLogger: () -> MapLog?): RuntimeHandle =
+    private suspend fun createRuntime(
+      cacheFile: Path,
+      userAgent: String?,
+      getLogger: () -> MapLog?,
+    ): RuntimeHandle =
       try {
-        RuntimeHandle.create(RuntimeOptions(cachePath = cacheFile.toString())).await()
+        RuntimeHandle.create(runtimeOptions(cachePath = cacheFile.toString(), userAgent))
       } catch (error: MaplibreException) {
         if (error.status != Status.INVALID_ARGUMENT) throw error
         getLogger()?.w(error) {
           "Could not open the MapLibre cache database $cacheFile; the cache and offline packs " +
             "stay in memory until the runtime closes"
         }
-        RuntimeHandle.create(RuntimeOptions(cachePath = "")).await()
+        RuntimeHandle.create(runtimeOptions(cachePath = "", userAgent))
       }
 
     /**
@@ -65,6 +78,7 @@ private constructor(
      */
     suspend fun open(
       rawCacheFile: Path,
+      userAgent: String?,
       getLogger: () -> MapLog?,
       what: String,
       resourceProviderFactory: MlnFfiResourceProviderFactory = ::MlnFfiResourceProvider,
@@ -78,7 +92,7 @@ private constructor(
         .onFailure { getLogger()?.w(it) { "Could not create the MapLibre cache directory" } }
 
       MlnFfiLogBridge.ensureInstalled()
-      val runtime = createRuntime(cacheFile, getLogger)
+      val runtime = createRuntime(cacheFile, userAgent, getLogger)
       try {
         eventHandler?.let { runtime.setEventHandler(it).await() }
       } catch (error: Throwable) {

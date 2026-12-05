@@ -106,7 +106,9 @@ private constructor(
      *   a header that MapLibre or the platform manages: `Accept-Encoding`, `Connection`,
      *   `Content-Length`, `Host`, `If-Modified-Since`, `If-None-Match`, `Keep-Alive`,
      *   `Proxy-Authorization`, `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`,
-     *   `Upgrade`, or `User-Agent`. A value must not contain control characters other than tab.
+     *   or `Upgrade`. A value must not contain control characters other than tab. `User-Agent`
+     *   replaces the runtime's User-Agent for the requests the rule matches; in the browser, the
+     *   browser may ignore it, and a cross-origin request that sets it needs a CORS preflight.
      * @param kinds The kinds of request that the rule covers, or an empty set for every kind.
      * @throws IllegalArgumentException if a header is invalid, or [urlPattern] or [kinds] is
      *   invalid as [MapRequestRule] describes.
@@ -205,7 +207,6 @@ private val ManagedHeaders: Set<String> =
     "trailer",
     "transfer-encoding",
     "upgrade",
-    "user-agent",
   )
 
 private const val FieldNamePunctuation = "!#$%&'*+-.^_`|~"

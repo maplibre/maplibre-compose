@@ -7,8 +7,8 @@ internal interface MlnFfiMapHostFactory {
 
   /**
    * The producer/consumer combinations this factory can bridge on the current machine, in
-   * preference order. The bridge the map uses is the first whose producer the packaged FFI runtime
-   * provides; the runtime artifact the application packaged is what chooses between them.
+   * preference order. The bridge the map uses is the first whose producer the FFI runtime provides
+   * and, when `RenderOptions.renderBackend` is set, renders with that backend.
    */
   val bridges: List<RenderBackendPair>
 

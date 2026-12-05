@@ -13,7 +13,7 @@ import org.maplibre.compose.interaction.internal.TapMapping
  * the camera settings in [MapInteractions] disable.
  */
 @MapInteractionDsl
-public class DragMappingsBuilder internal constructor() {
+internal class DragMappingsBuilder internal constructor() {
   private val rows = mutableListOf<DragMapping>()
   private var hasOtherwise = false
 
@@ -57,7 +57,7 @@ public class DragMappingsBuilder internal constructor() {
  * the camera settings in [MapInteractions] disable.
  */
 @MapInteractionDsl
-public class ScrollMappingsBuilder internal constructor() {
+internal class ScrollMappingsBuilder internal constructor() {
   private val rows = mutableListOf<ScrollMapping>()
   private var hasOtherwise = false
 
@@ -100,7 +100,7 @@ public class ScrollMappingsBuilder internal constructor() {
  * button: primary for tap and double tap, secondary for secondary click.
  */
 @MapInteractionDsl
-public class TapMappingsBuilder internal constructor() {
+internal class TapMappingsBuilder internal constructor() {
   private val rows = mutableListOf<TapMapping>()
   private var hasOtherwise = false
 
@@ -142,7 +142,7 @@ public class TapMappingsBuilder internal constructor() {
  * the camera settings in [MapInteractions] disable.
  */
 @MapInteractionDsl
-public class KeyMappingsBuilder internal constructor() {
+internal class KeyMappingsBuilder internal constructor() {
   private val rows = mutableListOf<KeyMapping>()
   private var hasOtherwise = false
 

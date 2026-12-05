@@ -21,6 +21,9 @@ internal actual object FfiTestPlatform {
     File(file.toString()).parentFile?.deleteRecursively()
   }
 
+  /** The shared device-test render driver targets OpenGL ES. */
+  actual val renderBackend: MapRenderBackend = MapRenderBackend.OpenGl
+
   actual fun createRenderDriver(): FfiTestRenderDriver {
     initialize()
     return AndroidEglTestRenderDriver.create()

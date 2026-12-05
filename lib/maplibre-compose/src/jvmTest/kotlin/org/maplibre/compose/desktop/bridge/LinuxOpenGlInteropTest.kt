@@ -73,13 +73,14 @@ import org.lwjgl.system.Pointer.POINTER_SIZE
 import org.lwjgl.system.libffi.LibFFI.ffi_type_pointer
 import org.maplibre.compose.desktop.OpenGlComposeGpuContext
 import org.maplibre.compose.desktop.OpenGlPresentationHost
+import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.createNativeMapRuntime
 import org.maplibre.compose.map.nativeOwner
-import org.maplibre.compose.map.tryLoadRuntimeBackends
+import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
@@ -105,7 +106,7 @@ class LinuxOpenGlInteropTest {
         for (releasePresentation in listOf(false, true)) {
           EglTestContext.create().use { egl ->
             val presentationHost = EglPresentationHost(egl)
-            val host = LinuxOpenGlMapHost(presentationHost.host, packagedProducer())
+            val host = LinuxOpenGlMapHost(presentationHost.host, testProducer())
             try {
               InteropMap(host).use { map ->
                 val frame = map.renderStyle(egl, FirstStyle, FirstExtent)
@@ -143,7 +144,7 @@ class LinuxOpenGlInteropTest {
           },
           { it.run() },
         )
-      val host = LinuxOpenGlMapHost(presentationHost, packagedProducer())
+      val host = LinuxOpenGlMapHost(presentationHost, testProducer())
       val renderer =
         object : MlnFfiMapRenderer {
           override val backend = host.backends.producer
@@ -173,7 +174,7 @@ class LinuxOpenGlInteropTest {
   fun `an inherited GL error does not poison the first memory import`() =
     onLinux("importing a Vulkan memory fd into OpenGL is a Linux-only path") {
       EglTestContext.create().use { egl ->
-        val host = LinuxOpenGlMapHost(EglPresentationHost(egl).host, packagedProducer())
+        val host = LinuxOpenGlMapHost(EglPresentationHost(egl).host, testProducer())
         try {
           egl.withCurrent {
             clearGlErrors()
@@ -194,7 +195,7 @@ class LinuxOpenGlInteropTest {
     onLinux("the Linux OpenGL bridge this resizes exists only on Linux") {
       runMapTest {
         EglTestContext.create().use { egl ->
-          val host = LinuxOpenGlMapHost(EglPresentationHost(egl).host, packagedProducer())
+          val host = LinuxOpenGlMapHost(EglPresentationHost(egl).host, testProducer())
           try {
             val first =
               InteropMap(host).use { map -> map.renderStyle(egl, FirstStyle, FirstExtent) }
@@ -221,7 +222,7 @@ class LinuxOpenGlInteropTest {
         EglTestContext.create().use { firstEgl ->
           EglTestContext.create().use { secondEgl ->
             val presentationHost = EglPresentationHost(firstEgl)
-            val host = LinuxOpenGlMapHost(presentationHost.host, packagedProducer())
+            val host = LinuxOpenGlMapHost(presentationHost.host, testProducer())
             try {
               InteropMap(host).use { map ->
                 val first = map.renderStyle(firstEgl, FirstStyle, FirstExtent)
@@ -257,7 +258,7 @@ class LinuxOpenGlInteropTest {
     onLinux("the Linux OpenGL bridge this reuses exists only on Linux") {
       runMapTest {
         EglTestContext.create().use { egl ->
-          val host = LinuxOpenGlMapHost(EglPresentationHost(egl).host, packagedProducer())
+          val host = LinuxOpenGlMapHost(EglPresentationHost(egl).host, testProducer())
           try {
             InteropMap(host).use { map ->
               val first = map.renderStyle(egl, FirstStyle, FirstExtent)
@@ -285,8 +286,8 @@ class LinuxOpenGlInteropTest {
     block()
   }
 
-  private fun packagedProducer(): MapRenderBackend =
-    when (val backend = tryLoadRuntimeBackends().getOrThrow().single()) {
+  private fun testProducer(): MapRenderBackend =
+    when (val backend = FfiTestPlatform.renderBackend) {
       MapRenderBackend.OpenGl -> MapRenderBackend.OpenGl
       MapRenderBackend.Vulkan -> MapRenderBackend.Vulkan
       else -> error("No Linux OpenGL bridge for $backend")
@@ -353,6 +354,8 @@ class LinuxOpenGlInteropTest {
         override fun resolveMissingImage(map: MapAdapter, imageId: String): Deferred<Unit>? = null
 
         override fun onGestureActive(map: MapAdapter, active: Boolean) {}
+
+        override fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>) {}
 
         override fun onViewportChanged(map: MapAdapter) {}
 

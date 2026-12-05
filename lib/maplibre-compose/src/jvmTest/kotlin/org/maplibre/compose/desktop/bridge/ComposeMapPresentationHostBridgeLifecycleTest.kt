@@ -35,7 +35,7 @@ class ComposeMapPresentationHostBridgeLifecycleTest {
     for (host in contextlessHosts(access)) {
       val producers =
         if (host is MetalPresentationHost) {
-          listOf(MapRenderBackend.Metal, MapRenderBackend.Vulkan, MapRenderBackend.OpenGl)
+          listOf(MapRenderBackend.Metal)
         } else {
           listOf(MapRenderBackend.Vulkan, MapRenderBackend.OpenGl)
         }

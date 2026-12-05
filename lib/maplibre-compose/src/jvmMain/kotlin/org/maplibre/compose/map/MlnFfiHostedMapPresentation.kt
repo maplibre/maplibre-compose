@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import org.maplibre.compose.mlnffi.MapRenderBackend
@@ -8,8 +9,7 @@ import org.maplibre.compose.mlnffi.MlnFfiMapHostFactory
 import org.maplibre.compose.mlnffi.MlnFfiMapHostResult
 import org.maplibre.compose.mlnffi.MlnFfiMapSurface
 import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.backendDiagnostic
-import org.maplibre.compose.mlnffi.selectBridge
+import org.maplibre.compose.mlnffi.selectRenderBackend
 import org.maplibre.compose.util.rethrowIfFatal
 
 /** A map backed by MapLibre Native FFI, rendered through [hostFactory]. */
@@ -25,24 +25,30 @@ internal fun rememberMlnFfiComposeMapPresentation(
   // Safe to call from any thread: it only inspects what the loaded library was built with.
   val runtimeBackends = remember { loadRuntimeBackends(logger) }
   val scaleFactor = density.density.toDouble()
-  val hostSelection =
-    remember(hostFactory, runtimeBackends, scaleFactor) { selectHost(runtimeBackends, hostFactory) }
-
-  return rememberMlnFfiComposeMapPresentation(
-    renderBackend = hostSelection.backends.producer,
-    surface = { renderer, surfaceModifier, surfaceLogger, presentFrames ->
-      MlnFfiMapSurface(
-        renderer = renderer,
-        hostResult = hostSelection.result,
-        modifier = surfaceModifier,
-        logger = surfaceLogger,
-        presentFrames = presentFrames,
-      )
-    },
-    state = state,
-    presentationOwner = presentationOwner,
-    options = options,
-  )
+  val requestedBackend = options.renderOptions.renderBackend
+  // A new backend choice re-creates the presentation, even when it selects the same bridge: a
+  // failed selection has closed the renderer it was reported against.
+  return key(requestedBackend) {
+    val hostSelection =
+      remember(hostFactory, runtimeBackends, scaleFactor) {
+        selectHost(runtimeBackends, requestedBackend, hostFactory)
+      }
+    rememberMlnFfiComposeMapPresentation(
+      renderBackend = hostSelection.backends.producer,
+      surface = { renderer, surfaceModifier, surfaceLogger, presentFrames ->
+        MlnFfiMapSurface(
+          renderer = renderer,
+          hostResult = hostSelection.result,
+          modifier = surfaceModifier,
+          logger = surfaceLogger,
+          presentFrames = presentFrames,
+        )
+      },
+      state = state,
+      presentationOwner = presentationOwner,
+      options = options,
+    )
+  }
 }
 
 /** The bridge a map selected, with the outcome of creating its host. */
@@ -53,21 +59,19 @@ private class MlnFfiHostSelection(
 
 private fun selectHost(
   runtimeBackends: Set<MapRenderBackend>,
+  requested: RenderBackend?,
   factory: MlnFfiMapHostFactory,
 ): MlnFfiHostSelection {
-  // The factory's first bridge stands in when nothing matches, so a failed selection still builds
-  // the session the diagnostic is reported against.
-  val backends = selectBridge(runtimeBackends, factory.bridges) ?: factory.bridges.first()
-  val diagnostic =
-    backendDiagnostic(
+  val selection =
+    selectRenderBackend(
       runtimeBackends = runtimeBackends,
       hostBridges = factory.bridges,
+      requested = requested,
       hostDescription = factory.description,
-      operatingSystem = mlnFfiOperatingSystem,
-      architecture = mlnFfiArchitecture,
     )
-  if (diagnostic != null)
-    return MlnFfiHostSelection(backends, MlnFfiMapHostResult.Failed(diagnostic))
+  val backends = selection.bridge
+  if (selection.diagnostic != null)
+    return MlnFfiHostSelection(backends, MlnFfiMapHostResult.Failed(selection.diagnostic))
 
   return MlnFfiHostSelection(
     backends,

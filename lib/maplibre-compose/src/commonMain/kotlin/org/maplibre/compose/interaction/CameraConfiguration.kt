@@ -11,9 +11,20 @@ import org.maplibre.compose.interaction.internal.PitchCameraConfiguration
 import org.maplibre.compose.interaction.internal.RotateCameraConfiguration
 import org.maplibre.compose.interaction.internal.ZoomCameraConfiguration
 
-/** Permissions, release momentum, settling, and semantic start callbacks for camera input. */
+/** Permissions, release momentum, settling, and haptic notches for camera gestures. */
 @MapInteractionDsl
 public class CameraBuilder internal constructor(from: CameraConfiguration) {
+  private var gestureStart = from.onGestureStart
+
+  /**
+   * Runs as a gesture starts moving the camera: a drag, a pinch, a scroll, a key, or a gesture
+   * passed to [org.maplibre.compose.map.MapState.panBy] and the like. Use it, for example, to stop
+   * following a location when the user moves the map. A tap that moves nothing doesn't run it.
+   */
+  public fun onGestureStart(block: (() -> Unit)?) {
+    gestureStart = block
+  }
+
   private val pan = PanCameraBuilder(from.settings.pan, from.onStart[CameraComponent.Pan])
   private val zoom = ZoomCameraBuilder(from.settings.zoom, from.onStart[CameraComponent.Zoom])
   private val rotate =
@@ -59,6 +70,7 @@ public class CameraBuilder internal constructor(from: CameraConfiguration) {
         rotate.start?.let { put(CameraComponent.Rotate, it) }
         pitch.start?.let { put(CameraComponent.Pitch, it) }
       },
+      gestureStart,
     )
 }
 
@@ -72,7 +84,10 @@ internal constructor(
   public var enabled: Boolean = from.enabled
   private val momentum = MomentumBuilder(from.momentum, MomentumDefaults.PanFriction)
 
-  /** Runs before this component begins responding to input, including restarts within a gesture. */
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
   public fun onStart(block: (() -> Unit)?) {
     start = block
   }
@@ -81,9 +96,10 @@ internal constructor(
    * Configures how a pan keeps moving the map's content after release, in dp and dp per second. On
    * a tilted map, the content moves the same distance on the screen in every direction.
    *
-   * On Android, pans ease along [MomentumPlanner.AndroidFling] and need a release of at least 50 dp
-   * per second. Elsewhere, they slow by friction with a half-life of 140 ms, stop at 10 dp per
-   * second, need a release of at least 200, and count a release faster than 10,000 as 10,000.
+   * On Android, pans glide along Android's fling, the defaults of [MomentumBuilder.curve], and need
+   * a release of at least 50 dp per second. Elsewhere, they slow by friction with a half-life of
+   * 140 ms, stop at 10 dp per second, need a release of at least 200, and count a release faster
+   * than 10,000 as 10,000.
    */
   public fun momentum(block: MomentumBuilder.() -> Unit) {
     momentum.apply(block)
@@ -103,7 +119,10 @@ internal constructor(
   private val momentum = MomentumBuilder(from.momentum, MomentumDefaults.ZoomFriction)
   private var snapping = from.snapping
 
-  /** Runs before this component begins responding to input, including restarts within a gesture. */
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
   public fun onStart(block: (() -> Unit)?) {
     start = block
   }
@@ -142,7 +161,10 @@ internal constructor(
   private val momentum = MomentumBuilder(from.momentum, MomentumDefaults.PitchFriction)
   private var snapping = from.snapping
 
-  /** Runs before this component begins responding to input, including restarts within a gesture. */
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
   public fun onStart(block: (() -> Unit)?) {
     start = block
   }
@@ -182,7 +204,10 @@ internal constructor(
   private var snapping = from.snapping
   private var haptics = from.haptics
 
-  /** Runs before this component begins responding to input, including restarts within a gesture. */
+  /**
+   * Runs as a gesture starts moving this part of the camera. A gesture that leaves this part alone
+   * doesn't run it.
+   */
   public fun onStart(block: (() -> Unit)?) {
     start = block
   }
@@ -209,9 +234,9 @@ internal constructor(
 
   /**
    * Replaces the default [HapticFeedbackType.SegmentTick] north notch; an empty block disables
-   * feedback. Runs while pointer rotation turns the map, including its momentum and settling, but
-   * not for keys or programmatic camera changes. Uses [LocalHapticFeedback], except macOS, which
-   * plays the trackpad alignment pattern.
+   * feedback. Runs while a gesture turns the map, including its momentum and settling, but not for
+   * programmatic camera changes. Uses [LocalHapticFeedback], except macOS, which plays the trackpad
+   * alignment pattern.
    */
   public fun haptics(block: BearingHapticsBuilder.() -> Unit) {
     haptics = BearingHapticsBuilder().apply(block).build()

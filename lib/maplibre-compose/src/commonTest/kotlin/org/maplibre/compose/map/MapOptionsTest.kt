@@ -9,25 +9,14 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.interaction.internal.ResolvedInteractionBindings
 
 class MapOptionsTest {
   @Test
   fun options_inherit_omitted_settings_and_compare_by_value() {
     val capped = RenderOptions { maximumFps = 30 }
-    val debugCapped = RenderOptions(capped) { debug { tileBorders = true } }
-    assertEquals(30, debugCapped.maximumFps)
-    assertTrue(debugCapped.debug.tileBorders)
-    assertFalse(debugCapped.debug.collisionBoxes)
-    assertEquals(
-      RenderOptions(RenderOptions.Debug) { maximumFps = 30 },
-      RenderOptions(capped) {
-        debug {
-          tileBorders = true
-          collisionBoxes = true
-        }
-      },
-    )
+    val performance = RenderOptions(capped) { tileLod = TileLodOptions.Performance }
+    assertEquals(30, performance.maximumFps)
+    assertEquals(RenderOptions { maximumFps = 30 }, capped)
     assertNotEquals(RenderOptions.Standard, capped)
     assertEquals(
       TileLodOptions.Performance,
@@ -40,21 +29,14 @@ class MapOptionsTest {
     )
 
     val red = MapUiOptions { loadColor = Color.Red }
-    assertEquals(Color.Red, MapUiOptions(red) { bindings { scroll { enabled = false } } }.loadColor)
-    assertEquals(ResolvedInteractionBindings.standard(), red.bindings)
-    assertEquals(ResolvedInteractionBindings.none(), MapUiOptions.None.bindings)
+    assertEquals(Color.Red, MapUiOptions(red) {}.loadColor)
     assertNotEquals(MapUiOptions.Standard, red)
   }
 
   @Test
   fun options_to_string_shows_settings() {
-    val render = RenderOptions {
-      maximumFps = 30
-      debug { tileBorders = true }
-    }
-      .toString()
+    val render = RenderOptions { maximumFps = 30 }.toString()
     assertTrue(render.startsWith("RenderOptions(maximumFps=30, "), render)
-    assertTrue("debug=DebugOverlays(tileBorders=true, collisionBoxes=false" in render, render)
 
     val interactions = MapInteractions {
       callbacks { click { onEvent { ClickResult.Pass } } }

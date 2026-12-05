@@ -7,16 +7,30 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.interaction.internal.GestureMomentum
 import org.maplibre.spatialk.geojson.Position
 
-/** Camera operations used by built-in map controls. Screen distances are dp. */
-internal interface CameraInputTarget {
+/**
+ * What camera input needs from a presented map, whichever recognizer turns its input into camera
+ * movement. Screen distances are dp.
+ */
+internal interface GestureInputTarget {
+  val isGestureReady: Boolean
+
+  /** Revokes accepted commands and submits backend cancellation. */
+  fun cancelGesture(token: CameraInputToken)
+
+  fun positionFromScreenLocation(offset: DpOffset): Position?
+}
+
+/**
+ * Camera operations for the input recognizers that compose runs itself, as in the browser. Screen
+ * distances are dp.
+ */
+internal interface CameraInputTarget : GestureInputTarget {
   /** Accepted input invalidates older asynchronous camera fallthrough, even before recognition. */
   fun observeInput(): Long
 
   val inputGeneration: Long
 
   fun onGestureStartedIfCurrent(generation: Long): CameraInputToken?
-
-  fun positionFromScreenLocation(offset: DpOffset): Position?
 
   fun boxZoomFit(rect: DpRect): BoxZoomFit? =
     boxZoomFit(rect, getCameraPosition(), ::positionFromScreenLocation)
@@ -26,11 +40,6 @@ internal interface CameraInputTarget {
     duration: Duration,
     gestureToken: CameraInputToken,
   )
-
-  val isGestureReady: Boolean
-
-  /** Revokes accepted commands and submits backend cancellation. */
-  fun cancelGesture(token: CameraInputToken)
 
   /** Accepted presses revoke camera work before the drag crosses slop. */
   fun interruptCamera()

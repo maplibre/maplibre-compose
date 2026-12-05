@@ -41,13 +41,18 @@ internal class NativeViewport {
   var hasViewport = false
     private set
 
+  /** The map that [snapshot] came from. */
+  private var map: MapHandle? = null
   private var snapshot: MapSnapshot? = null
   @Volatile private var geometry = MapViewportGeometry(CameraPosition(), EdgeInsets(), DpSize.Zero)
   private var cachedProjection: MapProjectionHandle? = null
   private val projection: MapProjectionHandle?
     get() =
       cachedProjection
-        ?: snapshot?.view?.let(MapProjectionHandle::create)?.also { cachedProjection = it }
+        ?: snapshot
+          ?.view
+          ?.let { view -> map?.projectionCreate(view) }
+          ?.also { cachedProjection = it }
 
   private var extents: MapViewportExtents? = null
   private var cachedViewport: Viewport? = null
@@ -64,6 +69,10 @@ internal class NativeViewport {
 
   val size: DpSize
     get() = geometry.size
+
+  /** Whether the snapshot reports a gesture, including its glide and snap. */
+  val gestureInProgress: Boolean
+    get() = snapshot?.gestureInProgress == true
 
   // Keep native handles outside Compose snapshots: an older snapshot must not read a closed handle.
   private var presentedProjection: PresentedProjection? = null
@@ -114,9 +123,10 @@ internal class NativeViewport {
   }
 
   fun captureFrameProjection(
+    map: MapHandle,
     view: MapView,
     extent: MapExtent,
-  ): MlnFfiMapFrameProjection = FrameProjection(extent, MapProjectionHandle.create(view))
+  ): MlnFfiMapFrameProjection = FrameProjection(extent, map.projectionCreate(view))
 
   fun presentationAnchor(extent: MapExtent): MlnFfiMapPresentationAnchor {
     val padding = renderedCameraPadding
@@ -136,6 +146,7 @@ internal class NativeViewport {
     if (next.generation == snapshot?.generation) return
     cachedProjection?.close()
     cachedProjection = null
+    this.map = map
     snapshot = next
     geometry = next.viewportGeometry(appliedViewportInsets)
     extents = null
@@ -154,6 +165,7 @@ internal class NativeViewport {
   fun retire() {
     viewportExtents()
     snapshot = null
+    map = null
     cachedProjection?.close()
     cachedProjection = null
   }
@@ -200,7 +212,9 @@ internal class NativeViewport {
         visibleRegion = extents.region,
         metersPerDpAtCenter = metersPerDpAtLatitude(camera.center.latitude),
       )
-      .withProjection(snapshot?.view?.let(::MapViewProjection))
+      .withProjection(
+        map?.let { map -> snapshot?.view?.let { view -> MapViewProjection(map, view) } },
+      )
       .also { cachedViewport = it }
   }
 

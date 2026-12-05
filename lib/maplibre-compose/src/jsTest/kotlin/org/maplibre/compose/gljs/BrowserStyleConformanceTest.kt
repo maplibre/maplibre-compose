@@ -19,7 +19,7 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.testClickEvent
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.FillLayer
-import org.maplibre.compose.layers.LocationIndicatorLayer
+import org.maplibre.compose.layers.LocationPuckLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
@@ -123,7 +123,7 @@ class BrowserStyleConformanceTest {
   }
 
   @Test
-  fun location_indicator_is_source_free_and_cleans_up() = runBrowserMapTest {
+  fun location_puck_is_source_free_and_cleans_up() = runBrowserMapTest {
     var location by mutableStateOf<Position?>(Position(11.0, 48.0))
     var bearing by mutableStateOf<Bearing?>(null)
     var accuracy by mutableStateOf(20.meters)
@@ -133,7 +133,7 @@ class BrowserStyleConformanceTest {
     setBrowserMapContent {
       TestMap(baseStyle = baseStyle, onMapLoadFailed = { failures += it.orEmpty() }) {
         CaptureStyle { style = it }
-        LocationIndicatorLayer(
+        LocationPuckLayer(
           id = "user",
           location = location,
           bearing = bearing,
@@ -141,30 +141,30 @@ class BrowserStyleConformanceTest {
         )
       }
     }
-    waitUntilMap("the custom indicator") { style?.layerIds() == listOf("user") }
+    waitUntilMap("the custom puck") { style?.layerIds() == listOf("user") }
     assertTrue(style!!.sourceIds().isEmpty())
-    assertEquals("location-indicator", style!!.getLayer("user")!!.type)
+    assertEquals("org.maplibre.location-puck", style!!.getLayer("user")!!.type)
     accuracy = 40.meters
     bearing = Bearing.North
     waitForIdle()
-    assertEquals(40.0, style!!.layerProperty("user", "accuracy-radius")!!.jsonPrimitive.double)
+    assertEquals(40.0, style!!.layerProperty("user", "puck-accuracy-radius")!!.jsonPrimitive.double)
     location = Position(12.0, 49.0)
     waitForIdle()
     val previousStyle = style
     baseStyle = BaseStyle.Json("""{"version":8,"name":"reloaded","sources":{},"layers":[]}""")
-    waitUntilMap("the indicator to return after a style reload") {
+    waitUntilMap("the puck to return after a style reload") {
       style !== previousStyle && style?.layerIds() == listOf("user")
     }
-    assertEquals(40.0, style!!.layerProperty("user", "accuracy-radius")!!.jsonPrimitive.double)
+    assertEquals(40.0, style!!.layerProperty("user", "puck-accuracy-radius")!!.jsonPrimitive.double)
     location = null
-    waitUntilMap("the indicator and its source to be removed") {
+    waitUntilMap("the puck to be removed") {
       style?.layerIds()?.isEmpty() == true && style?.sourceIds()?.isEmpty() == true
     }
     assertTrue(failures.isEmpty(), "the map reported load failures: $failures")
   }
 
   @Test
-  fun indicator_registers_one_interaction_target() = runBrowserMapTest {
+  fun puck_registers_one_interaction_target() = runBrowserMapTest {
     val style = RecordingStyleBinding()
     var latest: StyleSnapshot? = null
     setBrowserMapContent {
@@ -172,7 +172,7 @@ class BrowserStyleConformanceTest {
         rememberStyleComposition(
           maybeStyle = style,
           content = {
-            LocationIndicatorLayer(
+            LocationPuckLayer(
               id = "user",
               location = Position(0.0, 0.0),
               bearing = Bearing.North,
@@ -186,13 +186,13 @@ class BrowserStyleConformanceTest {
         )
       LaunchedEffect(revision) { latest = revision }
     }
-    waitUntilMap("indicator interaction registrations") { latest?.layers?.size == 1 }
-    val indicator = checkNotNull(latest).layers.single()
-    assertEquals("user", indicator.definition.id)
-    assertEquals(8.dp, indicator.hitPadding)
-    assertEquals(ClickResult.Pass, indicator.onClick!!(testClickEvent(), emptyList()))
-    assertEquals(ClickResult.Consume, indicator.onLongClick!!(testClickEvent(), emptyList()))
-    assertEquals(ClickResult.Consume, indicator.onDoubleClick!!(testClickEvent(), emptyList()))
+    waitUntilMap("puck interaction registrations") { latest?.layers?.size == 1 }
+    val puck = checkNotNull(latest).layers.single()
+    assertEquals("user", puck.definition.id)
+    assertEquals(8.dp, puck.hitPadding)
+    assertEquals(ClickResult.Pass, puck.onClick!!(testClickEvent(), emptyList()))
+    assertEquals(ClickResult.Consume, puck.onLongClick!!(testClickEvent(), emptyList()))
+    assertEquals(ClickResult.Consume, puck.onDoubleClick!!(testClickEvent(), emptyList()))
   }
 
   @Composable

@@ -25,12 +25,12 @@ import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.MapOptions
-import org.maplibre.nativeffi.MapProjectionHandle
 import org.maplibre.nativeffi.MaplibreException
-import org.maplibre.nativeffi.OffscreenDescriptor
+import org.maplibre.nativeffi.OffscreenTarget
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderSessionHandle
+import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.RuntimeEvent
 import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.Status
@@ -87,7 +87,8 @@ private class NativeSnapshotterAdapter(
     try {
       loadStyle(current, baseStyle)
     } catch (error: Throwable) {
-      // A cancelled load can still report its style, which must not satisfy the next load.
+      // A cancelled load can still report its style, which must not satisfy the next load, and a
+      // static map without a loaded style holds back the resize that a later request may need.
       current.replace = true
       throw error
     }
@@ -118,12 +119,17 @@ private class NativeSnapshotterAdapter(
       // Conversion visits every pixel, so it stays off main.
       return withContext(Dispatchers.Default) { readImage(pixels, request) }
     } catch (error: Throwable) {
-      // MapLibre keeps a failed tile or glyph range failed and would not load it again, and a
-      // cancelled capture leaves its still image pending, so the next capture needs a new engine.
-      current.replace = true
+      // A cancelled capture leaves its still image pending, so the next capture needs a new engine.
+      if (error is CancellationException) {
+        current.replace = true
+        throw error
+      }
+      // Each still image requests failed tiles and glyphs again, but a failed sprite or source
+      // keeps
+      // failing captures until the style loads again.
+      loadedBaseStyleRevision = null
       // A provider's failure is reported before the tile error it causes, so it explains a still
       // image that failed on that tile.
-      if (error is CancellationException) throw error
       throw providerFailure ?: error
     }
   }
@@ -159,10 +165,7 @@ private class NativeSnapshotterAdapter(
   }
 
   private suspend fun ensureEngine(request: MapSnapshotRequest): NativeSnapshotEngine {
-    val extent = request.extent()
-    engine?.let {
-      if (it.scaleFactor == extent.scaleFactor && !it.replace) return it
-    }
+    engine?.let { if (!it.replace) return it }
     if (engine != null) {
       val failures = mutableListOf<Throwable>()
       runCatching { styleBinding?.invalidate() }.exceptionOrNull()?.let(failures::add)
@@ -171,22 +174,21 @@ private class NativeSnapshotterAdapter(
       releaseEngine(failures)
       failures.cleanupResult("Native snapshotter").getOrThrow()
     }
-    return NativeSnapshotEngine.create(owner, extent).also { engine = it }
+    return NativeSnapshotEngine.create(owner, request.extent()).also { engine = it }
   }
 
-  /** Applies the request's size, then its camera, and waits until the map has both. */
+  /**
+   * Applies the request's size and scale factor, then its camera, and waits until the map has both.
+   */
   private suspend fun configureRequest(current: NativeSnapshotEngine, request: MapSnapshotRequest) {
     val extent = request.extent()
-    check(current.scaleFactor == extent.scaleFactor) {
-      "The snapshot engine scale does not match the capture request"
-    }
     // The session's resize completes only once the map publishes an update at the new extent,
     // which a static map does only for a loaded style, and a detach waits behind it. So resize
     // only for a new extent. The resize submits the map's resize at once, so the camera command
     // after it observes the new size when it completes.
     if (current.extent != extent) {
       current.extent = extent
-      current.session.discarding.resize(extent.toLogicalSize())
+      current.session.discarding.resize(extent.toLogicalExtent())
     }
     current.map
       .updateCamera(CameraUpdate(camera = request.cameraPosition.toCameraOptions(EdgeInsets())))
@@ -222,7 +224,7 @@ private class NativeSnapshotterAdapter(
     // A snapshot is read once and never republished, so its extents are read with its camera.
     val geometry = current.map.getSnapshot().viewportGeometry(EdgeInsets())
     val (extents, metersPerDpAtCenter) =
-      MapProjectionHandle.create(current.map.getSnapshot().view).use { projection ->
+      current.map.projectionCreate(current.map.getSnapshot().view).use { projection ->
         MapViewportExtents(unprojectedCorners(projection, geometry.size)) to
           projection.metersPerPixelAtLatitude(geometry.camera.center.latitude.coerceIn(-90.0, 90.0))
       }
@@ -240,7 +242,7 @@ private class NativeSnapshotterAdapter(
         visibleRegion = extents.region,
         metersPerDpAtCenter = metersPerDpAtCenter,
       )
-      .withProjection(MapViewProjection(current.map.getSnapshot().view))
+      .withProjection(MapViewProjection(current.map, current.map.getSnapshot().view))
   }
 
   private fun createStyleBinding(
@@ -307,7 +309,6 @@ private class NativeSnapshotEngine
 private constructor(
   private val owner: MlnFfiRuntime,
   val map: MapHandle,
-  val scaleFactor: Double,
   /** The extent the session last sized its target to. */
   @Volatile var extent: MapExtent,
 ) : MlnFfiRuntime.MapChild {
@@ -315,8 +316,7 @@ private constructor(
     private set
 
   /**
-   * Whether a step failed. MapLibre keeps a failed tile or glyph range failed and would not load it
-   * again, so the next capture needs a new engine.
+   * Whether a style load failed or a step was cancelled, so the next capture needs a new engine.
    */
   @Volatile var replace = false
 
@@ -348,14 +348,14 @@ private constructor(
             eventMask = RuntimeEventFlag.NONE,
           ),
         )
-      val engine = NativeSnapshotEngine(owner, map, extent.scaleFactor, extent)
+      val engine = NativeSnapshotEngine(owner, map, extent)
       try {
         check(owner.register(map, engine)) { "The map runtime is closed" }
         // The session waits for the map to be ready, and creates an offscreen device of its own.
         engine.session =
-          map.attachOffscreen(
-            OffscreenDescriptor(extent.toLogicalSize()),
-            RenderSessionAttachOptions(driver = RenderDriverKind.CORE_WORKER),
+          map.attach(
+            RenderTarget.Offscreen(OffscreenTarget(extent.toLogicalSize())),
+            options = RenderSessionAttachOptions(driver = RenderDriverKind.CORE_WORKER),
           )
         engine.session.ready.await()
         return engine

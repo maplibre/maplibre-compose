@@ -47,7 +47,7 @@ class ClickInputTest {
   @AfterTest fun closeMap() = fixture.close()
 
   @Test
-  fun consuming_a_double_tap_binding_suppresses_zoom_and_map_delivery() {
+  fun consuming_a_double_tap_binding_suppresses_map_delivery_but_not_zoom() {
     val doubles = mutableListOf<ClickEvent>()
     fixture.runRecognitionTest(
       options =
@@ -70,7 +70,7 @@ class ClickInputTest {
       waitForIdle()
       assertEquals(1, doubles.size)
       assertEquals(0, target.clicks)
-      assertTrue(target.scaleCalls.isEmpty())
+      assertTrue(target.scaleCalls.isNotEmpty())
       assertTrue(target.deliveredTapFamilies.isEmpty())
     }
   }

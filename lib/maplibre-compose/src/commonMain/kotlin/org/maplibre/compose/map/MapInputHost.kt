@@ -27,7 +27,7 @@ internal fun MapInputHost(
       it.onEngagedChanged,
     )
   }
-  val input = rememberMapInput(state, source, options.uiOptions.bindings)
+  val input = rememberMapInput(state, source)
   Box(modifier.then(input.input)) {
     if (presentation != null)
       key(presentation.target) {

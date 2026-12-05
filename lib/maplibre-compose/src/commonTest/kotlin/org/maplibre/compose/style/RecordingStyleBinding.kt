@@ -30,15 +30,12 @@ internal class RecordingStyleBinding(
   images: List<Pair<String, ImageBitmap>> = emptyList(),
   sources: List<Source> = emptyList(),
   layers: List<TestLayer> = emptyList(),
-  override val supportsCustomDemEncoding: Boolean = false,
   override val supportsRasterDemScheme: Boolean = true,
   private val refusedSourceRemovals: Set<String> = emptySet(),
   private val refusedImageReplacements: Set<String> = emptySet(),
   private val refusedLayerProperties: Set<String> = emptySet(),
   /** Layer types whose additions this engine rejects. */
   private val refusedLayerTypes: Set<String> = emptySet(),
-  override val supportsSky: Boolean = true,
-  override val supportsProjection: Boolean = true,
   private val beforeAddImage: ((String) -> Unit)? = null,
   private val onInvalidate: () -> Unit = {},
   /** The fake platform's animator duration scale; a test changes it to simulate the setting. */
@@ -371,20 +368,20 @@ internal class RecordingStyleBinding(
     private set
 
   override suspend fun skyProperty(name: String): JsonElement? =
-    if (isLoaded && supportsSky) sky?.get(name) else null
+    if (isLoaded) sky?.get(name) else null
 
   override fun setSky(sky: JsonObject?) {
-    if (supportsSky) this.sky = sky
+    this.sky = sky
   }
 
   var projection: JsonObject = JsonObject(emptyMap())
     private set
 
   override suspend fun projectionProperty(name: String): JsonElement? =
-    if (isLoaded && supportsProjection) projection[name] else null
+    if (isLoaded) projection[name] else null
 
   override fun setProjection(projection: JsonObject) {
-    if (supportsProjection) this.projection = projection
+    this.projection = projection
   }
 
   override fun prepareFeatureStateUpdate(

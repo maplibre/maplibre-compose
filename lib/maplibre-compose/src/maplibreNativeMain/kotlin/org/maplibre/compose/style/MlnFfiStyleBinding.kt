@@ -8,11 +8,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,6 +30,7 @@ import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonOptions
 import org.maplibre.compose.sources.GeometryTileProvider
 import org.maplibre.compose.sources.MlnFfiTileRequestCoordinator
+import org.maplibre.compose.sources.MlnFfiTileSourceType
 import org.maplibre.compose.sources.Source
 import org.maplibre.compose.sources.TileCoordinate
 import org.maplibre.compose.sources.VectorTileProvider
@@ -40,10 +40,8 @@ import org.maplibre.compose.sources.reconstructedSource
 import org.maplibre.compose.sources.toMlnFfiTileId
 import org.maplibre.compose.sources.toStyleSpecEncoding
 import org.maplibre.compose.sources.toStyleSpecType
-import org.maplibre.compose.sources.toTileCoordinate
 import org.maplibre.compose.util.PreparedImage
 import org.maplibre.compose.util.clusterIdOrNull
-import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.compose.util.toBoundingBox
 import org.maplibre.compose.util.toGeoJsonFeatures
 import org.maplibre.compose.util.toJsonElement
@@ -51,14 +49,16 @@ import org.maplibre.compose.util.toLatLng
 import org.maplibre.compose.util.toLatLngBounds
 import org.maplibre.nativeffi.CommandCompletion
 import org.maplibre.nativeffi.Completion
-import org.maplibre.nativeffi.CustomGeometrySourceOptions as FfiCustomGeometrySourceOptions
-import org.maplibre.nativeffi.CustomVectorSourceOptions
 import org.maplibre.nativeffi.GeoJsonSourceOptions
 import org.maplibre.nativeffi.ImageContent
 import org.maplibre.nativeffi.ImageStretch as FfiImageStretch
 import org.maplibre.nativeffi.MapDiscarding
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.PluginTileBytes
+import org.maplibre.nativeffi.PluginTileError
+import org.maplibre.nativeffi.PluginTileJson
+import org.maplibre.nativeffi.PluginTileResponse
 import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.SourceFeatureQueryOptions
 import org.maplibre.nativeffi.Status
@@ -67,7 +67,7 @@ import org.maplibre.nativeffi.StyleSourceInfo
 import org.maplibre.nativeffi.StyleSourceTileInfo
 import org.maplibre.nativeffi.StyleSourceType
 import org.maplibre.nativeffi.StyleTileScheme
-import org.maplibre.nativeffi.StyleVectorTileEncoding
+import org.maplibre.nativeffi.TileRequestHandle
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
@@ -143,7 +143,7 @@ internal open class MlnFfiStyleBinding(
   private val geoJsonCoordinators = mutableMapOf<String, MlnFfiGeoJsonCoordinator>()
 
   /** The tile coordinators serving this loaded style's custom sources, by source id. */
-  private val tileCoordinators = mutableMapOf<String, MlnFfiTileRequestCoordinator<*>>()
+  private val tileCoordinators = mutableMapOf<String, MlnFfiTileRequestCoordinator<*, *>>()
 
   override val isLoaded: Boolean
     get() = loaded && sessionOpen()
@@ -350,13 +350,6 @@ internal open class MlnFfiStyleBinding(
   }
     ?.isVolatile
 
-  /**
-   * MapLibre Native implements no encoding but mapbox and terrarium.
-   * [#2783](https://github.com/maplibre/maplibre-native/issues/2783)
-   */
-  final override val supportsCustomDemEncoding: Boolean
-    get() = false
-
   final override val supportsRasterDemScheme: Boolean
     get() = true
 
@@ -393,48 +386,34 @@ internal open class MlnFfiStyleBinding(
     provider: GeometryTileProvider,
   ): StyleCommand {
     val coordinator =
-      MlnFfiTileRequestCoordinator(
+      tileCoordinator(
         name = "maplibre-custom-geometry-$sourceId",
-        binding = this,
-        load = { tile -> provider.loadTile(tile).toJson() },
-        deliver = { map, tile, data ->
-          map.discarding.setCustomGeometrySourceTileData(sourceId, tile, data)
-        },
-        fail = { map, tile, error ->
-          logger?.e(error) {
-            "Loading tile ${tile.toTileCoordinate()} of source '$sourceId' failed"
-          }
-          customTileFailed(error)
-          map.discarding.setCustomGeometrySourceTileError(
-            sourceId,
-            tile,
-            error.message ?: "Tile loading failed",
-          )
+        load = { tile -> provider.loadTile(tile) },
+        respond = { PluginTileResponse.Geojson(PluginTileJson(it.toJson())) },
+        failed = { tile, error ->
+          logger?.e(error) { "Loading tile $tile of source '$sourceId' failed" }
         },
       )
+    val json =
+      MlnFfiTileSourceType.sourceJson(coordinator) {
+        put("minzoom", options.minZoom)
+        put("maxzoom", options.maxZoom)
+        put("buffer", options.buffer)
+        put("tolerance", options.tolerance)
+        put("clip", options.clip)
+        put("wrap", options.wrap)
+      }
     return installCoordinator(sourceId, coordinator) { map ->
-      map.addCustomGeometrySource(
-        sourceId,
-        FfiCustomGeometrySourceOptions(
-          fetchTile = { _, _, tile -> coordinator.fetch(tile) },
-          cancelTile = { _, _, tile -> coordinator.cancel(tile) },
-          minZoom = options.minZoom.toDouble(),
-          maxZoom = options.maxZoom.toDouble(),
-          buffer = options.buffer.toUInt(),
-          tolerance = options.tolerance.toDouble(),
-          clip = options.clip,
-          wrap = options.wrap,
-        ),
-      )
+      map.addStyleSourceJson(sourceId, json)
     }
   }
 
   override fun invalidateCustomGeometrySourceBounds(sourceId: String, bounds: BoundingBox) {
-    write { it.invalidateCustomGeometrySourceRegion(sourceId, bounds.toLatLngBounds()) }
+    write { it.invalidateSourceRegion(sourceId, bounds.toLatLngBounds()) }
   }
 
   override fun invalidateCustomGeometrySourceTile(sourceId: String, tile: TileCoordinate) {
-    write { it.invalidateCustomGeometrySourceTile(sourceId, tile.toMlnFfiTileId()) }
+    write { it.invalidateSourceTile(sourceId, tile.toMlnFfiTileId()) }
   }
 
   override fun addCustomVectorSource(
@@ -443,61 +422,64 @@ internal open class MlnFfiStyleBinding(
     provider: VectorTileProvider,
   ): StyleCommand {
     val coordinator =
-      MlnFfiTileRequestCoordinator(
+      tileCoordinator(
         name = "maplibre-custom-vector-$sourceId",
-        binding = this,
-        load = { tile ->
-          try {
-            provider.loadTile(tile)
-          } catch (error: Throwable) {
-            rethrowIfFatal(error)
-            // A cancelled job means the request ended. The provider's own cancellation, such as a
-            // timeout, leaves the job active and fails like any other exception.
-            if (error is CancellationException) currentCoroutineContext().ensureActive()
-            // Logged here rather than in `fail`, which a cancelled or replaced request skips.
-            // MapLibre logs the tile error as an error with the message alone; this record
-            // carries the exception.
-            logger?.w(error) { "Custom vector tile source '$sourceId' failed to load $tile" }
-            throw error
-          }
-        },
-        deliver = { map, tile, data ->
-          map.discarding.setCustomVectorSourceTileData(
-            sourceId,
-            tile,
-            StyleVectorTileEncoding.MVT,
-            data,
-          )
-        },
-        fail = { map, tile, error ->
-          customTileFailed(error)
-          map.discarding.setCustomVectorSourceTileError(
-            sourceId,
-            tile,
-            error.message ?: "Tile loading failed",
-          )
+        load = { tile -> provider.loadTile(tile) },
+        respond = { PluginTileResponse.Mvt(PluginTileBytes(it)) },
+        failed = { tile, error ->
+          // MapLibre logs the tile error as an error with the message alone; this record carries
+          // the exception.
+          logger?.w(error) { "Custom vector tile source '$sourceId' failed to load $tile" }
         },
       )
+    val json =
+      MlnFfiTileSourceType.sourceJson(coordinator) {
+        put("minzoom", options.minZoom)
+        put("maxzoom", options.maxZoom)
+      }
     return installCoordinator(sourceId, coordinator) { map ->
-      map.addCustomVectorSource(
-        sourceId,
-        CustomVectorSourceOptions(
-          fetchTile = { _, _, tile -> coordinator.fetch(tile) },
-          cancelTile = { _, _, tile -> coordinator.cancel(tile) },
-          minZoom = options.minZoom.toDouble(),
-          maxZoom = options.maxZoom.toDouble(),
-        ),
-      )
+      map.addStyleSourceJson(sourceId, json)
     }
   }
 
   override fun invalidateCustomVectorSourceBounds(sourceId: String, bounds: BoundingBox) {
-    write { it.invalidateCustomVectorSourceRegion(sourceId, bounds.toLatLngBounds()) }
+    write { it.invalidateSourceRegion(sourceId, bounds.toLatLngBounds()) }
   }
 
   override fun invalidateCustomVectorSourceTile(sourceId: String, tile: TileCoordinate) {
-    write { it.invalidateCustomVectorSourceTile(sourceId, tile.toMlnFfiTileId()) }
+    write { it.invalidateSourceTile(sourceId, tile.toMlnFfiTileId()) }
   }
+
+  /**
+   * A coordinator that answers each tile request with [respond] of its load, on the worker that
+   * loaded it. A failed load is logged by [failed] and reported to [customTileFailed] on main
+   * before the tile fails, so a snapshot that waits on the tile sees the provider's failure.
+   */
+  private fun <T> tileCoordinator(
+    name: String,
+    load: suspend (TileCoordinate) -> T,
+    respond: (T) -> PluginTileResponse,
+    failed: (TileCoordinate, Throwable) -> Unit,
+  ): MlnFfiTileRequestCoordinator<TileRequestHandle, T> =
+    MlnFfiTileRequestCoordinator(
+      name = name,
+      load = load,
+      answer = { request, tile, result ->
+        result.fold(
+          onSuccess = { request.deliver(respond(it)) },
+          onFailure = { error ->
+            failed(tile, error)
+            owner.postToMain {
+              customTileFailed(error)
+              request.deliver(
+                PluginTileResponse.Error(PluginTileError(error.message ?: "Tile loading failed")),
+              )
+            }
+          },
+        )
+      },
+      abandon = { it.release() },
+    )
 
   /**
    * Stores [coordinator] before [add] runs, so a fetch fired during the add is answered. The
@@ -505,7 +487,7 @@ internal open class MlnFfiStyleBinding(
    */
   private fun installCoordinator(
     sourceId: String,
-    coordinator: MlnFfiTileRequestCoordinator<*>,
+    coordinator: MlnFfiTileRequestCoordinator<*, *>,
     add: (MapHandle) -> Completion<CommandCompletion>,
   ): StyleCommand {
     if (!isLoaded) coordinator.close()
@@ -877,68 +859,32 @@ internal open class MlnFfiStyleBinding(
     write("Global state '$name'", value) { it.setGlobalStateProperty(name, json) }
   }
 
-  override suspend fun lightProperty(name: String): JsonElement? = query {
-    it.getStyleLightProperty(name)
-  }
-    ?.toJsonElement()
+  override suspend fun lightProperty(name: String): JsonElement? = rootObjectProperty("light", name)
 
   override fun setLight(light: JsonObject) {
     val json = light.toString()
-    write("The light", light) { it.setStyleLightJson(json) }
+    write("The light", light) { it.setStyleRootProperty("light", json) }
   }
 
-  override val supportsSky: Boolean = false
+  override suspend fun skyProperty(name: String): JsonElement? = rootObjectProperty("sky", name)
 
-  override suspend fun skyProperty(name: String): JsonElement? {
-    requireCurrent()
-    return null
-  }
-
+  /** A null sky removes it. */
   override fun setSky(sky: JsonObject?) {
-    requireCurrent()
-    if (sky != null) logger?.w { "MapLibre Native does not support the sky" }
+    val json = (sky ?: JsonNull).toString()
+    write("The sky", sky) { it.setStyleRootProperty("sky", json) }
   }
 
-  override val supportsProjection: Boolean = false
-
-  override suspend fun projectionProperty(name: String): JsonElement? {
-    requireCurrent()
-    return null
-  }
+  override suspend fun projectionProperty(name: String): JsonElement? =
+    rootObjectProperty("projection", name)
 
   override fun setProjection(projection: JsonObject) {
-    requireCurrent()
-    if (projection["type"] != JsonPrimitive("mercator")) {
-      logger?.w { "MapLibre Native supports only the Mercator projection" }
-    }
+    val json = projection.toString()
+    write("The projection", projection) { it.setStyleRootProperty("projection", json) }
   }
 
-  // A property's transition travels the same write path, and native refuses it as hard as the
-  // property itself.
-  override fun unsupportedLayerPropertyReason(layerType: String, name: String): String? =
-    UnsupportedLayerProperties[layerType to name.removeSuffix(TransitionSuffix)]
-
-  companion object {
-    /**
-     * Style-spec properties MapLibre Native does not implement; writing one makes it refuse the
-     * entire layer. Revisit when bumping the maplibre-native-ffi pin.
-     */
-    private val UnsupportedLayerProperties: Map<Pair<String, String>, String> =
-      mapOf(
-        ("symbol" to "icon-overlap") to
-          "MapLibre Native does not implement it. Use iconAllowOverlap instead; note that it " +
-            "cannot express the 'cooperative' value.",
-        ("symbol" to "text-overlap") to
-          "MapLibre Native does not implement it. Use textAllowOverlap instead; note that it " +
-            "cannot express the 'cooperative' value.",
-        ("symbol" to "symbol-height-offset") to "MapLibre Native does not implement it.",
-        ("symbol" to "symbol-height-anchor") to "MapLibre Native does not implement it.",
-        ("fill" to "fill-layer-opacity") to "MapLibre Native does not implement it.",
-        ("line" to "line-layer-opacity") to "MapLibre Native does not implement it.",
-        ("hillshade" to "resampling") to "MapLibre Native does not implement it.",
-        ("color-relief" to "resampling") to "MapLibre Native does not implement it.",
-      )
-  }
+  /** The engine reads a root object with only the properties it sets. */
+  private suspend fun rootObjectProperty(root: String, name: String): JsonElement? =
+    (query { it.getStyleRootProperty(root) }?.toJsonElement() as? JsonObject)?.get(name)
 }
 
 /** The same options that the definition writes into source JSON, as the typed adder takes them. */

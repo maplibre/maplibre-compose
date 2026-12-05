@@ -15,8 +15,8 @@ import org.maplibre.spatialk.geojson.Geometry
  * the list is never empty. Feature geometries keep the coordinates the engine rendered; see
  * [org.maplibre.compose.map.MapState.queryRenderedFeatures].
  *
- * When a double tap could also respond, as with the default double-tap zoom, a touch tap reaches
- * `onClick` only after the double-tap timeout, because the map waits for a possible second tap.
+ * A tap can reach `onClick` only after the double-tap timeout, because the map waits for a possible
+ * second tap. The second tap of a double tap is a double click instead.
  *
  * @return [ClickResult.Consume] if this click should be consumed and not passed down to layers
  *   rendered below this one or [ClickResult.Pass] if it should be passed down.

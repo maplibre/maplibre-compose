@@ -78,7 +78,6 @@ public fun RasterLayer(
     id = id,
     source = source,
     type = "raster",
-    filterUnsupportedProperties = true,
     onClick = null,
     onLongClick = null,
   ) {

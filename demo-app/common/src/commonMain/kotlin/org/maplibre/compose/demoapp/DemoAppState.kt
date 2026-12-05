@@ -18,6 +18,7 @@ import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
+import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
@@ -133,10 +134,16 @@ internal data class StyleLoad(val count: Int, val base: BaseStyle?)
 // The Nucleus window host needs a UI target.
 @UiComposable
 @Composable
-/** [initialCameraPosition] null starts over New York City. */
-fun rememberDemoAppState(initialCameraPosition: CameraPosition? = null): DemoAppState {
+/**
+ * [initialCameraPosition] null starts over New York City. [launchRenderOptions] are the render
+ * options the map and benchmarks start with.
+ */
+fun rememberDemoAppState(
+  initialCameraPosition: CameraPosition? = null,
+  launchRenderOptions: RenderOptions = RenderOptions.Standard,
+): DemoAppState {
   val mapRuntime = DefaultMapRuntime.instance
-  val settings = rememberDemoSettings()
+  val settings = rememberDemoSettings(launchRenderOptions)
   val location = remember { DemoLocationUi() }
   val engine = location.engine
   val locationProvider = engine.rememberLocationProvider()

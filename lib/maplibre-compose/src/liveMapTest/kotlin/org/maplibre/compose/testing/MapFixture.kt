@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import org.maplibre.compose.camera.internal.CameraInputTarget
+import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.DefaultStyleCompositionEvaluator
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
@@ -34,8 +34,6 @@ internal interface MapFixture : AutoCloseable {
 
   /** Public logical-map surface exercised by style-handle tests. */
   val state: MapState
-
-  val gestures: CameraInputTarget
 
   val style: StyleBinding?
 
@@ -223,6 +221,11 @@ internal class RecordingMapCallbacks(
   override fun onGestureActive(map: MapAdapter, active: Boolean) {
     events += "gesture($active)"
     callbacks?.onGestureActive(map, active)
+  }
+
+  override fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>) {
+    events += "moved(${components.sorted().joinToString()})"
+    callbacks?.onGestureMoved(map, components)
   }
 
   override fun onViewportChanged(map: MapAdapter) {

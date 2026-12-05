@@ -12,7 +12,9 @@ internal enum class CameraComponent {
 
 internal data class CameraConfiguration(
   val settings: CameraSettings = CameraSettings(),
+  /** Runs as a gesture starts moving each part. */
   val onStart: Map<CameraComponent, () -> Unit> = emptyMap(),
+  val onGestureStart: (() -> Unit)? = null,
 )
 
 internal data class CameraSettings(

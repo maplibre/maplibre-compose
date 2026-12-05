@@ -6,35 +6,18 @@ import android.view.Surface
 import java.util.concurrent.FutureTask
 import kotlin.time.Duration
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.map.AndroidFrameTicker
-import org.maplibre.compose.map.AndroidVsync
-import org.maplibre.compose.map.ChoreographerVsync
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.nativeffi.FramePacerHandle
-import org.maplibre.nativeffi.FramePacerOptions
-import org.maplibre.nativeffi.androidFramePacerCreate
-
-/** How an Android surface host has its render session's frames demanded. */
-internal enum class AndroidFramePacing {
-  /** A MapLibre frame pacer demands frames at the refreshes of the main thread's Choreographer. */
-  FramePacer,
-
-  /**
-   * The session's redraw wake asks for a frame, which the host demands at its next
-   * [AndroidFrameTicker] frame. Frames keep coming while Choreographer stops, such as on an Android
-   * Auto car screen while the phone display is off.
-   */
-  RedrawClock,
-}
+import org.maplibre.nativeffi.FramePacingOptions
 
 /**
  * Presents a map on Android [Surface]s through a render session whose graphics context MapLibre
  * creates and drives on its own worker.
  *
  * The session outlives each surface: losing the surface or stopping releases only the session's
- * target, and the next surface replaces it, so the map keeps its renderer and tiles. [pacing]
- * chooses who demands frames. With [AndroidFramePacing.FramePacer], [maximumFps] limits the pacer;
- * with [AndroidFramePacing.RedrawClock], it delays the host's demands.
+ * target, and the next surface replaces it, so the map keeps its renderer and tiles. The session
+ * paces its own frames to the main thread's Choreographer, within [maximumFps], and keeps demanding
+ * them while Choreographer stops, such as on an Android Auto car screen while the phone display is
+ * off.
  *
  * Runs on the Android main thread. Surface callbacks and [close] may also come from other threads,
  * and wait for the main thread.
@@ -44,15 +27,14 @@ internal class AndroidMlnFfiSurfaceController(
   private val backend: MapRenderBackend,
   logger: MapLog?,
   maximumFps: Int? = null,
-  private val pacing: AndroidFramePacing = AndroidFramePacing.FramePacer,
-  vsync: AndroidVsync = ChoreographerVsync,
   private val onFailure: (Throwable) -> Unit = {},
 ) :
   MlnFfiSurfaceRenderLoop<Surface>(
     renderer,
     logger,
     "Android",
-    maximumFps = maximumFps.takeIf { pacing == AndroidFramePacing.RedrawClock },
+    // The session's pacing keeps the frame-rate limit.
+    maximumFps = null,
     followsFrameClock = true,
     retainsSessionAcrossSurfaces = true,
   ),
@@ -63,18 +45,15 @@ internal class AndroidMlnFfiSurfaceController(
   override val backends = RenderBackendPair(backend, ComposeRenderBackend.OpenGl)
 
   private val main = Handler(Looper.getMainLooper())
-  private val ticker = AndroidFrameTicker(main, vsync)
 
   // Main-thread state.
   private var pacerFps = maximumFps
-  private var pacer: FramePacerHandle? = null
 
   override val frameDemands: MlnFfiFrameDemands
     get() =
-      when (pacing) {
-        AndroidFramePacing.FramePacer -> MlnFfiFrameDemands.Paced(currentPacer())
-        AndroidFramePacing.RedrawClock -> MlnFfiFrameDemands.OnRedraw
-      }
+      MlnFfiFrameDemands.Paced(
+        FramePacingOptions(maximumFramesPerSecond = pacerFps?.takeIf { it > 0 }?.toUInt()),
+      )
 
   fun surfaceCreated(surface: Surface, width: Int, height: Int, scaleFactor: Double) {
     onMain { attachSurface(MapExtent.fromPhysical(width, height, scaleFactor)) { surface } }
@@ -101,16 +80,10 @@ internal class AndroidMlnFfiSurfaceController(
   }
 
   override fun setMaximumFps(maximumFps: Int?) {
-    if (pacing == AndroidFramePacing.RedrawClock) return super.setMaximumFps(maximumFps)
     schedule(Duration.ZERO) {
       if (closed || pacerFps == maximumFps) return@schedule
       pacerFps = maximumFps
-      // A pacer's rate is fixed. The session stays paced by the old one until the next frame pass
-      // gives it the new one.
-      // TODO: change the pacer's rate in place once
-      // https://github.com/maplibre/maplibre-native-ffi/issues/1758 allows it.
-      pacer?.release()
-      pacer = null
+      // The next frame pass gives the session the new rate.
       requestFrame()
     }
   }
@@ -126,9 +99,6 @@ internal class AndroidMlnFfiSurfaceController(
         fail("Failed to close the Android map surface", error)
         throw error
       }
-      ticker.cancel()
-      pacer?.release()
-      pacer = null
     }
   }
 
@@ -145,18 +115,8 @@ internal class AndroidMlnFfiSurfaceController(
 
   override fun scheduleFrame(delay: Duration, action: () -> Unit): ScheduledAction? {
     checkRenderThread()
-    if (closed) return null
     // A paced session's frame passes only take results, so they need not wait for a display frame.
-    if (pacing == AndroidFramePacing.FramePacer) return schedule(delay, action)
-    // TODO: pace these sessions with androidFramePacerCreate too, once the pacer keeps demanding
-    // frames while Choreographer stops: https://github.com/maplibre/maplibre-native-ffi/issues/1753
-    val tick = Runnable { ticker.postFrame { action() } }
-    if (delay > Duration.ZERO) main.postDelayed(tick, delay.inWholeMillisRoundedUp())
-    else tick.run()
-    return ScheduledAction {
-      main.removeCallbacks(tick)
-      ticker.cancel()
-    }
+    return schedule(delay, action)
   }
 
   override fun <T> runAndWait(action: () -> T): T = postToMain(action).get()
@@ -169,16 +129,6 @@ internal class AndroidMlnFfiSurfaceController(
     runCatching { renderer.close() }
       .onFailure { logger?.e(it) { "Failed to close the Android map renderer" } }
     onFailure(IllegalStateException(message, error))
-  }
-
-  /** The pacer for this host's sessions, created on the main thread, whose looper it follows. */
-  private fun currentPacer(): FramePacerHandle {
-    checkRenderThread()
-    return pacer
-      ?: androidFramePacerCreate(
-          FramePacerOptions(maximumFramesPerSecond = pacerFps?.takeIf { it > 0 }?.toUInt()),
-        )
-        .also { pacer = it }
   }
 
   private fun onMain(action: () -> Unit) {

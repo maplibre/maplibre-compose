@@ -112,6 +112,7 @@ internal class MlnFfiRuntime(
           try {
             MlnFfiRuntimeOwner.open(
               options.cacheFile,
+              options.userAgent,
               { options.logger },
               "MapLibre runtime",
               options.resourceProviderFactory,

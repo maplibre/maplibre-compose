@@ -25,6 +25,7 @@ import androidx.wear.compose.material3.Text
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.Protomaps
 import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.AttributionLinks
@@ -35,7 +36,7 @@ private val InitialCamera = CameraPosition(center = Position(-74.006, 40.7128), 
 
 /** A touch- and crown-controlled map with a small Wear Compose overlay. */
 @Composable
-fun WearDemoApp() {
+fun WearDemoApp(renderOptions: RenderOptions = RenderOptions.Standard) {
   val state =
     rememberMapState(baseStyle = Protomaps.Dark.base, initialCameraPosition = InitialCamera)
   var creditsOpen by rememberSaveable { mutableStateOf(false) }
@@ -51,6 +52,7 @@ fun WearDemoApp() {
             state = state,
             modifier = Modifier.focusRequester(focusRequester),
             viewportInsets = PaddingValues(bottom = 56.dp),
+            renderOptions = renderOptions,
             overlay = {},
           )
           EdgeButton(

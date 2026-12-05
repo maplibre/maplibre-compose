@@ -60,9 +60,9 @@ fun DemoApp(
 ) {
   val benchmark = benchmarkLaunchConfig()
   if (benchmark != null) {
-    BenchmarkRun(benchmark)
+    BenchmarkRun(benchmark, launch.renderOptions)
   } else {
-    DemoApp(rememberDemoAppState(launch.camera), launch, contentPadding)
+    DemoApp(rememberDemoAppState(launch.camera, launch.renderOptions), launch, contentPadding)
   }
 }
 

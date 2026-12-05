@@ -55,11 +55,7 @@ internal sealed interface SourceDefinition {
 }
 
 /** Defines an immutable layer. The desired style revision specifies its placement. */
-internal data class LayerDefinition(
-  val value: JsonObject,
-  val unsupportedProperties: Map<String, String> = emptyMap(),
-  val filterUnsupportedProperties: Boolean = false,
-) {
+internal data class LayerDefinition(val value: JsonObject) {
   val id: String = (value.getValue("id") as JsonPrimitive).content
   val type: String = (value["type"] as? JsonPrimitive)?.content.orEmpty()
   val sourceId: String? = (value["source"] as? JsonPrimitive)?.content
@@ -71,11 +67,6 @@ internal data class StyleImageDefinition(
   val image: PreparedImage,
   val sdf: Boolean,
   val stretch: ImageStretch?,
-)
-
-internal data class RasterDemCapabilities(
-  val supportsCustomDemEncoding: Boolean,
-  val supportsRasterDemScheme: Boolean,
 )
 
 /** Preserve every engine-reported field when describing an existing layer. */

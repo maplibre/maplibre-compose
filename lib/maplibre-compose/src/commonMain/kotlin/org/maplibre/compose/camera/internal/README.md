@@ -6,7 +6,9 @@ token. A pointer held below drag slop does not reserve the camera; crossing slop
 interrupts the then-current camera motion. Pan, zoom, rotation, and pitch can
 share that token, but each reports its own semantic `onStart` before its first
 effective command. A replacement contact can restart a component without
-replacing the whole session.
+replacing the whole session. On native platforms, MapLibre's gesture recognizer
+moves the camera instead, and the parts in its camera events start each
+component once per gesture.
 
 `CameraInputAuthority` coordinates input with programmatic camera changes and
 map attachment changes. Tokens and commands run on main. Changing callbacks

@@ -49,20 +49,21 @@ Then add it to the shared source set:
 
 Complete the section for each target that your app supports.
 
-Some targets need a runtime artifact, which contains the native map engine for one
-graphics API. The steps below pick one runtime per target;
-[Platform setup](/maplibre-compose/platform-setup/) lists the other options.
+Some targets need a runtime artifact, which contains the native map engine and
+every graphics API it renders with on that target.
+[Platform setup](/maplibre-compose/platform-setup/) lists the runtimes and how to
+choose a graphics API.
 
 ### Android
 
-Android apps must compile with `compileSdk` 37.2 or later. Add the Vulkan
+Android apps must compile with `compileSdk` 37.2 or later. Add the Android
 runtime to the Android app:
 
 <Tabs syncKey="build-system">
   <TabItem label="Gradle" icon="seti:gradle">
     ```kotlin title="build.gradle.kts"
     androidMain.dependencies {
-      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:{{release}}")
+      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-android:{{release}}")
     }
     ```
   </TabItem>
@@ -71,7 +72,7 @@ runtime to the Android app:
     ```yaml title="android-app/module.yaml"
     dependencies:
       - //shared
-      - org.maplibre.compose:maplibre-compose-runtime-vulkan-android:{{release}}:
+      - org.maplibre.compose:maplibre-compose-runtime-android:{{release}}:
           scope: runtime-only
     ```
   </TabItem>
@@ -111,7 +112,7 @@ their events on. This example is for Linux on x64:
     ```kotlin title="build.gradle.kts"
     jvmMain.dependencies {
       implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:{{coroutines}}")
-      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-linux-x64:{{release}}")
+      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-linux-x64:{{release}}")
     }
     ```
   </TabItem>
@@ -121,7 +122,7 @@ their events on. This example is for Linux on x64:
     dependencies:
       - //shared
       - org.jetbrains.kotlinx:kotlinx-coroutines-swing:{{coroutines}}
-      - org.maplibre.compose:maplibre-compose-runtime-vulkan-linux-x64:{{release}}:
+      - org.maplibre.compose:maplibre-compose-runtime-linux-x64:{{release}}:
           scope: runtime-only
     ```
   </TabItem>

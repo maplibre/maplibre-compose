@@ -52,8 +52,9 @@ class MlnFfiMapIdleTest {
   }
 
   /**
-   * mbgl advances a camera transition from `onDidFinishRenderingFrame`, so it drives frames on its
-   * own; one that ends without clearing that request leaves the map drawing forever.
+   * While no host frame drives it, MapLibre Native advances a camera transition from each finished
+   * frame, so it draws frames on its own; one that ends without clearing that request leaves the
+   * map drawing forever.
    */
   @Test
   fun a_map_asks_for_no_further_frames_once_its_camera_stops() = runMapTest {

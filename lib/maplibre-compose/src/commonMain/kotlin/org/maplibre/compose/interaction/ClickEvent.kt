@@ -7,9 +7,9 @@ import org.maplibre.compose.interaction.internal.GesturePointerSample
 import org.maplibre.spatialk.geojson.Position
 
 /**
- * A map click in map-local dp, before camera padding. [position] uses the viewport snapshot
- * available before the response and can be null when projection is unavailable. [buttons] contains
- * only physical buttons, including for touch and classified trackpad input.
+ * A map click in map-local dp, before camera padding. [position] is where the click landed on the
+ * map when the map recognized it, and can be null when projection is unavailable. [buttons]
+ * contains only physical buttons, including for touch and classified trackpad input.
  */
 @Immutable
 public class ClickEvent internal constructor(sample: GesturePointerSample) {

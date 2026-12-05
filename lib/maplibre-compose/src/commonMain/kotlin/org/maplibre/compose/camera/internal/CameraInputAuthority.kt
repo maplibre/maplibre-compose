@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.internal.BearingHapticDetector
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.interaction.internal.CameraConfiguration
+import org.maplibre.compose.interaction.internal.CameraSettings
 import org.maplibre.compose.interaction.internal.GestureMomentum
 import org.maplibre.compose.interaction.internal.GlideVelocity
 import org.maplibre.compose.interaction.internal.ReleaseVelocity
@@ -83,13 +84,33 @@ internal class CameraInputAuthority(private val owner: MapState) {
   val generation: Long
     get() = inputGeneration
 
+  /**
+   * The camera settings of the presentation's [org.maplibre.compose.interaction.MapInteractions].
+   */
+  val settings: CameraSettings
+    get() = configuration.settings
+
+  private val movedComponents = mutableSetOf<CameraComponent>()
+
+  /** A gesture started moving the camera. */
+  fun gestureStarted() {
+    movedComponents.clear()
+    configuration.onGestureStart?.invoke()
+  }
+
+  /** The gesture under way moved [components], which start once each per gesture. */
+  fun gestureMoved(components: Set<CameraComponent>) {
+    for (component in components) if (movedComponents.add(component))
+      configuration.onStart[component]?.invoke()
+  }
+
   fun acquire(
     adapter: MapAdapter,
     expectedInputGeneration: Long? = null,
   ): CameraInputToken {
     owner.lifecycle.requireMain()
     val attachment = owner.currentMapAttachment
-    val target = attachment?.adapter as? CameraInputTarget
+    val target = attachment?.adapter as? GestureInputTarget
     val ready =
       attachment != null &&
         owner.attachmentAuthority.isCurrent(attachment) &&
@@ -175,7 +196,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
   inner class Token
   internal constructor(
     val attachment: MapAttachment?,
-    private val target: CameraInputTarget?,
+    private val target: GestureInputTarget?,
     ready: Boolean,
   ) {
     private var status = if (ready) Status.Open else Status.Cancelled

@@ -25,9 +25,8 @@ public sealed interface ComposeMapPresentationHost {
 
   public companion object {
     /**
-     * Creates a host for a window that draws Compose with Metal on macOS.
-     *
-     * Works with the Metal, Vulkan, and OpenGL MapLibre runtimes.
+     * Creates a host for a window that draws Compose with Metal on macOS, where MapLibre renders
+     * with Metal.
      *
      * @param description A short description of the window, shown in logs and error messages.
      * @param gpuContext Returns the window's current Metal context. It is called only inside

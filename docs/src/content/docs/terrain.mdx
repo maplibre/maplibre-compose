@@ -87,8 +87,5 @@ the flat Mercator map. `ProjectionType.Globe` is experimental, so the function
 opts in to <Api of="ExperimentalMaplibreComposeApi" />. As with the light, a new base
 style replaces the projection, so the effect sets it again.
 
-Only the browser draws a globe. MapLibre Native supports only the Mercator
-projection, so it logs a warning and keeps the flat map. On the browser, the
-globe has an atmosphere around it. <Api of="StyleSky.set" /> changes the
-atmosphere and the color of the sky above the horizon. MapLibre Native does not
-draw a sky.
+The globe has an atmosphere around it. <Api of="StyleSky.set" /> changes the
+atmosphere and the color of the sky above the horizon.

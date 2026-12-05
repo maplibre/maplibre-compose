@@ -15,7 +15,11 @@ import org.maplibre.compose.map.RenderOptions
 
 /** The Compose host of the map return workload: each return composes a new declared map. */
 @Composable
-internal fun BenchmarkReturn(fixture: BenchmarkFixture, onStatus: (String, Boolean) -> Unit) {
+internal fun BenchmarkReturn(
+  fixture: BenchmarkFixture,
+  renderOptions: RenderOptions,
+  onStatus: (String, Boolean) -> Unit,
+) {
   var request by remember { mutableStateOf<ComposeBenchmarkDriver?>(null) }
   var cover by remember { mutableDoubleStateOf(0.0) }
   val uiFrames = rememberBenchmarkUiFrames()
@@ -48,7 +52,7 @@ internal fun BenchmarkReturn(fixture: BenchmarkFixture, onStatus: (String, Boole
     onStatus(failure ?: "Done. Results are in the benchmark log.", false)
   }
   Box(Modifier.fillMaxSize()) {
-    request?.let { key(it) { ReturnMap(fixture, it) } }
+    request?.let { key(it) { ReturnMap(fixture, renderOptions, it) } }
     Box(
       Modifier.fillMaxSize()
         .graphicsLayer { translationX = size.width * cover.toFloat() }
@@ -58,13 +62,17 @@ internal fun BenchmarkReturn(fixture: BenchmarkFixture, onStatus: (String, Boole
 }
 
 @Composable
-private fun ReturnMap(fixture: BenchmarkFixture, driver: ComposeBenchmarkDriver) {
+private fun ReturnMap(
+  fixture: BenchmarkFixture,
+  renderOptions: RenderOptions,
+  driver: ComposeBenchmarkDriver,
+) {
   driver.density = LocalDensity.current.density
   MaplibreMap(
     state = driver.state,
     modifier = Modifier.fillMaxSize(),
     uiOptions = benchmarkMapOptions(fixture.config),
-    renderOptions = RenderOptions { maximumFps = fixture.config.maximumFps },
+    renderOptions = RenderOptions(renderOptions) { maximumFps = fixture.config.maximumFps },
     overlay = {},
   )
 }

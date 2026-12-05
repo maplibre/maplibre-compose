@@ -3,9 +3,6 @@ package org.maplibre.compose.mlnffi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -20,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.map.MapExtent
+import org.maplibre.nativeffi.FramePacingOptions
 import platform.QuartzCore.CAMetalLayer
 
 class AppleMlnFfiSurfaceControllerTest {
@@ -169,26 +167,25 @@ class AppleMlnFfiSurfaceControllerTest {
   }
 
   @Test
-  fun a_frame_rate_change_replaces_the_frame_pacer() = runAppleSurfaceTest {
+  fun a_frame_rate_change_reaches_the_session_pacing() = runAppleSurfaceTest {
     val controller =
       AppleMlnFfiSurfaceController(RecordingRenderer(), null, onFailure = { throw it })
     try {
-      assertNull(controller.framePacer, "The pacer waits for a session to need it")
       attachLayer(controller)
-      // A render session reads its host's frame demands when it attaches.
-      val first = (controller.frameDemands as MlnFfiFrameDemands.Paced).pacer
-      assertSame(first, controller.framePacer)
+      // A render session reads its host's frame demands at every frame pass.
+      assertEquals(
+        MlnFfiFrameDemands.Paced(FramePacingOptions()),
+        controller.frameDemands,
+      )
       controller.setMaximumFps(30)
       controller.awaitActions()
-      val second = assertNotNull(controller.framePacer)
-      assertNotSame(first, second)
-      assertTrue(first.isClosed, "The replaced pacer was not released")
-      controller.close()
-      controller.awaitClosed()
-      assertNull(controller.framePacer)
-      assertTrue(second.isClosed, "Closing did not release the pacer")
+      assertEquals(
+        MlnFfiFrameDemands.Paced(FramePacingOptions(maximumFramesPerSecond = 30u)),
+        controller.frameDemands,
+      )
     } finally {
       controller.close()
+      controller.awaitClosed()
     }
   }
 
