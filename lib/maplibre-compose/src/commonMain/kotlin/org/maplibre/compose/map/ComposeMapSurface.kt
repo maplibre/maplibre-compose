@@ -28,9 +28,9 @@ internal interface ComposeMapSurface {
   val maximumFps: Int?
 
   /**
-   * True when [prepare] runs in the display frame callback, before layout, instead of during
-   * measurement. The browser's WebGL surface shares Compose's GL context, so it must finish
-   * rendering before Compose starts its own pass.
+   * True when [prepare] and [present] run in the display frame callback, before layout, instead of
+   * during measurement. The browser's WebGL surface shares Compose's GL context, so it must finish
+   * rendering before Compose starts its own pass. Measurement presents too, as after a resize.
    */
   val preparesOnFrame: Boolean
     get() = false
@@ -170,22 +170,30 @@ private class MapSurfaceNode(
             val fps = surface.maximumFps
             if (currentRequests.pending && pacer.allows(frameTimeNanos, fps)) {
               if (surface.preparesOnFrame) {
-                if (!extent.isEmpty) {
-                  currentRequests.consume()
-                  if (Snapshot.withoutReadObservation { surface.prepare(extent) }) {
-                    pacer.rendered(frameTimeNanos, fps)
-                  }
-                }
+                if (!extent.isEmpty) prepareOnFrame(currentRequests, frameTimeNanos, fps)
               } else {
                 permittedFrameTimeNanos = frameTimeNanos
+                invalidateMeasurement()
               }
-              invalidateMeasurement()
-              if (surface.preparesOnFrame) invalidateDraw()
             }
           }
         }
       }
     }
+  }
+
+  /**
+   * Prepares and presents a frame in the display frame callback, which runs before layout, so
+   * overlays placed in this frame read its presentation without measuring the map again.
+   */
+  private fun prepareOnFrame(requests: MapFrameRequests, frameTimeNanos: Long, fps: Int?) {
+    requests.consume()
+    Snapshot.withoutReadObservation {
+      if (surface.prepare(extent)) pacer.rendered(frameTimeNanos, fps)
+      surface.present(extent)
+    }
+    Snapshot.sendApplyNotifications()
+    invalidateDraw()
   }
 
   fun update(next: ComposeMapSurface, presentFrames: Boolean) {
