@@ -137,7 +137,9 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
         }
       }
     }
-    // The browser reports no frame completeness, so its first complete frame is the idle event.
+    // A frame without stats has no completeness, so the idle event also counts as the first
+    // complete
+    // frame.
     val firstFrame =
       scope.async(start = CoroutineStart.UNDISPATCHED) {
         state.events.first { event ->

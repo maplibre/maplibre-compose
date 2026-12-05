@@ -43,8 +43,8 @@ public class RasterDemTileSource : Source {
    * @param id Unique identifier for this source
    * @param tiles List of URIs pointing to tile images
    * @param from Initial tile settings. See [TileSetOptions]. [TileSetOptions.scheme] is a vector
-   *   and raster key; a raster-dem source has no `scheme` in the style spec. MapLibre Native still
-   *   honours TMS; adding such a source to a MapLibre GL JS map fails.
+   *   and raster key; a raster-dem source has no `scheme` in the style spec, but MapLibre Native
+   *   still honours TMS.
    * @param tileSize width and height (measured in points) of each tiled image in the raster tile
    *   source. Defaults to 512, the style spec default.
    * @param encoding How the tiles store elevation. Defaults to [RasterDemEncoding.Mapbox].

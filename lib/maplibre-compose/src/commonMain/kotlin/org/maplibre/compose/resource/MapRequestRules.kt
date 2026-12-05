@@ -177,7 +177,7 @@ internal constructor(
     )
 }
 
-/** The kinds that a rule can name: those that both engines report by name. */
+/** The kinds that a rule can name: those that MapLibre Native reports by name. */
 internal val RuleKinds: Set<MapResourceKind> =
   setOf(
     MapResourceKind.Unknown,

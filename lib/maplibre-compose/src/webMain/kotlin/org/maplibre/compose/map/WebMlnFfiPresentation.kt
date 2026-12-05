@@ -17,7 +17,6 @@ import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.GpuSyncKindFlag
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.MapView
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OpenGlContextDescriptor
 import org.maplibre.nativeffi.RenderDriverKind
@@ -46,11 +45,11 @@ internal actual fun createMlnFfiPresentation(
   WebMlnFfiPresentation(backend, isClosing, canRender, getLogger, viewport, onAttached)
 
 /**
- * Single-threaded, event-driven presentation controller for the browser.
+ * One host attachment owns its render session on the browser's only thread.
  *
- * Every render session lifecycle transition (`attach`, `setTarget`, `releaseTarget`, `release`) is
- * non-blocking and driven by `Completion.asDeferred().invokeOnCompletion` plus coalesced
- * `driverWorkWake` servicing on the browser main thread.
+ * That thread can't block, so attaching, replacing a target, and releasing start a session
+ * operation and finish in its completion. The session's driver work runs inside a frame pass, or in
+ * a queued task when it arrives outside one.
  */
 internal class WebMlnFfiPresentation(
   override var backend: MapRenderBackend,
@@ -81,7 +80,6 @@ internal class WebMlnFfiPresentation(
     Attaching,
     Ready,
     Retargeting,
-    ReleasingTarget,
     Closing,
   }
 
@@ -92,6 +90,7 @@ internal class WebMlnFfiPresentation(
     var ready: Boolean = false
     var target: MlnFfiRenderTarget? = null
     var targetGeneration: ULong? = null
+    /** The wrapped WebGL context that [session] renders on. It outlives the session. */
     var device: GpuDeviceHandle? = null
     var deviceKey: Any? = null
     var demandPending: Boolean = false
@@ -119,6 +118,7 @@ internal class WebMlnFfiPresentation(
               host.requestFrame()
             }
           },
+        // A ready Compose session's work runs in the next frame pass, inside Compose's GL period.
         driverWorkWake =
           Wake {
             if (phase == Phase.Ready && !releaseRequested && target is WebGlBorrowedRenderTarget) {
@@ -132,23 +132,16 @@ internal class WebMlnFfiPresentation(
     fun scheduleService() {
       if (serviceQueued || session == null) return
       serviceQueued = true
-      val queued =
-        try {
-          host.enqueueRenderer {
-            serviceQueued = false
-            serviceNow(notifyHostGlState = true)
-          }
-        } catch (error: Throwable) {
-          serviceQueued = false
-          logger?.d(error) { "Could not queue browser render session driver work" }
-          false
-        }
+      val queued = host.enqueueRenderer {
+        serviceQueued = false
+        serviceNow(notifyHostGlState = true)
+      }
       if (!queued) serviceQueued = false
     }
 
     /**
-     * Runs pending session driver work synchronously on the browser thread. When called outside
-     * Compose's `WebGLRenderTarget.render`, [notifyHostGlState] marks Skiko's GL state stale.
+     * Runs the session's queued driver work. Outside Compose's `WebGLRenderTarget.render`,
+     * [notifyHostGlState] tells Skiko that its cached GL state is stale.
      */
     fun serviceNow(notifyHostGlState: Boolean) {
       val current = session ?: return
@@ -166,10 +159,10 @@ internal class WebMlnFfiPresentation(
       }
     }
 
+    /** Releases [session], then calls [onClosed]. A close already in progress takes [onClosed]. */
     fun startCloseSession(onClosed: (() -> Unit)? = null) {
       val closing = session
       if (closing == null) {
-        closeDevice()
         phase = Phase.Detached
         onClosed?.invoke()
         return
@@ -201,7 +194,6 @@ internal class WebMlnFfiPresentation(
         }
         finishCloseSession(closing, done)
       }
-      // Pump immediately so release work begins without waiting for another wake.
       serviceNow(notifyHostGlState = true)
       if (!done.isCompleted) scheduleService()
     }
@@ -215,9 +207,6 @@ internal class WebMlnFfiPresentation(
         ready = false
         demandPending = false
         redrawRequested = false
-      }
-      if (releaseRequested) {
-        closeDevice()
       }
       if (phase == Phase.Closing) phase = Phase.Detached
       if (pendingClose === done) pendingClose = null
@@ -241,32 +230,6 @@ internal class WebMlnFfiPresentation(
         released.complete(Unit)
       }
     }
-
-    fun startReleaseTarget() {
-      val current = session ?: return
-      if (phase != Phase.Ready && phase != Phase.Retargeting) return
-      phase = Phase.ReleasingTarget
-      ready = false
-      demandPending = false
-      val completion =
-        try {
-          current.releaseTarget()
-        } catch (error: Throwable) {
-          logger?.w(error) { "Failed to release browser render target" }
-          startCloseSession()
-          return
-        }
-      completion.asDeferred().invokeOnCompletion { error ->
-        if (error != null) {
-          logger?.w(error) { "Browser render target release completed with error" }
-        }
-        if (session === current && phase == Phase.ReleasingTarget) {
-          target = null
-          phase = Phase.Ready
-        }
-      }
-      serviceNow(notifyHostGlState = true)
-    }
   }
 
   override val host: MlnFfiMapHostSession?
@@ -274,10 +237,8 @@ internal class WebMlnFfiPresentation(
 
   override fun onSurfaceAvailable(session: MlnFfiMapHostSession) {
     val previous = attachment
-    if (previous != null && previous.host !== session) {
-      previous.startRelease()
-    }
-    if (attachment?.host !== session) {
+    if (previous?.host !== session) {
+      previous?.startRelease()
       attachment = WebAttachment(session)
     }
     session.requestFrame()
@@ -289,10 +250,8 @@ internal class WebMlnFfiPresentation(
     current.startRelease()
   }
 
-  override fun releaseTarget(session: MlnFfiMapHostSession) {
-    val current = attachment?.takeIf { it.host === session } ?: return
-    current.startReleaseTarget()
-  }
+  /** Browser hosts keep their target until they lose their surface, so none calls this. */
+  override fun releaseTarget(session: MlnFfiMapHostSession) = Unit
 
   override fun requestRender() {
     val current = attachment ?: return
@@ -343,18 +302,13 @@ internal class WebMlnFfiPresentation(
       return MlnFfiFrameResult.AwaitUpdate
     }
 
-    if (renderTarget is WebGlBorrowedRenderTarget) {
-      current.onGlStateMutated = renderTarget.onGlStateMutated
-    } else {
-      current.onGlStateMutated = {}
-    }
+    current.onGlStateMutated = (renderTarget as? WebGlBorrowedRenderTarget)?.onGlStateMutated ?: {}
 
     viewport.captureRenderPadding()
 
     when (current.phase) {
       Phase.Attaching,
       Phase.Retargeting,
-      Phase.ReleasingTarget,
       Phase.Closing -> {
         current.serviceNow(notifyHostGlState = false)
         return MlnFfiFrameResult.AwaitUpdate
@@ -367,17 +321,16 @@ internal class WebMlnFfiPresentation(
     }
 
     val session = current.session ?: return MlnFfiFrameResult.AwaitUpdate
-    val attached = current.target
-    if (attached == null || !matchesTarget(attached, renderTarget)) {
+    val attached = checkNotNull(current.target)
+    if (!matchesTarget(attached, renderTarget)) {
       retargetOrReattach(current, session, attached, renderTarget)
       return MlnFfiFrameResult.AwaitUpdate
     }
 
     current.rendering = true
     try {
-      // Queue any pending redraw before servicing so CALLER_GRAPHICS_THREAD can draw in this pass.
+      // Demanded before the service below, so that the service draws the frame.
       queueDemand(current)
-      // Pump queued driver work inside the caller's WebGL render period.
       current.serviceNow(notifyHostGlState = false)
 
       val completed =
@@ -401,8 +354,8 @@ internal class WebMlnFfiPresentation(
         }
 
       if (current.redrawRequested && !current.demandPending) {
-        // Demand the next frame now (after releasing slot 0) so the async map actor samples
-        // animations before the next display vsync instead of parking inside the next rAF.
+        // Demanded now that the acquired frame went back, rather than in the next pass, so that the
+        // map samples its animations before the next display frame.
         queueDemand(current)
         current.host.requestFrame()
       }
@@ -417,25 +370,13 @@ internal class WebMlnFfiPresentation(
     map: MapHandle,
     target: MlnFfiRenderTarget,
   ) {
-    val extent = target.extent
     val options = current.attachOptions()
     val started =
       try {
         when (target) {
           is WebGlBorrowedRenderTarget -> {
             val device = ensureWebGlDevice(current, target)
-            WebObject.of(target.texture).use { tex ->
-              val ffiTarget =
-                RenderTarget.WebGlBorrowedTextures(
-                  WebGlBorrowedTexturesTarget(
-                    logicalSize = extent.toLogicalSize(),
-                    physicalWidth = extent.physicalWidth.toUInt(),
-                    physicalHeight = extent.physicalHeight.toUInt(),
-                    textures = listOf(WebGlBorrowedTexture(tex.handle)),
-                  ),
-                )
-              map.attach(ffiTarget, device, options)
-            }
+            target.withFfiTarget { map.attach(it, device, options) }
           }
           is WebCanvasRenderTarget -> {
             current.closeDevice()
@@ -443,7 +384,7 @@ internal class WebMlnFfiPresentation(
               val ffiTarget =
                 RenderTarget.WebCanvas(
                   WebCanvasTarget(
-                    logicalSize = extent.toLogicalSize(),
+                    logicalSize = target.extent.toLogicalSize(),
                     canvas = canvas.handle,
                   ),
                 )
@@ -520,10 +461,11 @@ internal class WebMlnFfiPresentation(
   private fun retargetOrReattach(
     current: WebAttachment,
     session: RenderSessionHandle,
-    attached: MlnFfiRenderTarget?,
+    attached: MlnFfiRenderTarget,
     next: MlnFfiRenderTarget,
   ) {
-    val scaleChanged = attached != null && attached.extent.scaleFactor != next.extent.scaleFactor
+    // A renderer compiles its shaders for one pixel ratio, so a new scale factor needs a new one.
+    val scaleChanged = attached.extent.scaleFactor != next.extent.scaleFactor
     val sameBorrowedDevice =
       attached is WebGlBorrowedRenderTarget &&
         next is WebGlBorrowedRenderTarget &&
@@ -535,6 +477,7 @@ internal class WebMlnFfiPresentation(
 
     when {
       sameCanvas && !scaleChanged -> {
+        // The session resizes its own canvas.
         current.target = next
         current.targetGeneration = null
         session.discarding.resize(next.extent.toLogicalExtent())
@@ -550,25 +493,11 @@ internal class WebMlnFfiPresentation(
         current.serviceNow(notifyHostGlState = false)
         current.host.requestFrame()
       }
-      (attached == null || sameBorrowedDevice) &&
-        next is WebGlBorrowedRenderTarget &&
-        !scaleChanged -> {
+      sameBorrowedDevice && !scaleChanged -> {
         current.phase = Phase.Retargeting
         current.ready = false
         current.demandPending = false
-        val completion =
-          WebObject.of(next.texture).use { tex ->
-            val ffiTarget =
-              RenderTarget.WebGlBorrowedTextures(
-                WebGlBorrowedTexturesTarget(
-                  logicalSize = next.extent.toLogicalSize(),
-                  physicalWidth = next.extent.physicalWidth.toUInt(),
-                  physicalHeight = next.extent.physicalHeight.toUInt(),
-                  textures = listOf(WebGlBorrowedTexture(tex.handle)),
-                ),
-              )
-            session.setTarget(ffiTarget)
-          }
+        val completion = next.withFfiTarget { session.setTarget(it) }
         completion.asDeferred().invokeOnCompletion { error ->
           if (current.session !== session) return@invokeOnCompletion
           if (error != null) {
@@ -594,6 +523,7 @@ internal class WebMlnFfiPresentation(
         if (current.phase == Phase.Retargeting) current.scheduleService()
       }
       else -> {
+        // A map permits one render session; release it before attaching the replacement target.
         current.startCloseSession {
           if (!current.releaseRequested) current.host.requestFrame()
         }
@@ -611,36 +541,26 @@ internal class WebMlnFfiPresentation(
   ): MlnFfiFrameResult {
     when (result.disposition) {
       RenderResult.RENDERED -> {
+        // Replacement retires unacquired textures; a queued result can still describe the old one.
         val expected = current.targetGeneration ?: session.getSnapshot().generation
-        if (result.generation != expected) {
-          current.redrawRequested = true
-          return MlnFfiFrameResult.AwaitUpdate
-        }
+        if (result.generation != expected) return retry(current)
       }
       RenderResult.FAILED -> throw sessionFailed(session, null)
+      // The map had nothing new to draw, or a later demand took this one's place.
       RenderResult.NO_UPDATE,
       RenderResult.SUPERSEDED -> return MlnFfiFrameResult.AwaitUpdate
-      else -> {
-        current.redrawRequested = true
-        return MlnFfiFrameResult.AwaitUpdate
-      }
+      else -> return retry(current)
     }
 
-    var presentedView: MapView = result.view
+    var presentedView = result.view
     try {
       if (current.acquiresFrames) {
-        val acquired =
-          session.acquireFrame()
-            ?: run {
-              current.redrawRequested = true
-              return MlnFfiFrameResult.AwaitUpdate
-            }
+        val acquired = session.acquireFrame() ?: return retry(current)
         try {
           presentedView = acquired.getResult().view
-          frame.slot = 0
         } finally {
-          // Both MapLibre and Skiko submit to the same WebGL2 context on this single thread,
-          // so queue order guarantees Skiko reads after MapLibre's draw and frees slot 0 now.
+          // MapLibre and Skiko submit to the same WebGL2 context on this thread, so queue order
+          // makes Skiko read after MapLibre's draw, and the frame can go back now.
           acquired.release(GpuSync(GpuSyncKind.QUEUE_ORDER))
         }
       }
@@ -660,6 +580,13 @@ internal class WebMlnFfiPresentation(
     )
   }
 
+  /** A frame to ask for again, which the next pass demands. */
+  private fun retry(current: WebAttachment): MlnFfiFrameResult {
+    current.redrawRequested = true
+    return MlnFfiFrameResult.AwaitUpdate
+  }
+
+  /** Demands a frame once the session has asked for a redraw, one demand at a time. */
   private fun queueDemand(current: WebAttachment) {
     val session = current.session ?: return
     if (current.demandPending || !current.redrawRequested) return
@@ -673,12 +600,30 @@ internal class WebMlnFfiPresentation(
     }
   }
 
-  private fun sessionFailed(session: RenderSessionHandle, cause: Throwable?): Throwable {
+  private fun sessionFailed(
+    session: RenderSessionHandle,
+    cause: MaplibreException?,
+  ): MlnFfiRecoverableFrameException {
     val status = runCatching { session.getSnapshot().failureStatus }.getOrNull()
-    val detail = runCatching { session.getFailure() }.getOrNull()?.takeIf { it.isNotBlank() }
-    val message =
-      "The browser MapLibre render session failed (${status ?: (cause as? MaplibreException)?.status}): " +
-        (detail ?: cause?.message ?: "no reason given")
-    return MlnFfiRecoverableFrameException(message, cause)
+    val reason = runCatching { session.getFailure() }.getOrNull()?.takeIf { it.isNotBlank() }
+    return MlnFfiRecoverableFrameException(
+      "The browser MapLibre render session failed (${status ?: cause?.status}): " +
+        (reason ?: cause?.message ?: "no reason given"),
+      cause,
+    )
   }
+
+  private inline fun <T> WebGlBorrowedRenderTarget.withFfiTarget(block: (RenderTarget) -> T): T =
+    WebObject.of(texture).use { texture ->
+      block(
+        RenderTarget.WebGlBorrowedTextures(
+          WebGlBorrowedTexturesTarget(
+            logicalSize = extent.toLogicalSize(),
+            physicalWidth = extent.physicalWidth.toUInt(),
+            physicalHeight = extent.physicalHeight.toUInt(),
+            textures = listOf(WebGlBorrowedTexture(texture.handle)),
+          ),
+        ),
+      )
+    }
 }

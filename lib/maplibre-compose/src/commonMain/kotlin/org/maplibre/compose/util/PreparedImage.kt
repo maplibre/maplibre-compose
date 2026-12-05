@@ -24,8 +24,8 @@ public class PreparedImage internal constructor(internal val pixels: EnginePixel
     get() = pixels.height
 
   /**
-   * Returns a new bitmap on each call; changing it does not change this image. On MapLibre Native,
-   * a fully transparent pixel reads back as transparent black.
+   * Returns a new bitmap on each call; changing it does not change this image. A fully transparent
+   * pixel reads back as transparent black.
    */
   public fun toImageBitmap(): ImageBitmap = pixels.toStraightArgb().toImageBitmap(width, height)
 

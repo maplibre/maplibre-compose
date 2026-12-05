@@ -53,9 +53,8 @@ internal fun GeoJsonData.toInlineJson(): String? =
   }
 
 /**
- * `minzoom` and `synchronousTiling` are deliberately absent: the spec has no place for them here
- * and GL JS rejects the whole source over an unknown key, so each backend that honours one writes
- * it itself.
+ * `minzoom` and `synchronousTiling` are deliberately absent: the style spec has no place for them
+ * on a GeoJSON source, so the binding passes them to MapLibre Native through its typed API.
  */
 internal fun JsonObjectBuilder.putGeoJsonOptions(options: GeoJsonOptions) {
   put("maxzoom", options.maxZoom)
@@ -95,8 +94,8 @@ internal fun Expression<BooleanValue>.toFilterJson(): JsonElement? = takeUnless 
 
 /**
  * Rebuilds a base-style source from what MapLibre reports about it. A style-spec `type` with no
- * public class becomes an internal subclass: GL JS draws video and canvas sources with raster
- * layers, and any other type, or a missing one, has no known layer kind.
+ * public class becomes an internal subclass: the style spec draws video and canvas sources with
+ * raster layers, and any other type, or a missing one, has no known layer kind.
  */
 internal fun reconstructedSource(id: String, definition: JsonObject): Source =
   when ((definition["type"] as? JsonPrimitive)?.content) {

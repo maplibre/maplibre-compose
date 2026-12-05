@@ -15,12 +15,14 @@ internal val MapRuntime.nativeOwner: MlnFfiRuntime
 /**
  * Owns one host attachment's render session and GPU target borrows for [MlnFfiMapSession].
  *
- * Threaded platforms drive this synchronously on their graphics thread ([NativePresentation]); the
- * browser drives it non-blockingly on its single thread (`WebMlnFfiPresentation`).
+ * `NativePresentation` waits for session operations on the host's renderer thread. The browser has
+ * one thread, which can't wait, so `WebMlnFfiPresentation` finishes them in their completions.
  */
 internal interface MlnFfiPresentationController {
   var backend: MapRenderBackend
   val host: MlnFfiMapHostSession?
+
+  // Read by tests.
   val attachCount: Int
   val retargetCount: Int
   val resizeCount: Int

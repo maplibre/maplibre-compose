@@ -10,6 +10,6 @@ internal actual fun RuntimeHandle.installHttpHeaderRules(rules: List<HttpHeaderR
 }
 
 internal actual fun RuntimeHandle.installHttpHeaderCallback(config: MapResourceConfig) {
-  // The browser FFI binding supports declarative header rules (MapRequestRules) and asynchronous
-  // URL transform callbacks, but not synchronous per-request HTTP header callbacks.
+  // The browser binding has no per-request header callback, so MapRequestInterceptor.headers is
+  // never called.
 }

@@ -1,8 +1,7 @@
 # Repository guidance
 
 MapLibre Compose wraps MapLibre for Kotlin Multiplatform. Every platform uses
-`maplibre-native-ffi` (native platforms via JNI/cinterop, browsers via
-WebAssembly and WebGL2).
+`maplibre-native-ffi`, which runs in WebAssembly with WebGL2 in the browser.
 
 ## Priorities
 
@@ -18,9 +17,9 @@ them, without anticipating every misuse, environment, or concurrent run. The
 demo also shows users how to call the library, so its library usage should be
 idiomatic.
 
-MapLibre behavior is whatever the pinned `maplibre-native-ffi` release (and its
-`mln-rs` engine) does. Answer questions about engine behavior from those
-sources.
+MapLibre behavior is whatever the pinned `maplibre-native-ffi` release does.
+Answer questions about engine behavior from its source and the MapLibre Native
+engine it builds.
 
 ## Development
 
@@ -53,8 +52,9 @@ neighboring tests; scratch checks used while working need not be committed.
 
 Choose platforms by what the change can break. Shared Kotlin and calls to
 existing FFI APIs can be validated on one platform, usually desktop; OS APIs,
-GPU backends, loading, and packaging need their own platforms. "Native" in this
-repository means the MapLibre Native backend used by desktop, Android, and iOS.
+GPU backends, loading, packaging, and the browser's single-threaded WebAssembly
+runtime need their own platforms. The `maplibreNativeMain` source set holds the
+code that desktop, Android, iOS, and macOS share and the browser doesn't.
 
 ### Test environment
 
@@ -108,7 +108,7 @@ launcher reads `route`, `camera`, `extent`, and `backend`:
   the compact bottom-sheet layout; `900x700` and `1200x800` are the medium and
   expanded sidebars.
 - `backend`: `metal`, `vulkan`, or `opengl`, the render backend the map starts
-  with; MapLibre Native launchers only. Without it, the map uses the platform
+  with; every launcher except the browser. Without it, the map uses the platform
   default, and Android apps use the backend they were built with,
   `-Pmaplibre.android.backend` (`opengl` unless set).
 

@@ -108,8 +108,8 @@ class SourceJsonTest {
   fun geojson_options_stay_inside_the_style_spec() {
     val json = buildJsonObject { putGeoJsonOptions(GeoJsonOptions.Standard) }
 
-    // The spec has no minzoom on a GeoJSON source: tiling always starts at zero. MapLibre GL JS
-    // rejects the source over it, so only the MapLibre Native platforms write it.
+    // The spec has no minzoom on a GeoJSON source: tiling always starts at zero. MapLibre Native
+    // takes it through the binding's typed API instead.
     assertFalse("minzoom" in json, "minzoom is not a style-spec key on a GeoJSON source")
     assertFalse("synchronousTiling" in json, "synchronousTiling is a MapLibre Native extension")
   }

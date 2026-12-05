@@ -174,7 +174,7 @@ internal constructor(
     require(limit >= 0) { "limit must not be negative, was $limit" }
     require(offset >= 0) { "offset must not be negative, was $offset" }
     return read {
-      // GL JS reads a limit of 0 as its default of 10.
+      // A limit of 0 asks for no leaves, so the engine has nothing to answer.
       if (limit == 0) FeatureCollection(emptyList())
       else style.clusterLeaves(id, feature, limit, offset)
     }
@@ -354,8 +354,8 @@ internal constructor(
 
 /**
  * A handle for a source whose style-spec type has no public handle interface in this version, such
- * as a GL JS video or canvas source. It also keeps [SourceHandle] and [MutableSourceHandle] open:
- * callers' `when` needs an `else` branch.
+ * as a video source. It also keeps [SourceHandle] and [MutableSourceHandle] open: callers' `when`
+ * needs an `else` branch.
  */
 internal class UnmodeledSourceHandleImpl
 internal constructor(

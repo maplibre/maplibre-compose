@@ -36,10 +36,9 @@ Some tools stay outside `mise install`:
   headless Vulkan device and fail on a host without one. macOS tests render with
   Metal.
 
-All platforms use the published
+Every platform uses the published
 [`maplibre-native-ffi`](https://github.com/maplibre/maplibre-native-ffi)
-bindings (native libraries on desktop/mobile and WebAssembly/WebGL2 in the
-browser), so no C++ or JS engine build is needed. The
+bindings, so the build needs no C++ toolchain. The
 [benchmark guide](benchmarks/README.md) covers performance measurements.
 
 ## Check changes by hand

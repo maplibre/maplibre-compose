@@ -3,8 +3,8 @@ package org.maplibre.compose.logging
 /**
  * Receives every diagnostic from the library and the map engines.
  *
- * On MapLibre Native platforms, [log] can run on any thread, including the engine's own threads,
- * and calls from different threads can run at the same time. On the browser, [log] runs on the
+ * On Android, iOS, and desktop, [log] can run on any thread, including the engine's own threads,
+ * and calls from different threads can run at the same time. In the browser, [log] runs on the
  * page's main thread. An implementation returns quickly, is safe to call concurrently, and calls no
  * map API.
  */

@@ -16,8 +16,8 @@ import org.maplibre.compose.resource.encodeResourceUrl
  *
  * `Res.getUri` from Compose Resources returns one of these URIs.
  *
- * This function is not available on the browser, because MapLibre GL JS does not read MBTiles
- * files.
+ * This function is not available in the browser, which has no file system to read an MBTiles file
+ * from.
  *
  * @throws IllegalArgumentException when [uri] is not a URI that this platform reads.
  */

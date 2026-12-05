@@ -1117,7 +1117,7 @@ internal class MlnFfiMapSession(
     val session = presentation.readySession() ?: return emptyList()
     val result =
       submitQuery(session, geometry, layerIds, predicate)?.awaitQuery() ?: return emptyList()
-    // Native returns the feature in front first, as MapState and GL JS do.
+    // Native returns the feature in front first, as MapState promises.
     return withContext(Dispatchers.Default) { result.toGeoJsonFeatures() }
   }
 

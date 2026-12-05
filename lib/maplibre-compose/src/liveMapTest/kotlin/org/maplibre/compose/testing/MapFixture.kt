@@ -25,8 +25,8 @@ import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.util.MaplibreComposable
 
 /**
- * A real map session on whichever MapLibre this platform uses, driven frame by frame by the test.
- * Every wait suspends: in the browser the map runs on the thread the test is on.
+ * A real MapLibre Native map session, driven frame by frame by the test. Every wait suspends: in
+ * the browser the map runs on the thread the test is on.
  */
 internal interface MapFixture : AutoCloseable {
 

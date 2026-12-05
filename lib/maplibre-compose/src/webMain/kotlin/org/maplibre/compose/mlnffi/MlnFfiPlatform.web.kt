@@ -9,7 +9,7 @@ import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.loadWasmModule
 import org.maplibre.nativeffi.setNetworkStatus
 
-/** Single-threaded browser lock: JS and Wasm run on one thread, so mutual exclusion is a no-op. */
+/** The browser runs all of this library's code on one thread, so locking does nothing. */
 internal actual class MlnFfiLock actual constructor() {
   actual fun lock() = Unit
 

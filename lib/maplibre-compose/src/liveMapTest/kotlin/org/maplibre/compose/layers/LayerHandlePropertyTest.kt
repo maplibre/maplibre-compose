@@ -32,10 +32,7 @@ class LayerHandlePropertyTest {
     }
   }
 
-  /**
-   * The typed pair folds the engines' two cleared shapes into one answer: MapLibre Native reports
-   * nothing for a cleared transition and MapLibre GL JS reports an empty object.
-   */
+  /** The typed pair reads a cleared transition back as null. */
   @Test
   fun a_layer_handle_writes_and_reads_a_typed_paint_transition(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->

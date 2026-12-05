@@ -37,7 +37,8 @@ import org.maplibre.spatialk.geojson.Polygon
 import org.maplibre.spatialk.geojson.Position
 
 /**
- * Both backends advance a transition only from inside a render, so every test renders as it waits.
+ * MapLibre Native advances a transition only from inside a render, so every test renders as it
+ * waits.
  */
 class MapCameraTransitionTest {
 
@@ -988,7 +989,6 @@ class MapCameraTransitionTest {
   private suspend fun MapFixture.startAtOrigin() = startAt(Start)
 
   private suspend fun MapFixture.startAt(position: CameraPosition) {
-    // GL JS renders nothing without a style.
     loadStyle(BaseStyle.Empty)
     state.setCameraPosition(position)
     // Render first: before the map exists, a camera read echoes back whatever was last set.

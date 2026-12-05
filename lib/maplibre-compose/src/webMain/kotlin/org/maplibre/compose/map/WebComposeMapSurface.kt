@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.webgl.WebGLRenderTarget
@@ -32,8 +31,8 @@ import org.maplibre.compose.mlnffi.WebGlBorrowedRenderTarget
 import web.timers.setTimeout
 
 /**
- * Renders MapLibre Native FFI into Compose Multiplatform's shared [WebGLRenderTarget] before
- * layout, then draws the adopted texture with [WebGLRenderTarget.painter].
+ * Renders MapLibre into Compose Multiplatform's shared [WebGLRenderTarget] before layout, then
+ * draws the texture with [WebGLRenderTarget.painter].
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -60,24 +59,16 @@ internal fun WebComposeMapSurface(
   Box(modifier.onSizeChanged { physicalSize = it }.mapSurface(controller, presentFrames))
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
-private class WebGlComposeSurfaceController(
-  private val renderer: MlnFfiMapRenderer,
-  private val target: WebGLRenderTarget,
-  private val logger: MapLog?,
-) : ComposeMapSurface, MlnFfiMapHostSession {
+/** The frame scheduling and host session that both browser surfaces share. */
+private abstract class WebComposeSurfaceController(protected val renderer: MlnFfiMapRenderer) :
+  ComposeMapSurface, MlnFfiMapHostSession {
   private var wake: () -> Unit = {}
   private var attached = false
-  private var closed = false
-  private var failed = false
-  private var presentFrames = true
-  private var preparedGeneration = -1
-  private var preparedProjection: MlnFfiMapFrameProjection? = null
-  private var preparedExtent: MapExtent = MapExtent.Empty
-  private val deviceKey = Any()
+  protected var closed = false
+    private set
 
-  /** Mirrors the size last committed to [target] by [rememberWebGLRenderTarget]. */
-  var requestedSize: IntSize = IntSize.Zero
+  protected var presentFrames = true
+    private set
 
   override val isClosed: Boolean
     get() = closed
@@ -89,14 +80,6 @@ private class WebGlComposeSurfaceController(
     get() = renderer.maximumFps
 
   override val preparesOnFrame: Boolean = true
-
-  init {
-    target.onTextureWillBeInvalidated = {
-      preparedGeneration = -1
-      preparedProjection?.close()
-      preparedProjection = null
-    }
-  }
 
   override fun requestFrame() {
     if (!closed) wake()
@@ -129,9 +112,37 @@ private class WebGlComposeSurfaceController(
     wake = {}
   }
 
+  /** Stops frame requests and returns whether this call closed the controller. */
+  protected fun markClosed(): Boolean {
+    if (closed) return false
+    closed = true
+    wake = {}
+    return true
+  }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+private class WebGlComposeSurfaceController(
+  renderer: MlnFfiMapRenderer,
+  private val target: WebGLRenderTarget,
+  private val logger: MapLog?,
+) : WebComposeSurfaceController(renderer) {
+  private var failed = false
+  private var preparedGeneration = -1
+  private var preparedProjection: MlnFfiMapFrameProjection? = null
+  private var preparedExtent: MapExtent = MapExtent.Empty
+  private val deviceKey = Any()
+
+  /** Mirrors the size last committed to [target] by [rememberWebGLRenderTarget]. */
+  var requestedSize: IntSize = IntSize.Zero
+
+  init {
+    target.onTextureWillBeInvalidated = { clearPrepared() }
+  }
+
   override fun prepare(extent: MapExtent): Boolean {
     if (failed || closed || extent.isEmpty) return false
-    // Wait until Compose commits the matching target size before calling target.render.
+    // target.render needs the target at the size that Compose last committed.
     if (
       requestedSize.width != extent.physicalWidth || requestedSize.height != extent.physicalHeight
     ) {
@@ -178,24 +189,18 @@ private class WebGlComposeSurfaceController(
       }
     } catch (error: Throwable) {
       failed = true
-      preparedGeneration = -1
-      preparedProjection?.close()
-      preparedProjection = null
+      clearPrepared()
       logger?.e(error) { "The browser map failed while preparing a frame" }
       runCatching { renderer.close() }.onFailure { logger?.e(it) { "The map failed to close" } }
       false
     }
   }
 
+  private val hasPreparedFrame: Boolean
+    get() = presentFrames && preparedGeneration > 0 && preparedGeneration == target.generation
+
   override fun present(extent: MapExtent) {
-    val ready =
-      !closed &&
-        !failed &&
-        presentFrames &&
-        !extent.isEmpty &&
-        preparedGeneration == target.generation &&
-        preparedGeneration > 0
-    if (!ready) {
+    if (closed || failed || extent.isEmpty || !hasPreparedFrame) {
       renderer.presentFrame(null, MlnFfiMapDestination(0, 0, 0, 0), 1.0)
       return
     }
@@ -210,86 +215,35 @@ private class WebGlComposeSurfaceController(
   }
 
   override fun draw(scope: DrawScope) {
-    with(scope) {
-      if (presentFrames && preparedGeneration == target.generation && preparedGeneration > 0) {
-        with(target.painter) { draw(size) }
-      } else {
-        drawRect(Color.Transparent)
-      }
-    }
+    if (hasPreparedFrame) with(scope) { with(target.painter) { draw(size) } }
   }
 
   override fun close() {
-    if (closed) return
-    closed = true
-    wake = {}
+    if (!markClosed()) return
     target.onTextureWillBeInvalidated = null
-    preparedGeneration = -1
-    preparedProjection?.close()
-    preparedProjection = null
+    clearPrepared()
     runCatching { renderer.onSurfaceLost(this) }
       .onFailure { logger?.e(it) { "The browser map failed to release its surface" } }
     target.markGLStateStale()
   }
+
+  private fun clearPrepared() {
+    preparedGeneration = -1
+    preparedProjection?.close()
+    preparedProjection = null
+  }
 }
 
 /**
- * Fallback surface when Compose runs without a WebGL host (for example in headless Compose UI
- * tests): renders into a private `OffscreenCanvas` so lifecycle, style, and query contracts still
- * execute.
+ * The surface when Compose has no WebGL context, as in Compose UI tests without a browser canvas.
+ * The map renders into a private `OffscreenCanvas` that nothing draws.
  */
 private class DetachedWebComposeSurfaceController(
-  private val renderer: MlnFfiMapRenderer,
+  renderer: MlnFfiMapRenderer,
   private val logger: MapLog?,
-) : ComposeMapSurface, MlnFfiMapHostSession {
-  private var wake: () -> Unit = {}
-  private var attached = false
-  private var closed = false
-  private var presentFrames = true
+) : WebComposeSurfaceController(renderer) {
   private var canvas: JsAny? = null
   private var preparedProjection: MlnFfiMapFrameProjection? = null
-
-  override val isClosed: Boolean
-    get() = closed
-
-  override val backends: RenderBackendPair =
-    RenderBackendPair(MapRenderBackend.OpenGl, ComposeRenderBackend.OpenGl)
-
-  override val maximumFps: Int?
-    get() = renderer.maximumFps
-
-  override val preparesOnFrame: Boolean = true
-
-  override fun requestFrame() {
-    if (!closed) wake()
-  }
-
-  override fun enqueueRenderer(action: () -> Unit): Boolean {
-    if (closed) return false
-    setTimeout({ if (!closed) action() }, 0)
-    return true
-  }
-
-  override fun <T> withRendererAccess(action: () -> T): T = action()
-
-  override fun setPresentFrames(value: Boolean) {
-    if (presentFrames == value) return
-    presentFrames = value
-    requestFrame()
-  }
-
-  override fun attach(requestFrame: () -> Unit) {
-    wake = requestFrame
-    if (!attached) {
-      attached = true
-      renderer.onSurfaceAvailable(this)
-    }
-    requestFrame()
-  }
-
-  override fun detach() {
-    wake = {}
-  }
 
   override fun prepare(extent: MapExtent): Boolean {
     if (closed || extent.isEmpty) return false
@@ -324,14 +278,10 @@ private class DetachedWebComposeSurfaceController(
     )
   }
 
-  override fun draw(scope: DrawScope) {
-    scope.drawRect(Color.Transparent)
-  }
+  override fun draw(scope: DrawScope) = Unit
 
   override fun close() {
-    if (closed) return
-    closed = true
-    wake = {}
+    if (!markClosed()) return
     preparedProjection?.close()
     preparedProjection = null
     runCatching { renderer.onSurfaceLost(this) }

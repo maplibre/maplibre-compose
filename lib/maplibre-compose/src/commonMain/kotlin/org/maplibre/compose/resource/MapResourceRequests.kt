@@ -99,12 +99,11 @@ public fun MapRequestInterceptor(
  * One resource that a [MapResourceProvider] loads.
  *
  * The prior fields are the validators and the body of the cached copy. A provider uses them to
- * revalidate. The browser has no ambient cache, so it passes the default for every field after
- * [kind].
+ * revalidate.
  *
  * @property url The URL after the engine resolves tile-server aliases and [MapRequestInterceptor]
  *   rewrites it.
- * @property requestedUrl The URL in the style; on the browser it equals [url].
+ * @property requestedUrl The URL in the style.
  */
 public class MapResourceLoadRequest
 internal constructor(
@@ -265,8 +264,7 @@ public sealed interface MapResourceLoad {
    * A 304: the cached body in the request is current.
    *
    * Valid only when the request has a [MapResourceLoadRequest.priorEtag] or a
-   * [MapResourceLoadRequest.priorModified]. The browser has neither, so it reports this result as
-   * an error.
+   * [MapResourceLoadRequest.priorModified].
    */
   public class NotModified(
     override val modified: Instant? = null,
@@ -316,9 +314,9 @@ public interface MapResourceProvider {
   /**
    * Loads the resource for a request that [accepts] returned true for.
    *
-   * On MapLibre Native, calls run on background threads where blocking work, such as reading a file
-   * or a database, is safe, and calls for different requests can run at the same time. On the
-   * browser, calls run on the page's main thread and overlap only where they suspend.
+   * On Android, iOS, and desktop, calls run on background threads where blocking work, such as
+   * reading a file or a database, is safe, and calls for different requests can run at the same
+   * time. In the browser, calls run on the page's main thread and overlap only where they suspend.
    *
    * The library cancels a call when the engine no longer needs the resource or the map runtime
    * closes. Any other exception, including a cancellation that the provider causes itself, such as

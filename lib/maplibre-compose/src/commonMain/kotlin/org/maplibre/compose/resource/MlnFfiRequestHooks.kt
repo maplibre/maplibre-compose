@@ -94,7 +94,7 @@ private fun Set<MapResourceKind>.toFlags(): ResourceKindFlag =
       }
   }
 
-/** The kind with the same name in MapLibre GL JS, or the native number as decimal text. */
+/** The kind with the same name, or the native number as decimal text. */
 internal fun ResourceKind.toCommon(): MapResourceKind =
   when (this) {
     ResourceKind.UNKNOWN -> MapResourceKind.Unknown

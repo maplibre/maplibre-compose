@@ -52,17 +52,11 @@ public actual fun createMapRuntime(
   val resourceConfig =
     MapResourceConfig(options.requestInterceptor, options.resourceProvider, logger)
   val mainDispatcher =
-    if (
-      options.mainDispatcher === MapRuntimeOptions.Standard.mainDispatcher ||
-        options.mainDispatcher === Dispatchers.Main
-    )
-      platformMainDispatcher()
+    if (options.mainDispatcher === Dispatchers.Main) platformMainDispatcher()
     else options.mainDispatcher
   val owner =
     MlnFfiRuntime(
       MlnFfiRuntimeOptions(
-        cacheFile = null,
-        maximumCacheSizeBytes = null,
         requestInterceptor = options.requestInterceptor,
         resourceProvider = options.resourceProvider,
         logger = logger,

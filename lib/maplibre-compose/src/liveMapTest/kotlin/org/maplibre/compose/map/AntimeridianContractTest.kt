@@ -54,11 +54,7 @@ class AntimeridianContractTest {
     }
   }
 
-  /**
-   * The engines disagree on camera target read-back for an out-of-range longitude: MapLibre Native
-   * wraps into ±180°, GL JS keeps the value as given. Both render the same map. This pins the
-   * divergence so a future parity change updates the test deliberately.
-   */
+  /** MapLibre Native wraps an out-of-range camera longitude into ±180° when it reads it back. */
   @Test
   fun camera_target_readback_for_an_out_of_range_longitude(): MapTestResult = runMapTest {
     createMapFixture().use {

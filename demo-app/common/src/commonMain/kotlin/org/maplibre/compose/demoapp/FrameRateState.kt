@@ -17,9 +17,6 @@ private const val SampleMillis = 500L
  * [record] counts one [org.maplibre.compose.map.MapEvent.FrameRendered] event. The counter is
  * deliberately not snapshot state: it advances once per frame, and writing state there would
  * recompose at frame rate.
- *
- * On the browser MapLibre GL JS also draws frames that it schedules itself, so the count can exceed
- * the frames that the map session drives.
  */
 @Stable
 class FrameRateState {

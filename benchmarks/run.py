@@ -6,9 +6,7 @@ import http.server
 import json
 import os
 import shlex
-import shutil
 import subprocess
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -269,20 +267,8 @@ def web(args, output):
     playwright = str(
         Path(call("mise", "where", "npm:playwright")) / "node_modules/playwright"
     )
-    if args.app:
-        serve_web(Path(args.app).resolve(), playwright, args, output)
-        return
-    dist = Path("demo-app/common/build/dist/js/productionExecutable")
-    if dist.is_dir():
-        serve_web(dist.resolve(), playwright, args, output)
-        return
-    with tempfile.TemporaryDirectory(prefix="map-benchmark-web-") as directory:
-        for source in (
-            "demo-app/common/build/processedResources/js/main",
-            "demo-app/common/build/kotlin-webpack/js/developmentExecutable",
-        ):
-            shutil.copytree(source, directory, dirs_exist_ok=True)
-        serve_web(directory, playwright, args, output)
+    app = Path(args.app or "demo-app/common/build/dist/js/productionExecutable")
+    serve_web(app.resolve(), playwright, args, output)
 
 
 def is_simulator(device):

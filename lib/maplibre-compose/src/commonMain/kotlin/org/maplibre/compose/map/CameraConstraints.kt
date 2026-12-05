@@ -14,12 +14,10 @@ import org.maplibre.spatialk.geojson.BoundingBox
  * @property maxZoom Maximum camera zoom. Defaults to 20.
  * @property minPitch Minimum camera pitch in degrees. Defaults to 0.
  * @property maxPitch Maximum camera pitch in degrees, up to 180. Defaults to 60.
- * @property boundingBox Geographic bounds for the camera, or `null` for no bounds. On MapLibre
- *   Native (Android, iOS, and desktop), the camera center stays inside the bounds, so the map can
- *   show area outside them near its edges. In the browser, the visible area stays inside the
- *   bounds, and the map zooms in when the bounds are smaller than the viewport. A box that crosses
- *   the antimeridian may use either GeoJSON form: an east longitude less than the west, or an east
- *   longitude past 180°.
+ * @property boundingBox Geographic bounds for the camera, or `null` for no bounds. The camera
+ *   center stays inside the bounds, so the map can show area outside them near its edges. A box
+ *   that crosses the antimeridian may use either GeoJSON form: an east longitude less than the
+ *   west, or an east longitude past 180°.
  */
 @Immutable
 public data class CameraConstraints

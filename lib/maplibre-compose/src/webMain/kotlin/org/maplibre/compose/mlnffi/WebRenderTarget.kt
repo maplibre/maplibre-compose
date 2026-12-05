@@ -4,12 +4,11 @@ import kotlin.js.JsAny
 import org.maplibre.compose.map.MapExtent
 
 /**
- * A borrowed WebGL2 texture in Compose's shared `WebGL2RenderingContext`.
+ * A texture that Compose's `WebGLRenderTarget` owns, in the `WebGL2RenderingContext` that Compose
+ * draws with.
  *
- * [gl] is the shared `WebGL2RenderingContext`, [texture] is the `GL_TEXTURE_2D` (`RGBA8`)
- * `WebGLTexture` owned by Compose's `WebGLRenderTarget`, and [onGlStateMutated] tells Compose
- * (Skiko) to reset its cached GL state whenever driver work runs outside
- * `WebGLRenderTarget.render`.
+ * [gl] is that context and [texture] is the `RGBA8` `WebGLTexture`. [onGlStateMutated] tells Skiko
+ * to reset its cached GL state after MapLibre uses the context outside `WebGLRenderTarget.render`.
  */
 internal class WebGlBorrowedRenderTarget(
   val gl: JsAny,
@@ -17,15 +16,12 @@ internal class WebGlBorrowedRenderTarget(
   override val extent: MapExtent,
   override val generation: Long,
   val deviceKey: Any,
-  val onGlStateMutated: () -> Unit = {},
+  val onGlStateMutated: () -> Unit,
 ) : MlnFfiRenderTarget {
   override val backend: MapRenderBackend = MapRenderBackend.OpenGl
 }
 
-/**
- * A standalone browser `HTMLCanvasElement` (or `OffscreenCanvas`) that MapLibre renders directly
- * into on its own WebGL2 context.
- */
+/** An `HTMLCanvasElement` or `OffscreenCanvas` that MapLibre renders into with its own context. */
 internal class WebCanvasRenderTarget(
   val canvas: JsAny,
   override val extent: MapExtent,

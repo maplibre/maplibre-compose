@@ -66,7 +66,7 @@ internal fun enginePixels(width: Int, height: Int, straightArgb: IntArray): Engi
   )
 }
 
-/** Rounds to nearest, as Skia and MapLibre GL JS do, so [unpremultiplyChannel] inverts it. */
+/** Rounds to nearest, as Skia does, so [unpremultiplyChannel] inverts it. */
 internal fun premultiplyChannel(channel: Int, alpha: Int): Int = (channel * alpha + 127) / 255
 
 /** For every premultiplied `channel <= alpha`, premultiplying the result gives `channel` back. */

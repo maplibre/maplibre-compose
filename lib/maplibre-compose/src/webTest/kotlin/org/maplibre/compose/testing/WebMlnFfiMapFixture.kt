@@ -248,7 +248,7 @@ internal class WebMlnFfiMapFixture(private var extent: MapExtent) : MapFixture {
 
 private val webTestCleanups = mutableListOf<suspend () -> Unit>()
 
-internal fun registerWebTestCleanup(cleanup: suspend () -> Unit) {
+private fun registerWebTestCleanup(cleanup: suspend () -> Unit) {
   webTestCleanups += cleanup
 }
 
