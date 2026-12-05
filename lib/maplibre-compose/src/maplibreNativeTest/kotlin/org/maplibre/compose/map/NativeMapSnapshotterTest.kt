@@ -14,13 +14,11 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.io.files.Path
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.mlnffi.MlnFfiRuntime
-import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
+import org.maplibre.compose.mlnffi.checkSnapshotterBackends
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.style.BaseStyle
@@ -39,12 +37,7 @@ import org.maplibre.spatialk.geojson.dsl.buildFeatureCollection
 class NativeMapSnapshotterTest {
   @Test
   fun snapshotter_rejects_a_runtime_without_an_offscreen_backend() {
-    assertFailsWith<MapSnapshotException> {
-      createNativeSnapshotterAdapter(
-        owner = unstartedOwner(),
-        backends = Result.success(emptySet()),
-      )
-    }
+    assertFailsWith<MapSnapshotException> { checkSnapshotterBackends(Result.success(emptySet())) }
   }
 
   @Test
@@ -53,16 +46,11 @@ class NativeMapSnapshotterTest {
 
     val failure =
       assertFailsWith<MapSnapshotException> {
-        createNativeSnapshotterAdapter(
-          owner = unstartedOwner(),
-          backends = Result.failure(loadFailure),
-        )
+        checkSnapshotterBackends(Result.failure(loadFailure))
       }
 
     assertSame(loadFailure, failure.cause)
   }
-
-  private fun unstartedOwner() = MlnFfiRuntime(MlnFfiRuntimeOptions(cacheFile = Path("unused")))
 
   @Test
   fun composed_source_and_layer_render_into_an_offscreen_snapshot(): MapTestResult = runMapTest {

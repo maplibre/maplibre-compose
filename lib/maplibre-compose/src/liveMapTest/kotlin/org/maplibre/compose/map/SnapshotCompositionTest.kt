@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -27,173 +28,137 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.BackgroundLayer
 import org.maplibre.compose.layers.SymbolLayer
-import org.maplibre.compose.layers.TestLayer
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonSource
-import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.GroundScaleGlobalState
-import org.maplibre.compose.style.RecordingStyleBinding
-import org.maplibre.compose.style.StyleReconciler
 import org.maplibre.compose.style.groundScale
+import org.maplibre.compose.testing.MapTestResult
+import org.maplibre.compose.testing.RgbaPixel
+import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.setImage
+import org.maplibre.spatialk.geojson.Geometry
+import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
+import org.maplibre.spatialk.geojson.dsl.addFeature
+import org.maplibre.spatialk.geojson.dsl.buildFeatureCollection
 import org.maplibre.spatialk.geojson.dsl.featureCollectionOf
 
 class SnapshotCompositionTest {
   @Test
-  fun repeated_captures_update_declared_content_and_release_its_ids() = runTest {
-    val binding = RecordingStyleBinding()
-    val reconciler = StyleReconciler()
-    val runtime =
-      mapRuntimeForTest(
-        mainDispatcher = testMainDispatcher(),
-        createSnapshotterAdapter = {
-          FakeSnapshotterAdapter(
-            prepare = { _, _ -> binding },
-            capture = { request, revision ->
-              reconciler.apply(binding, revision)
-              FakeImageBitmap(request.extent().width, request.extent().height)
-            },
-          )
-        },
-      )
-    val source =
-      GeoJsonSource(
-        "features",
-        GeoJsonData.Features(featureCollectionOf()),
-      )
+  fun repeated_captures_update_declared_content_and_release_its_ids(): MapTestResult = runMapTest {
+    val source = GeoJsonSource("features", GeoJsonData.Features(featureCollectionOf()))
     val bitmap = ImageBitmap(1, 1)
     var declared by mutableStateOf(true)
     var visible by mutableStateOf(true)
-    try {
-      val snapshotter =
-        runtime.createSnapshotter(BaseStyle.Empty) {
-          if (declared) SymbolLayer("pin", source, visible = visible, iconImage = image(bitmap))
-        }
-      val request = MapSnapshotRequest(DpSize(4.dp, 4.dp))
-      snapshotter.capture(request.size)
-      val sourceHandle = assertNotNull(snapshotter.style.sources[source])
-      val layerHandle = assertNotNull(snapshotter.style.layers["pin"])
-      val imageId = binding.imageIds.single()
-      val imageHandle = assertNotNull(snapshotter.style.images[imageId])
+    withTestSnapshotter(
+      EmptyStyle,
+      content = {
+        if (declared) SymbolLayer("pin", source, visible = visible, iconImage = image(bitmap))
+      },
+    ) { _, snapshotter ->
+      val style = snapshotter.style
+      snapshotter.capture(Request)
+      val sourceHandle = assertNotNull(style.sources[source])
+      val layerHandle = assertNotNull(style.layers["pin"])
+      val iconImage = assertIs<JsonArray>(layerHandle.getProperty("icon-image"))
+      val imageId = iconImage[1].jsonPrimitive.content
+      val imageHandle = assertNotNull(style.images[imageId])
+      // Declared content belongs to the composition, not to imperative commands.
       assertNull(sourceHandle.asMutable)
       assertNull(layerHandle.asMutable)
       assertNull(imageHandle.asMutable)
-      assertFailsWith<IllegalStateException> { snapshotter.style.sources.add(source) }
-      assertFailsWith<IllegalStateException> { snapshotter.style.images.remove(imageId) }
-      assertFailsWith<IllegalStateException> { snapshotter.style.setImage(imageId, bitmap) }
+      assertFailsWith<IllegalStateException> { style.sources.add(source) }
+      assertFailsWith<IllegalStateException> { style.images.remove(imageId) }
+      assertFailsWith<IllegalStateException> { style.setImage(imageId, bitmap) }
 
-      snapshotter.capture(request.size)
-      assertSame(sourceHandle, snapshotter.style.sources[source])
-      assertSame(layerHandle, snapshotter.style.layers["pin"])
+      snapshotter.capture(Request)
+      assertSame(sourceHandle, style.sources[source])
+      assertSame(layerHandle, style.layers["pin"])
       visible = false
-      snapshotter.capture(request.size)
-      assertEquals(
-        JsonPrimitive("none"),
-        snapshotter.style.layers["pin"]?.getProperty("visibility"),
-      )
+      snapshotter.capture(Request)
+      assertEquals(JsonPrimitive("none"), style.layers["pin"]?.getProperty("visibility"))
 
       declared = false
-      snapshotter.capture(request.size)
-      assertNull(snapshotter.style.sources[source])
-      assertNull(snapshotter.style.layers["pin"])
-      assertNull(snapshotter.style.images[imageId])
+      snapshotter.capture(Request)
+      assertNull(style.sources[source])
+      assertNull(style.layers["pin"])
+      assertNull(style.images[imageId])
+      // Handles of released content expire: they do nothing rather than throw.
       sourceHandle.resetFeatureStates()
       assertNull(layerHandle.getProperty("visibility"))
       assertNull(imageHandle.asMutable)
-      snapshotter.style.sources.add(source)
-      snapshotter.style.setImage(imageId, bitmap)
-    } finally {
-      runtime.close()
-      runtime.awaitClosed()
+      // The released IDs are free for imperative commands.
+      assertNotNull(style.sources.add(source))
+      style.setImage(imageId, bitmap)
     }
   }
 
   @Test
-  fun a_capture_writes_the_ground_scale_of_its_camera() = runTest {
-    val binding = RecordingStyleBinding()
-    val runtime =
-      mapRuntimeForTest(
-        mainDispatcher = testMainDispatcher(),
-        createSnapshotterAdapter = { FakeSnapshotterAdapter(prepare = { _, _ -> binding }) },
-      )
-    try {
-      val snapshotter = runtime.createSnapshotter(BaseStyle.Empty) {}
-      snapshotter.capture(DpSize(4.dp, 4.dp)) {
+  fun a_capture_writes_the_ground_scale_of_its_camera(): MapTestResult = runMapTest {
+    withTestSnapshotter(EmptyStyle) { _, snapshotter ->
+      snapshotter.capture(Request.size) {
         cameraPosition = CameraPosition(center = Position(0.0, 60.0))
       }
+
+      // Read back from the engine, which stores the number in its own precision.
+      val written = snapshotter.style.globalStateValues()?.get(GroundScaleGlobalState)
       assertEquals(
-        JsonPrimitive(groundScale(latitude = 60.0)),
-        binding.globalStateValues[GroundScaleGlobalState],
+        groundScale(latitude = 60.0).toDouble(),
+        assertNotNull(written, "No ground scale was written").jsonPrimitive.double,
+        absoluteTolerance = 0.01,
       )
-    } finally {
-      runtime.close()
-      runtime.awaitClosed()
     }
   }
 
   @Test
-  fun a_throwing_anchor_predicate_fails_the_capture() = runTest {
-    val binding = RecordingStyleBinding(layers = listOf(TestLayer("base", "background")))
-    val reconciler = StyleReconciler()
-    val runtime =
-      mapRuntimeForTest(
-        mainDispatcher = testMainDispatcher(),
-        createSnapshotterAdapter = {
-          FakeSnapshotterAdapter(
-            prepare = { _, _ -> binding },
-            capture = { request, revision ->
-              reconciler.apply(binding, revision)
-              FakeImageBitmap(request.extent().width, request.extent().height)
-            },
-          )
-        },
-      )
-    try {
-      val snapshotter =
-        runtime.createSnapshotter(BaseStyle.Empty) {
-          Anchor.Above({ error("bad predicate") }) { BackgroundLayer("over", visible = true) }
+  fun a_throwing_anchor_predicate_fails_the_capture(): MapTestResult = runMapTest {
+    var throwing by mutableStateOf(true)
+    withTestSnapshotter(
+      backgroundStyle(Blue),
+      content = {
+        Anchor.Above({ if (throwing) error("bad predicate") else it.id == "base" }) {
+          BackgroundLayer("over", color = const(Color.Green))
         }
-      val thrown =
-        assertFailsWith<MapSnapshotException> {
-          snapshotter.capture(DpSize(4.dp, 4.dp))
-        }
+      },
+    ) { _, snapshotter ->
+      val thrown = assertFailsWith<MapSnapshotException> { snapshotter.capture(Request) }
       // Coroutines on the JVM can rethrow a copy that has the original exception as its cause.
       assertTrue(
         generateSequence<Throwable>(thrown) { it.cause }
           .any { it is IllegalStateException && it.message == "bad predicate" },
         "Thrown: ${thrown.stackTraceToString()}",
       )
-      assertEquals(listOf("base"), binding.layerIds())
-    } finally {
-      runtime.close()
-      runtime.awaitClosed()
+
+      // The failure leaves the snapshotter usable, with the anchored layer in place once it works.
+      throwing = false
+      val image = snapshotter.capture(Request)
+      assertEquals(listOf("base", "over"), snapshotter.style.layers.map { it.id })
+      assertEquals(GreenPixel, image.pixelAt(0, 0))
     }
   }
 
   @Test
-  fun snapshot_disposes_style_effects_without_holding_resource_commands() = runTest {
-    val runtime =
-      mapRuntimeForTest(
-        mainDispatcher = testMainDispatcher(),
-        createSnapshotterAdapter = { FakeSnapshotterAdapter() },
-      )
-    val cleanup = CompletableDeferred<Result<Unit>>()
-    try {
+  fun snapshot_disposes_style_effects_without_holding_resource_commands(): MapTestResult =
+    runMapTest {
+      val cleanup = CompletableDeferred<Result<Unit>>()
       lateinit var snapshotter: MapSnapshotter
-      snapshotter =
-        runtime.createSnapshotter(BaseStyle.Empty) {
+      lateinit var runtime: MapRuntime
+      withTestSnapshotter(
+        EmptyStyle,
+        content = {
           val scope = rememberCoroutineScope()
           DisposableEffect(Unit) {
             val job =
@@ -215,61 +180,53 @@ class SnapshotCompositionTest {
               }
             onDispose { job.cancel() }
           }
-        }
-      snapshotter.capture(DpSize(4.dp, 4.dp))
-      cleanup.await().getOrThrow()
-    } finally {
-      runtime.close()
-      runtime.awaitClosed()
+        },
+      ) { testRuntime, testSnapshotter ->
+        runtime = testRuntime
+        snapshotter = testSnapshotter
+        snapshotter.capture(Request)
+        cleanup.await().getOrThrow()
+      }
     }
-  }
 
   @Test
-  fun snapshot_waits_for_painter_pixels_and_the_compiled_image_property() = runTest {
-    val adapter =
-      FakeSnapshotterAdapter(
-        capture = { _, revision ->
-          val captured = revision.images.single()
-          val layout = revision.layers.single().definition.value["layout"] as JsonObject
-          assertEquals(
-            JsonArray(listOf(JsonPrimitive("image"), JsonPrimitive(captured.id))),
-            layout["icon-image"],
-          )
-          captured.image.toImageBitmap()
-        },
-      )
-    val runtime =
-      mapRuntimeForTest(
-        mainDispatcher = testMainDispatcher(),
-        createSnapshotterAdapter = { adapter },
-      )
-    val source =
-      GeoJsonSource(
-        "features",
-        GeoJsonData.Features(featureCollectionOf()),
-      )
-    val painter = ColorPainter(Color.Red)
-    try {
-      val snapshotter =
-        runtime.createSnapshotter(BaseStyle.Empty) {
+  fun snapshot_waits_for_painter_pixels_and_the_compiled_image_property(): MapTestResult =
+    runMapTest {
+      val source =
+        GeoJsonSource(
+          "features",
+          GeoJsonData.Features(
+            buildFeatureCollection<Geometry, JsonObject?> {
+              addFeature(geometry = Point(Position(longitude = 0.0, latitude = 0.0)))
+            },
+          ),
+        )
+      val painter = ColorPainter(Color.Red)
+      withTestSnapshotter(
+        backgroundStyle(Blue),
+        content = {
           SymbolLayer(
             id = "pin",
             source = source,
-            iconImage = image(painter, size = DpSize(4.dp, 4.dp)),
+            iconImage = image(painter, size = DpSize(16.dp, 16.dp)),
+            iconAllowOverlap = const(true),
           )
-        }
-      val bitmap = snapshotter.capture(DpSize(4.dp, 4.dp))
-      val pixels = IntArray(16)
-      bitmap.readPixels(pixels)
-      assertEquals(List(16) { 0xffff0000.toInt() }, pixels.toList())
-    } finally {
-      runtime.close()
-      runtime.awaitClosed()
+        },
+      ) { _, snapshotter ->
+        val bitmap = snapshotter.capture(Request)
+
+        val iconImage =
+          assertIs<JsonArray>(snapshotter.style.layers["pin"]?.getProperty("icon-image"))
+        assertEquals("image", iconImage[0].jsonPrimitive.content)
+        assertNotNull(snapshotter.style.images[iconImage[1].jsonPrimitive.content])
+        val center = Request.extent().width / 2
+        assertEquals(RedPixel, bitmap.pixelAt(center, center))
+        assertEquals(BluePixel, bitmap.pixelAt(0, 0))
+      }
     }
-  }
 
   @Test
-  fun each_capture_composes_current_state_in_its_own_environment() = runTest {
+  fun each_capture_composes_current_state_in_its_own_environment(): MapTestResult = runMapTest {
     data class Evaluation(
       val value: String,
       val viewport: DpSize?,
@@ -280,28 +237,20 @@ class SnapshotCompositionTest {
 
     var value by mutableStateOf("first")
     var observed: Evaluation? = null
-    var adapterCreations = 0
-    val runtime =
-      mapRuntimeForTest(
-        mainDispatcher = testMainDispatcher(),
-        createSnapshotterAdapter = {
-          adapterCreations++
-          FakeSnapshotterAdapter()
-        },
-      )
-    try {
-      val snapshotter =
-        runtime.createSnapshotter(BaseStyle.Empty) {
-          val evaluation =
-            Evaluation(
-              value,
-              LocalViewport.current?.size,
-              LocalDensity.current,
-              LocalLayoutDirection.current,
-              LocalMapState.current,
-            )
-          SideEffect { observed = evaluation }
-        }
+    withTestSnapshotter(
+      EmptyStyle,
+      content = {
+        val evaluation =
+          Evaluation(
+            value,
+            LocalViewport.current?.size,
+            LocalDensity.current,
+            LocalLayoutDirection.current,
+            LocalMapState.current,
+          )
+        SideEffect { observed = evaluation }
+      },
+    ) { _, snapshotter ->
       snapshotter.capture(DpSize(30.dp, 20.dp)) {
         density = Density(2f, 1.5f)
         layoutDirection = LayoutDirection.Rtl
@@ -320,10 +269,21 @@ class SnapshotCompositionTest {
         Evaluation("second", DpSize(10.dp, 40.dp), Density(3f, 2f), LayoutDirection.Ltr),
         observed,
       )
-      assertEquals(1, adapterCreations)
-    } finally {
-      runtime.close()
-      runtime.awaitClosed()
     }
+  }
+
+  private suspend fun MapSnapshotter.capture(request: MapSnapshotRequest): ImageBitmap =
+    capture(request.size) { cameraPosition = request.cameraPosition }
+
+  private companion object {
+    const val Blue = "#0000ff"
+    val BluePixel = RgbaPixel(red = 0, green = 0, blue = 255, alpha = 255)
+    val GreenPixel = RgbaPixel(red = 0, green = 255, blue = 0, alpha = 255)
+    val RedPixel = RgbaPixel(red = 255, green = 0, blue = 0, alpha = 255)
+    val EmptyStyle = backgroundStyle("#ffffff")
+    val Request =
+      MapSnapshotRequest(DpSize(32.dp, 32.dp)) {
+        cameraPosition = CameraPosition(center = Position(0.0, 0.0), zoom = 1.0)
+      }
   }
 }

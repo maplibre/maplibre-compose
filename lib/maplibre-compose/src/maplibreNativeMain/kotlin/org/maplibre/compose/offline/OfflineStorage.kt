@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.io.files.Path
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
-import org.maplibre.compose.util.formatToString
 
 /** The offline packs and ambient cache that belong to this runtime. */
 public val MapRuntime.offlineStorage: OfflineStorage
@@ -167,91 +166,4 @@ internal suspend fun OfflineStorage.awaitReady() {
     OfflineStorageState.Loading -> error("Initialization has not completed")
     UnspecifiedOfflineStorageState -> error("UnspecifiedOfflineStorageState is never reported")
   }
-}
-
-/** The runtime-independent part of an [OfflineStorage] implementation. */
-internal interface OfflineStorageBackend : OfflineStorage, AutoCloseable {
-  /** Rejects startup and new work immediately; native resource release completes separately. */
-  override fun close()
-
-  /**
-   * Installs the check that every pack operation runs before touching the backend. The runtime
-   * calls this once, before it hands the storage to callers.
-   */
-  fun bindToRuntime(requireRuntimeOpen: () -> Unit)
-}
-
-/** Checks that the runtime is open before each operation. The runtime closes it. */
-internal class RuntimeBoundOfflineStorage(
-  private val delegate: OfflineStorageBackend,
-  private val requireRuntimeOpen: () -> Unit,
-) : OfflineStorage, AutoCloseable {
-  init {
-    delegate.bindToRuntime(requireRuntimeOpen)
-  }
-
-  override fun close() = delegate.close()
-
-  override val state: StateFlow<OfflineStorageState>
-    get() = delegate.state
-
-  override suspend fun create(
-    definition: OfflinePackDefinition,
-    metadata: ByteArray,
-  ): OfflinePack {
-    requireRuntimeOpen()
-    return delegate.create(definition, metadata)
-  }
-
-  override fun resume(pack: OfflinePack) {
-    requireRuntimeOpen()
-    delegate.resume(pack)
-  }
-
-  override fun pause(pack: OfflinePack) {
-    requireRuntimeOpen()
-    delegate.pause(pack)
-  }
-
-  override suspend fun delete(pack: OfflinePack) {
-    requireRuntimeOpen()
-    delegate.delete(pack)
-  }
-
-  override suspend fun invalidate(pack: OfflinePack) {
-    requireRuntimeOpen()
-    delegate.invalidate(pack)
-  }
-
-  override suspend fun mergeDatabase(databaseFile: Path): Set<OfflinePack> {
-    requireRuntimeOpen()
-    return delegate.mergeDatabase(databaseFile)
-  }
-
-  override suspend fun invalidateAmbientCache() {
-    requireRuntimeOpen()
-    delegate.invalidateAmbientCache()
-  }
-
-  override suspend fun clearAmbientCache() {
-    requireRuntimeOpen()
-    delegate.clearAmbientCache()
-  }
-
-  override suspend fun setMaximumAmbientCacheSize(sizeBytes: Long) {
-    require(sizeBytes >= 0) { "sizeBytes must not be negative, was $sizeBytes" }
-    requireRuntimeOpen()
-    delegate.setMaximumAmbientCacheSize(sizeBytes)
-  }
-
-  // Packs are counted, not listed: a pack definition's style URL can contain an access token.
-  override fun toString(): String =
-    when (val current = state.value) {
-      OfflineStorageState.Loading -> formatToString("OfflineStorage", "state" to "Loading")
-      is OfflineStorageState.Ready ->
-        formatToString("OfflineStorage", "state" to "Ready", "packs" to current.packs.size)
-      is OfflineStorageState.Failed ->
-        formatToString("OfflineStorage", "state" to "Failed", "cause" to current.cause)
-      UnspecifiedOfflineStorageState -> formatToString("OfflineStorage", "state" to current)
-    }
 }

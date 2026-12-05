@@ -339,15 +339,20 @@ internal sealed interface NativeResourceRoute {
   data class Read(val url: String) : NativeResourceRoute
 }
 
-/** Chooses the loader for [request]. */
+/**
+ * Chooses the loader for [request] by its URL after [MapRequestInterceptor.rewriteUrl]: the
+ * application provider when it accepts that URL, then MapLibre's loader for network URLs, then the
+ * packaged-resource reader.
+ */
 internal fun MapResourceConfig.nativeRoute(request: ResourceRequestInfo): NativeResourceRoute {
-  val incoming = MapResourceRequest(request.resolvedUrl.orEmpty(), request.kind.toCommon())
-  return when (val route = route(incoming)) {
-    is MapResourceRoute.Load ->
-      NativeResourceRoute.Load(route.provider, request.toLoadRequest(url = route.request.url))
-    is MapResourceRoute.Fetch ->
-      if (isMapLibresToFetch(route.request.url)) NativeResourceRoute.Fetch
-      else NativeResourceRoute.Read(route.request.url)
+  val kind = request.kind.toCommon()
+  val url = interceptor.rewrittenUrl(MapResourceRequest(request.resolvedUrl.orEmpty(), kind))
+  val provider = provider
+  return when {
+    provider != null && provider.acceptsOrDeclines(MapResourceRequest(url, kind)) ->
+      NativeResourceRoute.Load(provider, request.toLoadRequest(url = url))
+    isMapLibresToFetch(url) -> NativeResourceRoute.Fetch
+    else -> NativeResourceRoute.Read(url)
   }
 }
 

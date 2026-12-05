@@ -91,6 +91,29 @@ class MlnFfiResourceProviderTest {
   }
 
   @Test
+  fun the_provider_classifies_the_rewritten_url() {
+    var accepted: MapResourceRequest? = null
+    val provider =
+      MapResourceProvider(
+        accepts = {
+          accepted = it
+          it.url.startsWith("app:")
+        },
+        load = { MapResourceLoad.Bytes(ByteArray(0)) },
+      )
+    val config =
+      MapResourceConfig(
+        interceptor = MapRequestInterceptor(rewriteUrl = { "app://style.json" }),
+        provider = provider,
+      )
+
+    val route = config.nativeRoute(request("custom://style.json"))
+    assertEquals(MapResourceRequest("app://style.json", MapResourceKind.Style), accepted)
+    assertTrue(route is NativeResourceRoute.Load)
+    assertEquals(provider, route.provider)
+  }
+
+  @Test
   fun a_provider_load_keeps_the_style_url_as_the_requested_url() {
     val provider = MapResourceProvider("app") { ByteArray(0) }
     val config =

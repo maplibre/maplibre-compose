@@ -3,8 +3,6 @@
 package org.maplibre.compose.offline
 
 import kotlin.concurrent.Volatile
-import kotlin.concurrent.atomics.AtomicReference
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
@@ -27,6 +25,7 @@ import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.mlnffi.normalizeMlnFfiPath
 import org.maplibre.compose.resource.toCommon
+import org.maplibre.compose.util.formatToString
 import org.maplibre.nativeffi.CacheDatabaseOperation
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OfflineRegionDownloadState
@@ -41,9 +40,14 @@ import org.maplibre.nativeffi.RuntimeHandle
 /**
  * The MapLibre Native FFI offline storage that belongs to one map runtime. Every operation is one
  * native runtime operation, run in submission order, whose result completes the caller's wait.
+ *
+ * Every public operation first runs [requireRuntimeOpen], which throws [IllegalStateException] once
+ * the runtime that owns this storage is closed. The runtime closes this storage.
  */
-internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
-  OfflineStorageBackend, OfflinePackOwner {
+internal class MlnFfiOfflineStorage(
+  private val owner: MlnFfiRuntime,
+  internal val requireRuntimeOpen: () -> Unit,
+) : OfflineStorage, AutoCloseable {
 
   private val options = owner.options
   private val scope = CoroutineScope(SupervisorJob() + owner.mainDispatcher)
@@ -58,8 +62,6 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
   private val packsById = mutableMapOf<Long, OfflinePack>()
   private val lock = reentrantLock()
   @Volatile private var open = true
-
-  @OptIn(ExperimentalAtomicApi::class) private val runtimeGuard = AtomicReference<() -> Unit> {}
 
   override val state: StateFlow<OfflineStorageState> = storageState.asStateFlow()
 
@@ -109,21 +111,12 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
       }
   }
 
-  @OptIn(ExperimentalAtomicApi::class)
-  override fun bindToRuntime(requireRuntimeOpen: () -> Unit) {
-    runtimeGuard.store(requireRuntimeOpen)
-  }
-
-  @OptIn(ExperimentalAtomicApi::class)
-  override fun requireRuntimeOpen() {
-    runtimeGuard.load()()
-  }
-
   private fun failStartup(error: Throwable) {
     storageState.compareAndSet(OfflineStorageState.Loading, OfflineStorageState.Failed(error))
   }
 
   override suspend fun create(definition: OfflinePackDefinition, metadata: ByteArray): OfflinePack {
+    requireRuntimeOpen()
     val ffiDefinition = definition.toFfiRegionDefinition()
     val runtime = awaitRuntime()
     return finishing {
@@ -140,16 +133,19 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
   }
 
   override fun resume(pack: OfflinePack) {
+    requireRuntimeOpen()
     requireOwned(pack)
     setDownloadState(pack, OfflineRegionDownloadState.ACTIVE)
   }
 
   override fun pause(pack: OfflinePack) {
+    requireRuntimeOpen()
     requireOwned(pack)
     setDownloadState(pack, OfflineRegionDownloadState.INACTIVE)
   }
 
   override suspend fun delete(pack: OfflinePack) {
+    requireRuntimeOpen()
     requireOwned(pack)
     val runtime = awaitRuntime()
     finishing {
@@ -165,6 +161,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
   }
 
   override suspend fun invalidate(pack: OfflinePack) {
+    requireRuntimeOpen()
     requireOwned(pack)
     val runtime = awaitRuntime()
     run("invalidate offline pack ${pack.regionId}") {
@@ -173,6 +170,7 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
   }
 
   override suspend fun mergeDatabase(databaseFile: Path): Set<OfflinePack> {
+    requireRuntimeOpen()
     val sourceFile = normalizeMlnFfiPath(databaseFile)
     require(sourceFile != options.cacheFile) {
       "The source database must differ from this storage's database"
@@ -195,23 +193,29 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
   }
 
   override suspend fun invalidateAmbientCache() {
+    requireRuntimeOpen()
     runCacheDatabaseOperation("invalidate the ambient cache", CacheDatabaseOperation.INVALIDATE)
   }
 
   override suspend fun clearAmbientCache() {
+    requireRuntimeOpen()
     runCacheDatabaseOperation("clear the ambient cache", CacheDatabaseOperation.CLEAR)
   }
 
   override suspend fun setMaximumAmbientCacheSize(sizeBytes: Long) {
+    require(sizeBytes >= 0) { "sizeBytes must not be negative, was $sizeBytes" }
+    requireRuntimeOpen()
     // Lowering the budget evicts ambient resources to fit; offline packs are left alone.
     val runtime = awaitRuntime()
     run("set the maximum ambient cache size to $sizeBytes bytes") {
-      require(sizeBytes >= 0) { "The maximum ambient cache size must not be negative" }
       runtime.setMaximumAmbientCacheSize(sizeBytes.toULong()).await()
     }
   }
 
-  /** Rejects further work immediately. Operations native already accepted still finish. */
+  /**
+   * Rejects startup and further work immediately. Operations native already accepted still finish,
+   * and native resource release completes separately.
+   */
   override fun close() {
     open = false
     // Background reads and status refreshes stop; a caller's own operation keeps its wait.
@@ -226,8 +230,11 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
     require(pack.owner === this) { "The offline pack belongs to a different offline storage" }
   }
 
-  /** Backs [OfflinePack.setMetadata]; the pack itself holds no native state. */
-  override suspend fun updateMetadata(pack: OfflinePack, metadata: ByteArray) {
+  /**
+   * Backs [OfflinePack.setMetadata], which checks [requireRuntimeOpen] first; the pack itself holds
+   * no native state.
+   */
+  suspend fun updateMetadata(pack: OfflinePack, metadata: ByteArray) {
     val runtime = awaitRuntime()
     finishing {
       val info =
@@ -432,7 +439,19 @@ internal class MlnFfiOfflineStorage(private val owner: MlnFfiRuntime) :
         )
       }
     }
+
   // endregion
+
+  // Packs are counted, not listed: a pack definition's style URL can contain an access token.
+  override fun toString(): String =
+    when (val current = state.value) {
+      OfflineStorageState.Loading -> formatToString("OfflineStorage", "state" to "Loading")
+      is OfflineStorageState.Ready ->
+        formatToString("OfflineStorage", "state" to "Ready", "packs" to current.packs.size)
+      is OfflineStorageState.Failed ->
+        formatToString("OfflineStorage", "state" to "Failed", "cause" to current.cause)
+      UnspecifiedOfflineStorageState -> formatToString("OfflineStorage", "state" to current)
+    }
 }
 
 /** The region events that [MlnFfiOfflineStorage] handles. */

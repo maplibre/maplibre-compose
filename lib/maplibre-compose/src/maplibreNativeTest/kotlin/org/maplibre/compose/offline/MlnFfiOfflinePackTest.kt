@@ -329,7 +329,7 @@ class MlnFfiOfflinePackTest {
 
   private suspend fun storage(options: MlnFfiRuntimeOptions = this.options): MlnFfiOfflineStorage {
     val owner = MlnFfiRuntime(options)
-    val storage = MlnFfiOfflineStorage(owner)
+    val storage = MlnFfiOfflineStorage(owner) {}
     owners[storage] = owner
     owner.start()
     storage.awaitReady()
