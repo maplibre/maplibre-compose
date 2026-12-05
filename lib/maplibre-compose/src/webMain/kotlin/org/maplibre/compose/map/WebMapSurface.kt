@@ -53,6 +53,9 @@ internal class WebMapSurface(
       if (value) requestFrame() else cancelFrame()
     }
 
+  override val drawsFrames: Boolean
+    get() = isActive
+
   init {
     element.style.overflow = "hidden"
     element.style.width = "100%"

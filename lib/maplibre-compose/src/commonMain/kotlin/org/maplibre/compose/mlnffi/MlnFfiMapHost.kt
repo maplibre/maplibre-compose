@@ -75,6 +75,13 @@ internal interface MlnFfiMapHostSession {
   val frameDemands: MlnFfiFrameDemands
     get() = MlnFfiFrameDemands.OnRedraw
 
+  /**
+   * Whether the host draws the frames it schedules. A paused host draws none, so the session gets
+   * no frame demands until the host asks for a frame again.
+   */
+  val drawsFrames: Boolean
+    get() = true
+
   /** Asks the host to schedule another frame. Safe to call from any thread; requests coalesce. */
   fun requestFrame()
 
