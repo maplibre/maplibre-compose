@@ -261,7 +261,9 @@ class AppleMapPresentationTest {
     val presentation = f.present()
     val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
     val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
-    fun native() = (f.state.currentMapAttachment?.adapter as? MlnFfiMapSession)?.presentation
+    fun native() =
+      (f.state.currentMapAttachment?.adapter as? MlnFfiMapSession)?.presentation
+        as? NativePresentation
     // Each step waits on the session's own bookkeeping, not on a drawn frame, which a window that
     // isn't on screen may not get in time.
     try {
