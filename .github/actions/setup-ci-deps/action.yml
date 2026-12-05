@@ -131,7 +131,7 @@ runs:
         # tree extracted by an older one: bin paths and `.mise-bins` layout
         # differ, and `mise install --locked` then reports the version already
         # installed without rewriting those files.
-        mise_version="2026.11.14"
+        mise_version="2026.12.3"
         prefix="toolchains-v1-${{ runner.os }}-${{ runner.arch }}-${ImageOS:-unknown}-mise${mise_version}"
         echo "prefix=${prefix}" >> "$GITHUB_OUTPUT"
         echo "key=${prefix}-${{ hashFiles('mise.toml', 'mise.lock') }}" >> "$GITHUB_OUTPUT"
@@ -167,7 +167,7 @@ runs:
         MISE_NO_HOOKS: "1"
       with:
         # Keep in sync with mise_version in "Compute toolchain cache key".
-        version: 2026.11.14
+        version: 2026.12.3
         cache: false
 
     - name: Save toolchains
@@ -205,16 +205,20 @@ runs:
       if: ${{ inputs.dprint-cache == 'true' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
+        # dprint 0.66 also stores the incremental cache under node_modules/.cache/dprint
+        # when a node_modules directory exists.
         path: |
           ~/.cache/dprint
           ~/Library/Caches/dprint
           ~/AppData/Local/dprint
+          node_modules/.cache/dprint
+          docs/node_modules/.cache/dprint
         key:
-          dprint-v1-${{ runner.os }}-${{ runner.arch }}-${{
+          dprint-v2-${{ runner.os }}-${{ runner.arch }}-${{
           hashFiles('dprint.jsonc') }}-${{ github.sha }}
         restore-keys: |
-          dprint-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('dprint.jsonc') }}-
-          dprint-v1-${{ runner.os }}-${{ runner.arch }}-
+          dprint-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('dprint.jsonc') }}-
+          dprint-v2-${{ runner.os }}-${{ runner.arch }}-
 
     # The one network fetch no cache covers, and it fails often enough to retry.
     - name: Prepare Gradle wrapper

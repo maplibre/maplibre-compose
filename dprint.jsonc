@@ -54,8 +54,8 @@
   "plugins": [
     "npm:@dprint/exec@0.9.0/plugin.json@d4f708dc00798b51013ca4e7c26a86656bfb31e7255cdcde28a487f86813e34d",
     "https://plugins.dprint.dev/sargunv/ktfmt-0.65.0.json@d355d4440dda00c0e315b5c39669f417bcfa76b64b68591fa1818f7a1f6b1005",
-    "npm:@dprint/ruff@0.12.3@2109177d4816eab2301c9e6e32c158bc4862bbdceea11c9d7d9cc4c98cf1363b",
-    "npm:@dprint/oxc@0.52.0@8d2aabbbd9ad02aa304af49c217b50dcc30b75f0f10605781a4fd0ffdb01272b",
+    "npm:@dprint/ruff@0.12.4@077438f2d4a0c4261dce3bad29c65698018a4124fd54ba4b08d7d6ff3c7d2844",
+    "npm:@dprint/oxc@0.53.1@da33581b323a0516f9f9d71c3422175277de2be34cc7627c5f6816a3c09d422d",
     "npm:dprint-plugin-markup@0.28.0@e011a6bdf3e84ca8870748478499f971d819022f62b48c6806aecdb3434a796c",
   ],
 }
