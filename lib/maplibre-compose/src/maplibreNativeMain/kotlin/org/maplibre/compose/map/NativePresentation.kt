@@ -218,6 +218,7 @@ internal class NativePresentation(
       if (targetReleased || releaseRequested) return
       targetReleased = true
       ready = false
+      releaseCount++
       try {
         await(current, current.releaseTarget())
       } catch (error: MaplibreException) {
@@ -273,6 +274,10 @@ internal class NativePresentation(
 
   @Volatile
   internal var resizeCount: Int = 0
+    private set
+
+  @Volatile
+  internal var releaseCount: Int = 0
     private set
 
   /** Renderer-thread state, read by tests. */
