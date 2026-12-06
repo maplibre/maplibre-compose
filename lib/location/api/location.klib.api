@@ -297,6 +297,8 @@ final class org.maplibre.compose.location/HeadingRequest { // org.maplibre.compo
         final var minimumInterval // org.maplibre.compose.location/HeadingRequest.Builder.minimumInterval|{}minimumInterval[0]
             final fun <get-minimumInterval>(): kotlin.time/Duration // org.maplibre.compose.location/HeadingRequest.Builder.minimumInterval.<get-minimumInterval>|<get-minimumInterval>(){}[0]
             final fun <set-minimumInterval>(kotlin.time/Duration) // org.maplibre.compose.location/HeadingRequest.Builder.minimumInterval.<set-minimumInterval>|<set-minimumInterval>(kotlin.time.Duration){}[0]
+
+        final fun toString(): kotlin/String // org.maplibre.compose.location/HeadingRequest.Builder.toString|toString(){}[0]
     }
 
     final object Companion { // org.maplibre.compose.location/HeadingRequest.Companion|null[0]
@@ -379,6 +381,8 @@ final class org.maplibre.compose.location/LocationRequest { // org.maplibre.comp
         final var minimumInterval // org.maplibre.compose.location/LocationRequest.Builder.minimumInterval|{}minimumInterval[0]
             final fun <get-minimumInterval>(): kotlin.time/Duration // org.maplibre.compose.location/LocationRequest.Builder.minimumInterval.<get-minimumInterval>|<get-minimumInterval>(){}[0]
             final fun <set-minimumInterval>(kotlin.time/Duration) // org.maplibre.compose.location/LocationRequest.Builder.minimumInterval.<set-minimumInterval>|<set-minimumInterval>(kotlin.time.Duration){}[0]
+
+        final fun toString(): kotlin/String // org.maplibre.compose.location/LocationRequest.Builder.toString|toString(){}[0]
     }
 
     final object Companion { // org.maplibre.compose.location/LocationRequest.Companion|null[0]
@@ -397,6 +401,7 @@ final class org.maplibre.compose.location/SystemSettingsLauncher { // org.maplib
 
     final fun openApplicationSettings(): kotlin/Boolean // org.maplibre.compose.location/SystemSettingsLauncher.openApplicationSettings|openApplicationSettings(){}[0]
     final fun openLocationServicesSettings(): kotlin/Boolean // org.maplibre.compose.location/SystemSettingsLauncher.openLocationServicesSettings|openLocationServicesSettings(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.location/SystemSettingsLauncher.toString|toString(){}[0]
 }
 
 final object org.maplibre.compose.location/UnsupportedLocationProvider : org.maplibre.compose.location/LocationProvider { // org.maplibre.compose.location/UnsupportedLocationProvider|null[0]
@@ -423,6 +428,7 @@ final class org.maplibre.compose.location/AppleLocationPermissionRequester : kot
 
     final fun close() // org.maplibre.compose.location/AppleLocationPermissionRequester.close|close(){}[0]
     final fun requestForegroundPermission() // org.maplibre.compose.location/AppleLocationPermissionRequester.requestForegroundPermission|requestForegroundPermission(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.location/AppleLocationPermissionRequester.toString|toString(){}[0]
 }
 
 // Targets: [apple]
@@ -434,6 +440,7 @@ final class org.maplibre.compose.location/AppleLocationProvider : org.maplibre.c
 
     final fun close() // org.maplibre.compose.location/AppleLocationProvider.close|close(){}[0]
     final fun requestPermission() // org.maplibre.compose.location/AppleLocationProvider.requestPermission|requestPermission(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.location/AppleLocationProvider.toString|toString(){}[0]
     final fun updates(org.maplibre.compose.location/LocationRequest): kotlinx.coroutines.flow/Flow<org.maplibre.compose.location/LocationEvent> // org.maplibre.compose.location/AppleLocationProvider.updates|updates(org.maplibre.compose.location.LocationRequest){}[0]
 }
 
@@ -444,6 +451,7 @@ final fun (platform.CoreLocation/CLLocation).org.maplibre.compose.location/asMap
 final class org.maplibre.compose.location/IosHeadingProvider : org.maplibre.compose.location/HeadingProvider { // org.maplibre.compose.location/IosHeadingProvider|null[0]
     constructor <init>() // org.maplibre.compose.location/IosHeadingProvider.<init>|<init>(){}[0]
 
+    final fun toString(): kotlin/String // org.maplibre.compose.location/IosHeadingProvider.toString|toString(){}[0]
     final fun updates(org.maplibre.compose.location/HeadingRequest): kotlinx.coroutines.flow/Flow<org.maplibre.compose.location/HeadingEvent> // org.maplibre.compose.location/IosHeadingProvider.updates|updates(org.maplibre.compose.location.HeadingRequest){}[0]
 }
 
@@ -457,6 +465,7 @@ final class org.maplibre.compose.location/WebLocationPermissionRequester { // or
         final fun <get-status>(): kotlinx.coroutines.flow/StateFlow<org.maplibre.compose.location/LocationPermission> // org.maplibre.compose.location/WebLocationPermissionRequester.status.<get-status>|<get-status>(){}[0]
 
     final fun requestForegroundPermission() // org.maplibre.compose.location/WebLocationPermissionRequester.requestForegroundPermission|requestForegroundPermission(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.location/WebLocationPermissionRequester.toString|toString(){}[0]
 }
 
 // Targets: [js, wasmJs]
@@ -469,5 +478,6 @@ final class org.maplibre.compose.location/WebLocationProvider : org.maplibre.com
         final fun <get-permission>(): kotlinx.coroutines.flow/StateFlow<org.maplibre.compose.location/LocationPermission> // org.maplibre.compose.location/WebLocationProvider.permission.<get-permission>|<get-permission>(){}[0]
 
     final fun requestPermission() // org.maplibre.compose.location/WebLocationProvider.requestPermission|requestPermission(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.location/WebLocationProvider.toString|toString(){}[0]
     final fun updates(org.maplibre.compose.location/LocationRequest): kotlinx.coroutines.flow/Flow<org.maplibre.compose.location/LocationEvent> // org.maplibre.compose.location/WebLocationProvider.updates|updates(org.maplibre.compose.location.LocationRequest){}[0]
 }

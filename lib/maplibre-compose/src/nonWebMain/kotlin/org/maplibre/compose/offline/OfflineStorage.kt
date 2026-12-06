@@ -6,6 +6,8 @@ import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.io.files.Path
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyMutableCollection
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.MapRuntime
 
@@ -46,6 +48,10 @@ public sealed interface OfflineStorage {
    */
   public suspend fun create(
     definition: OfflinePackDefinition,
+    @IntentionallyMutableCollection(
+      reason = ExemptionReason.API_DESIGN,
+      description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+    )
     metadata: ByteArray = ByteArray(0),
   ): OfflinePack
 

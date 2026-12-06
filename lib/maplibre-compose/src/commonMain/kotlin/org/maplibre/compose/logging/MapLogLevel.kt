@@ -12,6 +12,8 @@ import androidx.compose.runtime.Immutable
 public sealed class MapLogLevel(internal val severity: Int) : Comparable<MapLogLevel> {
   final override fun compareTo(other: MapLogLevel): Int = severity.compareTo(other.severity)
 
+  override fun toString(): String = this::class.simpleName ?: "MapLogLevel(severity=$severity)"
+
   /** The least severe level: detail for debugging. */
   public data object Debug : MapLogLevel(10)
 

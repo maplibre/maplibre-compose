@@ -321,6 +321,8 @@ internal constructor(
 
   internal fun checkOpen(): Unit = standalone.checkOpen()
 
+  override fun toString(): String = "AppleMapPresentation(state=$state)"
+
   /**
    * The presentation's use of one layer. Closed or replaced bindings ignore updates. The binding
    * retains the layer while bound; the renderer retains it until queued detachment completes. Close
@@ -353,6 +355,8 @@ internal constructor(
       detachments.removeAll { it.isCompleted && it.getCompleted().isSuccess }
       detachments += controller.surfaceDestroyed(layer)
     }
+
+    override fun toString(): String = "AppleMapPresentation.LayerBinding(extent=$extent)"
 
     /** Updates the physical size and density together. */
     public fun update(width: Int, height: Int, density: Float) {

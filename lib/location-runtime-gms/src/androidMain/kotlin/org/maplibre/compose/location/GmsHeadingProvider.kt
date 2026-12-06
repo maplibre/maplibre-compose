@@ -44,6 +44,8 @@ internal constructor(
     orientationClient: FusedOrientationProviderClient,
   ) : this(orientationClient, SystemClock::elapsedRealtimeNanos)
 
+  override fun toString(): String = "GmsHeadingProvider()"
+
   override fun updates(request: HeadingRequest): Flow<HeadingEvent> =
     callbackFlow<HeadingEvent> {
         val deviceOrientationRequest =

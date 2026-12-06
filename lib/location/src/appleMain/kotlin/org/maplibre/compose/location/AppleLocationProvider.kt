@@ -61,6 +61,8 @@ internal constructor(
 
   override fun close(): Unit = requester.close()
 
+  override fun toString(): String = "AppleLocationProvider(permission=${permission.value})"
+
   @OptIn(ExperimentalCoroutinesApi::class)
   override fun updates(request: LocationRequest): Flow<LocationEvent> =
     permission.flatMapLatest { status ->

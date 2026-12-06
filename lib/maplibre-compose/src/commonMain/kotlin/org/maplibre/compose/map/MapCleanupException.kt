@@ -15,6 +15,8 @@ internal constructor(resourceName: String, failures: List<Throwable>) :
     require(this.failures.isNotEmpty()) { "A cleanup exception must contain at least one failure" }
     this.failures.drop(1).forEach(::addSuppressed)
   }
+
+  override fun toString(): String = super.toString()
 }
 
 internal fun List<Throwable>.cleanupResult(resourceName: String): Result<Unit> =

@@ -76,6 +76,9 @@ internal constructor(
   override val permission: StateFlow<LocationPermission>
     get() = permissionDelegate?.permission ?: super.permission
 
+  override fun toString(): String =
+    "GmsLocationProvider(backendId=$backendId, permission=${permission.value})"
+
   @MainThread
   override fun requestPermission() {
     if (permissionDelegate != null) {

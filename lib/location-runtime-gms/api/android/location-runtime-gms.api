@@ -1,5 +1,6 @@
 public final class org/maplibre/compose/location/GmsHeadingProvider : org/maplibre/compose/location/HeadingProvider {
 	public fun <init> (Lcom/google/android/gms/location/FusedOrientationProviderClient;)V
+	public fun toString ()Ljava/lang/String;
 	public fun updates (Lorg/maplibre/compose/location/HeadingRequest;)Lkotlinx/coroutines/flow/Flow;
 }
 
@@ -10,6 +11,7 @@ public final class org/maplibre/compose/location/GmsLocationBackend : org/maplib
 	public fun getId ()Ljava/lang/String;
 	public fun getPriority ()I
 	public fun isAvailable (Landroid/content/Context;)Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/GmsLocationProvider : org/maplibre/compose/location/LocationProvider {
@@ -20,6 +22,7 @@ public final class org/maplibre/compose/location/GmsLocationProvider : org/mapli
 	public fun getBackendId ()Ljava/lang/String;
 	public fun getPermission ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun requestPermission ()V
+	public fun toString ()Ljava/lang/String;
 	public fun updates (Lorg/maplibre/compose/location/LocationRequest;)Lkotlinx/coroutines/flow/Flow;
 }
 

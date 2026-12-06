@@ -44,6 +44,10 @@ internal constructor(
 
   /** Current foreground location permission, updated when Core Location reports a change. */
   public val status: StateFlow<LocationPermission> = mutableStatus
+
+  override fun toString(): String =
+    "AppleLocationPermissionRequester(status=${status.value}, closed=${manager == null})"
+
   private var requestPending = false
 
   private val delegate =

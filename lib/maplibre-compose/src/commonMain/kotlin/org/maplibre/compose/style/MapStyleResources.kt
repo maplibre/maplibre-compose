@@ -117,6 +117,8 @@ public class StyleSources internal constructor(private val style: MapStyleState)
 
   /** Iterates over the current loaded sources in engine style order. */
   override fun iterator(): Iterator<SourceHandle> = style.sourceHandles().values.iterator()
+
+  override fun toString(): String = "StyleSources(count=${style.sourceHandles().size})"
 }
 
 /** Provides lookup and iteration for the current loaded layers. */
@@ -128,6 +130,8 @@ public class StyleLayers internal constructor(private val style: MapStyleState) 
 
   /** Iterates over the current loaded layers from bottom to top. */
   override fun iterator(): Iterator<LayerHandle> = style.layerHandles().values.iterator()
+
+  override fun toString(): String = "StyleLayers(count=${style.layerHandles().size})"
 }
 
 /**
@@ -161,6 +165,8 @@ public class StyleImages internal constructor(private val style: MapStyleState) 
   /** Queries the engine after earlier resource commands; null means absent or unavailable. */
   public suspend operator fun get(id: String): StyleImageHandle? =
     style.owner.resourceCommands.image(id)
+
+  override fun toString(): String = "StyleImages(style=$style)"
 }
 
 /**
@@ -206,6 +212,8 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
   public fun setPlacementTransitions(enabled: Boolean) {
     style.setPlacementTransitions(enabled)
   }
+
+  override fun toString(): String = "StyleTransition(style=$style)"
 }
 
 /**
@@ -228,6 +236,8 @@ public class StyleLight internal constructor(private val style: MapStyleState) {
   public fun set(light: Light) {
     style.setLight(light)
   }
+
+  override fun toString(): String = "StyleLight(style=$style)"
 }
 
 /**
@@ -253,6 +263,8 @@ public class StyleSky internal constructor(private val style: MapStyleState) {
   public fun set(sky: Sky?) {
     style.setSky(sky)
   }
+
+  override fun toString(): String = "StyleSky(style=$style)"
 }
 
 /**
@@ -278,4 +290,6 @@ public class StyleProjection internal constructor(private val style: MapStyleSta
   public fun set(projection: Projection) {
     style.setProjection(projection)
   }
+
+  override fun toString(): String = "StyleProjection(style=$style)"
 }

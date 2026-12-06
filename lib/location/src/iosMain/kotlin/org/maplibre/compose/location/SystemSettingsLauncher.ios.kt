@@ -21,4 +21,7 @@ public actual class SystemSettingsLauncher {
 
   /** Returns `false`; iOS exposes no URL that opens the system Location Services screen. */
   public actual fun openLocationServicesSettings(): Boolean = false
+
+  public actual override fun toString(): String =
+    "SystemSettingsLauncher(canOpenApplicationSettings=$canOpenApplicationSettings, canOpenLocationServicesSettings=$canOpenLocationServicesSettings)"
 }

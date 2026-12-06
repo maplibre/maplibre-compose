@@ -1,5 +1,7 @@
 package org.maplibre.compose.expression.dsl
 
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyPairOrTriple
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
@@ -24,6 +26,10 @@ import org.maplibre.compose.expression.value.InterpolatableValue
 public fun <T : ExpressionValue?> step(
   input: Expression<FloatValue>,
   fallback: Expression<T>,
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's `input to output` stop DSL syntax.",
+  )
   vararg stops: Pair<Number, Expression<T>>,
 ): Expression<T> = call("step", listOf(input, fallback) + stopArguments(stops))
 
@@ -56,6 +62,10 @@ private fun stopArguments(stops: Array<out Pair<Number, Expression<*>>>): List<E
 public fun <T, V : InterpolatableValue<T>> interpolate(
   type: Interpolation,
   input: Expression<FloatValue>,
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's `input to output` stop DSL syntax.",
+  )
   vararg stops: Pair<Number, Expression<V>>,
 ): Expression<V> = call("interpolate", listOf(verbatim(type.json), input) + stopArguments(stops))
 
@@ -83,6 +93,10 @@ public fun <T, V : InterpolatableValue<T>> interpolate(
 public fun interpolateHcl(
   type: Interpolation,
   input: Expression<FloatValue>,
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's `input to output` stop DSL syntax.",
+  )
   vararg stops: Pair<Number, Expression<ColorValue>>,
 ): Expression<ColorValue> =
   call("interpolate-hcl", listOf(verbatim(type.json), input) + stopArguments(stops))
@@ -97,6 +111,10 @@ public fun interpolateHcl(
 public fun interpolateLab(
   type: Interpolation,
   input: Expression<FloatValue>,
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's `input to output` stop DSL syntax.",
+  )
   vararg stops: Pair<Number, Expression<ColorValue>>,
 ): Expression<ColorValue> =
   call("interpolate-lab", listOf(verbatim(type.json), input) + stopArguments(stops))

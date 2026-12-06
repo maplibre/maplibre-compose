@@ -1335,6 +1335,7 @@ public final class org/maplibre/compose/interaction/ClickEvent {
 	public final fun getPosition ()Lorg/maplibre/spatialk/geojson/Position;
 	public final fun getScreenOffset-RKDOV3M ()J
 	public final fun getUptimeMillis ()J
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class org/maplibre/compose/interaction/ClickHandler {
@@ -1383,6 +1384,7 @@ public final class org/maplibre/compose/interaction/FeatureClickEvent {
 	public final fun getPosition ()Lorg/maplibre/spatialk/geojson/Position;
 	public final fun getScreenOffset-RKDOV3M ()J
 	public final fun getUptimeMillis ()J
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class org/maplibre/compose/interaction/FeatureClickHandler {
@@ -1948,6 +1950,7 @@ public final class org/maplibre/compose/layer/LayerProperties {
 	public final fun root (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
 	public final fun root (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;)V
 	public static synthetic fun root$default (Lorg/maplibre/compose/layer/LayerProperties;Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;ILjava/lang/Object;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/layer/LayerSummary {
@@ -2381,6 +2384,7 @@ public final class org/maplibre/compose/location/LocationState {
 	public final fun getStatus ()Lorg/maplibre/compose/location/LocationTrackingStatus;
 	public final fun requestPermission ()V
 	public final fun retry ()V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/LocationStateKt {
@@ -2447,6 +2451,7 @@ public abstract class org/maplibre/compose/logging/MapLogLevel : java/lang/Compa
 	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun compareTo (Ljava/lang/Object;)I
 	public final fun compareTo (Lorg/maplibre/compose/logging/MapLogLevel;)I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/logging/MapLogLevel$Debug : org/maplibre/compose/logging/MapLogLevel {
@@ -2543,12 +2548,14 @@ public final class org/maplibre/compose/map/AndroidMapPresentation : java/lang/A
 	public final fun setInteractions (Lorg/maplibre/compose/interaction/MapInteractions;)V
 	public final fun setRenderOptions (Lorg/maplibre/compose/map/RenderOptions;)V
 	public final fun setViewportInsets (Landroidx/compose/foundation/layout/PaddingValues;)V
+	public fun toString ()Ljava/lang/String;
 	public final fun updateConfiguration (Landroid/content/res/Configuration;)V
 }
 
 public final class org/maplibre/compose/map/AndroidMapPresentation$SurfaceBinding : java/lang/AutoCloseable {
 	public static final field $stable I
 	public fun close ()V
+	public fun toString ()Ljava/lang/String;
 	public final fun update (IIF)V
 }
 
@@ -2575,6 +2582,7 @@ public final class org/maplibre/compose/map/LocalMapStateKt {
 public final class org/maplibre/compose/map/MapCleanupException : java/lang/RuntimeException {
 	public static final field $stable I
 	public final fun getFailures ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class org/maplibre/compose/map/MapEvent {
@@ -2654,6 +2662,7 @@ public final class org/maplibre/compose/map/MapEvent$StyleLoaded : org/maplibre/
 public final class org/maplibre/compose/map/MapHandleScope {
 	public static final field $stable I
 	public final fun getMap ()Lorg/maplibre/nativeffi/MapHandle;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/map/MapHandleScopeKt {
@@ -3169,6 +3178,7 @@ public final class org/maplibre/compose/network/MapResourceLoad$Bytes : org/mapl
 	public fun getExpires ()Lkotlin/time/Instant;
 	public fun getModified ()Lkotlin/time/Instant;
 	public final fun getMustRevalidate ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/network/MapResourceLoad$Failed : org/maplibre/compose/network/MapResourceLoad {
@@ -3180,6 +3190,7 @@ public final class org/maplibre/compose/network/MapResourceLoad$Failed : org/map
 	public fun getModified ()Lkotlin/time/Instant;
 	public final fun getReason-SpSJY78 ()Ljava/lang/String;
 	public final fun getRetryAfter ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/network/MapResourceLoad$NoContent : org/maplibre/compose/network/MapResourceLoad {
@@ -3189,6 +3200,7 @@ public final class org/maplibre/compose/network/MapResourceLoad$NoContent : org/
 	public synthetic fun <init> (Lkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getExpires ()Lkotlin/time/Instant;
 	public fun getModified ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/network/MapResourceLoad$NotModified : org/maplibre/compose/network/MapResourceLoad {
@@ -3198,6 +3210,7 @@ public final class org/maplibre/compose/network/MapResourceLoad$NotModified : or
 	public synthetic fun <init> (Lkotlin/time/Instant;Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getExpires ()Lkotlin/time/Instant;
 	public fun getModified ()Lkotlin/time/Instant;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/network/MapResourceLoadRequest {
@@ -3622,6 +3635,7 @@ public final class org/maplibre/compose/overlay/MapOverlay {
 	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/overlay/MapOverlay$Companion;
 	public fun <init> (Lkotlin/jvm/functions/Function3;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/overlay/MapOverlay$Companion {
@@ -3713,6 +3727,7 @@ public class org/maplibre/compose/overlay/ScaleBarMeasure$Default : org/maplibre
 	public fun getStops ()Ljava/util/List;
 	protected fun getText (DLorg/maplibre/spatialk/units/LengthUnit;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
 	public final fun getText-C9gXJnE (DLandroidx/compose/runtime/Composer;I)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/overlay/ScaleBarMeasure$FeetAndMiles : org/maplibre/compose/overlay/ScaleBarMeasure$Default {
@@ -4437,6 +4452,7 @@ public final class org/maplibre/compose/style/MutableMapStyleState {
 	public static final field $stable I
 	public final fun getBaseStyle ()Lorg/maplibre/compose/style/BaseStyle;
 	public final fun setBaseStyle (Lorg/maplibre/compose/style/BaseStyle;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class org/maplibre/compose/style/MutableStyleImageHandle : org/maplibre/compose/style/StyleImageHandle {
@@ -4585,6 +4601,7 @@ public final class org/maplibre/compose/style/StyleGlobalState {
 	public final fun get (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun resetProperty (Ljava/lang/String;)V
 	public final fun setProperty (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/style/StyleHandleException : java/lang/RuntimeException {
@@ -4602,18 +4619,21 @@ public final class org/maplibre/compose/style/StyleImages {
 	public final fun remove (Ljava/lang/String;)V
 	public final fun set (Ljava/lang/String;Lorg/maplibre/compose/style/ResolvedStyleImage;)V
 	public final fun setAll (Ljava/util/Map;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/style/StyleLayers : java/lang/Iterable, kotlin/jvm/internal/markers/KMappedMarker {
 	public static final field $stable I
 	public final fun get (Ljava/lang/String;)Lorg/maplibre/compose/layer/LayerHandle;
 	public fun iterator ()Ljava/util/Iterator;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/style/StyleLight {
 	public static final field $stable I
 	public final fun getProperty (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun set (Lorg/maplibre/compose/style/Light;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class org/maplibre/compose/style/StyleLoadState {
@@ -4656,12 +4676,14 @@ public final class org/maplibre/compose/style/StyleProjection {
 	public static final field $stable I
 	public final fun getProperty (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun set (Lorg/maplibre/compose/style/Projection;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/style/StyleSky {
 	public static final field $stable I
 	public final fun getProperty (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun set (Lorg/maplibre/compose/style/Sky;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/style/StyleSources : java/lang/Iterable, kotlin/jvm/internal/markers/KMappedMarker {
@@ -4684,6 +4706,7 @@ public final class org/maplibre/compose/style/StyleSources : java/lang/Iterable,
 	public final fun get (Lorg/maplibre/compose/source/Source;)Lorg/maplibre/compose/source/SourceHandle;
 	public final fun get (Lorg/maplibre/compose/source/VectorTileSource;)Lorg/maplibre/compose/source/VectorTileSourceHandle;
 	public fun iterator ()Ljava/util/Iterator;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/style/StyleTransition {
@@ -4692,6 +4715,7 @@ public final class org/maplibre/compose/style/StyleTransition {
 	public final fun placementTransitions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun set (Lorg/maplibre/compose/style/TransitionOptions;)V
 	public final fun setPlacementTransitions (Z)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/style/TransitionOptions {

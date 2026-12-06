@@ -3,6 +3,7 @@ package org.maplibre.compose.interaction
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.DpOffset
+import org.maplibre.compose.internal.formatToString
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -30,6 +31,17 @@ public class ClickEvent(
   public val pointerTypes: Set<PointerType> = pointerTypes.toSet()
   public val buttons: Set<PointerButton> = buttons.toSet()
   public val modifierKeys: Set<KeyModifier> = modifierKeys.toSet()
+
+  override fun toString(): String =
+    formatToString(
+      "ClickEvent",
+      "uptimeMillis" to uptimeMillis,
+      "screenOffset" to screenOffset,
+      "position" to position,
+      "pointerTypes" to pointerTypes,
+      "buttons" to buttons,
+      "modifierKeys" to modifierKeys,
+    )
 }
 
 /**

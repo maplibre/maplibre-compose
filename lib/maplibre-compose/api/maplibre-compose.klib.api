@@ -113,6 +113,7 @@ abstract interface org.maplibre.compose.overlay/ScaleBarMeasure { // org.maplibr
 
         final fun getText(org.maplibre.spatialk.units/Length, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Default.getText|getText(org.maplibre.spatialk.units.Length;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
         open fun getText(kotlin/Double, org.maplibre.spatialk.units/LengthUnit, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Default.getText|getText(kotlin.Double;org.maplibre.spatialk.units.LengthUnit;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+        open fun toString(): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Default.toString|toString(){}[0]
     }
 
     final object FeetAndMiles : org.maplibre.compose.overlay/ScaleBarMeasure.Default { // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles|null[0]
@@ -661,6 +662,8 @@ sealed interface org.maplibre.compose.network/MapResourceLoad { // org.maplibre.
             final fun <get-modified>(): kotlin.time/Instant? // org.maplibre.compose.network/MapResourceLoad.Bytes.modified.<get-modified>|<get-modified>(){}[0]
         final val mustRevalidate // org.maplibre.compose.network/MapResourceLoad.Bytes.mustRevalidate|{}mustRevalidate[0]
             final fun <get-mustRevalidate>(): kotlin/Boolean // org.maplibre.compose.network/MapResourceLoad.Bytes.mustRevalidate.<get-mustRevalidate>|<get-mustRevalidate>(){}[0]
+
+        final fun toString(): kotlin/String // org.maplibre.compose.network/MapResourceLoad.Bytes.toString|toString(){}[0]
     }
 
     final class Failed : org.maplibre.compose.network/MapResourceLoad { // org.maplibre.compose.network/MapResourceLoad.Failed|null[0]
@@ -676,6 +679,8 @@ sealed interface org.maplibre.compose.network/MapResourceLoad { // org.maplibre.
             final fun <get-reason>(): org.maplibre.compose.network/MapResourceError // org.maplibre.compose.network/MapResourceLoad.Failed.reason.<get-reason>|<get-reason>(){}[0]
         final val retryAfter // org.maplibre.compose.network/MapResourceLoad.Failed.retryAfter|{}retryAfter[0]
             final fun <get-retryAfter>(): kotlin.time/Instant? // org.maplibre.compose.network/MapResourceLoad.Failed.retryAfter.<get-retryAfter>|<get-retryAfter>(){}[0]
+
+        final fun toString(): kotlin/String // org.maplibre.compose.network/MapResourceLoad.Failed.toString|toString(){}[0]
     }
 
     final class NoContent : org.maplibre.compose.network/MapResourceLoad { // org.maplibre.compose.network/MapResourceLoad.NoContent|null[0]
@@ -685,6 +690,8 @@ sealed interface org.maplibre.compose.network/MapResourceLoad { // org.maplibre.
             final fun <get-expires>(): kotlin.time/Instant? // org.maplibre.compose.network/MapResourceLoad.NoContent.expires.<get-expires>|<get-expires>(){}[0]
         final val modified // org.maplibre.compose.network/MapResourceLoad.NoContent.modified|{}modified[0]
             final fun <get-modified>(): kotlin.time/Instant? // org.maplibre.compose.network/MapResourceLoad.NoContent.modified.<get-modified>|<get-modified>(){}[0]
+
+        final fun toString(): kotlin/String // org.maplibre.compose.network/MapResourceLoad.NoContent.toString|toString(){}[0]
     }
 
     final class NotModified : org.maplibre.compose.network/MapResourceLoad { // org.maplibre.compose.network/MapResourceLoad.NotModified|null[0]
@@ -694,6 +701,8 @@ sealed interface org.maplibre.compose.network/MapResourceLoad { // org.maplibre.
             final fun <get-expires>(): kotlin.time/Instant? // org.maplibre.compose.network/MapResourceLoad.NotModified.expires.<get-expires>|<get-expires>(){}[0]
         final val modified // org.maplibre.compose.network/MapResourceLoad.NotModified.modified|{}modified[0]
             final fun <get-modified>(): kotlin.time/Instant? // org.maplibre.compose.network/MapResourceLoad.NotModified.modified.<get-modified>|<get-modified>(){}[0]
+
+        final fun toString(): kotlin/String // org.maplibre.compose.network/MapResourceLoad.NotModified.toString|toString(){}[0]
     }
 }
 
@@ -1351,6 +1360,8 @@ final class org.maplibre.compose.interaction/ClickEvent { // org.maplibre.compos
         final fun <get-screenOffset>(): androidx.compose.ui.unit/DpOffset // org.maplibre.compose.interaction/ClickEvent.screenOffset.<get-screenOffset>|<get-screenOffset>(){}[0]
     final val uptimeMillis // org.maplibre.compose.interaction/ClickEvent.uptimeMillis|{}uptimeMillis[0]
         final fun <get-uptimeMillis>(): kotlin/Long // org.maplibre.compose.interaction/ClickEvent.uptimeMillis.<get-uptimeMillis>|<get-uptimeMillis>(){}[0]
+
+    final fun toString(): kotlin/String // org.maplibre.compose.interaction/ClickEvent.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.interaction/CurveMomentumBuilder { // org.maplibre.compose.interaction/CurveMomentumBuilder|null[0]
@@ -1399,6 +1410,8 @@ final class org.maplibre.compose.interaction/FeatureClickEvent { // org.maplibre
         final fun <get-screenOffset>(): androidx.compose.ui.unit/DpOffset // org.maplibre.compose.interaction/FeatureClickEvent.screenOffset.<get-screenOffset>|<get-screenOffset>(){}[0]
     final val uptimeMillis // org.maplibre.compose.interaction/FeatureClickEvent.uptimeMillis|{}uptimeMillis[0]
         final fun <get-uptimeMillis>(): kotlin/Long // org.maplibre.compose.interaction/FeatureClickEvent.uptimeMillis.<get-uptimeMillis>|<get-uptimeMillis>(){}[0]
+
+    final fun toString(): kotlin/String // org.maplibre.compose.interaction/FeatureClickEvent.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.interaction/FeatureHit { // org.maplibre.compose.interaction/FeatureHit|null[0]
@@ -1837,6 +1850,7 @@ final class org.maplibre.compose.layer/LayerProperties { // org.maplibre.compose
     final fun paintTransition(kotlin/String, org.maplibre.compose.style/TransitionOptions?) // org.maplibre.compose.layer/LayerProperties.paintTransition|paintTransition(kotlin.String;org.maplibre.compose.style.TransitionOptions?){}[0]
     final fun root(kotlin/String, kotlinx.serialization.json/JsonElement) // org.maplibre.compose.layer/LayerProperties.root|root(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
     final fun root(kotlin/String, org.maplibre.compose.expression/Expression<*>?, org.maplibre.compose.layer/LayerExpressionContext = ...) // org.maplibre.compose.layer/LayerProperties.root|root(kotlin.String;org.maplibre.compose.expression.Expression<*>?;org.maplibre.compose.layer.LayerExpressionContext){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.layer/LayerProperties.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.layer/LayerSummary { // org.maplibre.compose.layer/LayerSummary|null[0]
@@ -2331,6 +2345,7 @@ final class org.maplibre.compose.location/LocationState { // org.maplibre.compos
 
     final fun requestPermission() // org.maplibre.compose.location/LocationState.requestPermission|requestPermission(){}[0]
     final fun retry() // org.maplibre.compose.location/LocationState.retry|retry(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.location/LocationState.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.logging/MapLogRecord { // org.maplibre.compose.logging/MapLogRecord|null[0]
@@ -2351,11 +2366,15 @@ final class org.maplibre.compose.logging/MapLogRecord { // org.maplibre.compose.
 final class org.maplibre.compose.map/MapCleanupException : kotlin/RuntimeException { // org.maplibre.compose.map/MapCleanupException|null[0]
     final val failures // org.maplibre.compose.map/MapCleanupException.failures|{}failures[0]
         final fun <get-failures>(): kotlin.collections/List<kotlin/Throwable> // org.maplibre.compose.map/MapCleanupException.failures.<get-failures>|<get-failures>(){}[0]
+
+    final fun toString(): kotlin/String // org.maplibre.compose.map/MapCleanupException.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.map/MapHandleScope { // org.maplibre.compose.map/MapHandleScope|null[0]
     final val map // org.maplibre.compose.map/MapHandleScope.map|{}map[0]
         final fun <get-map>(): org.maplibre.nativeffi/MapHandle // org.maplibre.compose.map/MapHandleScope.map.<get-map>|<get-map>(){}[0]
+
+    final fun toString(): kotlin/String // org.maplibre.compose.map/MapHandleScope.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.map/MapRuntime { // org.maplibre.compose.map/MapRuntime|null[0]
@@ -2887,6 +2906,8 @@ final class org.maplibre.compose.overlay/CompassButtonStyle { // org.maplibre.co
 final class org.maplibre.compose.overlay/MapOverlay { // org.maplibre.compose.overlay/MapOverlay|null[0]
     constructor <init>(kotlin/Function3<org.maplibre.compose.overlay/MapOverlayScope, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // org.maplibre.compose.overlay/MapOverlay.<init>|<init>(kotlin.Function3<org.maplibre.compose.overlay.MapOverlayScope,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 
+    final fun toString(): kotlin/String // org.maplibre.compose.overlay/MapOverlay.toString|toString(){}[0]
+
     final object Companion { // org.maplibre.compose.overlay/MapOverlay.Companion|null[0]
         final val AttributionOnly // org.maplibre.compose.overlay/MapOverlay.Companion.AttributionOnly|{}AttributionOnly[0]
             final fun <get-AttributionOnly>(): org.maplibre.compose.overlay/MapOverlay // org.maplibre.compose.overlay/MapOverlay.Companion.AttributionOnly.<get-AttributionOnly>|<get-AttributionOnly>(){}[0]
@@ -3388,6 +3409,8 @@ final class org.maplibre.compose.style/MutableMapStyleState { // org.maplibre.co
     final var baseStyle // org.maplibre.compose.style/MutableMapStyleState.baseStyle|{}baseStyle[0]
         final fun <get-baseStyle>(): org.maplibre.compose.style/BaseStyle // org.maplibre.compose.style/MutableMapStyleState.baseStyle.<get-baseStyle>|<get-baseStyle>(){}[0]
         final fun <set-baseStyle>(org.maplibre.compose.style/BaseStyle) // org.maplibre.compose.style/MutableMapStyleState.baseStyle.<set-baseStyle>|<set-baseStyle>(org.maplibre.compose.style.BaseStyle){}[0]
+
+    final fun toString(): kotlin/String // org.maplibre.compose.style/MutableMapStyleState.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.style/PreparedImage { // org.maplibre.compose.style/PreparedImage|null[0]
@@ -3560,6 +3583,7 @@ final class org.maplibre.compose.style/Sky { // org.maplibre.compose.style/Sky|n
 final class org.maplibre.compose.style/StyleGlobalState { // org.maplibre.compose.style/StyleGlobalState|null[0]
     final fun resetProperty(kotlin/String) // org.maplibre.compose.style/StyleGlobalState.resetProperty|resetProperty(kotlin.String){}[0]
     final fun setProperty(kotlin/String, kotlinx.serialization.json/JsonElement) // org.maplibre.compose.style/StyleGlobalState.setProperty|setProperty(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleGlobalState.toString|toString(){}[0]
     final suspend fun get(): kotlinx.serialization.json/JsonObject? // org.maplibre.compose.style/StyleGlobalState.get|get(){}[0]
 }
 
@@ -3569,26 +3593,31 @@ final class org.maplibre.compose.style/StyleImages { // org.maplibre.compose.sty
     final fun remove(kotlin/String) // org.maplibre.compose.style/StyleImages.remove|remove(kotlin.String){}[0]
     final fun set(kotlin/String, org.maplibre.compose.style/ResolvedStyleImage) // org.maplibre.compose.style/StyleImages.set|set(kotlin.String;org.maplibre.compose.style.ResolvedStyleImage){}[0]
     final fun setAll(kotlin.collections/Map<kotlin/String, org.maplibre.compose.style/ResolvedStyleImage>) // org.maplibre.compose.style/StyleImages.setAll|setAll(kotlin.collections.Map<kotlin.String,org.maplibre.compose.style.ResolvedStyleImage>){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleImages.toString|toString(){}[0]
     final suspend fun get(kotlin/String): org.maplibre.compose.style/StyleImageHandle? // org.maplibre.compose.style/StyleImages.get|get(kotlin.String){}[0]
 }
 
 final class org.maplibre.compose.style/StyleLayers : kotlin.collections/Iterable<org.maplibre.compose.layer/LayerHandle> { // org.maplibre.compose.style/StyleLayers|null[0]
     final fun get(kotlin/String): org.maplibre.compose.layer/LayerHandle? // org.maplibre.compose.style/StyleLayers.get|get(kotlin.String){}[0]
     final fun iterator(): kotlin.collections/Iterator<org.maplibre.compose.layer/LayerHandle> // org.maplibre.compose.style/StyleLayers.iterator|iterator(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleLayers.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.style/StyleLight { // org.maplibre.compose.style/StyleLight|null[0]
     final fun set(org.maplibre.compose.style/Light) // org.maplibre.compose.style/StyleLight.set|set(org.maplibre.compose.style.Light){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleLight.toString|toString(){}[0]
     final suspend fun getProperty(kotlin/String): kotlinx.serialization.json/JsonElement? // org.maplibre.compose.style/StyleLight.getProperty|getProperty(kotlin.String){}[0]
 }
 
 final class org.maplibre.compose.style/StyleProjection { // org.maplibre.compose.style/StyleProjection|null[0]
     final fun set(org.maplibre.compose.style/Projection) // org.maplibre.compose.style/StyleProjection.set|set(org.maplibre.compose.style.Projection){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleProjection.toString|toString(){}[0]
     final suspend fun getProperty(kotlin/String): kotlinx.serialization.json/JsonElement? // org.maplibre.compose.style/StyleProjection.getProperty|getProperty(kotlin.String){}[0]
 }
 
 final class org.maplibre.compose.style/StyleSky { // org.maplibre.compose.style/StyleSky|null[0]
     final fun set(org.maplibre.compose.style/Sky?) // org.maplibre.compose.style/StyleSky.set|set(org.maplibre.compose.style.Sky?){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleSky.toString|toString(){}[0]
     final suspend fun getProperty(kotlin/String): kotlinx.serialization.json/JsonElement? // org.maplibre.compose.style/StyleSky.getProperty|getProperty(kotlin.String){}[0]
 }
 
@@ -3603,6 +3632,7 @@ final class org.maplibre.compose.style/StyleSources : kotlin.collections/Iterabl
     final fun get(org.maplibre.compose.source/Source): org.maplibre.compose.source/SourceHandle? // org.maplibre.compose.style/StyleSources.get|get(org.maplibre.compose.source.Source){}[0]
     final fun get(org.maplibre.compose.source/VectorTileSource): org.maplibre.compose.source/VectorTileSourceHandle? // org.maplibre.compose.style/StyleSources.get|get(org.maplibre.compose.source.VectorTileSource){}[0]
     final fun iterator(): kotlin.collections/Iterator<org.maplibre.compose.source/SourceHandle> // org.maplibre.compose.style/StyleSources.iterator|iterator(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleSources.toString|toString(){}[0]
     final suspend fun add(org.maplibre.compose.source/CustomGeometrySource): org.maplibre.compose.source/MutableCustomGeometrySourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.CustomGeometrySource){}[0]
     final suspend fun add(org.maplibre.compose.source/CustomVectorTileSource): org.maplibre.compose.source/MutableCustomVectorTileSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.CustomVectorTileSource){}[0]
     final suspend fun add(org.maplibre.compose.source/GeoJsonSource): org.maplibre.compose.source/MutableGeoJsonSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.GeoJsonSource){}[0]
@@ -3616,6 +3646,7 @@ final class org.maplibre.compose.style/StyleSources : kotlin.collections/Iterabl
 final class org.maplibre.compose.style/StyleTransition { // org.maplibre.compose.style/StyleTransition|null[0]
     final fun set(org.maplibre.compose.style/TransitionOptions) // org.maplibre.compose.style/StyleTransition.set|set(org.maplibre.compose.style.TransitionOptions){}[0]
     final fun setPlacementTransitions(kotlin/Boolean) // org.maplibre.compose.style/StyleTransition.setPlacementTransitions|setPlacementTransitions(kotlin.Boolean){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/StyleTransition.toString|toString(){}[0]
     final suspend fun get(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/StyleTransition.get|get(){}[0]
     final suspend fun placementTransitions(): kotlin/Boolean? // org.maplibre.compose.style/StyleTransition.placementTransitions|placementTransitions(){}[0]
 }
@@ -4222,6 +4253,7 @@ final value class org.maplibre.compose.source/TileScheme { // org.maplibre.compo
 
 sealed class org.maplibre.compose.logging/MapLogLevel : kotlin/Comparable<org.maplibre.compose.logging/MapLogLevel> { // org.maplibre.compose.logging/MapLogLevel|null[0]
     final fun compareTo(org.maplibre.compose.logging/MapLogLevel): kotlin/Int // org.maplibre.compose.logging/MapLogLevel.compareTo|compareTo(org.maplibre.compose.logging.MapLogLevel){}[0]
+    open fun toString(): kotlin/String // org.maplibre.compose.logging/MapLogLevel.toString|toString(){}[0]
 
     final object Debug : org.maplibre.compose.logging/MapLogLevel { // org.maplibre.compose.logging/MapLogLevel.Debug|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.logging/MapLogLevel.Debug.equals|equals(kotlin.Any?){}[0]
@@ -5407,9 +5439,11 @@ final class org.maplibre.compose.map/AppleMapPresentation : kotlin/AutoCloseable
 
     final fun attachLayer(platform.QuartzCore/CAMetalLayer, kotlin/Int, kotlin/Int, kotlin/Float): org.maplibre.compose.map/AppleMapPresentation.LayerBinding // org.maplibre.compose.map/AppleMapPresentation.attachLayer|attachLayer(platform.QuartzCore.CAMetalLayer;kotlin.Int;kotlin.Int;kotlin.Float){}[0]
     final fun close() // org.maplibre.compose.map/AppleMapPresentation.close|close(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.map/AppleMapPresentation.toString|toString(){}[0]
 
     final class LayerBinding : kotlin/AutoCloseable { // org.maplibre.compose.map/AppleMapPresentation.LayerBinding|null[0]
         final fun close() // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.close|close(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.toString|toString(){}[0]
         final fun update(kotlin/Int, kotlin/Int, kotlin/Float) // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.update|update(kotlin.Int;kotlin.Int;kotlin.Float){}[0]
         final suspend fun awaitClosed() // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.awaitClosed|awaitClosed(){}[0]
     }
@@ -5586,6 +5620,7 @@ final class org.maplibre.compose.map/MaplibreMapView : platform.UIKit/UIView { /
     final val presentation // org.maplibre.compose.map/MaplibreMapView.presentation|{}presentation[0]
         final fun <get-presentation>(): org.maplibre.compose.map/AppleMapPresentation // org.maplibre.compose.map/MaplibreMapView.presentation.<get-presentation>|<get-presentation>(){}[0]
 
+    final fun description(): kotlin/String // org.maplibre.compose.map/MaplibreMapView.description|objc:description[0]
     final fun didMoveToWindow() // org.maplibre.compose.map/MaplibreMapView.didMoveToWindow|objc:didMoveToWindow[0]
     final fun layoutSubviews() // org.maplibre.compose.map/MaplibreMapView.layoutSubviews|objc:layoutSubviews[0]
 
@@ -5630,9 +5665,11 @@ final class org.maplibre.compose.map/WebMapPresentation : kotlin/AutoCloseable {
 
     final fun attachContainer(web.html/HTMLElement): org.maplibre.compose.map/WebMapPresentation.ContainerBinding // org.maplibre.compose.map/WebMapPresentation.attachContainer|attachContainer(web.html.HTMLElement){}[0]
     final fun close() // org.maplibre.compose.map/WebMapPresentation.close|close(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.map/WebMapPresentation.toString|toString(){}[0]
 
     final class ContainerBinding : kotlin/AutoCloseable { // org.maplibre.compose.map/WebMapPresentation.ContainerBinding|null[0]
         final fun close() // org.maplibre.compose.map/WebMapPresentation.ContainerBinding.close|close(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.map/WebMapPresentation.ContainerBinding.toString|toString(){}[0]
     }
 }
 

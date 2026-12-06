@@ -104,6 +104,9 @@ public interface ScaleBarMeasure {
       val formatter = rememberNumberFormatter(LocalLocale.current)
       return "${formatter.format(stop)}\u202F${unit.symbol}"
     }
+
+    override fun toString(): String =
+      "ScaleBarMeasure.Default(units=${sortedUnits.map { it.symbol }}, mantissas=$sortedMantissas)"
   }
 
   /** Metric scale bar measure using localized meters and kilometers. */

@@ -1,3 +1,4 @@
+import kotlinx.library.watchdog.WatchdogChecks
 import kotlinx.library.watchdog.WatchdogSeverity
 import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
@@ -35,15 +36,26 @@ apiWatchdog {
   statefulClassWithoutHashCode.set(WatchdogSeverity.NONE)
 
   // Deferred for follow-up API review (#2017).
-  statefulClassWithoutToString.set(WatchdogSeverity.NONE)
   openApiWithoutSubclassOptIn.set(WatchdogSeverity.NONE)
-  mutableCollectionPublicApi.set(WatchdogSeverity.NONE)
-  pairOrTriplePublicApi.set(WatchdogSeverity.NONE)
   requiredParameterAfterOptional.set(WatchdogSeverity.NONE)
   inconsistentParameterOrderInOverloads.set(WatchdogSeverity.NONE)
   booleanParameterPublicApi.set(WatchdogSeverity.NONE)
   nullableBooleanPublicApi.set(WatchdogSeverity.NONE)
 
+  // Mutable DSL builders are transient configuration scopes, not inspectable state holders.
+  ignore(
+    WatchdogChecks.STATEFUL_CLASS_WITHOUT_TO_STRING,
+    whenAnnotatedWith =
+      listOf(
+        "org.maplibre.compose.map.MapOptionsDsl",
+        "org.maplibre.compose.layer.MapLayerDsl",
+        "org.maplibre.compose.interaction.MapInteractionDsl",
+      ),
+  )
+
+  statefulClassWithoutToString.set(WatchdogSeverity.ERROR)
+  mutableCollectionPublicApi.set(WatchdogSeverity.ERROR)
+  pairOrTriplePublicApi.set(WatchdogSeverity.ERROR)
   undocumentedPublicApi.set(WatchdogSeverity.ERROR)
   inlineFunctionWithLogic.set(WatchdogSeverity.ERROR)
   functionTypeAliasPublicApi.set(WatchdogSeverity.ERROR)

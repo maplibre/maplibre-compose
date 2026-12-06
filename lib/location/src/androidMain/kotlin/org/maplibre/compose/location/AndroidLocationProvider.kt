@@ -66,6 +66,9 @@ internal constructor(context: Context, private val requester: AndroidLocationPer
 
   @MainThread override fun close(): Unit = requester.close()
 
+  override fun toString(): String =
+    "AndroidLocationProvider(backendId=$backendId, permission=${permission.value})"
+
   override fun updates(request: LocationRequest): Flow<LocationEvent> = callbackFlow {
     val collection = launch {
       permission.collectLatest { status ->

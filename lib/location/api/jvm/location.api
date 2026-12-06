@@ -127,6 +127,7 @@ public final class org/maplibre/compose/location/HeadingRequest {
 public final class org/maplibre/compose/location/HeadingRequest$Builder {
 	public final fun getMinimumInterval-UwyO8pc ()J
 	public final fun setMinimumInterval-LRDsOJo (J)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/HeadingRequest$Companion {
@@ -356,6 +357,7 @@ public final class org/maplibre/compose/location/LocationRequest$Builder {
 	public final fun setAccuracy (Lorg/maplibre/compose/location/LocationAccuracy;)V
 	public final fun setMinimumDistance-z3ishhw (D)V
 	public final fun setMinimumInterval-LRDsOJo (J)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/LocationRequest$Companion {
@@ -399,6 +401,7 @@ public final class org/maplibre/compose/location/SystemSettingsLauncher {
 	public final fun getCanOpenLocationServicesSettings ()Z
 	public final fun openApplicationSettings ()Z
 	public final fun openLocationServicesSettings ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/UnsupportedLocationProvider : org/maplibre/compose/location/LocationProvider {

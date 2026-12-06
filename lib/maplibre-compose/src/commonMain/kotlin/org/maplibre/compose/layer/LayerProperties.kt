@@ -42,6 +42,9 @@ public class LayerProperties internal constructor(private val cache: LayerProper
     putJson(null, name, value)
   }
 
+  override fun toString(): String =
+    "LayerProperties(root=${root.size}, layout=${layout.size}, paint=${paint.size})"
+
   /** Adds a layout JSON value, including explicit null. */
   public fun layout(name: String, value: JsonElement) {
     putJson("layout", name, value)

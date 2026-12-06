@@ -224,7 +224,11 @@ public class WebMapPresentation(
      * Detaches the map. Style composition and camera state survive until the presentation closes.
      */
     override fun close(): Unit = presentation.detach(this)
+
+    override fun toString(): String = "WebMapPresentation.ContainerBinding()"
   }
+
+  override fun toString(): String = "WebMapPresentation(state=$state)"
 }
 
 private fun post(action: () -> Unit) {

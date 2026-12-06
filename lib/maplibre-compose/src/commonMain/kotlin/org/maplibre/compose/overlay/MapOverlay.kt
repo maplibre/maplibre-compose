@@ -78,6 +78,8 @@ public fun MapOverlayScope.include(overlay: MapOverlay) {
 public class MapOverlay(
   internal val content: @Composable @UiComposable MapOverlayScope.() -> Unit,
 ) {
+  override fun toString(): String = "MapOverlay()"
+
   public companion object {
     /** Gap between aligned overlay controls and the edge of the unobstructed map region. */
     public val Spacing: Dp = 8.dp

@@ -3,6 +3,9 @@ package org.maplibre.compose.network
 import androidx.compose.runtime.Immutable
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyMutableCollection
+import org.maplibre.compose.internal.formatToString
 
 /**
  * The kind of resource MapLibre is about to fetch.
@@ -120,6 +123,10 @@ internal constructor(
   public val priorModified: Instant? = null,
   public val priorExpires: Instant? = null,
   /** The cached body, or null when the cache has no body for this resource. */
+  @IntentionallyMutableCollection(
+    reason = ExemptionReason.API_DESIGN,
+    description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+  )
   public val priorData: ByteArray? = null,
 ) {
   /**
@@ -241,12 +248,26 @@ public sealed interface MapResourceLoad {
    * [etag] and [mustRevalidate] are validators for the ambient cache.
    */
   public class Bytes(
+    @IntentionallyMutableCollection(
+      reason = ExemptionReason.API_DESIGN,
+      description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+    )
     public val bytes: ByteArray,
     public val etag: String? = null,
     public val mustRevalidate: Boolean = false,
     override val modified: Instant? = null,
     override val expires: Instant? = null,
-  ) : MapResourceLoad
+  ) : MapResourceLoad {
+    override fun toString(): String =
+      formatToString(
+        "MapResourceLoad.Bytes",
+        "size" to bytes.size,
+        "etag" to etag,
+        "mustRevalidate" to mustRevalidate,
+        "modified" to modified,
+        "expires" to expires,
+      )
+  }
 
   /**
    * A 204: the resource exists and is empty.
@@ -257,7 +278,10 @@ public sealed interface MapResourceLoad {
   public class NoContent(
     override val modified: Instant? = null,
     override val expires: Instant? = null,
-  ) : MapResourceLoad
+  ) : MapResourceLoad {
+    override fun toString(): String =
+      formatToString("MapResourceLoad.NoContent", "modified" to modified, "expires" to expires)
+  }
 
   /**
    * A 304: the cached body in the request is current.
@@ -268,7 +292,10 @@ public sealed interface MapResourceLoad {
   public class NotModified(
     override val modified: Instant? = null,
     override val expires: Instant? = null,
-  ) : MapResourceLoad
+  ) : MapResourceLoad {
+    override fun toString(): String =
+      formatToString("MapResourceLoad.NotModified", "modified" to modified, "expires" to expires)
+  }
 
   /**
    * A failed load.
@@ -284,7 +311,17 @@ public sealed interface MapResourceLoad {
     public val retryAfter: Instant? = null,
     override val modified: Instant? = null,
     override val expires: Instant? = null,
-  ) : MapResourceLoad
+  ) : MapResourceLoad {
+    override fun toString(): String =
+      formatToString(
+        "MapResourceLoad.Failed",
+        "reason" to reason,
+        "message" to message,
+        "retryAfter" to retryAfter,
+        "modified" to modified,
+        "expires" to expires,
+      )
+  }
 }
 
 /**
@@ -351,6 +388,10 @@ public fun MapResourceProvider(
  */
 public fun MapResourceProvider(
   scheme: String,
+  @IntentionallyMutableCollection(
+    reason = ExemptionReason.API_DESIGN,
+    description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+  )
   load: suspend (MapResourceLoadRequest) -> ByteArray,
 ): MapResourceProvider {
   val prefix = "${scheme.trimEnd(':')}:"

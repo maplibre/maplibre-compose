@@ -30,4 +30,6 @@ public expect class SystemSettingsLauncher {
    * @return Whether the screen opened.
    */
   public fun openLocationServicesSettings(): Boolean
+
+  override fun toString(): String
 }
