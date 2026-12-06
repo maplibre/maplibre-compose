@@ -132,10 +132,12 @@ internal constructor(
     }
 
   private var contentDensity by mutableStateOf(Density(1f))
+  private var lastAttachedScale by mutableStateOf<Float?>(null)
 
   /**
    * Density and font scale for standalone style content. An attached layer supplies its own
-   * density. Compose hosts inherit both from their composition instead.
+   * density, which persists across layer detachments until another layer attaches or this property
+   * is set again. Compose hosts inherit both from their composition instead.
    */
   public var density: Density
     get() = contentDensity
@@ -143,6 +145,7 @@ internal constructor(
       checkOpen()
       validateDensity(value)
       contentDensity = value
+      lastAttachedScale = null
     }
 
   private var contentLayoutDirection by mutableStateOf(LayoutDirection.Ltr)
@@ -193,6 +196,7 @@ internal constructor(
   ): LayerBinding {
     checkOpen()
     val extent = layerExtent(width, height, density)
+    lastAttachedScale = density
     binding?.close()
     return LayerBinding(this, layer, extent).also { binding = it }
   }
@@ -234,7 +238,8 @@ internal constructor(
     try {
       composition =
         standalone.startComposition(::standaloneFrameClock) {
-          val scale = binding?.extent?.scaleFactor?.toFloat() ?: density.density
+          val scale =
+            binding?.extent?.scaleFactor?.toFloat() ?: lastAttachedScale ?: density.density
           CompositionLocalProvider(
             LocalDensity provides Density(scale, density.fontScale),
             LocalLayoutDirection provides layoutDirection,
@@ -344,6 +349,7 @@ internal constructor(
       checkAppleMainThread()
       if (presentation.isClosed || presentation.binding !== this) return
       extent = layerExtent(width, height, density)
+      presentation.lastAttachedScale = density
     }
 
     /**

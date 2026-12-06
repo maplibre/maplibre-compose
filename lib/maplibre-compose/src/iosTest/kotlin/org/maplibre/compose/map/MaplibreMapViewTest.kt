@@ -68,6 +68,9 @@ class MaplibreMapViewTest {
 
       view.removeFromSuperview()
       f.await("the detached map to let go of its layer") { native.releaseCount == 2 }
+      // Force a recomposition while detached so a scale fallback would recreate the session.
+      f.color = Color.Green
+      f.await { f.composedColor == Color.Green }
       window.addSubview(view)
       view.layoutIfNeeded()
       f.await("the reattached map to take its layer back") { native.retargetCount == 2 }

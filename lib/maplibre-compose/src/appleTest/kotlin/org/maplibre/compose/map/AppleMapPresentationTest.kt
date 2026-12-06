@@ -122,6 +122,11 @@ class AppleMapPresentationTest {
     second.update(128, 64, 2f)
     f.await { f.composedDensity.density == 2f }
     second.close()
+    // Keep the last attached layer's scale while detached so the renderer survives view removal.
+    f.color = Color.Green
+    f.await { f.composedColor == Color.Green }
+    assertEquals(2f, f.composedDensity.density)
+    presentation.density = Density(1f)
     f.await { f.composedDensity.density == 1f }
     second.update(0, 0, Float.NaN)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
