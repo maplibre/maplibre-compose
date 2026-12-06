@@ -24,15 +24,18 @@ internal interface ExpressionContext {
   /** A context where no complex types can be resolved. */
   object None : ExpressionContext {
     override val emScale: Expression<FloatValue>
-      get() = error("TextUnit not allowed in this context")
+      get() = throw IllegalArgumentException("TextUnit not allowed in this context")
 
     override val spScale: Expression<FloatValue>
-      get() = error("TextUnit not allowed in this context")
+      get() = throw IllegalArgumentException("TextUnit not allowed in this context")
+
+    override val dpScale: Expression<FloatValue>
+      get() = throw IllegalArgumentException("DP text offsets are not allowed in this context")
 
     override fun resolveBitmap(bitmap: BitmapLiteral): String =
-      error("Bitmap not allowed in this context")
+      throw IllegalArgumentException("Bitmap not allowed in this context")
 
     override fun resolvePainter(painter: PainterLiteral): String =
-      error("Painter not allowed in this context")
+      throw IllegalArgumentException("Painter not allowed in this context")
   }
 }

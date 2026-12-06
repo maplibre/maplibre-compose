@@ -414,6 +414,10 @@ public final class org/maplibre/compose/expression/Expression$DefaultImpls {
 	public static fun cast (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 }
 
+public final class org/maplibre/compose/expression/ExpressionJsonKt {
+	public static final fun toJson (Lorg/maplibre/compose/expression/Expression;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public final class org/maplibre/compose/expression/dsl/CallKt {
 	public static final fun call (Ljava/lang/String;Ljava/util/List;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun call (Ljava/lang/String;[Lorg/maplibre/compose/expression/CallArgument;)Lorg/maplibre/compose/expression/Expression;
