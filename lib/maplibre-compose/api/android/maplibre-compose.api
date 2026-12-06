@@ -3545,6 +3545,11 @@ public final class org/maplibre/compose/overlay/AttributionDefaults {
 	public final fun icon (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/painter/Painter;
 }
 
+public final class org/maplibre/compose/overlay/AttributionHtmlKt {
+	public static final fun parseAttributionHtml (Ljava/lang/String;Landroidx/compose/ui/text/TextLinkStyles;)Landroidx/compose/ui/text/AnnotatedString;
+	public static synthetic fun parseAttributionHtml$default (Ljava/lang/String;Landroidx/compose/ui/text/TextLinkStyles;ILjava/lang/Object;)Landroidx/compose/ui/text/AnnotatedString;
+}
+
 public final class org/maplibre/compose/overlay/AttributionKt {
 	public static final fun BasicAttributionLinks-WH-ejsw (Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextLinkStyles;FZLandroidx/compose/runtime/Composer;II)V
 	public static final fun BasicExpandingAttributionButton (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lorg/maplibre/compose/overlay/AttributionStyle;Lorg/maplibre/compose/overlay/AttributionStyle;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V

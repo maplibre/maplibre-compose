@@ -15,10 +15,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.maplibre.compose.overlay.parseAttributionHtml
 
 /** Embeds the captured style's credits so they travel with the saved or shared image. */
 internal suspend fun ImageBitmap.withAttribution(
@@ -28,7 +28,7 @@ internal suspend fun ImageBitmap.withAttribution(
   layoutDirection: LayoutDirection,
 ): ImageBitmap {
   if (attributions.isEmpty()) return this
-  val text = attributions.joinToString(" | ") { htmlToAnnotatedString(it).text }
+  val text = attributions.joinToString(" | ") { parseAttributionHtml(it).text }
   val padding = 4f * density.density
   // Lay out narrow captures at a readable width, then scale the complete strip to fit.
   val textWidth = maxOf(width - padding * 2, 160f * density.density).roundToInt()

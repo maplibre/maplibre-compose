@@ -83,7 +83,6 @@ kotlin {
       implementation(libs.jetbrains.compose.material3)
       implementation(libs.jetbrains.compose.material3.adaptive)
       implementation(libs.materialKolor)
-      implementation(libs.htmlConverterCompose)
       implementation(libs.androidx.navigation.compose)
       implementation(libs.kotlinx.serialization.json)
       implementation(libs.kermit)

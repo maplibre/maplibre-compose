@@ -52,11 +52,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import be.digitalia.compose.htmlconverter.HtmlStyle
-import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -198,13 +195,7 @@ public fun BasicAttributionLinks(
 ) {
   val texts =
     remember(attributions, linkStyles) {
-      attributions.map { html ->
-        htmlToAnnotatedString(
-          html = html,
-          compactMode = true,
-          style = HtmlStyle(indentUnit = TextUnit.Unspecified, textLinkStyles = linkStyles),
-        )
-      }
+      attributions.map { html -> parseAttributionHtml(html, linkStyles = linkStyles) }
     }
   FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(spacing)) {
     texts.forEach {
