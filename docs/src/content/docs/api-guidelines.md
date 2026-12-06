@@ -467,7 +467,11 @@ interactions {
 Events, requests, hits, stats, and summaries are created by the library and only
 read by callers.
 
-- Make constructors internal.
+- Make constructors internal, except for a type that a callback interface
+  receives, such as `ClickEvent` for `ClickHandler`. Callers need to create that
+  type to call their own callbacks, such as in tests. Make its constructor
+  public, and create it only through that constructor, so that every instance
+  passes the same validation.
 - Data classes are fine. Add new fields only after existing ones, because
   `componentN` follows field order. Departs from
   [[4]](https://kotlinlang.org/docs/api-guidelines-backward-compatibility.html#avoid-using-data-classes-in-your-api).

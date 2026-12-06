@@ -1337,6 +1337,8 @@ final class org.maplibre.compose.interaction/ClickCallbackBuilder { // org.mapli
 }
 
 final class org.maplibre.compose.interaction/ClickEvent { // org.maplibre.compose.interaction/ClickEvent|null[0]
+    constructor <init>(kotlin/Long, androidx.compose.ui.unit/DpOffset, org.maplibre.spatialk.geojson/Position?, kotlin.collections/Set<androidx.compose.ui.input.pointer/PointerType>, kotlin.collections/Set<org.maplibre.compose.interaction/PointerButton> = ..., kotlin.collections/Set<org.maplibre.compose.interaction/KeyModifier> = ...) // org.maplibre.compose.interaction/ClickEvent.<init>|<init>(kotlin.Long;androidx.compose.ui.unit.DpOffset;org.maplibre.spatialk.geojson.Position?;kotlin.collections.Set<androidx.compose.ui.input.pointer.PointerType>;kotlin.collections.Set<org.maplibre.compose.interaction.PointerButton>;kotlin.collections.Set<org.maplibre.compose.interaction.KeyModifier>){}[0]
+
     final val buttons // org.maplibre.compose.interaction/ClickEvent.buttons|{}buttons[0]
         final fun <get-buttons>(): kotlin.collections/Set<org.maplibre.compose.interaction/PointerButton> // org.maplibre.compose.interaction/ClickEvent.buttons.<get-buttons>|<get-buttons>(){}[0]
     final val modifierKeys // org.maplibre.compose.interaction/ClickEvent.modifierKeys|{}modifierKeys[0]
@@ -1381,6 +1383,8 @@ final class org.maplibre.compose.interaction/DoubleClickCallbackBuilder { // org
 }
 
 final class org.maplibre.compose.interaction/FeatureClickEvent { // org.maplibre.compose.interaction/FeatureClickEvent|null[0]
+    constructor <init>(org.maplibre.compose.interaction/ClickEvent, kotlin.collections/List<org.maplibre.compose.interaction/FeatureHit>) // org.maplibre.compose.interaction/FeatureClickEvent.<init>|<init>(org.maplibre.compose.interaction.ClickEvent;kotlin.collections.List<org.maplibre.compose.interaction.FeatureHit>){}[0]
+
     final val buttons // org.maplibre.compose.interaction/FeatureClickEvent.buttons|{}buttons[0]
         final fun <get-buttons>(): kotlin.collections/Set<org.maplibre.compose.interaction/PointerButton> // org.maplibre.compose.interaction/FeatureClickEvent.buttons.<get-buttons>|<get-buttons>(){}[0]
     final val hits // org.maplibre.compose.interaction/FeatureClickEvent.hits|{}hits[0]
@@ -1398,6 +1402,8 @@ final class org.maplibre.compose.interaction/FeatureClickEvent { // org.maplibre
 }
 
 final class org.maplibre.compose.interaction/FeatureHit { // org.maplibre.compose.interaction/FeatureHit|null[0]
+    constructor <init>(kotlin/String, org.maplibre.spatialk.geojson/Feature<org.maplibre.spatialk.geojson/Geometry, kotlinx.serialization.json/JsonObject?>) // org.maplibre.compose.interaction/FeatureHit.<init>|<init>(kotlin.String;org.maplibre.spatialk.geojson.Feature<org.maplibre.spatialk.geojson.Geometry,kotlinx.serialization.json.JsonObject?>){}[0]
+
     final val feature // org.maplibre.compose.interaction/FeatureHit.feature|{}feature[0]
         final fun <get-feature>(): org.maplibre.spatialk.geojson/Feature<org.maplibre.spatialk.geojson/Geometry, kotlinx.serialization.json/JsonObject?> // org.maplibre.compose.interaction/FeatureHit.feature.<get-feature>|<get-feature>(){}[0]
     final val layerId // org.maplibre.compose.interaction/FeatureHit.layerId|{}layerId[0]
@@ -1405,6 +1411,7 @@ final class org.maplibre.compose.interaction/FeatureHit { // org.maplibre.compos
 
     final fun component1(): kotlin/String // org.maplibre.compose.interaction/FeatureHit.component1|component1(){}[0]
     final fun component2(): org.maplibre.spatialk.geojson/Feature<org.maplibre.spatialk.geojson/Geometry, kotlinx.serialization.json/JsonObject?> // org.maplibre.compose.interaction/FeatureHit.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., org.maplibre.spatialk.geojson/Feature<org.maplibre.spatialk.geojson/Geometry, kotlinx.serialization.json/JsonObject?> = ...): org.maplibre.compose.interaction/FeatureHit // org.maplibre.compose.interaction/FeatureHit.copy|copy(kotlin.String;org.maplibre.spatialk.geojson.Feature<org.maplibre.spatialk.geojson.Geometry,kotlinx.serialization.json.JsonObject?>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/FeatureHit.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/FeatureHit.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.interaction/FeatureHit.toString|toString(){}[0]

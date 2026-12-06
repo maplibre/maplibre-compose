@@ -15,7 +15,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.FeatureClickHandler
@@ -55,7 +54,7 @@ class MapClickDispatcherTest {
           val path = checkNotNull(fixture.dispatcher.capture(family))
           // The engine moves "back" to the top before the click is delivered.
           fixture.target.layers = listOf("front", "back")
-          path.deliver(ClickEvent(fixture.sample))
+          path.deliver(fixture.sample.toClickEvent())
           assertEquals(listOf("back"), delivered, family.name)
         }
       }
@@ -667,7 +666,7 @@ class MapClickDispatcherTest {
         emptySet(),
         emptySet(),
       )
-    val event = ClickEvent(sample)
+    val event = sample.toClickEvent()
 
     fun node(id: String, handler: FeatureClickHandler) = nodeWith(id) { onClick(handler) }
 

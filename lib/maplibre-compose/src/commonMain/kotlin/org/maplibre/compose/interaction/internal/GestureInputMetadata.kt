@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.KeyModifier
 import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.spatialk.geojson.Position
@@ -54,3 +55,6 @@ internal data class GesturePointerSample(
   val buttons: Set<PointerButton>,
   val modifierKeys: Set<KeyModifier>,
 )
+
+internal fun GesturePointerSample.toClickEvent(): ClickEvent =
+  ClickEvent(uptimeMillis, screenOffset, position, pointerTypes, buttons, modifierKeys)

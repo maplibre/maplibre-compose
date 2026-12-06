@@ -3,24 +3,33 @@ package org.maplibre.compose.interaction
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.DpOffset
-import org.maplibre.compose.interaction.internal.GesturePointerSample
 import org.maplibre.spatialk.geojson.Position
 
 /**
  * A map click in map-local dp, before camera padding. [position] is where the click landed on the
  * map when the map recognized it, and can be null when projection is unavailable. [buttons]
  * contains only physical buttons, including for touch and classified trackpad input.
+ *
+ * The map creates these for its click handlers. Create one yourself to call a [ClickHandler]
+ * directly, such as in a test. The constructor copies the sets.
  */
 @Immutable
-public class ClickEvent internal constructor(sample: GesturePointerSample) {
-  public val uptimeMillis: Long = sample.uptimeMillis
-  public val screenOffset: DpOffset = sample.screenOffset
+public class ClickEvent(
+  uptimeMillis: Long,
+  screenOffset: DpOffset,
+  position: Position?,
+  pointerTypes: Set<PointerType>,
+  buttons: Set<PointerButton> = emptySet(),
+  modifierKeys: Set<KeyModifier> = emptySet(),
+) {
+  public val uptimeMillis: Long = uptimeMillis
+  public val screenOffset: DpOffset = screenOffset
   /** Geographic position in the pointed-to world copy; longitude may fall outside ±180°. */
-  public val position: Position? = sample.position
+  public val position: Position? = position
   /** Android accessibility gestures may report [PointerType.Unknown]. */
-  public val pointerTypes: Set<PointerType> = sample.pointerTypes.toSet()
-  public val buttons: Set<PointerButton> = sample.buttons.toSet()
-  public val modifierKeys: Set<KeyModifier> = sample.modifierKeys.toSet()
+  public val pointerTypes: Set<PointerType> = pointerTypes.toSet()
+  public val buttons: Set<PointerButton> = buttons.toSet()
+  public val modifierKeys: Set<KeyModifier> = modifierKeys.toSet()
 }
 
 /**

@@ -14,8 +14,7 @@ import org.maplibre.spatialk.geojson.Position
 
 /** A rendered feature and the ID of the style layer that drew it. */
 @Immutable
-public data class FeatureHit
-internal constructor(
+public data class FeatureHit(
   public val layerId: String,
   /** Geometries follow [org.maplibre.compose.map.MapState.queryRenderedFeatures]. */
   public val feature: Feature<Geometry, JsonObject?>,
@@ -27,13 +26,21 @@ internal constructor(
  * [hits] is never empty. It is ordered by style layer, front first, and within each layer in the
  * order of [org.maplibre.compose.map.MapState.queryRenderedFeatures]. The same feature can appear
  * once for each layer that drew it.
+ *
+ * The map creates these for its feature click handlers. Create one yourself to call a
+ * [FeatureClickHandler] directly, such as in a test. The constructor copies [hits].
+ *
+ * @param click the click that hit the features. Supplies [uptimeMillis] through [modifierKeys].
+ * @throws IllegalArgumentException if [hits] is empty.
  */
 @Immutable
-public class FeatureClickEvent
-internal constructor(
-  internal val click: ClickEvent,
-  public val hits: List<FeatureHit>,
-) {
+public class FeatureClickEvent(click: ClickEvent, hits: List<FeatureHit>) {
+  init {
+    require(hits.isNotEmpty()) { "hits must not be empty" }
+  }
+
+  internal val click: ClickEvent = click
+  public val hits: List<FeatureHit> = hits.toList()
   public val uptimeMillis: Long = click.uptimeMillis
   /** Map-local position in dp, before camera padding. */
   public val screenOffset: DpOffset = click.screenOffset
