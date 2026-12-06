@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.value.BooleanValue
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.SourceDefinition
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleHandleOperationGuard
@@ -76,8 +77,7 @@ protected constructor(
 
   /** Runs [action] while this handle is live; an expired handle logs and does nothing. */
   private inline fun write(target: String, action: () -> Unit) {
-    if (begin()) action()
-    else style.logger?.w { "Source '$id' ignored $target: the handle has expired" }
+    if (begin()) action() else MapLog.w { "Source '$id' ignored $target: the handle has expired" }
   }
 
   /** Returns null when this handle has expired, including during [action]. */
@@ -135,7 +135,6 @@ internal constructor(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  private val options: GeoJsonOptions,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -372,7 +371,6 @@ internal fun StyleBinding.sourceHandle(
   id: String,
   kind: String,
   attributionHtml: String,
-  options: GeoJsonOptions,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ): SourceHandle {
@@ -382,7 +380,6 @@ internal fun StyleBinding.sourceHandle(
         id,
         attributionHtml,
         this,
-        options,
         currentKind,
         operations,
       )

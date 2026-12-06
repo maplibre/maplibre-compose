@@ -3,7 +3,6 @@ package org.maplibre.compose.mlnffi
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.files.Path
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.resource.MlnFfiResourceProvider
@@ -18,7 +17,6 @@ internal data class MlnFfiRuntimeOptions(
   val userAgent: String? = null,
   val requestInterceptor: MapRequestInterceptor? = null,
   val resourceProvider: MapResourceProvider? = null,
-  val logger: MapLog? = MapLog,
   val mainDispatcher: CoroutineDispatcher? = null,
   internal val resourceProviderFactory: MlnFfiResourceProviderFactory = ::MlnFfiResourceProvider,
 )

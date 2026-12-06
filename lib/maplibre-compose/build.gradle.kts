@@ -116,8 +116,8 @@ kotlin {
       api(libs.spatialk.units)
     }
 
-    // Desktop, iOS, and the browser. Android implements the same expect APIs in androidMain,
-    // because Compose on Android draws through the Android Canvas API instead of Skia.
+    // Desktop, iOS, macOS, and the browser. Android implements the same expect APIs in
+    // androidMain, because Compose on Android draws through the Android Canvas API instead of Skia.
     create("nonAndroidMain") {
       dependsOn(commonMain.get())
       jvmMain.dependsOn(this)
@@ -134,8 +134,8 @@ kotlin {
         appleMain.get().dependsOn(this)
       }
 
-    // Java implementations shared by Android and desktop, including mln-ffi actuals that iOS
-    // provides separately in iosMain.
+    // Java implementations shared by Android and desktop, including mln-ffi actuals that the Apple
+    // platforms provide separately in appleMain.
     create("androidJvmMain") {
       dependsOn(maplibreNativeMain)
       androidMain.get().dependsOn(this)
@@ -144,7 +144,7 @@ kotlin {
 
     appleMain {
       dependencies {
-        // iOS runs the Metal backend, on the device and in the simulator; the runtime klib
+        // iOS and macOS run the Metal backend, including in the iOS simulator; the runtime klib
         // carries the static MapLibre Native archive and its Apple framework linker opts.
         implementation(libs.maplibre.nativeFfi.runtime)
       }
@@ -220,8 +220,6 @@ kotlin {
       implementation(compose.desktop.currentOs)
       // Real-runtime tests deliver engine callbacks on Dispatchers.Main, which Swing supplies.
       implementation(libs.kotlinx.coroutines.swing)
-      // Only the EGL interop tests bind EGL directly; nothing in the library does.
-      implementation(libs.lwjgl.egl)
     }
 
     androidHostTest.dependencies { implementation(compose.desktop.currentOs) }

@@ -1,5 +1,7 @@
 package org.maplibre.compose.style
 
+import kotlinx.atomicfu.locks.reentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -11,8 +13,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.maplibre.compose.mlnffi.MlnFfiLock
-import org.maplibre.compose.mlnffi.withLock
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.spatialk.geojson.toJson
@@ -45,7 +45,7 @@ internal class MlnFfiGeoJsonCoordinator(
 
   private data class Work(val request: Request, val data: GeoJsonData.Features)
 
-  private val lock = MlnFfiLock()
+  private val lock = reentrantLock()
   private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
 
   // Not cancelled at close: native answers every command, and a removed source still reports a

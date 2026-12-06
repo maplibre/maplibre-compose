@@ -37,9 +37,6 @@ internal class MapStyleAuthority(
 
   override val resourceCommands = StyleResourceCommands(style)
 
-  override val logger: MapLog?
-    get() = runtime.logger
-
   private var groundScale: Float? = null
   /** The style and value of the last ground-scale write. */
   private var writtenGroundScale: Pair<StyleBinding, Float>? = null
@@ -76,7 +73,7 @@ internal class MapStyleAuthority(
         throw error
       } catch (error: Throwable) {
         if (acceptsResources(adapter, binding)) {
-          runtime.logger?.w(error) { "Could not read the loaded style's sources" }
+          MapLog.w(error) { "Could not read the loaded style's sources" }
         }
       }
     }
@@ -176,7 +173,7 @@ internal class MapStyleAuthority(
           if (!rejected) return@withContext
           next = style.declaredRevision
         }
-        runtime.logger?.w {
+        MapLog.w {
           "Style content still had rejected writes after $MaxStyleRevisionPasses passes"
         }
       }
@@ -184,7 +181,7 @@ internal class MapStyleAuthority(
       throw error
     } catch (error: Throwable) {
       if (acceptsResources(adapter, binding)) {
-        runtime.logger?.w(error) { "Could not apply style content" }
+        MapLog.w(error) { "Could not apply style content" }
         markStyleFailed(adapter, error.message)
       }
     }
@@ -271,7 +268,7 @@ internal class MapStyleAuthority(
         } catch (error: CancellationException) {
           throw error
         } catch (error: Throwable) {
-          runtime.logger?.w(error) { "The missing-image resolver failed for image '$imageId'" }
+          MapLog.w(error) { "The missing-image resolver failed for image '$imageId'" }
           null
         }
       if (resolved == null) {
@@ -284,7 +281,7 @@ internal class MapStyleAuthority(
     } catch (error: Throwable) {
       // A style switch invalidates the binding mid-write; that failure is expected, not a warning.
       if (style.isCurrentLoadedStyle(binding))
-        runtime.logger?.w(error) { "Could not add the resolved image '$imageId'" }
+        MapLog.w(error) { "Could not add the resolved image '$imageId'" }
     } finally {
       // Keep negative results to avoid a request loop, but let a later engine miss restore an
       // evicted image. An older resolver must not clear a replacement resolver's pending work.

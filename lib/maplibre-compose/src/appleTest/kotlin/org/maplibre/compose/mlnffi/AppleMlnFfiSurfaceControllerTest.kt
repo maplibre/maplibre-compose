@@ -24,8 +24,7 @@ class AppleMlnFfiSurfaceControllerTest {
   @Test
   fun destruction_before_layout_does_not_prevent_a_later_surface() = runAppleSurfaceTest {
     val renderer = RecordingRenderer()
-    AppleMlnFfiSurfaceController(renderer, logger = null, onFailure = { throw it }).use { controller
-      ->
+    AppleMlnFfiSurfaceController(renderer, onFailure = { throw it }).use { controller ->
       val oldLayer = CAMetalLayer()
       val layer = CAMetalLayer()
       controller.surfaceDestroyed(oldLayer).await().getOrThrow()
@@ -67,8 +66,7 @@ class AppleMlnFfiSurfaceControllerTest {
           error("The presentation owner must retain control of the map")
         }
       }
-    AppleMlnFfiSurfaceController(renderer, logger = null, onFailure = { failure = it }).use {
-      controller ->
+    AppleMlnFfiSurfaceController(renderer, onFailure = { failure = it }).use { controller ->
       controller.surfaceLayoutChanged(CAMetalLayer(), MapExtent.fromLogical(32, 32, 1.0))
       controller.awaitActions()
       controller.close()
@@ -97,7 +95,7 @@ class AppleMlnFfiSurfaceControllerTest {
 
         override fun close() = Unit
       }
-    val controller = AppleMlnFfiSurfaceController(renderer, logger = null, onFailure = {})
+    val controller = AppleMlnFfiSurfaceController(renderer, onFailure = {})
     val layer = attachLayer(controller)
     val detached = controller.surfaceDestroyed(layer)
     assertSame(expected, detached.await().exceptionOrNull())
@@ -147,7 +145,7 @@ class AppleMlnFfiSurfaceControllerTest {
 
         override fun close() = Unit
       }
-    val controller = AppleMlnFfiSurfaceController(renderer, null, onFailure = { throw it })
+    val controller = AppleMlnFfiSurfaceController(renderer, onFailure = { throw it })
     try {
       val layer = attachLayer(controller)
       withTimeout(5_000L) { frames.first { it >= 1 } }
@@ -168,8 +166,7 @@ class AppleMlnFfiSurfaceControllerTest {
 
   @Test
   fun a_frame_rate_change_reaches_the_session_pacing() = runAppleSurfaceTest {
-    val controller =
-      AppleMlnFfiSurfaceController(RecordingRenderer(), null, onFailure = { throw it })
+    val controller = AppleMlnFfiSurfaceController(RecordingRenderer(), onFailure = { throw it })
     try {
       attachLayer(controller)
       // A render session reads its host's frame demands at every frame pass.
@@ -192,7 +189,7 @@ class AppleMlnFfiSurfaceControllerTest {
   @Test
   fun inactive_surfaces_keep_the_session_and_resume_on_the_same_layer() = runAppleSurfaceTest {
     val renderer = RecordingRenderer()
-    val controller = AppleMlnFfiSurfaceController(renderer, null, onFailure = { throw it })
+    val controller = AppleMlnFfiSurfaceController(renderer, onFailure = { throw it })
     try {
       val layer = attachLayer(controller)
       controller.setActive(false)
@@ -248,7 +245,6 @@ class AppleMlnFfiSurfaceControllerTest {
     val controller =
       AppleMlnFfiSurfaceController(
         renderer,
-        logger = null,
         onFailure = {
           renderer.failures += it
           renderer.completed.trySend(Unit)

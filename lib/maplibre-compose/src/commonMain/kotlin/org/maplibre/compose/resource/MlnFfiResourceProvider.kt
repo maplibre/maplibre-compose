@@ -37,7 +37,7 @@ import org.maplibre.nativeffi.Status
 private val NetworkSchemes = setOf("http", "https")
 
 internal typealias MlnFfiResourceProviderFactory =
-  (getLogger: () -> MapLog?, config: MapResourceConfig) -> MlnFfiResourceProvider
+  (config: MapResourceConfig) -> MlnFfiResourceProvider
 
 /**
  * Routes each request by its rewritten URL. Requests that the application provider accepts use that
@@ -49,19 +49,15 @@ internal typealias MlnFfiResourceProviderFactory =
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal class MlnFfiResourceProvider(
-  private val getLogger: () -> MapLog?,
   private val config: MapResourceConfig = MapResourceConfig(),
   /** Turns a URL into a response. Test seam: a fake can hold a read open mid-shutdown. */
   private val read: suspend (url: String, requestedUrl: String) -> ResourceResponse =
     { url, requestedUrl ->
-      readResource(url, requestedUrl, getLogger())
+      readResource(url, requestedUrl)
     },
   /** Test seam: a cancelled scope reproduces a close that races [takeUser]. */
   userCoroutineScope: CoroutineScope? = null,
 ) : AutoCloseable {
-
-  private val logger: MapLog?
-    get() = getLogger()
 
   private val accepting = AtomicBoolean(true)
   private val userJob = SupervisorJob(userCoroutineScope?.coroutineContext?.get(Job))
@@ -136,10 +132,10 @@ internal class MlnFfiResourceProvider(
         loadWhileRequestOpen(open, provider, load)
       } catch (error: CancellationException) {
         if (open.isCancelled()) null
-        else failure(url, requestedUrl, ResourceErrorReason.OTHER, "was cancelled", error, logger)
+        else failure(url, requestedUrl, ResourceErrorReason.OTHER, "was cancelled", error)
       } catch (error: Throwable) {
         rethrowIfFatal(error)
-        failure(url, requestedUrl, ResourceErrorReason.OTHER, "failed to load", error, logger)
+        failure(url, requestedUrl, ResourceErrorReason.OTHER, "failed to load", error)
       }
     }
   }
@@ -173,7 +169,7 @@ internal class MlnFfiResourceProvider(
       }
     } catch (error: Throwable) {
       rethrowIfFatal(error)
-      logger?.w(error) { "Failed to answer the resource request for $url" }
+      MapLog.w(error) { "Failed to answer the resource request for $url" }
     }
   }
 
@@ -192,13 +188,12 @@ internal class MlnFfiResourceProvider(
             ResourceErrorReason.OTHER,
             "was requested after the resource provider shut down",
             error = null,
-            logger = logger,
           ),
         )
       }
     } catch (error: Throwable) {
       rethrowIfFatal(error)
-      logger?.w(error) { "Failed to refuse the resource request for $url" }
+      MapLog.w(error) { "Failed to refuse the resource request for $url" }
     }
   }
 
@@ -278,7 +273,6 @@ private class FfiResourceRequest(private val handle: ResourceRequestHandle) : Ta
 internal suspend fun readResource(
   url: String,
   requestedUrl: String,
-  logger: MapLog?,
 ): ResourceResponse =
   try {
     // Packaged resources cannot change while the process runs, so they need no revalidation.
@@ -288,7 +282,7 @@ internal suspend fun readResource(
       mustRevalidate = false,
     )
   } catch (error: MlnFfiResourceReadException) {
-    failure(url, requestedUrl, error.failure.reason, error.failure.description, error.cause, logger)
+    failure(url, requestedUrl, error.failure.reason, error.failure.description, error.cause)
   }
 
 /**
@@ -321,14 +315,13 @@ private fun failure(
   reason: ResourceErrorReason,
   what: String,
   error: Throwable?,
-  logger: MapLog?,
 ): ResourceResponse {
   // The style names one URL and the loader may resolve another; report both so the style is
   // greppable.
   val named = if (requestedUrl == url) url else "$url (requested as $requestedUrl)"
   val cause = error?.let { ": ${it.message ?: it::class.simpleName}" }.orEmpty()
-  if (error == null) logger?.w { "Resource $named $what" }
-  else logger?.w(error) { "Resource $named $what" }
+  if (error == null) MapLog.w { "Resource $named $what" }
+  else MapLog.w(error) { "Resource $named $what" }
   return ResourceResponse(
     ResourceResponseStatus.ERROR,
     errorReason = reason,

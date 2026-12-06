@@ -15,7 +15,7 @@ private constructor(
    * OpenGL ES elsewhere.
    *
    * The map doesn't fall back to another backend. When the platform or the window host can't use
-   * the chosen or default backend, the map doesn't render, the map runtime's logger reports why,
+   * the chosen or default backend, the map doesn't render, `MapLogging.logger` receives the reason,
    * and a presentation such as `AndroidMapPresentation` records it as its failure.
    *
    * Changing this setting re-creates the map's renderer; the map state and its camera are kept.

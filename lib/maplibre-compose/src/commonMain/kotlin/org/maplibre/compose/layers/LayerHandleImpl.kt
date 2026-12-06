@@ -2,6 +2,7 @@ package org.maplibre.compose.layers
 
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.ClearedTransition
 import org.maplibre.compose.style.LayerPropertyKind
 import org.maplibre.compose.style.LayerPropertyWrite
@@ -79,7 +80,7 @@ internal constructor(
   private inline fun write(name: String, action: () -> Unit) {
     operations.requireOpen()
     if (isLive()) action()
-    else style.logger?.w { "$type layer '$id' ignored a write to '$name': the handle has expired" }
+    else MapLog.w { "$type layer '$id' ignored a write to '$name': the handle has expired" }
   }
 
   /** Returns null when this handle has expired, including during [action]. */

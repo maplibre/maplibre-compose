@@ -65,8 +65,6 @@ internal interface StyleBinding {
     }
   }
 
-  val logger: MapLog?
-
   /**
    * Adds an image, or replaces the image with its ID in place. A replacement never shows a frame
    * without the image, which a remove followed by an add does on an engine that renders between the
@@ -145,7 +143,7 @@ internal interface StyleBinding {
 
   /** Reports a write the engine rejected during [setLayerProperties]. */
   fun reportRejectedWrite(write: LayerPropertyWrite, error: StyleMutationException) {
-    logger?.w(error) {
+    MapLog.w(error) {
       "Layer '${write.layerId}' of type '${write.layerType}' kept its previous '${write.name}': " +
         "MapLibre rejected ${write.value}."
     }
@@ -156,7 +154,7 @@ internal interface StyleBinding {
    * such as `The light`; [value] is what the engine refused, or null when the write carried none.
    */
   fun reportRejectedWrite(target: String, value: JsonElement?, error: StyleMutationException) {
-    logger?.w(error) {
+    MapLog.w(error) {
       "$target kept its previous value: MapLibre rejected ${value ?: "the write"}."
     }
   }

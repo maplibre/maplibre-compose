@@ -23,10 +23,9 @@ import org.maplibre.compose.map.MapExtent
 internal class AndroidMlnFfiSurfaceController(
   renderer: MlnFfiMapRenderer,
   private val backend: MapRenderBackend,
-  logger: MapLog?,
   maximumFps: Int? = null,
   private val onFailure: (Throwable) -> Unit = {},
-) : MlnFfiSurfaceRenderLoop<Surface>(renderer, logger, "Android", maximumFps), AutoCloseable {
+) : MlnFfiSurfaceRenderLoop<Surface>(renderer, "Android", maximumFps), AutoCloseable {
   override val isClosed: Boolean
     get() = closed
 
@@ -86,9 +85,9 @@ internal class AndroidMlnFfiSurfaceController(
     AndroidSurfaceTarget(surface, backend, extent, generation)
 
   override fun onTerminalFailure(message: String, error: Throwable, releaseFailure: Throwable?) {
-    releaseFailure?.let { logger?.e(it) { "Failed to release the Android map surface" } }
+    releaseFailure?.let { MapLog.e(it) { "Failed to release the Android map surface" } }
     runCatching { renderer.close() }
-      .onFailure { logger?.e(it) { "Failed to close the Android map renderer" } }
+      .onFailure { MapLog.e(it) { "Failed to close the Android map renderer" } }
     onFailure(IllegalStateException(message, error))
   }
 

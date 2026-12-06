@@ -1,5 +1,6 @@
 package org.maplibre.compose.map
 
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.sources.MutableSourceHandle
 import org.maplibre.compose.sources.Source
 import org.maplibre.compose.style.SourceDefinition
@@ -214,8 +215,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
   private fun readyBinding(target: String): StyleBinding? {
     style.owner.requireOpen()
     val binding = style.readyLoadedStyle()
-    if (binding == null)
-      style.owner.logger?.w { "Skipped the command to $target: no style is ready" }
+    if (binding == null) MapLog.w { "Skipped the command to $target: no style is ready" }
     return binding
   }
 

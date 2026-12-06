@@ -14,8 +14,7 @@ internal fun createMlnFfiMapRuntime(
   createOfflineStorage: ((owner: MlnFfiRuntime, requireRuntimeOpen: () -> Unit) -> AutoCloseable)? =
     null,
 ): MapRuntime {
-  val resourceConfig =
-    MapResourceConfig(options.requestInterceptor, options.resourceProvider, options.logger)
+  val resourceConfig = MapResourceConfig(options.requestInterceptor, options.resourceProvider)
   val mainDispatcher = options.mainDispatcher ?: platformMainDispatcher()
   val owner = MlnFfiRuntime(options.copy(mainDispatcher = mainDispatcher), resourceConfig)
   val runtime =
@@ -25,7 +24,6 @@ internal fun createMlnFfiMapRuntime(
         owner.close()
         owner.awaitClosed()
       },
-      logger = options.logger,
       createOfflineStorage = createOfflineStorage?.let { create -> { create(owner, it) } },
       mainDispatcher = mainDispatcher,
       createSnapshotterAdapter = { createNativeSnapshotterAdapter(owner) },

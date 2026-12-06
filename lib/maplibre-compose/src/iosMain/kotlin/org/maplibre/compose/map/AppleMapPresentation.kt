@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
+import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.AppleMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.appleRenderBackendDiagnostic
@@ -91,7 +92,6 @@ internal constructor(
     startComposition()
   }
 
-  private val logger = state.runtime.logger
   private var options by mutableStateOf(initialOptions)
   private var binding: LayerBinding? by mutableStateOf(null)
   private var controller: AppleMlnFfiSurfaceController? = null
@@ -207,7 +207,7 @@ internal constructor(
         composition?.close()
       }
     } catch (error: Throwable) {
-      logger?.e(error) { "Apple map presentation cleanup failed" }
+      MapLog.e(error) { "Apple map presentation cleanup failed" }
       if (failure == null) failure = error
     } finally {
       composition = null
@@ -261,7 +261,7 @@ internal constructor(
     content: @Composable (MlnFfiMapSession, FeatureClickDispatcher, Boolean) -> T,
   ): T? {
     if (isClosed || state.isClosed) return null
-    val runtimeBackends = remember { loadRuntimeBackends(logger) }
+    val runtimeBackends = remember { loadRuntimeBackends() }
     val requestedBackend = options.renderOptions.renderBackend
     val unavailable =
       remember(requestedBackend) { appleRenderBackendDiagnostic(runtimeBackends, requestedBackend) }
@@ -276,7 +276,7 @@ internal constructor(
       canPresentFrames ->
       val controller =
         remember(session) {
-          AppleMlnFfiSurfaceController(session, logger, options.renderOptions.maximumFps) { error ->
+          AppleMlnFfiSurfaceController(session, options.renderOptions.maximumFps) { error ->
             postAppleMain { fail(error) }
           }
         }
@@ -314,7 +314,7 @@ internal constructor(
   private fun fail(error: Throwable) {
     if (isClosed || failure != null) return
     failure = error
-    logger?.e(error) { "Apple map presentation failed" }
+    MapLog.e(error) { "Apple map presentation failed" }
     close()
   }
 

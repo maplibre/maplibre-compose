@@ -70,7 +70,6 @@ import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceProvider
-import org.maplibre.compose.sources.GeoJsonOptions
 import org.maplibre.compose.sources.SourceHandle
 import org.maplibre.compose.sources.sourceHandle
 import org.maplibre.compose.sources.sourceKind
@@ -187,7 +186,6 @@ internal constructor(
    */
   mlnFfiRuntime: MlnFfiRuntime?,
   private val closeResources: suspend () -> Unit,
-  internal val logger: MapLog?,
   /**
    * Creates the offline storage from the runtime's open check. Only the non-browser platforms pass
    * one; their `offlineStorage` extension exposes the result.
@@ -360,9 +358,6 @@ internal interface MapStyleStateOwner {
   fun setBaseStyle(value: BaseStyle)
 
   val resourceCommands: StyleResourceCommands
-
-  /** Receives skipped commands and engine rejections nothing waits for. */
-  val logger: MapLog?
 
   /**
    * Checks a call before it starts.
@@ -555,7 +550,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
     owner.requireOpen()
     val current = readyLoadedStyle()
     if (current == null) {
-      owner.logger?.w { "$target was not written: no style is ready" }
+      MapLog.w { "$target was not written: no style is ready" }
       return
     }
     try {
@@ -624,7 +619,6 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
           identity = current.identity.sources.get(id),
           kind = entry.kind,
           attributionHtml = entry.attributionHtml,
-          options = (definition as? SourceDefinition.GeoJson)?.options ?: GeoJsonOptions.Standard,
           composed = definition != null,
         )
       }
@@ -687,7 +681,6 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
                 id = id,
                 kind = kind,
                 attributionHtml = metadata.attributionHtml,
-                options = metadata.options,
                 currentKind = {
                   if (!current.identity.sources.isCurrent(id, metadata.identity)) null
                   else if (metadata.composed)
@@ -732,11 +725,11 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
 
       override fun post(target: String, isResourceCurrent: () -> Boolean, action: () -> Unit) {
         if (!isReady() || !style.isLoaded) {
-          owner.logger?.w { "$target was not written: the loaded style changed first" }
+          MapLog.w { "$target was not written: the loaded style changed first" }
           return
         }
         if (!isResourceCurrent()) {
-          owner.logger?.w { "$target was not written: it was removed or replaced first" }
+          MapLog.w { "$target was not written: it was removed or replaced first" }
           return
         }
         try {
@@ -793,7 +786,6 @@ internal data class LoadedSourceMetadata(
   val identity: Any,
   val kind: String?,
   val attributionHtml: String,
-  val options: GeoJsonOptions,
   val composed: Boolean,
 )
 
@@ -1494,7 +1486,6 @@ private fun defaultMapRuntime(): MapRuntime {
     MapRuntime(
       mlnFfiRuntime = null,
       closeResources = {},
-      logger = null,
       mainDispatcher = UnconfinedMain,
     )
   }

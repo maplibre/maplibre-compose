@@ -67,8 +67,6 @@ kotlin {
       it { languageSettings { optIn("kotlin.js.ExperimentalWasmJsInterop") } }
     }
 
-    webMain.dependencies { implementation(libs.kotlin.wrappers.js) }
-
     commonTest.dependencies {
       implementation(kotlin("test"))
       implementation(kotlin("test-common"))

@@ -38,7 +38,7 @@ private fun RuntimeHandle.installCallbacks(config: MapResourceConfig) {
         // A request released without an answer fails, so an unchanged URL completes too.
         request.use {
           val mapRequest = MapResourceRequest(url, kind.toCommon())
-          it.complete(config.interceptor.rewrittenUrl(mapRequest, config.logger))
+          it.complete(config.interceptor.rewrittenUrl(mapRequest))
         }
       },
     ),

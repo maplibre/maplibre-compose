@@ -38,11 +38,10 @@ internal actual fun createMlnFfiPresentation(
   backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
-  getLogger: () -> MapLog?,
   viewport: NativeViewport,
   onAttached: () -> Unit,
 ): MlnFfiPresentationController =
-  WebMlnFfiPresentation(backend, isClosing, canRender, getLogger, viewport, onAttached)
+  WebMlnFfiPresentation(backend, isClosing, canRender, viewport, onAttached)
 
 /**
  * One host attachment owns its render session on the browser's only thread.
@@ -55,13 +54,9 @@ internal class WebMlnFfiPresentation(
   override var backend: MapRenderBackend,
   private val isClosing: () -> Boolean,
   private val canRender: () -> Boolean,
-  private val getLogger: () -> MapLog?,
   private val viewport: NativeViewport,
   private val onAttached: () -> Unit,
 ) : MlnFfiPresentationController {
-  private val logger
-    get() = getLogger()
-
   private var attachment: WebAttachment? = null
   override var attachCount: Int = 0
     private set
@@ -153,7 +148,7 @@ internal class WebMlnFfiPresentation(
         current.serviceDriverWork()
       } catch (error: MaplibreException) {
         if (error.status != Status.INVALID_STATE && error.status != Status.BUSY) {
-          logger?.d(error) { "Browser render session driver service failed" }
+          MapLog.d(error) { "Browser render session driver service failed" }
         }
       } finally {
         servicing = false
@@ -185,14 +180,14 @@ internal class WebMlnFfiPresentation(
         try {
           closing.release()
         } catch (error: Throwable) {
-          logger?.w(error) { "Could not release browser render session; abandoning" }
+          MapLog.w(error) { "Could not release browser render session; abandoning" }
           runCatching { closing.abandon() }
           finishCloseSession(closing, done)
           return
         }
       completion.asDeferred().invokeOnCompletion { error ->
         if (error != null) {
-          logger?.w(error) { "Browser render session release failed" }
+          MapLog.w(error) { "Browser render session release failed" }
         }
         finishCloseSession(closing, done)
       }
@@ -220,7 +215,7 @@ internal class WebMlnFfiPresentation(
       device = null
       deviceKey = null
       runCatching { current.close() }
-        .onFailure { logger?.w(it) { "Failed to close browser GPU device" } }
+        .onFailure { MapLog.w(it) { "Failed to close browser GPU device" } }
     }
 
     fun startRelease() {
@@ -416,7 +411,7 @@ internal class WebMlnFfiPresentation(
     started.ready.asDeferred().invokeOnCompletion { error ->
       if (current.session !== started) return@invokeOnCompletion
       if (error != null) {
-        logger?.e(error) { "Browser MapLibre render session failed to attach" }
+        MapLog.e(error) { "Browser MapLibre render session failed to attach" }
         current.startCloseSession()
         return@invokeOnCompletion
       }
@@ -509,7 +504,7 @@ internal class WebMlnFfiPresentation(
         completion.asDeferred().invokeOnCompletion { error ->
           if (current.session !== session) return@invokeOnCompletion
           if (error != null) {
-            logger?.w(error) { "Browser render target replacement failed; reattaching" }
+            MapLog.w(error) { "Browser render target replacement failed; reattaching" }
             current.startCloseSession { if (!current.releaseRequested) current.host.requestFrame() }
             return@invokeOnCompletion
           }
@@ -579,7 +574,7 @@ internal class WebMlnFfiPresentation(
     current.ready = true
     if (!hasRenderedAFrame) {
       hasRenderedAFrame = true
-      logger?.i { "Rendered the first map frame with WebGL2, extent ${frame.target.extent}" }
+      MapLog.i { "Rendered the first map frame with WebGL2, extent ${frame.target.extent}" }
     }
     return MlnFfiFrameResult.Rendered(
       if (captureProjection)
