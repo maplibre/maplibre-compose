@@ -146,6 +146,10 @@ run = "./gradlew updateKotlinAbi"
 description = "Run Android Lint across the modules that declare an Android target."
 run = "./gradlew lint"
 
+[tasks."lint:detekt"]
+description = "Run Detekt and Compose lint rules across the published library modules."
+run = "./gradlew lintDetekt"
+
 [tasks."test:android"]
 description = "Run the Android host (JVM) test suite."
 # One task name per Android plugin: the demo app is a com.android.application,

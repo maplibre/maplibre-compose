@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
@@ -118,6 +119,7 @@ public object AttributionButtonDefaults {
 
   /** @param tonalElevation Tonal elevation applied to the container color. */
   @Composable
+  @ReadOnlyComposable
   public fun expandedStyle(
     tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
@@ -131,6 +133,7 @@ public object AttributionButtonDefaults {
 
   /** @see expandedStyle */
   @Composable
+  @ReadOnlyComposable
   public fun collapsedStyle(
     tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
@@ -144,6 +147,7 @@ public object AttributionButtonDefaults {
 
   /** Default link styling for [AttributionLinks] using the current Material 3 color scheme. */
   @Composable
+  @ReadOnlyComposable
   public fun linkStyles(): TextLinkStyles =
     TextLinkStyles(
       style =

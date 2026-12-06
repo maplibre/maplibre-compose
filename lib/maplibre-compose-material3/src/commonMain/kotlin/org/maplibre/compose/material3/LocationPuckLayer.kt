@@ -2,6 +2,7 @@ package org.maplibre.compose.material3
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.layer.BasicLocationPuckLayer
 import org.maplibre.compose.layer.LocationPuckLayerBuilder
@@ -23,6 +24,7 @@ public object LocationPuckDefaults {
    * [LocationPuckStyle.Standard].
    */
   @Composable
+  @ReadOnlyComposable
   public fun style(): LocationPuckStyle {
     val colors = MaterialTheme.colorScheme
     return LocationPuckStyle(

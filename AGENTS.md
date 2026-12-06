@@ -39,6 +39,7 @@ every target, including iOS release frameworks, and can exhaust memory.
   rewrites the working tree and does not stage; add `--stage` to stage the
   fixes. The pre-commit hook still stages its own.
 - Android Lint: `mise run lint:android`.
+- Detekt: `mise run lint:detekt`.
 - Tests: `mise run test:android`, `test:android:device`, `test:ios`, `test:js`,
   `test:wasm`, `test:macos`, or `test:desktop`.
 - Documentation: `mise run build:docs` or `mise run //docs:dev`. These tasks

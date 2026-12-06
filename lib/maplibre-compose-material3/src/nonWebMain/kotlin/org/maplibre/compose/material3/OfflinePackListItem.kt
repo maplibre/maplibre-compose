@@ -255,16 +255,14 @@ public object OfflinePackListItemDefaults {
       Text(stringResource(Res.string.offline_pack_unknown_status))
     },
   ) {
-    when (progress) {
-      is DownloadProgress.Healthy ->
-        when (progress.status) {
-          DownloadStatus.Complete -> completedContent(progress)
-          DownloadStatus.Downloading -> downloadingContent(progress)
-          DownloadStatus.Paused -> pausedContent(progress)
-          else -> unknownContent(DownloadProgress.NotReported)
-        }
-      is DownloadProgress.Error -> errorContent(progress)
-      is DownloadProgress.NotReported -> unknownContent(progress)
+    when {
+      progress is DownloadProgress.Healthy && progress.status == DownloadStatus.Complete ->
+        completedContent(progress)
+      progress is DownloadProgress.Healthy && progress.status == DownloadStatus.Downloading ->
+        downloadingContent(progress)
+      progress is DownloadProgress.Healthy && progress.status == DownloadStatus.Paused ->
+        pausedContent(progress)
+      progress is DownloadProgress.Error -> errorContent(progress)
       else -> unknownContent(DownloadProgress.NotReported)
     }
   }

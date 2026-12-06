@@ -73,7 +73,7 @@ internal suspend fun GraphicsLayer.captureWithImageReader(
 
 private fun Image.copyBitmap(): Bitmap {
   val plane = planes.single()
-  check(plane.pixelStride == 4)
+  check(plane.pixelStride == 4) { "Expected RGBA_8888 pixel stride 4, was ${plane.pixelStride}" }
   val source = plane.buffer
   val row = ByteArray(width * plane.pixelStride)
   val pixels = ByteBuffer.allocate(row.size * height)

@@ -28,7 +28,6 @@ import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
 import org.maplibre.compose.internal.throwCleanupFailures
 import org.maplibre.compose.map.internal.AppleSurfaceController
 import org.maplibre.compose.map.internal.MapExtent
-import org.maplibre.compose.map.internal.MapPresentation
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.map.internal.MapViewOptions
@@ -36,6 +35,7 @@ import org.maplibre.compose.map.internal.StandaloneComposition
 import org.maplibre.compose.map.internal.StandalonePresentationState
 import org.maplibre.compose.map.internal.appleRenderBackendDiagnostic
 import org.maplibre.compose.map.internal.loadRuntimeBackends
+import org.maplibre.compose.map.internal.mapPresentation
 import org.maplibre.compose.map.internal.requirePhysicalExtent
 import org.maplibre.compose.map.internal.requirePositiveFinite
 import platform.Foundation.NSProcessInfo
@@ -254,7 +254,7 @@ internal constructor(
             LocalDensity provides Density(scale, density.fontScale),
             LocalLayoutDirection provides layoutDirection,
           ) {
-            Content { _, _, _ -> }
+            content { _, _, _ -> }
           }
         }
     } catch (error: Throwable) {
@@ -265,7 +265,7 @@ internal constructor(
 
   /** The Compose host calls this inline, preserving its locals, effects, and frame clock. */
   @Composable
-  internal fun <T> Content(
+  internal fun <T> content(
     options: MapViewOptions = this.options,
     content: @Composable (MapSession, FeatureClickDispatcher, Boolean) -> T,
   ): T? {
@@ -279,7 +279,7 @@ internal constructor(
       if (unavailable != null) standalone.postFailure(IllegalStateException(unavailable))
       onDispose {}
     }
-    return MapPresentation(MapRenderBackend.Metal, state, owner, options) {
+    return mapPresentation(MapRenderBackend.Metal, state, owner, options) {
       session,
       clicks,
       canPresentFrames ->

@@ -25,7 +25,7 @@ internal fun rememberEngineComposeMapPresentation(
   presentationOwner: MapPresentationOwnerToken,
   options: MapViewOptions,
 ): ComposeMapPresentation? {
-  return MapPresentation(renderBackend, state, presentationOwner, options) {
+  return mapPresentation(renderBackend, state, presentationOwner, options) {
     session,
     clicks,
     canPresentFrames ->
@@ -46,7 +46,7 @@ internal fun rememberEngineComposeMapPresentation(
 internal fun MapSurfaceContent(
   canPresentFrames: Boolean,
   options: MapViewOptions,
-  modifier: Modifier,
+  modifier: Modifier = Modifier,
   surface: @Composable (Modifier, Boolean) -> Unit,
 ) {
   val revealSurface = canPresentFrames

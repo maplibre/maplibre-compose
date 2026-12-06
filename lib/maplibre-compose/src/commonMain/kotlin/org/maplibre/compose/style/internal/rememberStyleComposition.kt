@@ -28,24 +28,25 @@ import org.maplibre.compose.MaplibreComposable
  */
 @Composable
 internal fun <S : Any> rememberStyleComposition(
-  content: @Composable @MaplibreComposable () -> Unit,
   maybeStyle: S?,
   baseStyle: (S) -> BaseStyleContext,
   replaceableSourceIds: Set<String> = emptySet(),
   replaceableLayerIds: Set<String> = emptySet(),
   compositionLocals: CompositionLocalContext = currentCompositionLocalContext,
   applyRevision: suspend (S, StyleSnapshot) -> Unit = { _, _ -> },
+  content: @Composable @MaplibreComposable () -> Unit,
 ): State<StyleSnapshot?> {
   // This is observed by click dispatch, not by the reconciliation scheduler.
   val revisionState = remember(content, maybeStyle) { mutableStateOf<StyleSnapshot?>(null) }
   val compositionContext = rememberCompositionContext()
   val scope = rememberCoroutineScope()
+  val readBaseStyle by rememberUpdatedState(baseStyle)
   val currentLocals by rememberUpdatedState(compositionLocals)
   val apply by rememberUpdatedState(applyRevision)
 
   DisposableEffect(content, maybeStyle) {
     val style = maybeStyle ?: return@DisposableEffect onDispose {}
-    val context = baseStyle(style)
+    val context = readBaseStyle(style)
     if (!context.isLoaded) return@DisposableEffect onDispose {}
     val changes = Channel<Unit>(Channel.CONFLATED)
     val rootNode =

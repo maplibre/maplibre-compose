@@ -67,7 +67,7 @@ internal fun AndroidMapSurface(
   unavailable: String?,
   renderMode: AndroidRenderMode,
   maximumFps: Int? = null,
-  modifier: Modifier,
+  modifier: Modifier = Modifier,
   presentWindow: Boolean = true,
 ) {
   val density = LocalDensity.current.density.toDouble()

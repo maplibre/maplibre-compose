@@ -35,7 +35,7 @@ import org.maplibre.compose.style.internal.toBaseStyleContext
  * A change of [renderBackend] or of the density recreates the native map.
  */
 @Composable
-internal fun <T> MapPresentation(
+internal fun <T> mapPresentation(
   renderBackend: MapRenderBackend,
   state: MapState,
   presentationOwner: MapPresentationOwnerToken,

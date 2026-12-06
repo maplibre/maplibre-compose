@@ -29,7 +29,7 @@ internal fun MacosMapSurface(
   renderer: MapRenderer,
   unavailable: String?,
   maximumFps: Int?,
-  modifier: Modifier,
+  modifier: Modifier = Modifier,
   presentWindow: Boolean,
 ) {
   if (unavailable != null) {
@@ -38,69 +38,73 @@ internal fun MacosMapSurface(
       onDispose {}
     }
     Box(modifier)
-    return
-  }
-  val host = LocalAppKitMapHost.current
-  val controller =
-    remember(renderer, host) {
-      AppleSurfaceController(renderer, maximumFps) {
-        runCatching { renderer.close() }
-          .onFailure { MapLog.e(it) { "Failed to close the macOS map renderer" } }
+  } else {
+    val host = LocalAppKitMapHost.current
+    val controller =
+      remember(renderer, host) {
+        AppleSurfaceController(renderer, maximumFps) {
+          runCatching { renderer.close() }
+            .onFailure { MapLog.e(it) { "Failed to close the macOS map renderer" } }
+        }
       }
-    }
-  DisposableEffect(controller) { onDispose { controller.close() } }
-  SideEffect { controller.setMaximumFps(maximumFps) }
-  ObserveLifecycleStarted(controller, controller::setActive)
-  if (!presentWindow) {
-    Box(modifier)
-    return
-  }
-  val entry =
-    remember(controller) {
-      val layer =
-        CAMetalLayer().apply {
-          opaque = false
-          pixelFormat = MTLPixelFormatBGRA8Unorm
+    DisposableEffect(controller) { onDispose { controller.close() } }
+    SideEffect { controller.setMaximumFps(maximumFps) }
+    ObserveLifecycleStarted(controller, controller::setActive)
+    if (!presentWindow) {
+      Box(modifier)
+    } else {
+      val entry =
+        remember(controller) {
+          val layer =
+            CAMetalLayer().apply {
+              opaque = false
+              pixelFormat = MTLPixelFormatBGRA8Unorm
+            }
+          val view =
+            NSView(NSMakeRect(0.0, 0.0, 0.0, 0.0)).apply {
+              wantsLayer = true
+              this.layer = layer
+            }
+          AppKitMapEntry(
+            view,
+            resized = { bounds, scale, visible ->
+              layer.contentsScale = scale.toDouble()
+              if (visible && !bounds.isEmpty) {
+                controller.surfaceLayoutChanged(
+                  layer,
+                  MapExtent.fromPhysical(
+                    bounds.width.toInt(),
+                    bounds.height.toInt(),
+                    scale.toDouble(),
+                  ),
+                )
+              } else {
+                controller.surfaceDestroyed(layer)
+              }
+            },
+            detach = { controller.surfaceDestroyed(layer) },
+          )
         }
-      val view =
-        NSView(NSMakeRect(0.0, 0.0, 0.0, 0.0)).apply {
-          wantsLayer = true
-          this.layer = layer
-        }
-      AppKitMapEntry(
-        view,
-        resized = { bounds, scale, visible ->
-          layer.contentsScale = scale.toDouble()
-          if (visible && !bounds.isEmpty) {
-            controller.surfaceLayoutChanged(
-              layer,
-              MapExtent.fromPhysical(bounds.width.toInt(), bounds.height.toInt(), scale.toDouble()),
-            )
-          } else {
-            controller.surfaceDestroyed(layer)
+      DisposableEffect(host, entry) {
+        host.add(entry)
+        onDispose { host.remove(entry) }
+      }
+      val scale = LocalDensity.current.density
+      Box(
+        modifier
+          .onGloballyPositioned { coordinates ->
+            val position = coordinates.positionInRoot()
+            val bounds =
+              Rect(
+                position.x,
+                position.y,
+                position.x + coordinates.size.width,
+                position.y + coordinates.size.height,
+              )
+            host.layout(entry, bounds, coordinates.boundsInRoot(), scale)
           }
-        },
-        detach = { controller.surfaceDestroyed(layer) },
+          .drawBehind { drawRect(Color.Transparent, blendMode = BlendMode.Clear) },
       )
     }
-  DisposableEffect(host, entry) {
-    host.add(entry)
-    onDispose { host.remove(entry) }
   }
-  val scale = LocalDensity.current.density
-  Box(
-    modifier
-      .onGloballyPositioned { coordinates ->
-        val position = coordinates.positionInRoot()
-        val bounds =
-          Rect(
-            position.x,
-            position.y,
-            position.x + coordinates.size.width,
-            position.y + coordinates.size.height,
-          )
-        host.layout(entry, bounds, coordinates.boundsInRoot(), scale)
-      }
-      .drawBehind { drawRect(Color.Transparent, blendMode = BlendMode.Clear) },
-  )
 }
