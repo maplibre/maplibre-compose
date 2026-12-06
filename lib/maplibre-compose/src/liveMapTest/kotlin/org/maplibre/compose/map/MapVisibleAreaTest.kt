@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.VisibleBounds
 import org.maplibre.compose.camera.VisibleRegion
@@ -16,6 +17,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
+import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -119,6 +121,28 @@ class MapVisibleAreaTest {
   }
 
   @Test
+  fun camera_constraints_keep_the_visible_region_inside_the_bounding_box(): MapTestResult =
+    runMapTest {
+      val bounds = BoundingBox(west = -10.0, south = 40.0, east = 40.0, north = 70.0)
+      createMapFixture().use {
+        it.loadStyle(BaseStyle.Empty)
+        it.awaitMapReady()
+        // A camera centered on the west edge, then bounds that exclude its left half.
+        it.state.setCameraPosition(CameraPosition(center = Position(-10.0, 56.0), zoom = 4.0))
+        it.settle()
+        it.session.setCameraConstraints(CameraConstraints { boundingBox = bounds })
+        it.settle()
+        assertRegionInside(bounds, it.session, "after the bounds apply")
+
+        // Too far out for the bounds to fill the view: the zoom stops where they do.
+        it.state.setCameraPosition(CameraPosition(center = Position(15.0, 55.0), zoom = 1.0))
+        it.settle()
+        assertTrue(it.session.getCameraPosition().zoom > 2.0, "the zoom should be raised")
+        assertRegionInside(bounds, it.session, "after zooming out")
+      }
+    }
+
+  @Test
   fun a_viewport_keeps_projecting_its_frame_after_the_camera_moves(): MapTestResult = runMapTest {
     createMapFixture().use {
       it.loadStyle(BaseStyle.Empty)
@@ -170,6 +194,17 @@ class MapVisibleAreaTest {
     fun VisibleRegion.corners() = listOf(farLeft, farRight, nearLeft, nearRight)
 
     fun span(a: Position, b: Position) = abs(a.longitude - b.longitude)
+
+    fun assertRegionInside(bounds: BoundingBox, session: MapSession, what: String) {
+      val region = assertNotNull(session.getViewport()?.visibleRegion)
+      for (corner in region.corners()) {
+        assertTrue(
+          corner.longitude in (bounds.west - 1e-4)..(bounds.east + 1e-4) &&
+            corner.latitude in (bounds.south - 1e-4)..(bounds.north + 1e-4),
+          "$what, the visible region should stay inside $bounds, was $region",
+        )
+      }
+    }
 
     fun assertNear(expected: DpOffset, actual: DpOffset?, what: String) {
       assertTrue(

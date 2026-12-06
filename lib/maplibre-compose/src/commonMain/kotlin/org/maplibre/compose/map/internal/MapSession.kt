@@ -64,6 +64,7 @@ import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate as FfiCameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.Completion
+import org.maplibre.nativeffi.ConstrainMode
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureRecognizerHandle
@@ -72,6 +73,7 @@ import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MapTileOptions
+import org.maplibre.nativeffi.MapViewportOptions
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.ProjectionModeOptions
 import org.maplibre.nativeffi.RenderSessionHandle
@@ -989,6 +991,14 @@ internal class MapSession(
   }
 
   private fun MapHandle.applyConstraints(value: CameraConstraints) {
+    // Screen mode keeps the whole view inside the bounds, but without bounds it allows panning
+    // past the poles, which HeightOnly prevents.
+    discarding.setViewportOptions(
+      MapViewportOptions(
+        constrainMode =
+          if (value.boundingBox != null) ConstrainMode.SCREEN else ConstrainMode.HEIGHT_ONLY,
+      ),
+    )
     discarding.setBounds(
       BoundOptions(
         // Unbounded is not world bounds: world bounds clamp longitude to ±180 and stop the map
