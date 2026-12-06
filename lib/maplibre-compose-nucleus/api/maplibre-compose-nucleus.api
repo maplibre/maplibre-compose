@@ -1,0 +1,4 @@
+public final class org/maplibre/compose/map/NucleusMapPresentationHostKt {
+	public static final fun rememberNucleusMapPresentationHost (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/map/DesktopMapPresentationHost;
+}
+

@@ -11,7 +11,6 @@ import versions from "../../generated/versions.json";
 import desktopGettingStarted from "../../../../demo-app/common/src/jvmMain/kotlin/org/maplibre/compose/docsnippets/GettingStartedDesktop.kt?raw";
 import renderBackends from "../../../../demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/docsnippets/RenderBackends.kt?raw";
 import nucleusMain from "../../../../demo-app/desktop-nucleus/src/main/kotlin/org/maplibre/compose/nucleus/Main.kt?raw";
-import taoHost from "../../../../demo-app/desktop-nucleus/src/main/kotlin/org/maplibre/compose/nucleus/TaoMapPresentationHost.kt?raw";
 
 [Getting started](/maplibre-compose/getting-started/) picks one setup for each
 target. Read the section for a target when you want to choose its graphics API,
@@ -151,26 +150,20 @@ supply a main dispatcher. Without one, the map runtime fails to start.
 
 We recommend [Nucleus][nucleus] with its Tao backend. Its windows integrate
 more fully with each platform than AWT windows, which makes map gestures work
-better, and on Linux it supports Wayland and fractional scaling. Add its
-application and Tao window modules:
+better, and on Linux it supports Wayland and fractional scaling. Add the
+Nucleus application module and MapLibre Compose's Nucleus integration:
 
 ```kotlin title="build.gradle.kts"
 jvmMain.dependencies {
   implementation("dev.nucleusframework:nucleus.nucleus-application:{{nucleus}}")
-  implementation("dev.nucleusframework:nucleus.window-runtime:{{nucleus}}")
+  implementation("org.maplibre.compose:maplibre-compose-nucleus:{{release}}")
 }
 ```
 
-Start the app with `nucleusApplication`. Tao supplies the main dispatcher. Add a
-host helper that adapts the window's Tao GPU context:
-
-<details>
-  <summary>TaoMapPresentationHost.kt</summary>
-
-  <Code code={taoHost.trimEnd()} lang="kotlin" title="TaoMapPresentationHost.kt" />
-</details>
-
-Then wrap each window's content:
+Start the app with `nucleusApplication`. Tao supplies the main dispatcher. Wrap
+each window's content with <Api of="ProvideDesktopMapPresentationHost" /> and
+<Api of="rememberNucleusMapPresentationHost" /> (which requires opt-in to
+<Api of="ExperimentalMaplibreComposeApi" />):
 
 <Code code={region(nucleusMain, "host")} lang="kotlin" />
 

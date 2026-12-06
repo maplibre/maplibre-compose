@@ -13,9 +13,13 @@ internal class ReferenceIdentityKey(private val value: Any) {
   override fun hashCode(): Int = System.identityHashCode(value)
 }
 
+private object NoDesktopMapPresentationHost
+
 @Composable
 internal actual fun mapPresentationHostIdentity(): Any =
-  ReferenceIdentityKey(LocalMapHostFactory.current ?: LocalDesktopMapPresentationHost.current)
+  (LocalMapHostFactory.current ?: LocalDesktopMapPresentationHost.current)?.let(
+    ::ReferenceIdentityKey,
+  ) ?: NoDesktopMapPresentationHost
 
 @Composable
 internal actual fun rememberComposeMapPresentation(
@@ -24,7 +28,9 @@ internal actual fun rememberComposeMapPresentation(
   options: MapViewOptions,
 ): ComposeMapPresentation? {
   val hostFactory =
-    LocalMapHostFactory.current ?: LocalDesktopMapPresentationHost.current.mapHostFactory
+    LocalMapHostFactory.current
+      ?: LocalDesktopMapPresentationHost.current?.mapHostFactory
+      ?: return null
   return rememberEngineComposeMapPresentation(
     hostFactory = hostFactory,
     state = state,

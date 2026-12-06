@@ -32,7 +32,7 @@ actual fun PlatformRenderSettingsItems(settings: DemoSettings) {
   ListItem(
     supportingContent = {
       val backend = settings.renderOptions.renderBackend?.name ?: "default backend"
-      Text("MapLibre $backend of $mapBackends → ${host.description}")
+      Text("MapLibre $backend of $mapBackends → ${host?.description ?: "no GPU context"}")
     },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   ) {

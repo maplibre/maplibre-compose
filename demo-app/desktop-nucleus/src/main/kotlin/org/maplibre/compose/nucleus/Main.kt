@@ -22,16 +22,19 @@ import dev.nucleusframework.window.WindowBackground
 import dev.nucleusframework.window.WindowControls
 import dev.nucleusframework.window.WindowScaffold
 import dev.nucleusframework.window.windowDragArea
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.demoapp.DemoApp
 import org.maplibre.compose.demoapp.DemoAppTheme
 import org.maplibre.compose.demoapp.DemoLaunch
 import org.maplibre.compose.demoapp.rememberDemoAppState
 import org.maplibre.compose.map.ProvideDesktopMapPresentationHost
+import org.maplibre.compose.map.rememberNucleusMapPresentationHost
 
 /**
  * The same `DemoApp` the Compose Desktop demo runs, in a Nucleus Tao window instead of an AWT one;
  * the only difference is which `DesktopMapPresentationHost` is in scope.
  */
+@OptIn(ExperimentalMaplibreComposeApi::class)
 fun main(args: Array<String>) {
   val launch = DemoLaunch.parse(args.toList())
   nucleusApplication(
@@ -71,8 +74,9 @@ fun main(args: Array<String>) {
           titleBarPlacement = TitleBarPlacement.Overlay(),
         ) { chromePadding ->
           // #region host
-          val host = rememberTaoMapPresentationHost() ?: return@WindowScaffold
-          ProvideDesktopMapPresentationHost(host = host) { DemoApp(state, launch, chromePadding) }
+          ProvideDesktopMapPresentationHost(rememberNucleusMapPresentationHost()) {
+            DemoApp(state, launch, chromePadding)
+          }
           // #endregion host
         }
       }

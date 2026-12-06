@@ -4,12 +4,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.ExperimentalTestApi
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
@@ -91,6 +94,67 @@ class DesktopPresentationHostLifetimeTest {
     runOnIdle { assertTrue(state.currentMapAttachment == null) }
     runtime.close()
     runtime.awaitClosed()
+  }
+
+  @Test
+  fun null_presentation_host_keeps_composition_mounted_until_a_host_arrives() =
+    runFfiComposeUiTest {
+      mainClock.autoAdvance = false
+      val runtime = createEngineMapRuntime(runtimeOptions)
+      val state = runtime.createMapState(baseStyle = BaseStyle.Empty)
+      var host by mutableStateOf<DesktopMapPresentationHost?>(null, referentialEqualityPolicy())
+      var rememberedTokens = 0
+
+      setContent {
+        ProvideDesktopMapPresentationHost(host) {
+          remember { ++rememberedTokens }
+          MaplibreMap(state = state)
+        }
+      }
+
+      mainClock.advanceTimeByFrame()
+      assertNull(state.currentMapAttachment)
+      assertTrue(rememberedTokens == 1)
+
+      runOnIdle { host = contextlessPresentationHost("first") }
+      waitUntil(timeoutMillis = 10_000) {
+        mainClock.advanceTimeByFrame()
+        state.currentMapAttachment != null
+      }
+      val firstPresentation = requireNotNull(state.currentMapAttachment)
+      assertTrue(rememberedTokens == 1)
+
+      runOnIdle { host = null }
+      waitUntil(timeoutMillis = 10_000) {
+        mainClock.advanceTimeByFrame()
+        state.currentMapAttachment == null
+      }
+      assertTrue(!firstPresentation.isValid)
+      assertTrue(rememberedTokens == 1)
+
+      runOnIdle { host = contextlessPresentationHost("second") }
+      waitUntil(timeoutMillis = 10_000) {
+        mainClock.advanceTimeByFrame()
+        state.currentMapAttachment != null
+      }
+      assertNotSame(firstPresentation, state.currentMapAttachment)
+      assertTrue(rememberedTokens == 1)
+
+      runtime.close()
+      runtime.awaitClosed()
+    }
+
+  @Test
+  fun missing_presentation_host_still_throws() = runFfiComposeUiTest {
+    val runtime = createEngineMapRuntime(runtimeOptions)
+    val state = runtime.createMapState(baseStyle = BaseStyle.Empty)
+
+    try {
+      assertFailsWith<IllegalStateException> { setContent { MaplibreMap(state = state) } }
+    } finally {
+      runtime.close()
+      runtime.awaitClosed()
+    }
   }
 
   @Test
