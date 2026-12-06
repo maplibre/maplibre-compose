@@ -276,7 +276,7 @@ class SymbolLayerCompositionTest {
     val icon =
       coalesce(
         image(pixels),
-        image(pixels, isSdf = true),
+        image(pixels, sdf = true),
         image(ColorPainter(Color.Red), size = DpSize(2.dp, 2.dp)),
       )
     val imageCount = 3

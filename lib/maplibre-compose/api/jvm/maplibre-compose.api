@@ -547,8 +547,8 @@ public final class org/maplibre/compose/expression/dsl/ImageKt {
 	public static final fun image (Ljava/lang/String;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun image (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static synthetic fun image$default (Landroidx/compose/ui/graphics/ImageBitmap;ZLorg/maplibre/compose/style/ImageStretch;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun image-RTZ-TCY (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/unit/DpSize;ZLorg/maplibre/compose/style/ImageStretch;FLandroidx/compose/ui/graphics/ColorFilter;)Lorg/maplibre/compose/expression/Expression;
-	public static synthetic fun image-RTZ-TCY$default (Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/unit/DpSize;ZLorg/maplibre/compose/style/ImageStretch;FLandroidx/compose/ui/graphics/ColorFilter;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun image-YBpQySQ (Landroidx/compose/ui/graphics/painter/Painter;ZLorg/maplibre/compose/style/ImageStretch;Landroidx/compose/ui/unit/DpSize;FLandroidx/compose/ui/graphics/ColorFilter;)Lorg/maplibre/compose/expression/Expression;
+	public static synthetic fun image-YBpQySQ$default (Landroidx/compose/ui/graphics/painter/Painter;ZLorg/maplibre/compose/style/ImageStretch;Landroidx/compose/ui/unit/DpSize;FLandroidx/compose/ui/graphics/ColorFilter;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
 }
 
 public final class org/maplibre/compose/expression/dsl/InputsKt {
