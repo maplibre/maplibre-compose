@@ -17,16 +17,16 @@ import org.maplibre.spatialk.units.Rotation
  *
  * @property bearing Direction clockwise from [reference].
  * @property reference North reference for [bearing].
- * @property accuracy Estimated bearing error, or `null` when unknown.
  * @property measuredAt Wall-clock instant when the heading was measured.
+ * @property accuracy Estimated bearing error, or `null` when unknown.
  */
 @Immutable
 @Serializable
 public data class HeadingMeasurement(
   val bearing: Bearing,
   val reference: HeadingReference,
-  val accuracy: Rotation? = null,
   val measuredAt: Instant,
+  val accuracy: Rotation? = null,
 )
 
 /**

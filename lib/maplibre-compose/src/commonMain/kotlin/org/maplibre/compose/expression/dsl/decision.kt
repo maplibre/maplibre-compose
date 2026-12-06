@@ -1,6 +1,8 @@
 package org.maplibre.compose.expression.dsl
 
 import kotlin.jvm.JvmName
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyRequiredParameterAfterOptional
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -79,6 +81,10 @@ public fun <T : ExpressionValue?> case(
  * these two colors based on the zoom level. Otherwise, if the feature has a "color" property, that
  * color is returned. If the feature has none of the three, the color red is returned.
  */
+@IntentionallyRequiredParameterAfterOptional(
+  reason = ExemptionReason.API_DESIGN,
+  description = "DSL places fallback after vararg branches so it reads in evaluation order.",
+)
 public fun <T : ExpressionValue?> case(
   vararg branches: CaseBranch<T>,
   fallback: Expression<T>,
@@ -158,6 +164,10 @@ public fun <I : MatchableValue, O : ExpressionValue?> match(
  *   feature property, so the labels may be of any one matchable type.
  */
 @JvmName("matchAny")
+@IntentionallyRequiredParameterAfterOptional(
+  reason = ExemptionReason.API_DESIGN,
+  description = "DSL places fallback after vararg branches so it reads in evaluation order.",
+)
 public fun <I : MatchableValue, O : ExpressionValue?> match(
   input: Expression<AnyValue?>,
   vararg branches: MatchBranch<I, O>,
@@ -203,6 +213,10 @@ private fun <O : ExpressionValue?> buildMatch(
  * Otherwise, if the value of that property is either "commercial" or "industrial", yellow is
  * returned. If none of that is true, the fallback is returned, i.e. red.
  */
+@IntentionallyRequiredParameterAfterOptional(
+  reason = ExemptionReason.API_DESIGN,
+  description = "DSL places fallback after vararg branches so it reads in evaluation order.",
+)
 public fun <I : MatchableValue, O : ExpressionValue?> match(
   input: Expression<I?>,
   vararg branches: MatchBranch<I, O>,
@@ -275,6 +289,10 @@ public fun <T : ExpressionValue> coalesce(vararg values: Expression<T?>): Expres
  * [cast][org.maplibre.compose.expression.Expression.cast] it to a nullable type, and assert or
  * convert the result.
  */
+@IntentionallyRequiredParameterAfterOptional(
+  reason = ExemptionReason.API_DESIGN,
+  description = "DSL places fallback after vararg values so it reads in evaluation order.",
+)
 public fun <T : ExpressionValue> coalesce(
   vararg values: Expression<T?>,
   fallback: Expression<T>,
