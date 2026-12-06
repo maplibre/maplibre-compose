@@ -12,6 +12,7 @@ import org.maplibre.spatialk.units.Rotation
  * One measured geographic location.
  *
  * @property position Geographic position, with an optional altitude in meters.
+ * @property measuredAt Wall-clock instant when the location was measured.
  * @property horizontalAccuracy Estimated horizontal error radius, or `null` when unknown.
  * @property altitudeAccuracy Estimated altitude error, or `null` when unknown or when [position]
  *   contains no altitude.
@@ -21,19 +22,18 @@ import org.maplibre.spatialk.units.Rotation
  *   error is unknown.
  * @property course Bearing in the direction of travel, or `null` when the source reports no course.
  * @property courseAccuracy Estimated course error, or `null` when unknown.
- * @property measuredAt Wall-clock instant when the location was measured.
  */
 @Immutable
 @Serializable
 public data class LocationMeasurement(
   val position: Position,
+  val measuredAt: Instant,
   val horizontalAccuracy: Length? = null,
   val altitudeAccuracy: Length? = null,
   val distancePerSecond: Length? = null,
   val distancePerSecondAccuracy: Length? = null,
   val course: Bearing? = null,
   val courseAccuracy: Rotation? = null,
-  val measuredAt: Instant,
 ) {
   init {
     require(position.altitude != null || altitudeAccuracy == null) {

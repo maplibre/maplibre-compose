@@ -248,7 +248,7 @@ sealed interface org.maplibre.compose.location/LocationUnavailableReason { // or
 }
 
 final class org.maplibre.compose.location/HeadingMeasurement { // org.maplibre.compose.location/HeadingMeasurement|null[0]
-    constructor <init>(org.maplibre.spatialk.units/Bearing, org.maplibre.compose.location/HeadingReference, org.maplibre.spatialk.units/Rotation? = ..., kotlin.time/Instant) // org.maplibre.compose.location/HeadingMeasurement.<init>|<init>(org.maplibre.spatialk.units.Bearing;org.maplibre.compose.location.HeadingReference;org.maplibre.spatialk.units.Rotation?;kotlin.time.Instant){}[0]
+    constructor <init>(org.maplibre.spatialk.units/Bearing, org.maplibre.compose.location/HeadingReference, kotlin.time/Instant, org.maplibre.spatialk.units/Rotation? = ...) // org.maplibre.compose.location/HeadingMeasurement.<init>|<init>(org.maplibre.spatialk.units.Bearing;org.maplibre.compose.location.HeadingReference;kotlin.time.Instant;org.maplibre.spatialk.units.Rotation?){}[0]
 
     final val accuracy // org.maplibre.compose.location/HeadingMeasurement.accuracy|{}accuracy[0]
         final fun <get-accuracy>(): org.maplibre.spatialk.units/Rotation? // org.maplibre.compose.location/HeadingMeasurement.accuracy.<get-accuracy>|<get-accuracy>(){}[0]
@@ -261,9 +261,9 @@ final class org.maplibre.compose.location/HeadingMeasurement { // org.maplibre.c
 
     final fun component1(): org.maplibre.spatialk.units/Bearing // org.maplibre.compose.location/HeadingMeasurement.component1|component1(){}[0]
     final fun component2(): org.maplibre.compose.location/HeadingReference // org.maplibre.compose.location/HeadingMeasurement.component2|component2(){}[0]
-    final fun component3(): org.maplibre.spatialk.units/Rotation? // org.maplibre.compose.location/HeadingMeasurement.component3|component3(){}[0]
-    final fun component4(): kotlin.time/Instant // org.maplibre.compose.location/HeadingMeasurement.component4|component4(){}[0]
-    final fun copy(org.maplibre.spatialk.units/Bearing = ..., org.maplibre.compose.location/HeadingReference = ..., org.maplibre.spatialk.units/Rotation? = ..., kotlin.time/Instant = ...): org.maplibre.compose.location/HeadingMeasurement // org.maplibre.compose.location/HeadingMeasurement.copy|copy(org.maplibre.spatialk.units.Bearing;org.maplibre.compose.location.HeadingReference;org.maplibre.spatialk.units.Rotation?;kotlin.time.Instant){}[0]
+    final fun component3(): kotlin.time/Instant // org.maplibre.compose.location/HeadingMeasurement.component3|component3(){}[0]
+    final fun component4(): org.maplibre.spatialk.units/Rotation? // org.maplibre.compose.location/HeadingMeasurement.component4|component4(){}[0]
+    final fun copy(org.maplibre.spatialk.units/Bearing = ..., org.maplibre.compose.location/HeadingReference = ..., kotlin.time/Instant = ..., org.maplibre.spatialk.units/Rotation? = ...): org.maplibre.compose.location/HeadingMeasurement // org.maplibre.compose.location/HeadingMeasurement.copy|copy(org.maplibre.spatialk.units.Bearing;org.maplibre.compose.location.HeadingReference;kotlin.time.Instant;org.maplibre.spatialk.units.Rotation?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.location/HeadingMeasurement.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.location/HeadingMeasurement.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.location/HeadingMeasurement.toString|toString(){}[0]
@@ -308,7 +308,7 @@ final class org.maplibre.compose.location/HeadingRequest { // org.maplibre.compo
 }
 
 final class org.maplibre.compose.location/LocationMeasurement { // org.maplibre.compose.location/LocationMeasurement|null[0]
-    constructor <init>(org.maplibre.spatialk.geojson/Position, org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Bearing? = ..., org.maplibre.spatialk.units/Rotation? = ..., kotlin.time/Instant) // org.maplibre.compose.location/LocationMeasurement.<init>|<init>(org.maplibre.spatialk.geojson.Position;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Bearing?;org.maplibre.spatialk.units.Rotation?;kotlin.time.Instant){}[0]
+    constructor <init>(org.maplibre.spatialk.geojson/Position, kotlin.time/Instant, org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Bearing? = ..., org.maplibre.spatialk.units/Rotation? = ...) // org.maplibre.compose.location/LocationMeasurement.<init>|<init>(org.maplibre.spatialk.geojson.Position;kotlin.time.Instant;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Bearing?;org.maplibre.spatialk.units.Rotation?){}[0]
 
     final val altitudeAccuracy // org.maplibre.compose.location/LocationMeasurement.altitudeAccuracy|{}altitudeAccuracy[0]
         final fun <get-altitudeAccuracy>(): org.maplibre.spatialk.units/Length? // org.maplibre.compose.location/LocationMeasurement.altitudeAccuracy.<get-altitudeAccuracy>|<get-altitudeAccuracy>(){}[0]
@@ -328,14 +328,14 @@ final class org.maplibre.compose.location/LocationMeasurement { // org.maplibre.
         final fun <get-position>(): org.maplibre.spatialk.geojson/Position // org.maplibre.compose.location/LocationMeasurement.position.<get-position>|<get-position>(){}[0]
 
     final fun component1(): org.maplibre.spatialk.geojson/Position // org.maplibre.compose.location/LocationMeasurement.component1|component1(){}[0]
-    final fun component2(): org.maplibre.spatialk.units/Length? // org.maplibre.compose.location/LocationMeasurement.component2|component2(){}[0]
+    final fun component2(): kotlin.time/Instant // org.maplibre.compose.location/LocationMeasurement.component2|component2(){}[0]
     final fun component3(): org.maplibre.spatialk.units/Length? // org.maplibre.compose.location/LocationMeasurement.component3|component3(){}[0]
     final fun component4(): org.maplibre.spatialk.units/Length? // org.maplibre.compose.location/LocationMeasurement.component4|component4(){}[0]
     final fun component5(): org.maplibre.spatialk.units/Length? // org.maplibre.compose.location/LocationMeasurement.component5|component5(){}[0]
-    final fun component6(): org.maplibre.spatialk.units/Bearing? // org.maplibre.compose.location/LocationMeasurement.component6|component6(){}[0]
-    final fun component7(): org.maplibre.spatialk.units/Rotation? // org.maplibre.compose.location/LocationMeasurement.component7|component7(){}[0]
-    final fun component8(): kotlin.time/Instant // org.maplibre.compose.location/LocationMeasurement.component8|component8(){}[0]
-    final fun copy(org.maplibre.spatialk.geojson/Position = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Bearing? = ..., org.maplibre.spatialk.units/Rotation? = ..., kotlin.time/Instant = ...): org.maplibre.compose.location/LocationMeasurement // org.maplibre.compose.location/LocationMeasurement.copy|copy(org.maplibre.spatialk.geojson.Position;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Bearing?;org.maplibre.spatialk.units.Rotation?;kotlin.time.Instant){}[0]
+    final fun component6(): org.maplibre.spatialk.units/Length? // org.maplibre.compose.location/LocationMeasurement.component6|component6(){}[0]
+    final fun component7(): org.maplibre.spatialk.units/Bearing? // org.maplibre.compose.location/LocationMeasurement.component7|component7(){}[0]
+    final fun component8(): org.maplibre.spatialk.units/Rotation? // org.maplibre.compose.location/LocationMeasurement.component8|component8(){}[0]
+    final fun copy(org.maplibre.spatialk.geojson/Position = ..., kotlin.time/Instant = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Length? = ..., org.maplibre.spatialk.units/Bearing? = ..., org.maplibre.spatialk.units/Rotation? = ...): org.maplibre.compose.location/LocationMeasurement // org.maplibre.compose.location/LocationMeasurement.copy|copy(org.maplibre.spatialk.geojson.Position;kotlin.time.Instant;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Length?;org.maplibre.spatialk.units.Bearing?;org.maplibre.spatialk.units.Rotation?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.location/LocationMeasurement.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.location/LocationMeasurement.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.location/LocationMeasurement.toString|toString(){}[0]

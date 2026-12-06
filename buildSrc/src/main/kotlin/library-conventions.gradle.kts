@@ -37,7 +37,6 @@ apiWatchdog {
 
   // Deferred for follow-up API review (#2017).
   openApiWithoutSubclassOptIn.set(WatchdogSeverity.NONE)
-  requiredParameterAfterOptional.set(WatchdogSeverity.NONE)
   booleanParameterPublicApi.set(WatchdogSeverity.NONE)
   nullableBooleanPublicApi.set(WatchdogSeverity.NONE)
 
@@ -56,6 +55,7 @@ apiWatchdog {
   mutableCollectionPublicApi.set(WatchdogSeverity.ERROR)
   pairOrTriplePublicApi.set(WatchdogSeverity.ERROR)
   inconsistentParameterOrderInOverloads.set(WatchdogSeverity.ERROR)
+  requiredParameterAfterOptional.set(WatchdogSeverity.ERROR)
   undocumentedPublicApi.set(WatchdogSeverity.ERROR)
   inlineFunctionWithLogic.set(WatchdogSeverity.ERROR)
   functionTypeAliasPublicApi.set(WatchdogSeverity.ERROR)
