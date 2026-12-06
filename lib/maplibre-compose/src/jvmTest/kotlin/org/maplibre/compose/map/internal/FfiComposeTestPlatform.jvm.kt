@@ -6,6 +6,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import java.awt.EventQueue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.swing.Swing
 import org.maplibre.compose.map.DefaultMapRuntime
@@ -14,53 +16,20 @@ import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
 import org.maplibre.compose.map.resetForTest
 
 @OptIn(ExperimentalTestApi::class)
-internal actual fun runFfiComposeUiTest(block: suspend ComposeUiTest.() -> Unit) {
-  val watchdog = startHangWatchdog()
-  var failure: Throwable? = null
-  try {
-    runComposeUiTest { block() }
-  } catch (error: Throwable) {
-    failure = error
-    throw error
-  } finally {
+internal actual fun runFfiComposeUiTest(block: suspend ComposeUiTest.() -> Unit) =
+  // Dumps just under the one-minute `runTest` timeout, which reports only its own cancellation
+  // machinery, so a hang is attributed to a stack trace.
+  withHangWatchdog(dumpAfter = 50.seconds, haltAfter = 2.minutes) {
+    var failure: Throwable? = null
     try {
-      DefaultMapRuntime.resetForTest(failure)
+      runComposeUiTest { block() }
+    } catch (error: Throwable) {
+      failure = error
+      throw error
     } finally {
-      watchdog.interrupt()
-      // Tests share a JVM; a dump left printing here would interleave into the next test's output.
-      // Bounded, so a wedged stderr could never hold up teardown for the daemon thread's sake.
-      watchdog.join(1_000)
+      DefaultMapRuntime.resetForTest(failure)
     }
   }
-}
-
-/**
- * How long a test may run before the watchdog dumps every thread's stack. Just under the one-minute
- * `runTest` watchdog, which reports only its own cancellation machinery.
- */
-private const val HangDumpDelayMillis = 50_000L
-
-/** Attributes a hang to a stack trace before `runTest` cancels the test body anonymously. */
-private fun startHangWatchdog(): Thread {
-  val watchdog = Thread {
-    try {
-      Thread.sleep(HangDumpDelayMillis)
-    } catch (_: InterruptedException) {
-      return@Thread
-    }
-    System.err.println(
-      "An FFI Compose test has run for ${HangDumpDelayMillis} ms; dumping all threads:",
-    )
-    for ((thread, stack) in Thread.getAllStackTraces()) {
-      System.err.println(thread)
-      for (frame in stack) System.err.println("\tat $frame")
-    }
-  }
-  watchdog.name = "ffi-test-hang-watchdog"
-  watchdog.isDaemon = true
-  watchdog.start()
-  return watchdog
-}
 
 @OptIn(ExperimentalTestApi::class)
 internal actual fun runPlainComposeUiTest(block: suspend ComposeUiTest.() -> Unit) {
