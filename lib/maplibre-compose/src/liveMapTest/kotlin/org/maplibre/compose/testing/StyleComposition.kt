@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.compose.style.internal.BaseStyleContext
 import org.maplibre.compose.style.internal.FontScaleGlobalState
 import org.maplibre.compose.style.internal.LayerDefinition
@@ -58,12 +59,13 @@ internal class ComposedStyle(val revision: StyleSnapshot) {
  */
 internal suspend fun composeStyle(
   style: BaseStyleContext = BaseStyleContext(),
+  styleOptions: () -> StyleOptions = { StyleOptions() },
   thenChange: ((ComposedStyle) -> Unit)? = null,
   graphicsContext: GraphicsContext? = null,
   density: () -> Density = { Density(1f) },
   onRevision: (StyleSnapshot) -> Unit = {},
   awaitRevision: (StyleSnapshot) -> Boolean = { true },
-  content: @Composable @MaplibreComposable () -> Unit,
+  content: @Composable @MaplibreComposable () -> Unit = {},
 ): ComposedStyle {
   val frameClock = BroadcastFrameClock()
   return withContext(frameClock) {
@@ -81,6 +83,7 @@ internal suspend fun composeStyle(
           ) {
             StyleContent(
               rootNode,
+              styleOptions = styleOptions,
               content = content,
             )
           }

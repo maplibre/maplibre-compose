@@ -3,7 +3,6 @@ package org.maplibre.compose.style
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.ProjectionType
@@ -13,46 +12,39 @@ import org.maplibre.compose.style.internal.putExpression
 /**
  * The style's map projection.
  *
- * The default matches the style spec's `projection` object. The expression may use the zoom level,
- * so the projection can change with zoom:
- * ```kt
- * Projection(
- *   type =
- *     interpolate(
- *       linear(),
- *       zoom(),
- *       10 to const(ProjectionType.VerticalPerspective),
- *       12 to const(ProjectionType.Mercator),
- *     )
- * )
- * ```
+ * The default matches the style spec's `projection` object. The expression may use the zoom level
+ * to interpolate between projections.
  *
  * @property type The projection: a [ProjectionType], a [ProjectionTransition], or an expression
  *   that resolves to one of them.
  */
 @Immutable
 public data class Projection(
-  val type: Expression<ProjectionValue> = const(ProjectionType.Mercator),
+  public val type: Expression<ProjectionValue> = const(ProjectionType.Mercator),
 ) {
+  /** Creates a [Projection] using the constant named projection [type]. */
+  public constructor(type: ProjectionType) : this(const(type))
+
   internal fun toJson(): JsonObject = buildJsonObject { putExpression("type", type) }
 }
 
 /**
- * A projection interpolated between two others.
+ * A blend between [from] and [to] at [progress], the style spec's `projectionDefinition` literal
+ * `["from", "to", progress]`.
  *
- * @property from The projection at a [progress] of 0.
- * @property to The projection at a [progress] of 1.
- * @property progress How far the projection has moved from [from] to [to]. A value in the range of
- *   `[0..1]`.
+ * @property from The starting projection, used when [progress] is `0`.
+ * @property to The ending projection, used when [progress] is `1`.
+ * @property progress Blend factor in `0..1`.
  */
 @Immutable
-@ExperimentalMaplibreComposeApi
 public data class ProjectionTransition(
-  val from: ProjectionType,
-  val to: ProjectionType,
-  val progress: Float,
+  public val from: ProjectionType,
+  public val to: ProjectionType,
+  public val progress: Float,
 ) {
   init {
-    require(progress in 0f..1f) { "Projection transition progress must be in [0..1]: $progress" }
+    require(progress.isFinite() && progress in 0f..1f) {
+      "Projection transition progress must be in 0..1, was $progress"
+    }
   }
 }

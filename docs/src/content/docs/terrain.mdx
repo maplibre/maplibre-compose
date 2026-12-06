@@ -1,6 +1,6 @@
 ---
-title: Show 3D buildings and relief
-description: Draw 3D buildings, shade hills from elevation data, and show the world as a globe.
+title: Show 3D buildings, terrain, and relief
+description: Draw 3D buildings, raise 3D terrain, shade hills from elevation data, and show the world as a globe.
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -11,11 +11,8 @@ import { region, rememberedMapStyle } from "../../snippets";
 import terrain from "../../../../demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Terrain.kt?raw";
 
 Height data helps users see the shape of a city or a landscape. You can draw
-buildings as 3D blocks, shade mountains from elevation tiles, and show the
-whole world as a globe.
-
-MapLibre Compose has no API for 3D terrain, which raises the ground itself.
-Hillshade and color relief shade the flat map instead.
+buildings as 3D blocks, raise the ground with 3D terrain, shade mountains from
+elevation tiles, and show the whole world as a globe.
 
 ## Show 3D buildings
 
@@ -33,8 +30,8 @@ styles, such as OpenFreeMap Liberty, already include 3D buildings.
 
 ## Light 3D buildings
 
-The style's light shades the sides of extruded buildings. Set it with
-<Api of="StyleLight.set" /> when the style is ready:
+The style's light shades the sides of extruded buildings. Set <Api of="StyleOptions.light" />
+with a <Api of="Light" /> (or call <Api of="StyleLight.set" /> imperatively):
 
 <Code code={region(terrain, "light")} lang="kotlin" title="App.kt" />
 
@@ -43,15 +40,23 @@ north, and its angle in degrees from straight above. With
 `IlluminationAnchor.Map`, the light keeps its direction when the user rotates
 the map.
 
-Loading another base style replaces the light with the new style's light. The
-effect sets it again each time <Api of="MapStyleState.loadState" /> becomes
-<Api of="StyleLoadState.Ready" />.
+## Raise 3D terrain
+
+A raster DEM source loads elevation tiles: images that store a height in the
+color of each pixel. Set <Api of="StyleOptions.terrain" /> with a <Api of="Terrain" />
+to raise the map surface using that elevation data:
+
+<Code code={region(terrain, "terrain-3d")} lang="kotlin" title="App.kt" />
+
+Passing a <Api of="RasterDemTileSource" /> to <Api of="Terrain" /> installs the
+DEM source automatically even when no layer references it. Pair it with
+<Api of="Sky" /> to add horizon fog over the raised surface, or pass
+<Api of="Terrain.None" /> to disable terrain declared by the base style.
 
 ## Shade hills
 
-A raster DEM source loads elevation tiles: images that store a height in the
-color of each pixel. <Api of="HillshadeLayer" /> draws shadows and highlights
-from those heights, so mountains and valleys stand out:
+<Api of="HillshadeLayer" /> draws shadows and highlights from elevation tiles,
+so mountains and valleys stand out:
 
 <TerrainExamples effect="hillshade" />
 
@@ -77,15 +82,16 @@ Innsbruck as that example does; elsewhere the layer has no data to color.
 
 ## Show a globe
 
-Set the style's projection to <Api of="ProjectionType.Globe" /> to show the
-world as a globe when the user zooms out:
+Set <Api of="StyleOptions.projection" /> to <Api of="Projection" /> with
+<Api of="ProjectionType.Globe" /> to show the world as a globe when the user
+zooms out:
 
 <Code code={region(terrain, "globe")} lang="kotlin" title="App.kt" />
 
 Below zoom 11, the map is a globe. Between zoom 11 and zoom 12, it turns into
 the flat Mercator map. `ProjectionType.Globe` is experimental, so the function
-opts in to <Api of="ExperimentalMaplibreComposeApi" />. As with the light, a new base
-style replaces the projection, so the effect sets it again.
+opts in to <Api of="ExperimentalMaplibreComposeApi" />.
 
-The globe has an atmosphere around it. <Api of="StyleSky.set" /> changes the
-atmosphere and the color of the sky above the horizon.
+The globe has an atmosphere around it. Set <Api of="StyleOptions.sky" /> with a
+<Api of="Sky" /> (or call <Api of="StyleSky.set" />) to change the atmosphere
+and the color of the sky above the horizon.

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.source.Source
 import org.maplibre.compose.style.ResolvedStyleImage
 import org.maplibre.compose.style.StyleImageRegistry
+import org.maplibre.compose.style.StyleOptions
 
 /**
  * The committed declarations of one style composition. Engine objects live in the reconciler.
@@ -28,6 +29,7 @@ internal class StyleNode(
   private var previous: StyleSnapshot? = null
   private var committedLayers = emptyList<LayerNode>()
   private var committedSources = emptyList<SourceDefinition>()
+  private var committedOptions: StyleOptions = StyleOptions()
   private var animatorDurationScale = 1f
   private var fontScale: Float? = null
   private val images = StyleImageRegistry(imageScope, prepareImage, ::invalidate)
@@ -47,10 +49,10 @@ internal class StyleNode(
   fun commit() {
     if (closed || !style.isLoaded) return
     val environment = children.filterIsInstance<StyleEnvironmentNode>().singleOrNull()
+    val options = environment?.styleOptions ?: StyleOptions()
     val layerNodes = children.filterIsInstance<LayerNode>()
     val sources =
-      layerNodes
-        .mapNotNull { it.source }
+      (layerNodes.mapNotNull { it.source } + listOfNotNull(options.terrain?.source))
         .distinct()
         .filter { source ->
           val base = source.id in baseSourceIds
@@ -67,6 +69,7 @@ internal class StyleNode(
     sourceDefinitions.keys.retainAll(sources.toSet())
     committedSources = sources.map { sourceDefinitions.getOrPut(it) { it.definition() } }
     committedLayers = layerNodes
+    committedOptions = options
     animatorDurationScale = environment?.animatorDurationScale ?: 1f
     fontScale = environment?.fontScale
     images.update(
@@ -92,6 +95,7 @@ internal class StyleNode(
     if (!style.isLoaded) return null
     val resolved = images.resolved
     val resolvedIds = resolved.mapValues { it.value.id }
+    val options = committedOptions
     val revision =
       StyleSnapshot(
         sources = committedSources,
@@ -100,6 +104,13 @@ internal class StyleNode(
         animatorDurationScale = animatorDurationScale,
         fontScale = fontScale,
         imagesPending = images.pending,
+        light = options.light?.toJson(),
+        sky = options.sky?.let { SkyOverride(it.toJson()) },
+        projection = options.projection?.toJson(),
+        terrain = options.terrain?.let { TerrainOverride(it.toDefinition()) },
+        transition = options.transition,
+        placementTransitions = options.placementTransitions,
+        globalState = options.globalState,
       )
     images.retain(revision.images)
     if (revision == previous) return null
@@ -111,4 +122,5 @@ internal class StyleNode(
 internal class StyleEnvironmentNode : MapNode {
   var animatorDurationScale: Float = 1f
   var fontScale: Float? = null
+  var styleOptions: StyleOptions = StyleOptions()
 }

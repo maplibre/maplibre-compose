@@ -41,6 +41,7 @@ import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.network.internal.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.MapStyleState
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -188,26 +189,31 @@ internal constructor(
   internal val boundOfflineStorage: AutoCloseable? = createOfflineStorage?.invoke(::requireOpen)
 
   /**
-   * Creates a logical map with [baseStyle] and the sources, layers, and images that [content]
-   * declares. The caller must close the result.
+   * Creates a logical map with [baseStyle], [styleOptions], and the sources, layers, and images
+   * that [content] declares. The caller must close the result.
    *
+   * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
+   *   light, transition, placement transitions, and global state).
    * @param content Declares the map's sources, layers, and images. It reads the returned state
    *   through [LocalMapState] and its viewport through [LocalViewport]. It composes from the start
    *   for each style the map loads, so values it remembers reset when the base style changes.
    */
   public fun createMapState(
     baseStyle: BaseStyle,
+    styleOptions: StyleOptions = StyleOptions(),
     cameraPosition: CameraPosition = CameraPosition(),
     content: @Composable @MaplibreComposable () -> Unit = {},
   ): MapState = lock.withLock {
     requireOpenLocked()
-    MapState(this, cameraPosition, baseStyle, content).also(children::add)
+    MapState(this, cameraPosition, baseStyle, styleOptions, content).also(children::add)
   }
 
   /**
-   * Creates an independent non-UI map with [baseStyle] and the sources, layers, and images that
-   * [content] declares, for image capture. The caller must close the result.
+   * Creates an independent non-UI map with [baseStyle], [styleOptions], and the sources, layers,
+   * and images that [content] declares, for image capture. The caller must close the result.
    *
+   * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
+   *   light, transition, placement transitions, and global state).
    * @param content Declares the snapshotter's sources, layers, and images. It reads the viewport of
    *   each capture request through [LocalViewport]. It has no [MapState], so [LocalMapState] is
    *   null. It composes from the start for each capture, so values it remembers do not carry over
@@ -216,10 +222,11 @@ internal constructor(
    */
   public fun createSnapshotter(
     baseStyle: BaseStyle,
+    styleOptions: StyleOptions = StyleOptions(),
     content: @Composable @MaplibreComposable () -> Unit = {},
   ): MapSnapshotter = lock.withLock {
     requireOpenLocked()
-    MapSnapshotterImplementation(this, baseStyle, content).also(snapshotters::add)
+    MapSnapshotterImplementation(this, baseStyle, styleOptions, content).also(snapshotters::add)
   }
 
   private fun requireOpen() {
@@ -292,13 +299,15 @@ internal constructor(
 
 /**
  * Remembers a logical map and closes it when this call leaves composition. Restoration creates a
- * new map with the saved camera position and the current [baseStyle].
+ * new map with the saved camera position and the current [baseStyle] and [styleOptions].
  *
  * @param runtime The runtime that owns the map. Defaults to [DefaultMapRuntime.instance]. In
  *   [LocalInspectionMode], such as an IDE `@Preview`, the default is instead a runtime that never
  *   starts MapLibre, so the map state works but no map renders.
  * @param baseStyle The map's base style, updated on recomposition. Its [MapStyleState.asMutable] is
  *   null.
+ * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
+ *   light, transition, placement transitions, and global state), updated on recomposition.
  * @param initialCameraPosition Only seeds the camera; use [MapState.setCameraPosition] to move it.
  * @param content Declares the map's sources, layers, and images. Changes to it update the declared
  *   resources. It reads the returned state through [LocalMapState] and its viewport through
@@ -309,22 +318,30 @@ internal constructor(
 public fun rememberMapState(
   runtime: MapRuntime = defaultMapRuntime(),
   baseStyle: BaseStyle = BaseStyle.Demo,
+  styleOptions: StyleOptions = StyleOptions(),
   initialCameraPosition: CameraPosition = CameraPosition(),
   content: @Composable @MaplibreComposable () -> Unit = {},
 ): MapState {
   val currentContent by rememberUpdatedState(content)
   val stableContent = remember<@Composable @MaplibreComposable () -> Unit> { { currentContent() } }
   val state =
-    rememberSaveable(runtime, saver = mapStateSaver(runtime, baseStyle, stableContent)) {
+    rememberSaveable(
+      runtime,
+      saver = mapStateSaver(runtime, baseStyle, styleOptions, stableContent),
+    ) {
       runtime
         .createMapState(
           baseStyle = baseStyle,
+          styleOptions = styleOptions,
           cameraPosition = initialCameraPosition,
           content = stableContent,
         )
-        .also { it.style.baseStyleDeclared = true }
+        .also { it.style.styleDeclared = true }
     }
-  SideEffect { state.style.updateBaseStyle(baseStyle) }
+  SideEffect {
+    state.style.updateBaseStyle(baseStyle)
+    state.style.updateStyleOptions(styleOptions)
+  }
   DisposableEffect(state) { onDispose { state.close() } }
   return state
 }
@@ -347,6 +364,7 @@ private fun defaultMapRuntime(): MapRuntime {
 private fun mapStateSaver(
   runtime: MapRuntime,
   baseStyle: BaseStyle,
+  styleOptions: StyleOptions,
   content: @Composable @MaplibreComposable () -> Unit,
 ): Saver<MapState, List<Double>> =
   Saver(
@@ -370,6 +388,7 @@ private fun mapStateSaver(
       runtime
         .createMapState(
           baseStyle = baseStyle,
+          styleOptions = styleOptions,
           cameraPosition =
             CameraPosition(
               bearing = values[0],
@@ -386,6 +405,6 @@ private fun mapStateSaver(
             ),
           content = content,
         )
-        .also { it.style.baseStyleDeclared = true }
+        .also { it.style.styleDeclared = true }
     },
   )

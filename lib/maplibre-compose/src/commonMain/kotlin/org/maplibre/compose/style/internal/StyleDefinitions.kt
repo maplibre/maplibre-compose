@@ -59,6 +59,9 @@ internal data class LayerDefinition(val value: JsonObject) {
   val sourceId: String? = (value["source"] as? JsonPrimitive)?.content
 }
 
+/** Defines an immutable terrain declaration referencing [sourceId]. */
+internal data class TerrainDefinition(val sourceId: String, val value: JsonObject)
+
 /** Defines a resolved image without a painter, composition, or loaded-style reference. */
 internal data class StyleImageDefinition(
   val id: String,

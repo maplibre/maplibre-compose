@@ -21,6 +21,22 @@ mavenPublishing {
   }
 }
 
+val styleSpec =
+  configurations.create("styleSpec") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+  }
+
+dependencies {
+  styleSpec(libs.maplibre.styleSpec) { artifact { extension = "json" } }
+}
+
+val generateStyleSpec =
+  tasks.register<GenerateStyleSpecTask>("generateStyleSpec") {
+    specFiles.from(styleSpec)
+    outputDirectory.set(layout.buildDirectory.dir("generated/styleSpec/commonMain/kotlin"))
+  }
+
 kotlin {
   android { namespace = "org.maplibre.compose" }
 
@@ -100,6 +116,10 @@ kotlin {
           optIn("org.maplibre.compose.ExperimentalMaplibreComposeApi")
         }
       }
+
+    commonMain {
+      kotlin.srcDir(generateStyleSpec)
+    }
 
     commonMain.dependencies {
       api(project(":lib:location"))
@@ -244,6 +264,20 @@ configurations.named("jvmTestRuntimeOnly") {
 }
 
 compose.resources { packageOfResClass = "org.maplibre.compose.generated" }
+
+dokka {
+  dokkaSourceSets {
+    configureEach {
+      // Include style-spec APIs generated into build/generated/styleSpec, while keeping Compose
+      // Resources' generated Res class out of the public API reference.
+      suppressGeneratedFiles.set(false)
+      perPackageOption {
+        matchingRegex.set("""org\.maplibre\.compose\.generated(\..*)?""")
+        suppress.set(true)
+      }
+    }
+  }
+}
 
 // Kotlin/Native spawns simulator tests with `simctl spawn --standalone`, whose bootstrap context
 // has no access to the GPU daemon, so MTLCreateSystemDefaultDevice returns nil there. The map

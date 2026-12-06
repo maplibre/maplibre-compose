@@ -9,21 +9,30 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.LocalViewport
+import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.internal.checkSnapshotterBackends
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.Projection
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
@@ -55,7 +64,7 @@ class EngineSnapshotterTest {
   @Test
   fun composed_source_and_layer_render_into_an_offscreen_snapshot(): MapTestResult = runMapTest {
     withTestMapRuntime { runtime ->
-      val snapshotter = runtime.createSnapshotter(BackgroundStyle, pointComposition())
+      val snapshotter = runtime.createSnapshotter(BackgroundStyle, content = pointComposition())
       try {
         val densityOne =
           snapshotter.capture(DpSize(Size.dp, Size.dp)) {
@@ -104,7 +113,7 @@ class EngineSnapshotterTest {
           CameraPosition(center = Position(longitude = 0.0, latitude = 0.0), zoom = 2.0)
       }
     withTestMapRuntime { runtime ->
-      val snapshotter = runtime.createSnapshotter(BackgroundStyle, pointComposition())
+      val snapshotter = runtime.createSnapshotter(BackgroundStyle, content = pointComposition())
       try {
         for (delayMillis in listOf(0L, 1L, 5L, 20L, 50L)) {
           val abandoned = launch {
@@ -128,7 +137,7 @@ class EngineSnapshotterTest {
   fun returning_to_an_equal_base_style_creates_a_fresh_style_identity(): MapTestResult =
     runMapTest {
       withTestMapRuntime { runtime ->
-        val snapshotter = runtime.createSnapshotter(BackgroundStyle, pointComposition())
+        val snapshotter = runtime.createSnapshotter(BackgroundStyle, content = pointComposition())
         try {
           val request =
             MapSnapshotRequest(DpSize(Size.dp, Size.dp)) {
@@ -174,7 +183,7 @@ class EngineSnapshotterTest {
       val data = mutableStateOf<GeoJsonData>(GeoJsonData.JsonString("{not json}"))
       withTestMapRuntime { runtime ->
         val snapshotter =
-          runtime.createSnapshotter(BackgroundStyle, pointComposition { data.value })
+          runtime.createSnapshotter(BackgroundStyle, content = pointComposition { data.value })
         try {
           val request =
             MapSnapshotRequest(DpSize(Size.dp, Size.dp)) {
@@ -198,6 +207,103 @@ class EngineSnapshotterTest {
         }
       }
     }
+
+  @OptIn(ExperimentalMaplibreComposeApi::class)
+  @Test
+  fun snapshotter_viewport_reflects_projection_override_and_clears_back_to_base(): MapTestResult =
+    runMapTest {
+      val seenViewports = mutableListOf<Viewport>()
+      val captureCamera =
+        CameraPosition(center = Position(longitude = 0.0, latitude = 0.0), zoom = 1.0)
+      val sample = Position(longitude = 45.0, latitude = 45.0)
+      withTestMapRuntime { runtime ->
+        val baselineSnapshotter =
+          runtime.createSnapshotter(baseStyle = BackgroundStyle) {
+            seenViewports += assertNotNull(LocalViewport.current)
+          }
+        val baselineMercatorOffset =
+          try {
+            baselineSnapshotter.capture(DpSize(Size.dp, Size.dp)) {
+              cameraPosition = captureCamera
+            }
+            seenViewports.last().screenLocationFromPosition(sample)
+          } finally {
+            baselineSnapshotter.close()
+            baselineSnapshotter.awaitClosed()
+          }
+
+        val snapshotter =
+          runtime.createSnapshotter(
+            baseStyle = BackgroundStyle,
+            styleOptions = StyleOptions { projection = Projection(ProjectionType.Globe) },
+          ) {
+            seenViewports += assertNotNull(LocalViewport.current)
+          }
+        try {
+          // First capture composes against Globe (override), not base Mercator.
+          snapshotter.capture(DpSize(Size.dp, Size.dp)) { cameraPosition = captureCamera }
+          val globeOffset = seenViewports.last().screenLocationFromPosition(sample)
+          assertNotEquals(baselineMercatorOffset, globeOffset)
+
+          // Clearing styleOptions back to Standard composes against base Mercator.
+          snapshotter.style.asMutable!!.styleOptions = StyleOptions()
+          snapshotter.capture(DpSize(Size.dp, Size.dp)) { cameraPosition = captureCamera }
+          val restoredMercatorOffset = seenViewports.last().screenLocationFromPosition(sample)
+          assertEquals(baselineMercatorOffset, restoredMercatorOffset)
+        } finally {
+          snapshotter.close()
+          snapshotter.awaitClosed()
+        }
+      }
+    }
+
+  @OptIn(ExperimentalMaplibreComposeApi::class)
+  @Test
+  fun style_options_projection_ownership_and_imperative_fallback(): MapTestResult = runMapTest {
+    var failComposition = false
+    withTestMapRuntime { runtime ->
+      val snapshotter =
+        runtime.createSnapshotter(baseStyle = BackgroundStyle) {
+          if (failComposition) error("boom")
+        }
+      try {
+        // Imperative projection stays intact across a failed capture when styleOptions leaves it
+        // unset.
+        snapshotter.capture(DpSize(Size.dp, Size.dp))
+        snapshotter.style.projection.set(Projection(ProjectionType.Globe))
+        assertEquals(JsonPrimitive("globe"), snapshotter.style.projection.getProperty("type"))
+
+        failComposition = true
+        assertFailsWith<MapSnapshotException> { snapshotter.capture(DpSize(Size.dp, Size.dp)) }
+        failComposition = false
+        snapshotter.capture(DpSize(Size.dp, Size.dp))
+        assertEquals(JsonPrimitive("globe"), snapshotter.style.projection.getProperty("type"))
+
+        // Setting styleOptions.projection blocks imperative writes immediately before capture.
+        snapshotter.style.asMutable!!.styleOptions = StyleOptions {
+          projection = Projection(ProjectionType.Mercator)
+        }
+        assertFailsWith<IllegalStateException> {
+          snapshotter.style.projection.set(Projection(ProjectionType.Globe))
+        }
+        snapshotter.capture(DpSize(Size.dp, Size.dp))
+        assertEquals(JsonPrimitive("mercator"), snapshotter.style.projection.getProperty("type"))
+
+        // Clearing styleOptions keeps blocking imperative writes until capture clears the engine
+        // override, after which imperative writes succeed again.
+        snapshotter.style.asMutable!!.styleOptions = StyleOptions()
+        assertFailsWith<IllegalStateException> {
+          snapshotter.style.projection.set(Projection(ProjectionType.Globe))
+        }
+        snapshotter.capture(DpSize(Size.dp, Size.dp))
+        snapshotter.style.projection.set(Projection(ProjectionType.Globe))
+        assertEquals(JsonPrimitive("globe"), snapshotter.style.projection.getProperty("type"))
+      } finally {
+        snapshotter.close()
+        snapshotter.awaitClosed()
+      }
+    }
+  }
 
   private fun pointComposition(
     data: () -> GeoJsonData = { PointData },

@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.style.StyleOptions
 
 /**
  * Composes [content] against [maybeStyle], the loaded style, whose base resources and environment
@@ -30,6 +31,7 @@ import org.maplibre.compose.MaplibreComposable
 internal fun <S : Any> rememberStyleComposition(
   maybeStyle: S?,
   baseStyle: (S) -> BaseStyleContext,
+  styleOptions: () -> StyleOptions = { StyleOptions() },
   replaceableSourceIds: Set<String> = emptySet(),
   replaceableLayerIds: Set<String> = emptySet(),
   compositionLocals: CompositionLocalContext = currentCompositionLocalContext,
@@ -41,6 +43,7 @@ internal fun <S : Any> rememberStyleComposition(
   val compositionContext = rememberCompositionContext()
   val scope = rememberCoroutineScope()
   val readBaseStyle by rememberUpdatedState(baseStyle)
+  val readStyleOptions by rememberUpdatedState(styleOptions)
   val currentLocals by rememberUpdatedState(compositionLocals)
   val apply by rememberUpdatedState(applyRevision)
 
@@ -66,7 +69,13 @@ internal fun <S : Any> rememberStyleComposition(
     }
     try {
       composition.setContent {
-        CompositionLocalProvider(currentLocals) { StyleContent(rootNode, content) }
+        CompositionLocalProvider(currentLocals) {
+          StyleContent(
+            rootNode = rootNode,
+            styleOptions = { readStyleOptions() },
+            content = content,
+          )
+        }
       }
     } catch (error: Throwable) {
       dispose()
@@ -95,18 +104,16 @@ internal fun <S : Any> rememberStyleComposition(
 @Composable
 internal fun StyleContent(
   rootNode: StyleNode,
+  styleOptions: () -> StyleOptions = { StyleOptions() },
   content: @Composable @MaplibreComposable () -> Unit,
 ) {
   // Lint false positive (AGP 9.5): on non-Android targets FontScaling is a typealias for the
   // @RestrictTo FontScalingLinear.
   @Suppress("RestrictedApi") val fontScale = LocalDensity.current.fontScale
-  val animatorDurationScale = rootNode.style.animatorDurationScale
-  ComposeNode<StyleEnvironmentNode, MapNodeApplier>(
-    factory = ::StyleEnvironmentNode,
-    update = {
-      set(fontScale) { this.fontScale = it }
-      set(animatorDurationScale) { this.animatorDurationScale = it }
-    },
+  StyleEnvironmentObserver(
+    rootNode = rootNode,
+    fontScale = fontScale,
+    styleOptions = styleOptions,
   )
   CompositionLocalProvider(
     LocalStyleNode provides rootNode,
@@ -116,4 +123,26 @@ internal fun StyleContent(
   }
 }
 
-internal val LocalStyleNode = staticCompositionLocalOf<StyleNode> { throw IllegalStateException() }
+/**
+ * Isolated composable scope so reading [styleOptions] or animatorDurationScale only recomposes this
+ * environment node, never the user's layer `content` tree.
+ */
+@Composable
+private fun StyleEnvironmentObserver(
+  rootNode: StyleNode,
+  fontScale: Float,
+  styleOptions: () -> StyleOptions,
+) {
+  val animatorDurationScale = rootNode.style.animatorDurationScale
+  val options = styleOptions()
+  ComposeNode<StyleEnvironmentNode, MapNodeApplier>(
+    factory = ::StyleEnvironmentNode,
+    update = {
+      set(fontScale) { this.fontScale = it }
+      set(animatorDurationScale) { this.animatorDurationScale = it }
+      set(options) { this.styleOptions = it }
+    },
+  )
+}
+
+internal val LocalStyleNode = staticCompositionLocalOf<StyleNode?> { null }

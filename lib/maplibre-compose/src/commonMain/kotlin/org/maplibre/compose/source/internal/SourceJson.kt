@@ -18,12 +18,14 @@ import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonOptions
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.ImageSource
+import org.maplibre.compose.source.PromoteId
 import org.maplibre.compose.source.RasterDemTileSource
 import org.maplibre.compose.source.RasterTileSource
 import org.maplibre.compose.source.Source
 import org.maplibre.compose.source.TileSetOptions
 import org.maplibre.compose.source.UnmodeledRasterSource
 import org.maplibre.compose.source.UnmodeledSource
+import org.maplibre.compose.source.UnspecifiedPromoteId
 import org.maplibre.compose.source.VectorTileSource
 import org.maplibre.spatialk.geojson.toJson
 
@@ -40,6 +42,18 @@ internal fun JsonObjectBuilder.putTileSetOptions(options: TileSetOptions) {
     }
   }
   options.attributionHtml?.let { put("attribution", it) }
+  if (options.volatile) put("volatile", true)
+}
+
+internal fun JsonObjectBuilder.putPromoteId(promoteId: PromoteId) {
+  when (promoteId) {
+    is PromoteId.Property -> put("promoteId", promoteId.property)
+    is PromoteId.BySourceLayer ->
+      putJsonObject("promoteId") {
+        promoteId.properties.toMap().forEach { (layer, property) -> put(layer, property) }
+      }
+    UnspecifiedPromoteId -> Unit
+  }
 }
 
 /** A source definition's style-spec `type`. */
@@ -69,6 +83,9 @@ internal fun JsonObjectBuilder.putGeoJsonOptions(options: GeoJsonOptions) {
   put("clusterRadius", options.clusterRadius)
   put("clusterMaxZoom", options.clusterMaxZoom)
   put("clusterMinPoints", options.clusterMinPoints)
+  options.filter?.toFilterJson()?.let { put("filter", it) }
+  if (options.generateId) put("generateId", true)
+  options.promoteId?.let { put("promoteId", it) }
   options.attributionHtml?.let { put("attribution", it) }
   if (options.clusterProperties.isEmpty()) return
   putJsonObject("clusterProperties") { putClusterProperties(options.clusterProperties) }

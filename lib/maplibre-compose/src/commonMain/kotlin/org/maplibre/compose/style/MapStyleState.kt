@@ -70,6 +70,8 @@ internal data object UnspecifiedStyleLoadState : StyleLoadState
 internal interface MapStyleStateOwner {
   fun setBaseStyle(value: BaseStyle)
 
+  fun setStyleOptions(value: StyleOptions)
+
   val resourceCommands: StyleResourceCommands
 
   /**
@@ -98,7 +100,11 @@ internal interface MapStyleStateOwner {
  * [IllegalStateException]. A close while a call runs is treated like a style change: the command or
  * write does nothing and logs a warning, and the read returns null.
  */
-public class MapStyleState internal constructor(baseStyle: BaseStyle) {
+public class MapStyleState
+internal constructor(
+  baseStyle: BaseStyle,
+  styleOptions: StyleOptions = StyleOptions(),
+) {
   /** The map or snapshotter that owns this state, attached right after construction. */
   internal lateinit var owner: MapStyleStateOwner
     private set
@@ -128,6 +134,44 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
 
   internal fun requireImageWritable(id: String) = requireWritable("Image", id, isImageWritable(id))
 
+  internal fun requireLightWritable() =
+    check(styleOptions.light == null && declarations.revision.light == null) {
+      "Light is declared by StyleOptions"
+    }
+
+  internal fun requireSkyWritable() =
+    check(styleOptions.sky == null && declarations.revision.sky == null) {
+      "Sky is declared by StyleOptions"
+    }
+
+  internal fun requireProjectionWritable() =
+    check(styleOptions.projection == null && declarations.revision.projection == null) {
+      "Projection is declared by StyleOptions"
+    }
+
+  internal fun requireTerrainWritable() =
+    check(styleOptions.terrain == null && declarations.revision.terrain == null) {
+      "Terrain is declared by StyleOptions"
+    }
+
+  internal fun requireTransitionWritable() =
+    check(styleOptions.transition == null && declarations.revision.transition == null) {
+      "Transition is declared by StyleOptions"
+    }
+
+  internal fun requirePlacementTransitionsWritable() =
+    check(
+      styleOptions.placementTransitions == null &&
+        declarations.revision.placementTransitions == null,
+    ) {
+      "Placement transitions are declared by StyleOptions"
+    }
+
+  internal fun requireGlobalStateWritable(name: String) =
+    check(name !in styleOptions.globalState && name !in declarations.revision.globalState) {
+      "Global-state property '$name' is declared by StyleOptions"
+    }
+
   private fun requireWritable(kind: String, id: String, writable: Boolean) {
     check(writable) { "$kind ID '$id' is declared by the style content" }
   }
@@ -141,19 +185,29 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   private var layersState: Map<String, LayerHandle> by
     mutableStateOf(emptyMap(), referentialEqualityPolicy())
   private var baseStyleState: BaseStyle by mutableStateOf(baseStyle, structuralEqualityPolicy())
+  private var styleOptionsState: StyleOptions by
+    mutableStateOf(styleOptions, structuralEqualityPolicy())
 
-  internal var baseStyleDeclared: Boolean = false
+  internal var styleDeclared: Boolean = false
 
   /** The desired base style. A change replaces generation-bound resources. */
   public val baseStyle: BaseStyle
     get() = baseStyleState
 
-  /** Base-style commands, or null when [rememberMapState] owns the base style. */
+  /** The desired declarative style-root overrides. */
+  public val styleOptions: StyleOptions
+    get() = styleOptionsState
+
+  /** Style-level commands, or null when [rememberMapState] owns the base style and options. */
   public val asMutable: MutableMapStyleState?
-    get() = if (baseStyleDeclared) null else MutableMapStyleState(this)
+    get() = if (styleDeclared) null else MutableMapStyleState(this)
 
   internal fun updateBaseStyle(value: BaseStyle) {
     owner.setBaseStyle(value)
+  }
+
+  internal fun updateStyleOptions(value: StyleOptions) {
+    owner.setStyleOptions(value)
   }
 
   private val loadStateState = mutableStateOf<StyleLoadState>(StyleLoadState.Pending)
@@ -198,15 +252,20 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   /** Projection of the current loaded-style generation. */
   public val projection: StyleProjection = StyleProjection(this)
 
+  /** 3D terrain of the current loaded-style generation. */
+  public val terrain: StyleTerrain = StyleTerrain(this)
+
   internal suspend fun globalStateValues(): JsonObject? = readStyle { it.globalState() }
 
   internal fun setGlobalStateProperty(name: String, value: JsonElement) {
+    requireGlobalStateWritable(name)
     mutateStyle("Global state '$name'", value) { it.setGlobalStateProperty(name, value) }
   }
 
   internal suspend fun transitionOptions(): TransitionOptions? = readStyle { it.transition() }
 
   internal fun setTransitionOptions(options: TransitionOptions) {
+    requireTransitionWritable()
     mutateStyle("The style transition") {
       it.setTransition(options.scaledBy(it.animatorDurationScale))
     }
@@ -215,6 +274,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   internal suspend fun placementTransitions(): Boolean? = readStyle { it.placementTransitions() }
 
   internal fun setPlacementTransitions(enabled: Boolean) {
+    requirePlacementTransitionsWritable()
     mutateStyle("The placement transition setting") { it.setPlacementTransitions(enabled) }
   }
 
@@ -223,6 +283,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   }
 
   internal fun setLight(light: Light) {
+    requireLightWritable()
     val value = light.toJson()
     mutateStyle("The light", value) {
       it.setLight(value.withScaledTransitions(it.animatorDurationScale))
@@ -232,6 +293,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   internal suspend fun skyProperty(name: String): JsonElement? = readStyle { it.skyProperty(name) }
 
   internal fun setSky(sky: Sky?) {
+    requireSkyWritable()
     val value = sky?.toJson()
     mutateStyle("The sky", value) {
       it.setSky(value?.withScaledTransitions(it.animatorDurationScale))
@@ -243,8 +305,24 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   }
 
   internal fun setProjection(projection: Projection) {
+    requireProjectionWritable()
     val value = projection.toJson()
     mutateStyle("The projection", value) { it.setProjection(value) }
+  }
+
+  internal suspend fun terrainProperty(name: String): JsonElement? = readStyle {
+    it.terrainProperty(name)
+  }
+
+  internal fun setTerrain(terrain: Terrain) {
+    requireTerrainWritable()
+    val value = terrain.toJson()
+    mutateStyle("The terrain", value) { it.setTerrain(value) }
+  }
+
+  internal fun clearTerrain() {
+    requireTerrainWritable()
+    mutateStyle("The terrain") { it.setTerrain(null) }
   }
 
   /** Ordered read from the ready style; an expired binding has no result. */
@@ -300,6 +378,10 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
 
   internal fun setBaseStyleState(value: BaseStyle) {
     baseStyleState = value
+  }
+
+  internal fun setStyleOptionsState(value: StyleOptions) {
+    styleOptionsState = value
   }
 
   internal fun updateLoadedStyle(style: StyleBinding?) {

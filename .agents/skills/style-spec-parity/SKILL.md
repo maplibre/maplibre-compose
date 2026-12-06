@@ -10,57 +10,62 @@ description:
 Every platform runs MapLibre Native through `maplibre-native-ffi` and `mln-rs`,
 which implements the whole pinned style spec release.
 
-`mise run style-spec:parity` reads `v8.json` at the pinned
-[maplibre-style-spec](https://github.com/maplibre/maplibre-style-spec) release
-and compares it with every Main source set that writes a layer or source.
+## Code generation from `v8.json`
 
-```sh
-mise run style-spec:parity
-mise run style-spec:parity -- --check
-mise run style-spec:parity -- --spec /path/to/v8.json
-```
+`maplibre-styleSpec` in `gradle/libs.versions.toml` pins the exact
+[maplibre-style-spec](https://github.com/maplibre/maplibre-style-spec) commit or
+tag that `mln-rs` pins (`tools/style-codegen/v8.json` in `mln-rs`). Gradle
+fetches `v8.json` as a dependency through the Ivy repository in
+`settings.gradle.kts`, and `:lib:maplibre-compose:generateStyleSpec`
+(`buildSrc/src/main/kotlin/GenerateStyleSpec.kt`) generates into
+`lib/maplibre-compose/build/generated/styleSpec/commonMain/kotlin/`:
 
-`--check` fails when a layer type, source type, style-root property, or paint or
-layout property in the pinned spec is missing or written with the wrong kind.
-The catalog reads the named `type` argument of `Layer` calls and their `paint`,
-`layout`, `root`, and `paintTransition` declarations.
+- Expression and source enum `value class`es (`expression/value/*`,
+  `TileScheme`, `RasterDemEncoding`, `VectorTileEncoding`).
+- All 10 typed layer builders and composables (`FillLayer`, `LineLayer`,
+  `SymbolLayer`, etc.), including their layout/paint properties and transitions.
+- Style-root value types (`Light`, `Sky`, `Terrain`).
 
-`maplibre-styleSpec` in `gradle/libs.versions.toml` pins the spec release the
-catalog reads. When a spec bump adds a property, check that the pinned `mln-rs`
-implements it (`crates/mln_style/src/layers/*_properties.rs` in `mln-rs`).
+The task fails the build if `v8.json` introduces a layer type, enum property, or
+property value type that the generator does not map.
 
-Types the spec does not list, spec types this API does not construct, and spec
-properties this API writes under another name belong in the extra, omitted, and
-alias sets in `ci/style_spec_parity.py`.
+## Bumping the engine or style spec pin
+
+When bumping `maplibre-nativeFfi`:
+
+1. Check the `mln-rs` submodule pin in `maplibre-native-ffi` and update
+   `maplibre-styleSpec` in `gradle/libs.versions.toml` to the commit in
+   `mln-rs`'s `.config/mise/tasks/deps/style-spec`.
+2. Run `./gradlew :lib:maplibre-compose:generateStyleSpec` — generated enums,
+   layers, transitions, and `light`/`sky`/`terrain` options update
+   automatically, and any new layer type, enum property, or value type fails the
+   build until mapped in `buildSrc/src/main/kotlin/GenerateStyleSpec.kt`.
+3. Diff the old and new `v8.json` for the hand-written sections that codegen
+   does not cover:
+   - Source types and source properties (`source_vector`, `source_raster`,
+     `source_raster_dem`, `source_geojson`, `source_image`, and new `source_*`
+     tables) in
+     `lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/source/`.
+   - Expression operators (`expression_name`) in
+     `lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/expression/dsl/`.
+   - `projection` root properties (`Projection.kt` / `ProjectionType.kt`) and
+     any new top-level style-root objects (`StyleOptions.kt`,
+     `MapStyleState.kt`).
+4. Update ABI dumps with `mise run api:update` if public APIs changed.
 
 ## Style-root objects
 
-The `light`, `sky`, and `projection` objects at the style root are typed classes
-in `lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/style/`, one
-file per object, each writing its properties with `putExpression`. The catalog
-checks every spec property of those objects against the writes in that file.
-`terrain` is in the omitted set until the API exposes it.
-
-## Add a property
-
-1. Add the composable parameter and a `layout` or `paint` declaration with the
-   spec name in its `Layer` properties block. Built-in and plugin wrappers share
-   the same layer implementation. Follow the surrounding layer. A new enum
-   belongs next to the others in
-   `lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/expression/value/`.
-2. Default to the spec default. Use `nil()` when the property is optional and an
-   unset value should stay absent.
-3. Add a `liveMapTest` round-trip case in `LayerPropertyRoundTripTest`.
+The `light`, `sky`, `projection`, `terrain`, `transition`, and `globalState`
+settings at the style root are exposed both declaratively through `StyleOptions`
+(passed to `rememberMapState`, `createMapState`, and `createSnapshotter`) and
+imperatively on `MapStyleState` (`light`, `sky`, `projection`, `terrain`,
+`transition`, `globalState`).
 
 ## Verify
 
 ```sh
-mise run style-spec:parity -- --check
 mise run test:desktop
 mise run test:js
+mise run api:check
 mise run check
 ```
-
-Run `mise run ci:test-scripts` when changing the catalog checker. For catalog or
-documentation-only changes, select the relevant checks without running map
-suites whose behavior is unchanged.

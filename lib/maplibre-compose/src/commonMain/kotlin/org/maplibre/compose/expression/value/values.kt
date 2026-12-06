@@ -139,7 +139,15 @@ public sealed interface EnumType<out T : EnumValue> {
  * Represents an [ExpressionValue] that resolves to a [Color] value. See
  * [const][org.maplibre.compose.expression.dsl.const].
  */
-public sealed interface ColorValue : ExpressionValue, InterpolatableValue<ColorValue>
+public sealed interface ColorValue :
+  ExpressionValue, InterpolatableValue<ColorValue>, ColorOrListValue
+
+/**
+ * Represents an [ExpressionValue] that resolves to a list of [Color] values. See
+ * [const][org.maplibre.compose.expression.dsl.const].
+ */
+public sealed interface ColorListValue :
+  ListValue<ColorValue>, InterpolatableValue<ColorListValue>, ColorOrListValue
 
 /**
  * Represents an [ExpressionValue] that resolves to a map projection: a [ProjectionType] or a

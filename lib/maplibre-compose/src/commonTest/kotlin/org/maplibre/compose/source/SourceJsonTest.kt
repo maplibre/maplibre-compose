@@ -151,4 +151,122 @@ class SourceJsonTest {
     )
     assertEquals(JsonPrimitive(true), json["cluster"])
   }
+
+  @Test
+  fun vector_source_writes_encoding_sparse_promote_id_and_volatile() {
+    val byProperty =
+      VectorTileSource(
+          id = "roads",
+          tiles = listOf("https://example.invalid/{z}/{x}/{y}.mlt"),
+          encoding = VectorTileEncoding.Mlt,
+          sparse = true,
+          promoteId = PromoteId.Property("osm_id"),
+        ) {
+          volatile = true
+        }
+        .toJson()
+
+    assertEquals(JsonPrimitive("mlt"), byProperty["encoding"])
+    assertEquals(JsonPrimitive(true), byProperty["sparse"])
+    assertEquals(JsonPrimitive("osm_id"), byProperty["promoteId"])
+    assertEquals(JsonPrimitive(true), byProperty["volatile"])
+
+    val byLayer =
+      VectorTileSource(
+          id = "basemap",
+          uri = "https://example.invalid/tiles.json",
+          sparse = false,
+          promoteId = PromoteId.BySourceLayer(mapOf("roads" to "road_id", "places" to "place_id")),
+          volatile = true,
+        )
+        .toJson()
+
+    assertEquals(JsonPrimitive(false), byLayer["sparse"])
+    assertNull(
+      VectorTileSource("inherit-sparse", uri = "https://example.invalid/t.json").toJson()["sparse"],
+    )
+    assertEquals(
+      kotlinx.serialization.json.JsonObject(
+        mapOf("roads" to JsonPrimitive("road_id"), "places" to JsonPrimitive("place_id")),
+      ),
+      byLayer["promoteId"],
+    )
+    assertEquals(JsonPrimitive(true), byLayer["volatile"])
+  }
+
+  @Test
+  fun raster_and_dem_sources_write_volatile_and_uri_dem_encoding() {
+    val defaultRaster = RasterTileSource("r1", uri = "https://example.invalid/r.json").toJson()
+    assertNull(defaultRaster["volatile"])
+
+    val volatileRaster =
+      RasterTileSource("r2", uri = "https://example.invalid/r.json", volatile = true).toJson()
+    assertEquals(JsonPrimitive(true), volatileRaster["volatile"])
+
+    val inheritedDem =
+      RasterDemTileSource("dem-default", uri = "https://example.invalid/d.json").toJson()
+    assertNull(inheritedDem["encoding"])
+
+    val terrariumDem =
+      RasterDemTileSource(
+          id = "dem-terrarium",
+          uri = "https://example.invalid/d.json",
+          encoding = RasterDemEncoding.Terrarium,
+        )
+        .toJson()
+    assertEquals(JsonPrimitive("terrarium"), terrariumDem["encoding"])
+
+    val customDem =
+      RasterDemTileSource(
+          id = "dem-custom",
+          uri = "https://example.invalid/d.json",
+          encoding = RasterDemEncoding.Custom,
+          redFactor = 2f,
+          greenFactor = 3f,
+          blueFactor = 4f,
+          baseShift = 10f,
+        )
+        .toJson()
+    assertEquals(JsonPrimitive("custom"), customDem["encoding"])
+    assertEquals(2.0, customDem["redFactor"]!!.jsonPrimitive.content.toDouble())
+    assertEquals(10.0, customDem["baseShift"]!!.jsonPrimitive.content.toDouble())
+
+    val volatileDem =
+      RasterDemTileSource(
+          id = "dem",
+          tiles = listOf("https://example.invalid/{z}/{x}/{y}.png"),
+        ) {
+          volatile = true
+        }
+        .toJson()
+    assertEquals(JsonPrimitive(true), volatileDem["volatile"])
+  }
+
+  @Test
+  fun geojson_options_write_filter_generate_id_and_promote_id() {
+    val json = buildJsonObject {
+      putGeoJsonOptions(
+        GeoJsonOptions {
+          filter =
+            org.maplibre.compose.expression.dsl.Feature["active"].cast<
+              org.maplibre.compose.expression.value.BooleanValue,
+            >()
+          generateId = true
+          promoteId = "external_id"
+        },
+      )
+    }
+
+    assertEquals(
+      kotlinx.serialization.json.Json.parseToJsonElement("""["get","active"]"""),
+      json["filter"],
+    )
+    assertEquals(JsonPrimitive(true), json["generateId"])
+    assertEquals(JsonPrimitive("external_id"), json["promoteId"])
+
+    val omitted = buildJsonObject {
+      putGeoJsonOptions(GeoJsonOptions { filter = org.maplibre.compose.expression.dsl.const(true) })
+    }
+    assertNull(omitted["filter"])
+  }
 }

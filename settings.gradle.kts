@@ -31,6 +31,13 @@ dependencyResolutionManagement {
     maven("https://developer.huawei.com/repo/") {
       content { includeGroupAndSubgroups("com.huawei") }
     }
+    ivy("https://raw.githubusercontent.com") {
+      patternLayout {
+        artifact("/[organisation]/[module]/[revision]/src/reference/v8.[ext]")
+      }
+      metadataSources { artifact() }
+      content { includeModule("maplibre", "maplibre-style-spec") }
+    }
   }
 }
 

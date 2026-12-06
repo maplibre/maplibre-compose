@@ -21,22 +21,30 @@ import kotlinx.serialization.json.doubleOrNull
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.expression.compile
 import org.maplibre.compose.expression.dsl.Feature
+import org.maplibre.compose.expression.dsl.bearing
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.format
 import org.maplibre.compose.expression.dsl.image
 import org.maplibre.compose.expression.dsl.interpolate
 import org.maplibre.compose.expression.dsl.interpolateHcl
 import org.maplibre.compose.expression.dsl.interpolateLab
+import org.maplibre.compose.expression.dsl.interpolateOklab
+import org.maplibre.compose.expression.dsl.interpolateOklch
 import org.maplibre.compose.expression.dsl.linear
+import org.maplibre.compose.expression.dsl.pitch
 import org.maplibre.compose.expression.dsl.span
 import org.maplibre.compose.expression.dsl.textOffset
 import org.maplibre.compose.expression.dsl.textVariableAnchorOffset
 import org.maplibre.compose.expression.dsl.zoom
 import org.maplibre.compose.expression.internal.ExpressionContext
+import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.expression.value.LayerBlend
 import org.maplibre.compose.expression.value.SymbolAnchor
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.source.RasterDemTileSource
+import org.maplibre.compose.source.RasterTileSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.install
@@ -44,6 +52,7 @@ import org.maplibre.compose.style.internal.LayerInstallation
 import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.MapTestResult
+import org.maplibre.compose.testing.composeStyle
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.readLayerProperty
 import org.maplibre.compose.testing.runMapTest
@@ -171,6 +180,78 @@ class LayerPropertyRoundTripTest {
       val cleared = fixture.readLayerProperty(layer.id, "background-color-transition")
       // MapLibre reports no transition once it is cleared, so the layer falls back to the style's.
       assertNull(cleared, "cleared transition: $cleared")
+      assertEquals(emptyList(), fixture.errors)
+    }
+  }
+
+  @Test
+  fun blend_modes_rounded_corners_multidirectional_hillshade_and_geojson_options_install_cleanly():
+    MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      val style = assertNotNull(fixture.style)
+
+      val geoJson =
+        GeoJsonSource(
+          id = "filtered-features",
+          data = GeoJsonData.Features(featureCollectionOf()),
+        ) {
+          filter = Feature["active"].cast<BooleanValue>()
+          generateId = true
+          promoteId = "external_id"
+        }
+      val raster =
+        RasterTileSource("raster", tiles = listOf("https://example.invalid/{z}/{x}/{y}.png")) {
+          volatile = true
+        }
+      val dem =
+        RasterDemTileSource("dem", tiles = listOf("https://example.invalid/{z}/{x}/{y}.png")) {
+          volatile = true
+        }
+
+      val composed = composeStyle {
+        FillLayer("fill-blend", geoJson) {
+          layerBlend = const(LayerBlend.Multiply)
+          roundedCornerDistance = const(4f)
+          color =
+            interpolateOklab(linear(), zoom(), 0f to const(Color.Red), 10f to const(Color.Blue))
+          opacity = interpolate(linear(), bearing(), 0f to const(1f), 180f to const(0.5f))
+        }
+        LineLayer("line-blend", geoJson) {
+          layerBlend = const(LayerBlend.Screen)
+          color =
+            interpolateOklch(linear(), zoom(), 0f to const(Color.Red), 10f to const(Color.Blue))
+          opacity = interpolate(linear(), pitch(), 0f to const(1f), 60f to const(0.5f))
+        }
+        RasterLayer("raster-blend", raster) { layerBlend = const(LayerBlend.Overlay) }
+        HillshadeLayer("hillshade-multi", dem) {
+          shadowColor = const(listOf(Color.Black, Color.DarkGray))
+          highlightColor = const(listOf(Color.White, Color.LightGray))
+        }
+      }
+
+      fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, composed.revision)
+
+      assertEquals(
+        JsonPrimitive("multiply"),
+        fixture.readLayerProperty("fill-blend", "fill-layer-blend"),
+      )
+      assertTrue(
+        fixture
+          .readLayerProperty("fill-blend", "fill-rounded-corner-distance")!!
+          .equivalentTo(
+            JsonPrimitive(4.0),
+          ),
+      )
+      assertEquals(
+        JsonPrimitive("screen"),
+        fixture.readLayerProperty("line-blend", "line-layer-blend"),
+      )
+      assertEquals(
+        JsonPrimitive("overlay"),
+        fixture.readLayerProperty("raster-blend", "raster-layer-blend"),
+      )
+      assertNotNull(fixture.readLayerProperty("hillshade-multi", "hillshade-shadow-color"))
       assertEquals(emptyList(), fixture.errors)
     }
   }

@@ -57,6 +57,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.MapStyleState
 import org.maplibre.compose.style.MapStyleStateOwner
 import org.maplibre.compose.style.StyleLoadState
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.compose.style.internal.BaseStyleContext
 import org.maplibre.compose.style.internal.GroundScaleGlobalState
 import org.maplibre.compose.style.internal.MapNodeApplier
@@ -183,6 +184,7 @@ internal suspend fun evaluateStyleComposition(
   density: Density,
   layoutDirection: LayoutDirection,
   ownership: SnapshotStyleOwnership = SnapshotStyleOwnership.Empty,
+  styleOptions: StyleOptions = StyleOptions(),
 ): StyleSnapshot {
   val frameClock = BroadcastFrameClock()
   return withImageGraphicsContext { graphicsContext ->
@@ -209,6 +211,7 @@ internal suspend fun evaluateStyleComposition(
             ) {
               StyleContent(
                 rootNode = root,
+                styleOptions = { styleOptions },
                 content = content,
               )
             }
@@ -294,6 +297,7 @@ public sealed interface MapSnapshotter {
 internal class MapSnapshotterImplementation(
   private val runtime: MapRuntime,
   baseStyle: BaseStyle,
+  styleOptions: StyleOptions = StyleOptions(),
   private val styleContent: @Composable @MaplibreComposable () -> Unit,
 ) : MapSnapshotter, MapStyleStateOwner {
   private val mutex = Mutex()
@@ -316,7 +320,8 @@ internal class MapSnapshotterImplementation(
   private val ownedLayerIds = mutableSetOf<String>()
   override val resourceCommands by lazy { StyleResourceCommands(style) }
 
-  override val style: MapStyleState = MapStyleState(baseStyle).also { it.attach(this) }
+  override val style: MapStyleState =
+    MapStyleState(baseStyle, styleOptions).also { it.attach(this) }
 
   override suspend fun capture(
     size: DpSize,
@@ -396,6 +401,12 @@ internal class MapSnapshotterImplementation(
     try {
       val currentBinding = platform.prepare(claim.baseStyle, claim.revision, request)
       binding = currentBinding
+      val styleOptions = style.styleOptions
+      val desiredProjection = styleOptions.projection?.toJson()
+      platform.applyProjection(desiredProjection)
+      if (style.isCurrentLoadedStyle(currentBinding)) {
+        style.declaredRevision = style.declaredRevision.copy(projection = desiredProjection)
+      }
       val viewport = platform.viewport(request)
       markReloaded(currentBinding)
       val revision =
@@ -406,6 +417,7 @@ internal class MapSnapshotterImplementation(
           request.density,
           request.layoutDirection,
           styleEvaluationOwnership(currentBinding, claim.ownership),
+          styleOptions = styleOptions,
         )
       val groundScale = JsonPrimitive(groundScale(viewport.cameraPosition.center.latitude))
       declareRevision(currentBinding, revision)
@@ -448,6 +460,12 @@ internal class MapSnapshotterImplementation(
     style.setBaseStyleState(value)
     style.invalidateLoadedStyle()
     style.loadState = StyleLoadState.Pending
+  }
+
+  override fun setStyleOptions(value: StyleOptions) {
+    requireOpen()
+    if (style.styleOptions == value) return
+    style.setStyleOptionsState(value)
   }
 
   override fun requireOpen() {

@@ -30,7 +30,7 @@ internal suspend fun withTestSnapshotter(
   block: suspend (runtime: MapRuntime, snapshotter: MapSnapshotter) -> Unit,
 ) {
   withTestMapRuntime(provider) { runtime ->
-    val snapshotter = runtime.createSnapshotter(baseStyle, content)
+    val snapshotter = runtime.createSnapshotter(baseStyle, content = content)
     try {
       block(runtime, snapshotter)
     } finally {

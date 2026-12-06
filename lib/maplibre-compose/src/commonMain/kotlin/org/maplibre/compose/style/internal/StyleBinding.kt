@@ -20,6 +20,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.internal.EngineRuntime
@@ -41,6 +42,7 @@ import org.maplibre.compose.source.internal.TileRequestCoordinator
 import org.maplibre.compose.source.internal.TileSourceType
 import org.maplibre.compose.source.internal.featureStateSelector
 import org.maplibre.compose.source.internal.putClusterProperties
+import org.maplibre.compose.source.internal.putGeoJsonOptions
 import org.maplibre.compose.source.internal.reconstructedSource
 import org.maplibre.compose.source.internal.toCanonicalTileId
 import org.maplibre.compose.source.internal.toStyleSpecEncoding
@@ -92,6 +94,10 @@ internal class LoadedStyleContents(
   val layers: List<LayerSummary>,
   val sources: List<StyleSourceInfo>,
   val transitionOptions: StyleTransitionOptions,
+  val light: JsonObject? = null,
+  val sky: JsonObject? = null,
+  val projection: JsonObject? = null,
+  val terrain: JsonObject? = null,
 ) {
   companion object {
     /** Reads [map]'s loaded style. Queries run after every command submitted before this call. */
@@ -99,6 +105,22 @@ internal class LoadedStyleContents(
       val layers = map.listStyleLayers()
       val sources = map.listStyleSources()
       val transitionOptions = map.getStyleTransitionOptions()
+      val light = map.getStyleRootProperty("light")
+      val sky = map.getStyleRootProperty("sky")
+      val projection = map.getStyleRootProperty("projection")
+      val terrain = map.getStyleRootProperty("terrain")
+      // Submit up front alongside the other queries so closing the map while suspended cannot fail
+      // a late submission with INVALID_STATE.
+      val loadedStyleJson = map.getLoadedStyleJson()
+      val parsedSky = sky.await()?.toJsonElement() as? JsonObject
+      val loadedJson = loadedStyleJson.await()
+      // The engine's root-property getter omits an empty `"sky": {}` object even though it enables
+      // the default sky; fall back to the loaded style JSON so clearing Sky.None restores it.
+      val effectiveSky =
+        parsedSky
+          ?: ((loadedJson.toJsonElement() as? JsonObject)?.get("sky") as? JsonObject)?.takeIf {
+            it.isEmpty()
+          }
       return LoadedStyleContents(
         layers =
           layers.await().map {
@@ -111,6 +133,10 @@ internal class LoadedStyleContents(
           },
         sources = sources.await(),
         transitionOptions = transitionOptions.await(),
+        light = light.await()?.toJsonElement() as? JsonObject,
+        sky = effectiveSky,
+        projection = projection.await()?.toJsonElement() as? JsonObject,
+        terrain = terrain.await()?.toJsonElement() as? JsonObject,
       )
     }
   }
@@ -184,6 +210,19 @@ internal class StyleBinding(
   /** Immutable base resources captured before the binding is published or composition runs. */
   val baseSources: Map<String, Source> =
     contents.sources.associate { it.id to reconstructedSource(it.id, sourceDefinition(it)) }
+
+  /** Root objects captured from the base style before composition runs. */
+  val baseLight: JsonObject? = contents.light
+  val baseSky: JsonObject? = contents.sky
+  val baseProjection: JsonObject? = contents.projection
+  val baseTerrain: JsonObject? = contents.terrain
+  val baseTransition: TransitionOptions =
+    TransitionOptions(
+      duration = contents.transitionOptions.durationMs?.milliseconds ?: Duration.ZERO,
+      delay = contents.transitionOptions.delayMs?.milliseconds ?: Duration.ZERO,
+    )
+  val basePlacementTransitions: Boolean =
+    contents.transitionOptions.enablePlacementTransitions ?: true
 
   /** The sources and layers that main has submitted to this style. */
   val contents: StyleContents = StyleContents(baseSources, baseLayers)
@@ -591,11 +630,25 @@ internal class StyleBinding(
     options: GeoJsonOptions,
   ): StyleCommand {
     val added = addSourceWith { map ->
-      map.addGeoJsonSource(sourceId, options.toFfiOptions(), options.attributionHtml).also {
-        // Synchronous tiling isn't a source option; setting it right after the add covers the
-        // initial data too.
-        if (options.synchronousTiling)
-          map.discarding.setGeoJsonSourceSynchronousTiling(sourceId, true)
+      if (options.filter != null || options.generateId || options.promoteId != null) {
+        val json = buildJsonObject {
+          put("type", "geojson")
+          putJsonObject("data") {
+            put("type", "FeatureCollection")
+            putJsonArray("features") {}
+          }
+          put("minzoom", options.minZoom)
+          if (options.synchronousTiling) put("synchronousUpdate", true)
+          putGeoJsonOptions(options)
+        }
+        map.addStyleSourceJson(sourceId, json.toString())
+      } else {
+        map.addGeoJsonSource(sourceId, options.toFfiOptions(), options.attributionHtml).also {
+          // Synchronous tiling isn't a source option; setting it right after the add covers the
+          // initial data too.
+          if (options.synchronousTiling)
+            map.discarding.setGeoJsonSourceSynchronousTiling(sourceId, true)
+        }
       }
     }
     val coordinator = geoJsonCoordinator(sourceId)
@@ -923,11 +976,11 @@ internal class StyleBinding(
   suspend fun lightProperty(name: String): JsonElement? = rootObjectProperty("light", name)
 
   /**
-   * Replaces the style light. A property absent from [light] returns to its spec default. An engine
-   * refusal leaves the previous light in place.
+   * Replaces the style light. A property absent from [light] returns to its spec default; a null
+   * [light] restores the default light. An engine refusal leaves the previous light in place.
    */
-  fun setLight(light: JsonObject) {
-    val json = light.toString()
+  fun setLight(light: JsonObject?) {
+    val json = (light ?: JsonNull).toString()
     write("The light", light) { it.setStyleRootProperty("light", json) }
   }
 
@@ -946,12 +999,24 @@ internal class StyleBinding(
     rootObjectProperty("projection", name)
 
   /**
-   * Replaces the style projection. A property absent from [projection] returns to its spec default.
-   * An engine refusal leaves the previous projection in place.
+   * Replaces the style projection. A property absent from [projection] returns to its spec default;
+   * a null [projection] restores the default projection. An engine refusal leaves the previous
+   * projection in place.
    */
-  fun setProjection(projection: JsonObject) {
-    val json = projection.toString()
+  fun setProjection(projection: JsonObject?) {
+    val json = (projection ?: JsonNull).toString()
     write("The projection", projection) { it.setStyleRootProperty("projection", json) }
+  }
+
+  suspend fun terrainProperty(name: String): JsonElement? = rootObjectProperty("terrain", name)
+
+  /**
+   * Replaces the style terrain, or removes it when [terrain] is null. An engine refusal leaves the
+   * previous terrain in place.
+   */
+  fun setTerrain(terrain: JsonObject?) {
+    val json = (terrain ?: JsonNull).toString()
+    write("The terrain", terrain) { it.setStyleRootProperty("terrain", json) }
   }
 
   /** The engine reads a root object with only the properties it sets. */

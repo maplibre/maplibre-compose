@@ -15,6 +15,8 @@ import org.maplibre.spatialk.geojson.BoundingBox
  * @property boundingBox The area that has tiles. MapLibre requests no tiles outside it. Null means
  *   the whole world.
  * @property attributionHtml Attribution shown for this source, as HTML.
+ * @property volatile Whether tiles from this source should not be stored in persistent cache.
+ *   Defaults to `false`.
  */
 @Immutable
 public data class TileSetOptions
@@ -24,6 +26,7 @@ internal constructor(
   public val scheme: TileScheme,
   public val boundingBox: BoundingBox?,
   public val attributionHtml: String?,
+  public val volatile: Boolean = false,
 ) {
 
   /** Edits [from]; omitted settings inherit. */
@@ -40,6 +43,7 @@ internal constructor(
     builder.scheme,
     builder.boundingBox,
     builder.attributionHtml,
+    builder.volatile,
   )
 
   /** Mutable builder for [TileSetOptions]. */
@@ -55,10 +59,12 @@ internal constructor(
     public var boundingBox: BoundingBox? = from.boundingBox
     /** See [TileSetOptions.attributionHtml]. */
     public var attributionHtml: String? = from.attributionHtml
+    /** See [TileSetOptions.volatile]. */
+    public var volatile: Boolean = from.volatile
   }
 
   public companion object {
     /** The default source settings. */
-    public val Standard: TileSetOptions = TileSetOptions(0, 22, TileScheme.Xyz, null, null)
+    public val Standard: TileSetOptions = TileSetOptions(0, 22, TileScheme.Xyz, null, null, false)
   }
 }
