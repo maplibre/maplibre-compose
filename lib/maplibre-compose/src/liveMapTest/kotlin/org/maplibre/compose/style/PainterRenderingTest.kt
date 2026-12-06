@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CancellationException
+import org.maplibre.compose.style.internal.renderPainter
 import org.maplibre.compose.testing.runGraphicsTest
 
 /** Draws painters to real bitmaps, which the Android host JVM cannot create. */

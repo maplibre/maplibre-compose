@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.maplibre.compose.map.internal.NonWebPresentationController
 import platform.CoreGraphics.CGRectMake
 import platform.UIKit.UIWindow
 

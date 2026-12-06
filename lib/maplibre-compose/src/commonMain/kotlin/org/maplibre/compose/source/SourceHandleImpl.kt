@@ -5,12 +5,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.BooleanValue
-import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.compose.source.internal.toFilterJson
 import org.maplibre.compose.style.PreparedImage
-import org.maplibre.compose.style.SourceDefinition
-import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleHandleOperationGuard
-import org.maplibre.compose.style.StyleIdentity
+import org.maplibre.compose.style.internal.SourceDefinition
+import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.StyleIdentity
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection

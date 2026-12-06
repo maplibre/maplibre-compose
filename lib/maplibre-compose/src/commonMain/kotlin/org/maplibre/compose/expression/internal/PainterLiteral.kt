@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.StringValue
 import org.maplibre.compose.style.ImageStretch
-import org.maplibre.compose.style.validatePainterSize
+import org.maplibre.compose.style.internal.validatePainterSize
 
 /**
  * A [Literal] representing a [Painter] value, which will be drawn to a bitmap and loaded as an

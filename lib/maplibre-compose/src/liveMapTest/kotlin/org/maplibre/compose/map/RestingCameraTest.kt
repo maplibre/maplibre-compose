@@ -18,7 +18,7 @@ import org.maplibre.compose.source.CustomVectorTileSource
 import org.maplibre.compose.source.CustomVectorTileSourceOptions
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.install
-import org.maplibre.compose.style.systemAnimatorDurationScale
+import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture

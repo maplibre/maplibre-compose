@@ -12,8 +12,8 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.style.scaledBy
-import org.maplibre.compose.style.systemAnimatorDurationScale
+import org.maplibre.compose.style.internal.scaledBy
+import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture

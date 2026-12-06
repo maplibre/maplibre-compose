@@ -5,6 +5,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.maplibre.compose.network.internal.MapResourceConfig
+import org.maplibre.compose.network.internal.ResourceRoute
+import org.maplibre.compose.network.internal.isMapLibresToFetch
+import org.maplibre.compose.network.internal.resourceRoute
+import org.maplibre.compose.network.internal.schemeOf
 import org.maplibre.nativeffi.ResourceKind
 import org.maplibre.nativeffi.ResourceLoadingMethod
 import org.maplibre.nativeffi.ResourcePriority

@@ -3,7 +3,7 @@ package org.maplibre.compose.map.internal
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
-import org.maplibre.compose.logging.EngineLogBridge
+import org.maplibre.compose.logging.internal.EngineLogBridge
 import org.maplibre.nativeffi.NetworkStatus
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.loadWasmModule

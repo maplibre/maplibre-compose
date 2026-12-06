@@ -44,7 +44,7 @@ import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.UnconfinedMain
+import org.maplibre.compose.map.internal.UnconfinedMain
 import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.map.projectingViewport
 import org.maplibre.compose.map.viewportFor

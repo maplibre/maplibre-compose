@@ -44,7 +44,7 @@ import org.maplibre.compose.expression.value.TextWritingMode
 import org.maplibre.compose.expression.value.TranslateAnchor
 import org.maplibre.compose.source.VectorSource
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.style.styleFontScale
+import org.maplibre.compose.style.internal.styleFontScale
 
 private const val AssumedSp = 16f // MapLibre's default text size
 

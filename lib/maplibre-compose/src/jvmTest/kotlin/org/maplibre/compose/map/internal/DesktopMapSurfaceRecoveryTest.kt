@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
-import org.maplibre.compose.map.MapExtent
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopMapSurfaceRecoveryTest {

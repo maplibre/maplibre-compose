@@ -31,7 +31,7 @@ import org.maplibre.compose.offline.DownloadStatus
 import org.maplibre.compose.offline.OfflinePackDefinition
 import org.maplibre.compose.offline.offlineStorage
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.GestureDelta

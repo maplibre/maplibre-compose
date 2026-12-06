@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.Json
+import org.maplibre.compose.style.internal.toTransitionOptions
 
 class TransitionJsonTest {
 

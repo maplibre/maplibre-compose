@@ -11,6 +11,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.maplibre.compose.map.internal.AndroidFrameTicker
+import org.maplibre.compose.map.internal.AndroidVsync
 
 class AndroidFrameTickerTest {
   @Test

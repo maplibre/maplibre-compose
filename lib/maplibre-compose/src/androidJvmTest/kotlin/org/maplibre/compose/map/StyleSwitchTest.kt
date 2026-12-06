@@ -23,6 +23,7 @@ import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.layer.FillLayer
 import org.maplibre.compose.map.internal.FfiTestPlatform
+import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.map.internal.runFfiComposeUiTest
 import org.maplibre.compose.map.internal.setFfiTestMapContent
 import org.maplibre.compose.network.MapResourceProvider

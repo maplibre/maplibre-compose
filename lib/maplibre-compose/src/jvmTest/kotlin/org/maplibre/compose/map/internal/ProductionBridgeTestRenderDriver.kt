@@ -73,7 +73,6 @@ import org.maplibre.compose.map.DesktopMapPresentationHostImpl
 import org.maplibre.compose.map.DesktopMetalGpuContext
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.Direct3D12PresentationHost
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.internal.desktop.bridge.MapRendererThread
 import org.maplibre.compose.map.internal.desktop.bridge.ObjectiveC
 import org.maplibre.compose.map.internal.desktop.skiko.AwtMapPresentationHost

@@ -37,6 +37,7 @@ import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapHostSession
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderer
+import org.maplibre.compose.map.internal.MapViewOptions
 import org.maplibre.compose.map.internal.TestLatch
 import org.maplibre.compose.map.internal.runPlainComposeUiTest
 import org.maplibre.compose.style.BaseStyle

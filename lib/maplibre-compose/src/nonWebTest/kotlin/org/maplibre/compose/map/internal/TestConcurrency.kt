@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
-import org.maplibre.compose.map.currentThreadIdentity
 
 /**
  * A one-shot gate for tests, opened once and awaited by any number of threads. A wait parks its

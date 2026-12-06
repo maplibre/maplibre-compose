@@ -4,7 +4,7 @@ import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
 import org.lwjgl.system.MemoryUtil.NULL
-import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.GENERIC_ALL
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.IUnknownQueryInterfaceIndex
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.address

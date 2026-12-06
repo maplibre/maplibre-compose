@@ -44,8 +44,8 @@ import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.layer.SymbolLayer
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
-import org.maplibre.compose.style.GroundScaleGlobalState
-import org.maplibre.compose.style.groundScale
+import org.maplibre.compose.style.internal.GroundScaleGlobalState
+import org.maplibre.compose.style.internal.groundScale
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest

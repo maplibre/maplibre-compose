@@ -7,6 +7,9 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
+import org.maplibre.compose.source.internal.putTileSetOptions
+import org.maplibre.compose.source.internal.styleSpecTypeOrNull
 
 /** A map data source of DEM raster images. */
 public class RasterDemTileSource : Source {

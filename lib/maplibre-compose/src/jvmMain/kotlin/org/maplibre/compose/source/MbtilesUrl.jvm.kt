@@ -7,6 +7,7 @@ import java.nio.file.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.map.internal.desktop.desktopUserCacheDirectory
+import org.maplibre.compose.source.internal.copyPackagedFile
 
 /** Copies are stored under `maplibre-compose/mbtiles` in the per-user cache directory. */
 internal actual suspend fun localMbtilesPath(uri: String): String =

@@ -19,7 +19,7 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.testing.InputFrameClock
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.GestureInput

@@ -24,6 +24,7 @@ import org.maplibre.compose.map.evaluateStyleComposition
 import org.maplibre.compose.map.viewportFor
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.style.internal.BaseStyleContext
 import org.maplibre.compose.testing.composeStyle
 import org.maplibre.compose.testing.runGraphicsTest
 import org.maplibre.spatialk.geojson.dsl.featureCollectionOf

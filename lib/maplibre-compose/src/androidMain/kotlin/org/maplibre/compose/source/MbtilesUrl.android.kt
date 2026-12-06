@@ -3,6 +3,7 @@ package org.maplibre.compose.source
 import android.net.Uri
 import java.io.File
 import org.maplibre.compose.map.internal.AndroidEnginePlatform
+import org.maplibre.compose.source.internal.copyPackagedFile
 
 private const val AssetPrefix = "/android_asset/"
 

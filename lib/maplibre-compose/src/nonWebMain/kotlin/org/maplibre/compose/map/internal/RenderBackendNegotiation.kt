@@ -1,8 +1,6 @@
 package org.maplibre.compose.map.internal
 
 import org.maplibre.compose.map.RenderBackend
-import org.maplibre.compose.map.platformArchitecture
-import org.maplibre.compose.map.platformOperatingSystem
 import org.maplibre.compose.map.toMapRenderBackend
 
 /**

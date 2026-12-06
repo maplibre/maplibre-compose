@@ -27,10 +27,10 @@ import org.maplibre.compose.location.HeadingMeasurement
 import org.maplibre.compose.location.HeadingReference
 import org.maplibre.compose.location.LocationMeasurement
 import org.maplibre.compose.location.LocationState
-import org.maplibre.compose.style.BaseStyleContext
-import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.style.rememberStyleComposition
+import org.maplibre.compose.style.internal.BaseStyleContext
+import org.maplibre.compose.style.internal.StyleSnapshot
+import org.maplibre.compose.style.internal.rememberStyleComposition
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.Rotation

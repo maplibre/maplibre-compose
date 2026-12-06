@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import org.maplibre.compose.map.internal.toMapEvent
 import org.maplibre.nativeffi.CameraChangeMode
 import org.maplibre.nativeffi.CameraChangePartFlag
 import org.maplibre.nativeffi.CameraChangeSource

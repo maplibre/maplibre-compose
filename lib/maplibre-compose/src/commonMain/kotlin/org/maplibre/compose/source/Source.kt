@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.internal.formatToString
-import org.maplibre.compose.style.LocalStyleNode
-import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
+import org.maplibre.compose.source.internal.styleSpecTypeOrNull
+import org.maplibre.compose.style.internal.LocalStyleNode
+import org.maplibre.compose.style.internal.SourceDefinition
 
 /**
  * A data source for map data.

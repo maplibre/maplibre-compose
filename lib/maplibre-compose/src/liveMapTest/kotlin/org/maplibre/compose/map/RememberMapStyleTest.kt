@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import org.maplibre.compose.map.internal.UnconfinedMain
 import org.maplibre.compose.style.BaseStyle
 
 @OptIn(ExperimentalTestApi::class)

@@ -1,7 +1,6 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.ui.unit.DpOffset
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.spatialk.geojson.Position
 
 /** The outcome of one [MapRenderer.render] call. */

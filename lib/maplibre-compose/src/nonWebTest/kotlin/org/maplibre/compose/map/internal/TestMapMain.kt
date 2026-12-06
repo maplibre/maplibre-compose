@@ -7,7 +7,6 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.newSingleThreadContext
-import org.maplibre.compose.map.currentThreadIdentity
 
 /**
  * The thread that every native map test runs its maps on, as an app runs a map on its UI thread.

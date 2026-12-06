@@ -9,7 +9,7 @@ import org.lwjgl.opengl.GLCapabilities
 import org.lwjgl.opengl.WGL
 import org.lwjgl.opengl.WGLARBCreateContext
 import org.lwjgl.system.MemoryStack
-import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapHostException
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlContextDescriptor

@@ -11,7 +11,7 @@ import java.lang.foreign.ValueLayout.JAVA_LONG
 import java.lang.invoke.MethodHandles
 import java.lang.invoke.MethodType
 import java.util.concurrent.CountDownLatch
-import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.nativeffi.NetworkStatus
 
 /** Network.framework's path monitor, using the same C API as the Kotlin/Native Apple targets. */

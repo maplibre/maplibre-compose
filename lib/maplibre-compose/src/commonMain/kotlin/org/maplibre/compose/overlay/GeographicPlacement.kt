@@ -23,6 +23,8 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.LocalMapState
+import org.maplibre.compose.overlay.internal.findEllipseIntersection
+import org.maplibre.compose.overlay.internal.placedTowardsTopLeft
 import org.maplibre.spatialk.geojson.Position
 
 /**

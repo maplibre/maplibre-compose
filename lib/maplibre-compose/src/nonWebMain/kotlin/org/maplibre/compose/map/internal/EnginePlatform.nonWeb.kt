@@ -7,9 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import org.maplibre.compose.logging.EngineLogBridge
-import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.map.tryLoadRuntimeBackends
+import org.maplibre.compose.logging.internal.EngineLogBridge
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.network.MapConnectivity
 import org.maplibre.compose.offline.EngineOfflineStorage
 import org.maplibre.nativeffi.MaplibreException

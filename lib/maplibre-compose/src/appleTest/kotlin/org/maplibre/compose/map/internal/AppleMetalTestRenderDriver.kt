@@ -13,7 +13,6 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.toLong
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.nativeffi.NativePointer
 import platform.Metal.MTLCreateSystemDefaultDevice

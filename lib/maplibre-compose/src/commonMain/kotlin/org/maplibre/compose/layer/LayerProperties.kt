@@ -8,10 +8,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.compile
 import org.maplibre.compose.expression.value.FloatValue
-import org.maplibre.compose.style.LayerDefinition
-import org.maplibre.compose.style.StyleProperty
+import org.maplibre.compose.layer.internal.LayerProperty
+import org.maplibre.compose.layer.internal.LayerPropertyCompiler
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.style.toTransitionJson
+import org.maplibre.compose.style.internal.LayerDefinition
+import org.maplibre.compose.style.internal.StyleProperty
+import org.maplibre.compose.style.internal.toTransitionJson
 
 /**
  * Properties of one [Layer]. Each invocation describes the complete layer: omitted properties are

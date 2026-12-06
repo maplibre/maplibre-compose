@@ -16,12 +16,20 @@ import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.layer.LayerHandle
 import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.layer.layerHandle
-import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.map.StyleResourceCommands
+import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.compose.map.internal.StyleResourceCommands
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.SourceHandle
 import org.maplibre.compose.source.sourceHandle
 import org.maplibre.compose.source.sourceKind
+import org.maplibre.compose.style.internal.SourceDefinition
+import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.StyleMutationException
+import org.maplibre.compose.style.internal.StyleSnapshot
+import org.maplibre.compose.style.internal.reportRejectedStyleWrite
+import org.maplibre.compose.style.internal.scaledBy
+import org.maplibre.compose.style.internal.summary
+import org.maplibre.compose.style.internal.withScaledTransitions
 
 /**
  * Reports the load state for the desired base style of one logical map.

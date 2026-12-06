@@ -28,6 +28,12 @@ import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.FakeImageBitmap
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
+import org.maplibre.compose.style.internal.BaseStyleContext
+import org.maplibre.compose.style.internal.MapNodeApplier
+import org.maplibre.compose.style.internal.SourceDefinition
+import org.maplibre.compose.style.internal.StyleContent
+import org.maplibre.compose.style.internal.StyleNode
+import org.maplibre.compose.style.internal.StyleSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StyleCommitTest {

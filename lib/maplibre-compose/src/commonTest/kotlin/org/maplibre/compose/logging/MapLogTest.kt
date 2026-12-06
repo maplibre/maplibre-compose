@@ -3,6 +3,7 @@ package org.maplibre.compose.logging
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.maplibre.compose.logging.internal.MapLog
 
 class MapLogTest {
   private val previous = MapLogging.logger

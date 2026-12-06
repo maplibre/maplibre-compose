@@ -3,7 +3,7 @@ package org.maplibre.compose.map.internal
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.files.Path
 import org.maplibre.compose.map.MapSnapshotException
-import org.maplibre.compose.source.TileSourceType
+import org.maplibre.compose.source.internal.TileSourceType
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
 

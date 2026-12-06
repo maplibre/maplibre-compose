@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.Position

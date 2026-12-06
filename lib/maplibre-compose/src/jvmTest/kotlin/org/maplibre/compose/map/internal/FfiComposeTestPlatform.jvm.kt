@@ -9,7 +9,6 @@ import java.awt.EventQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.swing.Swing
 import org.maplibre.compose.map.DefaultMapRuntime
-import org.maplibre.compose.map.LocalMapHostFactory
 import org.maplibre.compose.map.MapRuntimeOptions
 import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
 import org.maplibre.compose.map.resetForTest

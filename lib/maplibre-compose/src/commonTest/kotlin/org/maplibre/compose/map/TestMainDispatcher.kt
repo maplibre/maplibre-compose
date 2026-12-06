@@ -5,6 +5,7 @@ import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
+import org.maplibre.compose.map.internal.currentThreadIdentity
 
 /**
  * A main dispatcher for tests that drive a map from one thread: inline on [thread], like

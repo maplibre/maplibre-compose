@@ -1,7 +1,6 @@
 package org.maplibre.compose.map.internal
 
 import android.view.Surface
-import org.maplibre.compose.map.MapExtent
 
 /**
  * An Android [Surface] that MapLibre presents to. The session creates the EGL or Vulkan context and

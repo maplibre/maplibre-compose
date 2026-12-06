@@ -7,6 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.maplibre.compose.overlay.internal.EllipseIntersection
+import org.maplibre.compose.overlay.internal.findEllipseIntersection
+import org.maplibre.compose.overlay.internal.placedTowardsTopLeft
 
 class EllipseIntersectionTest {
   private val square = Rect(0f, 0f, 100f, 100f)

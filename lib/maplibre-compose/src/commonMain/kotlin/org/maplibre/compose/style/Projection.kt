@@ -8,6 +8,7 @@ import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.expression.value.ProjectionValue
+import org.maplibre.compose.style.internal.putExpression
 
 /**
  * The style's map projection.

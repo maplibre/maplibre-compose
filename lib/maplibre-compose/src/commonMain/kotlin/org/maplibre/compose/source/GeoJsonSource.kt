@@ -10,7 +10,11 @@ import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ExpressionValue
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.MapOptionsDsl
-import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
+import org.maplibre.compose.source.internal.putGeoJsonOptions
+import org.maplibre.compose.source.internal.styleSpecTypeOrNull
+import org.maplibre.compose.source.internal.toDataJson
+import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.GeoJsonObject
 

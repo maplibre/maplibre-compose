@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import org.maplibre.compose.style.internal.InternalGlobalStatePrefix
 
 /**
  * Application values shared by expressions in the current loaded style.

@@ -13,12 +13,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.layer.internal.LayerProperty
+import org.maplibre.compose.layer.internal.LayerPropertyCompiler
 import org.maplibre.compose.source.Source
-import org.maplibre.compose.style.LayerDefinition
-import org.maplibre.compose.style.LayerNode
-import org.maplibre.compose.style.MapNodeApplier
-import org.maplibre.compose.style.StyleProperty
-import org.maplibre.compose.style.styleFontScale
+import org.maplibre.compose.style.internal.LayerDefinition
+import org.maplibre.compose.style.internal.LayerNode
+import org.maplibre.compose.style.internal.MapNodeApplier
+import org.maplibre.compose.style.internal.StyleProperty
+import org.maplibre.compose.style.internal.styleFontScale
 
 /**
  * Declares an engine-supported layer [type] using named properties. Use this to wrap layer types

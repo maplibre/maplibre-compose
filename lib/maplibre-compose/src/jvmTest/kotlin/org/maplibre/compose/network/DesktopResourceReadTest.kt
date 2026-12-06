@@ -6,6 +6,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlinx.coroutines.runBlocking
+import org.maplibre.compose.network.internal.readResource
 import org.maplibre.nativeffi.ResourceErrorReason
 import org.maplibre.nativeffi.ResourceResponseStatus
 

@@ -22,7 +22,7 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.FeaturesClickHandler
 import org.maplibre.compose.layer.TestLayer
-import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
 import org.maplibre.spatialk.geojson.Point

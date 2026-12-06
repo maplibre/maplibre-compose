@@ -73,9 +73,6 @@ import org.lwjgl.system.libffi.LibFFI.ffi_type_pointer
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.MapEvent
-import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.map.MapSession
-import org.maplibre.compose.map.MapSessionCallbacks
 import org.maplibre.compose.map.OpenGlPresentationHost
 import org.maplibre.compose.map.createEngineMapRuntime
 import org.maplibre.compose.map.internal.DesktopSurfaceController
@@ -83,15 +80,18 @@ import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.FrameResult
 import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.MapHostResult
 import org.maplibre.compose.map.internal.MapHostSession
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderer
+import org.maplibre.compose.map.internal.MapSession
+import org.maplibre.compose.map.internal.MapSessionCallbacks
 import org.maplibre.compose.map.internal.TestMapMain
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
 

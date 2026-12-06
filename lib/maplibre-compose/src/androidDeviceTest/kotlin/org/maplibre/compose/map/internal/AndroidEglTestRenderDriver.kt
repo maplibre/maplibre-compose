@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.coroutines.EmptyCoroutineContext
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.NativePointer

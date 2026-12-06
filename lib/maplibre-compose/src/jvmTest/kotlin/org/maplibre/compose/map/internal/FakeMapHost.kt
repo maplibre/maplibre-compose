@@ -2,7 +2,6 @@ package org.maplibre.compose.map.internal
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.roundToInt
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanContextDescriptor

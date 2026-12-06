@@ -1,7 +1,6 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.nativeffi.FramePacingOptions
 
 /** Pixel-aligned destination for a completed render target in a Compose draw scope. */

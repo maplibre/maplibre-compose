@@ -8,7 +8,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import java.awt.Window
-import org.maplibre.compose.location.LocalXdgPortalWindow
+import org.maplibre.compose.location.internal.LocalXdgPortalWindow
 import org.maplibre.compose.map.internal.desktop.skiko.AwtMapPresentationHost
 
 /**

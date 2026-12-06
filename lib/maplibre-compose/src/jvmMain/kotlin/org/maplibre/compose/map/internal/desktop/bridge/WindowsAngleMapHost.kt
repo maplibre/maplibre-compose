@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.maplibre.compose.map.AngleD3D11PresentationHost
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.MapRenderBackend

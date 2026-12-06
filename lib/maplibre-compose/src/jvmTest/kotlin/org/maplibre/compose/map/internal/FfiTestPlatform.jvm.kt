@@ -4,7 +4,6 @@ import java.io.File
 import java.nio.file.Files
 import kotlinx.io.files.Path
 import org.junit.Assume.assumeTrue
-import org.maplibre.compose.map.tryLoadRuntimeBackends
 import org.maplibre.nativeffi.loadNativeLibrary
 
 /** The system property through which `-Pmaplibre.desktop.backend` names the test backend. */

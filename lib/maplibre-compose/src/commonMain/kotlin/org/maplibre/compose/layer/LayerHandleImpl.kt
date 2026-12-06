@@ -2,15 +2,15 @@ package org.maplibre.compose.layer
 
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.style.ClearedTransition
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.style.StyleHandleOperationGuard
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.style.TransitionSuffix
-import org.maplibre.compose.style.scaledBy
-import org.maplibre.compose.style.toTransitionJson
-import org.maplibre.compose.style.toTransitionOptions
+import org.maplibre.compose.style.internal.ClearedTransition
+import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.TransitionSuffix
+import org.maplibre.compose.style.internal.scaledBy
+import org.maplibre.compose.style.internal.toTransitionJson
+import org.maplibre.compose.style.internal.toTransitionOptions
 
 internal class LayerHandleImpl
 internal constructor(
