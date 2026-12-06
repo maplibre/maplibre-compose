@@ -10,20 +10,20 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.camera.DpPadding
-import org.maplibre.compose.expression.ast.BooleanLiteral
-import org.maplibre.compose.expression.ast.ColorLiteral
-import org.maplibre.compose.expression.ast.DpPaddingLiteral
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.ExpressionContext
-import org.maplibre.compose.expression.ast.FloatLiteral
-import org.maplibre.compose.expression.ast.FunctionCall
-import org.maplibre.compose.expression.ast.NullLiteral
-import org.maplibre.compose.expression.ast.OffsetLiteral
-import org.maplibre.compose.expression.ast.StringLiteral
-import org.maplibre.compose.expression.ast.Verbatim
-import org.maplibre.compose.expression.ast.compile
-import org.maplibre.compose.expression.ast.visit
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.Verbatim
+import org.maplibre.compose.expression.compile
+import org.maplibre.compose.expression.internal.BooleanLiteral
+import org.maplibre.compose.expression.internal.ColorLiteral
+import org.maplibre.compose.expression.internal.DpPaddingLiteral
+import org.maplibre.compose.expression.internal.ExpressionContext
+import org.maplibre.compose.expression.internal.FloatLiteral
+import org.maplibre.compose.expression.internal.FunctionCall
+import org.maplibre.compose.expression.internal.NullLiteral
+import org.maplibre.compose.expression.internal.OffsetLiteral
+import org.maplibre.compose.expression.internal.StringLiteral
 import org.maplibre.compose.expression.value.StringValue
+import org.maplibre.compose.expression.visit
 
 /**
  * Written against values, not rendered text, wherever a whole number is involved: Kotlin renders

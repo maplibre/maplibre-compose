@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.internal.AndroidSurfaceController
 import org.maplibre.compose.map.internal.MapRenderBackend

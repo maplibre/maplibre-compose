@@ -20,7 +20,6 @@ import org.junit.Assume.assumeTrue
 import org.maplibre.compose.expression.dsl.image
 import org.maplibre.compose.layer.SymbolLayer
 import org.maplibre.compose.map.MapSnapshotRequest
-import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.map.evaluateStyleComposition
 import org.maplibre.compose.map.viewportFor
 import org.maplibre.compose.source.GeoJsonData

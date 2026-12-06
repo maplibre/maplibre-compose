@@ -40,8 +40,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.map.LocalMapState
-import org.maplibre.compose.map.LocalViewport
 import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.UnconfinedMain

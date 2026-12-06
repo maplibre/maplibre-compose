@@ -32,7 +32,7 @@ import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.createEngineMapRuntime
-import org.maplibre.compose.resource.MapResourceConfig
+import org.maplibre.compose.network.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.testing.MapFixture

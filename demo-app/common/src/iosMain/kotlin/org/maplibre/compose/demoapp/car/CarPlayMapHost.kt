@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.map.AppleMapPresentation
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MaplibreMapView
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.overlay.attributions
+import org.maplibre.compose.style.StyleLoadState
 import platform.UIKit.UIView
 
 /** Exposes the shared map demo to the application's Swift CarPlay scene. */

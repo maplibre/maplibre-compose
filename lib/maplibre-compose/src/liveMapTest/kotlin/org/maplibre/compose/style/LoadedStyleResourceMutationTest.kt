@@ -11,7 +11,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.TestLayer
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.GeoJsonSourceHandle

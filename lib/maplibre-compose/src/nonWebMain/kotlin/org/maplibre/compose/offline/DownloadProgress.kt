@@ -1,7 +1,7 @@
 package org.maplibre.compose.offline
 
 import androidx.compose.runtime.Immutable
-import org.maplibre.compose.resource.MapResourceError
+import org.maplibre.compose.network.MapResourceError
 
 /**
  * Reports the current download state of one [OfflinePack].

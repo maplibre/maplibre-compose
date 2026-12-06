@@ -11,10 +11,10 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.resource.MapResourceError
-import org.maplibre.compose.resource.MapResourceLoad
-import org.maplibre.compose.resource.MapResourceLoadRequest
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapResourceError
+import org.maplibre.compose.network.MapResourceLoad
+import org.maplibre.compose.network.MapResourceLoadRequest
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.withTestMapRuntime

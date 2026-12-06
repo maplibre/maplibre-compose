@@ -21,7 +21,7 @@ import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.TestMapMain
 import org.maplibre.compose.map.internal.fileUrlOf
 import org.maplibre.compose.map.internal.unusedLoopbackPort
-import org.maplibre.compose.resource.MapResourceError
+import org.maplibre.compose.network.MapResourceError
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.BoundingBox

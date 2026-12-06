@@ -2,7 +2,7 @@ package org.maplibre.compose.expression.dsl
 
 import androidx.compose.runtime.Immutable
 import kotlin.jvm.JvmInline
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ExpressionValue
 
 /**

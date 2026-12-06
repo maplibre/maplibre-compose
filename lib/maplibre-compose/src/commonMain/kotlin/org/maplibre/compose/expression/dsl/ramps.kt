@@ -2,7 +2,7 @@ package org.maplibre.compose.expression.dsl
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.ExpressionValue
 import org.maplibre.compose.expression.value.FloatValue

@@ -2,9 +2,9 @@ package org.maplibre.compose.expression.dsl
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.NullLiteral
-import org.maplibre.compose.expression.ast.StringLiteral
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.internal.NullLiteral
+import org.maplibre.compose.expression.internal.StringLiteral
 import org.maplibre.compose.expression.value.AnyValue
 import org.maplibre.compose.expression.value.EquatableValue
 import org.maplibre.compose.expression.value.FloatValue

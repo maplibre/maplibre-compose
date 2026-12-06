@@ -76,7 +76,6 @@ import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.material3.DisappearingCompassButton as MaterialDisappearingCompassButton
 import org.maplibre.compose.material3.DisappearingScaleBar as MaterialDisappearingScaleBar
 import org.maplibre.compose.material3.ExpandingAttributionButton as MaterialExpandingAttributionButton
@@ -93,6 +92,7 @@ import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.overlay.PointerPinButton
 import org.maplibre.compose.overlay.ZoomButtons
 import org.maplibre.compose.overlay.ZoomButtonsDefaults
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
 
 /** The camera flight to a newly selected demo. */

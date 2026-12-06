@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.ColorValue
@@ -52,7 +52,7 @@ import org.maplibre.compose.style.TransitionOptions
  *   transition.
  * @param color The base color of the extruded fill. The extrusion's surfaces will be shaded
  *   differently based on this color in combination with the style light, which
- *   [org.maplibre.compose.map.MapStyleState.light] reads and writes. The alpha component of the
+ *   [org.maplibre.compose.style.MapStyleState.light] reads and writes. The alpha component of the
  *   specified color is ignored. The expression may use feature properties and feature state.
  *   Ignored if [pattern] is specified.
  * @param colorTransition Timing for changes to [color]. Null uses the style's global transition.

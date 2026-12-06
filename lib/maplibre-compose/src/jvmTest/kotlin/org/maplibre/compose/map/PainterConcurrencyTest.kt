@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import org.maplibre.compose.style.ResolvedStyleImage
 
 class PainterConcurrencyTest {
   @Test

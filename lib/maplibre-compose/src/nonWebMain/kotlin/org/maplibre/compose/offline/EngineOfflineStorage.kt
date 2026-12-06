@@ -25,7 +25,7 @@ import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.internal.EngineRuntime
 import org.maplibre.compose.map.internal.normalizeCachePath
-import org.maplibre.compose.resource.toCommon
+import org.maplibre.compose.network.toCommon
 import org.maplibre.nativeffi.CacheDatabaseOperation
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OfflineRegionDownloadState

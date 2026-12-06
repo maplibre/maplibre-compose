@@ -1,7 +1,6 @@
 package org.maplibre.compose.style
 
 import kotlinx.coroutines.CoroutineScope
-import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.source.Source
 
 /**

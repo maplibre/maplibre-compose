@@ -1,6 +1,6 @@
 package org.maplibre.compose.expression.dsl
 
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.IntValue

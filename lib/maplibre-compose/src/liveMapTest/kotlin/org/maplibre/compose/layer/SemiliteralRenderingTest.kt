@@ -8,14 +8,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expression.ast.ExpressionContext
-import org.maplibre.compose.expression.ast.scaledTextOffset
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.call
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.dp
 import org.maplibre.compose.expression.dsl.feature
 import org.maplibre.compose.expression.dsl.verbatim
+import org.maplibre.compose.expression.internal.ExpressionContext
+import org.maplibre.compose.expression.internal.scaledTextOffset
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource

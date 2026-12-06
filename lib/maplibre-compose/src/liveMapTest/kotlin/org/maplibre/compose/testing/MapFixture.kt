@@ -20,7 +20,7 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MapStateCallbacks
 import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.map.evaluateStyleComposition
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.toBaseStyleContext

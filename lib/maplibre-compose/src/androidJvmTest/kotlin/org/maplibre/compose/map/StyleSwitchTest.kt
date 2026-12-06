@@ -25,10 +25,11 @@ import org.maplibre.compose.layer.FillLayer
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.runFfiComposeUiTest
 import org.maplibre.compose.map.internal.setFfiTestMapContent
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.Geometry
 import org.maplibre.spatialk.geojson.Point

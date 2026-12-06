@@ -3,9 +3,8 @@ package org.maplibre.compose.style
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import org.maplibre.compose.expression.ast.BitmapLiteral
-import org.maplibre.compose.expression.ast.PainterLiteral
-import org.maplibre.compose.map.ResolvedStyleImage
+import org.maplibre.compose.expression.internal.BitmapLiteral
+import org.maplibre.compose.expression.internal.PainterLiteral
 
 internal sealed interface StyleImageRequest {
   data class Bitmap(val literal: BitmapLiteral) : StyleImageRequest

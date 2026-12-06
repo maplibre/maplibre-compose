@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import org.maplibre.compose.resource.ConnectivityMode
+import org.maplibre.compose.network.ConnectivityMode
 import org.maplibre.nativeffi.NetworkStatus
 
 class SharedNetworkMonitorTest {

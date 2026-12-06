@@ -9,7 +9,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.FakeImageBitmap
-import org.maplibre.compose.map.ResolvedStyleImage
 
 class PreparedImageTest {
 

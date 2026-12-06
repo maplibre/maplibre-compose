@@ -9,9 +9,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.layer.CircleLayer
-import org.maplibre.compose.resource.MapResourceError
-import org.maplibre.compose.resource.MapResourceLoad
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapResourceError
+import org.maplibre.compose.network.MapResourceLoad
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.source.CustomGeometrySource
 import org.maplibre.compose.source.CustomGeometrySourceOptions
 import org.maplibre.compose.source.CustomVectorTileSource

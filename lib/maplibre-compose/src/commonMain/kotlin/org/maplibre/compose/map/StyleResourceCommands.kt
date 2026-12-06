@@ -3,11 +3,15 @@ package org.maplibre.compose.map
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.source.MutableSourceHandle
 import org.maplibre.compose.source.Source
+import org.maplibre.compose.style.MapStyleState
+import org.maplibre.compose.style.ResolvedStyleImage
 import org.maplibre.compose.style.SourceDefinition
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleContents
 import org.maplibre.compose.style.StyleHandleException
 import org.maplibre.compose.style.StyleImageDefinition
+import org.maplibre.compose.style.StyleImageHandle
+import org.maplibre.compose.style.StyleImageHandleImpl
 import org.maplibre.compose.style.StyleMutationException
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.onRejected

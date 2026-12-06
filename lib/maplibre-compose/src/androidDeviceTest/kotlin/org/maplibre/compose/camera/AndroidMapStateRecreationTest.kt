@@ -18,11 +18,11 @@ import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.map.resetForTest
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
 
 @OptIn(ExperimentalTestApi::class)

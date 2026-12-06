@@ -9,10 +9,10 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.ExpressionContext
-import org.maplibre.compose.expression.ast.compile
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.compile
 import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.internal.ExpressionContext
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.spatialk.geojson.toJson
 

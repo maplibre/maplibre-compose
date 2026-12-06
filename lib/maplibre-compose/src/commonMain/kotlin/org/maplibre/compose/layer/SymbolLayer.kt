@@ -10,11 +10,11 @@ import androidx.compose.ui.unit.em
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.DpPadding
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.TextUnitContextExpression
-import org.maplibre.compose.expression.ast.UnitConversion
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.textOffset
+import org.maplibre.compose.expression.internal.TextUnitContextExpression
+import org.maplibre.compose.expression.internal.UnitConversion
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.DpOffsetValue

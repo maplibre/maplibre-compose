@@ -1,6 +1,6 @@
 package org.maplibre.compose.expression.dsl
 
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.AnyValue
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.FloatValue

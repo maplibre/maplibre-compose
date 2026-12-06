@@ -47,8 +47,8 @@ public sealed interface Anchor {
    *
    * If [predicate] throws, applying the style content fails the same way as any other failure while
    * applying it: for a map, see
-   * [MapStyleState.loadState][org.maplibre.compose.map.MapStyleState.loadState]; a snapshot capture
-   * throws a [MapSnapshotException][org.maplibre.compose.map.MapSnapshotException].
+   * [MapStyleState.loadState][org.maplibre.compose.style.MapStyleState.loadState]; a snapshot
+   * capture throws a [MapSnapshotException][org.maplibre.compose.map.MapSnapshotException].
    */
   public class Above private constructor(private val selector: LayerSelector) : Anchor {
     public constructor(predicate: (LayerSummary) -> Boolean) : this(LayerSelector(predicate))

@@ -25,7 +25,6 @@ import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapStateCallbacks
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.FrameResult
@@ -34,9 +33,10 @@ import org.maplibre.compose.map.internal.MapHostSession
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.WebCanvasRenderTarget
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.compose.style.StyleSnapshot
 import web.dom.document
 import web.html.HTMLCanvasElement

@@ -12,15 +12,15 @@ import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapStateCallbacks
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.createEngineMapRuntime
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.TestMapMain
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.compose.style.StyleSnapshot
 
 /** The map runs on threads of its own, so blocking the test thread in a wait stops nothing. */

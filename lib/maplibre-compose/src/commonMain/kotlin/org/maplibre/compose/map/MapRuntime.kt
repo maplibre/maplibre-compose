@@ -29,14 +29,16 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.internal.EngineRuntime
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.map.internal.createEngineOfflineStorage
-import org.maplibre.compose.resource.MapRequestInterceptor
-import org.maplibre.compose.resource.MapResourceConfig
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapRequestInterceptor
+import org.maplibre.compose.network.MapResourceConfig
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.MapStyleState
 import org.maplibre.spatialk.geojson.Position
 
 /**

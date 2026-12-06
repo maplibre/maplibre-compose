@@ -2,9 +2,9 @@ package org.maplibre.compose.expression.dsl
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.ExpressionContext
-import org.maplibre.compose.expression.ast.compile
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.compile
+import org.maplibre.compose.expression.internal.ExpressionContext
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.StringValue
 

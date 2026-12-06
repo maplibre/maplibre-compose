@@ -1,10 +1,10 @@
 package org.maplibre.compose.testing
 
 import androidx.compose.ui.graphics.ImageBitmap
-import org.maplibre.compose.map.MapStyleState
-import org.maplibre.compose.map.MutableStyleImageHandle
-import org.maplibre.compose.map.ResolvedStyleImage
+import org.maplibre.compose.style.MapStyleState
+import org.maplibre.compose.style.MutableStyleImageHandle
 import org.maplibre.compose.style.PreparedImage
+import org.maplibre.compose.style.ResolvedStyleImage
 
 internal suspend fun MapStyleState.setImage(
   id: String,

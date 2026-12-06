@@ -36,6 +36,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.image
 import org.maplibre.compose.layer.Anchor

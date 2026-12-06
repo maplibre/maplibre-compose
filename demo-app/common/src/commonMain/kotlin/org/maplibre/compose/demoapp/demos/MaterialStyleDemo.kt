@@ -27,7 +27,7 @@ import org.maplibre.compose.demoapp.DemoDestination
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.ProtomapsApiKey
 import org.maplibre.compose.demoapp.design.SectionHeader
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.all
 import org.maplibre.compose.expression.dsl.any
 import org.maplibre.compose.expression.dsl.asNumber

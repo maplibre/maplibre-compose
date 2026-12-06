@@ -3,7 +3,7 @@ package org.maplibre.compose.source
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
-import org.maplibre.compose.resource.internal.appendPercentEncoded
+import org.maplibre.compose.network.internal.appendPercentEncoded
 
 /**
  * Returns the `mbtiles:` URL of the MBTiles file at [uri], for the `tiles` list of a

@@ -1,7 +1,7 @@
 package org.maplibre.compose.source
 
 import kotlinx.serialization.json.JsonObject
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.style.PreparedImage

@@ -26,6 +26,8 @@ import org.maplibre.compose.source.GeoJsonSourceHandle
 import org.maplibre.compose.source.getBaseSource
 import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.PreparedImage
+import org.maplibre.compose.style.ResolvedStyleImage
+import org.maplibre.compose.style.StyleLoadState
 
 /**
  * The Compose host of the shared workloads. Only this adapter knows whether a workload step is a

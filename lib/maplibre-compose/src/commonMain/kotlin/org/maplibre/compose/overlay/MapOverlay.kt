@@ -25,8 +25,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.map.LocalMapState
-import org.maplibre.compose.map.LocalViewport
 import org.maplibre.compose.map.MapState
 
 /**

@@ -2,8 +2,8 @@ package org.maplibre.compose.map.internal
 
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
-import org.maplibre.compose.resource.ConnectivityMode
-import org.maplibre.compose.resource.UnspecifiedConnectivityMode
+import org.maplibre.compose.network.ConnectivityMode
+import org.maplibre.compose.network.UnspecifiedConnectivityMode
 import org.maplibre.nativeffi.NetworkStatus
 
 /** Starts observing connectivity until the returned handle is closed. */

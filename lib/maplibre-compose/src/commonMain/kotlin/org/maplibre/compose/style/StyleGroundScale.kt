@@ -4,7 +4,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
 import org.maplibre.compose.camera.internal.metersPerDpAtLatitude
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.div

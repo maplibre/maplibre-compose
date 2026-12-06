@@ -6,7 +6,7 @@ import androidx.compose.runtime.key
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ExpressionValue
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.MapOptionsDsl

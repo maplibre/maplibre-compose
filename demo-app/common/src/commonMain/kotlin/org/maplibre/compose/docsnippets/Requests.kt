@@ -11,11 +11,11 @@ import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.resource.MapRequestInterceptor
-import org.maplibre.compose.resource.MapRequestRules
-import org.maplibre.compose.resource.MapResourceKind
-import org.maplibre.compose.resource.MapResourceLoad
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapRequestInterceptor
+import org.maplibre.compose.network.MapRequestRules
+import org.maplibre.compose.network.MapResourceKind
+import org.maplibre.compose.network.MapResourceLoad
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 
 fun authHeaders(token: StateFlow<String?>): MapRequestInterceptor {
