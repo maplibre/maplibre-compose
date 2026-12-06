@@ -1260,11 +1260,6 @@ final class org.maplibre.compose.camera/Viewport { // org.maplibre.compose.camer
     final val visibleRegion // org.maplibre.compose.camera/Viewport.visibleRegion|{}visibleRegion[0]
         final fun <get-visibleRegion>(): org.maplibre.compose.camera/VisibleRegion // org.maplibre.compose.camera/Viewport.visibleRegion.<get-visibleRegion>|<get-visibleRegion>(){}[0]
 
-    final fun component1(): org.maplibre.compose.camera/CameraPosition // org.maplibre.compose.camera/Viewport.component1|component1(){}[0]
-    final fun component2(): androidx.compose.ui.unit/DpSize // org.maplibre.compose.camera/Viewport.component2|component2(){}[0]
-    final fun component3(): org.maplibre.compose.camera/VisibleBounds // org.maplibre.compose.camera/Viewport.component3|component3(){}[0]
-    final fun component4(): org.maplibre.compose.camera/VisibleRegion // org.maplibre.compose.camera/Viewport.component4|component4(){}[0]
-    final fun component5(): kotlin/Double // org.maplibre.compose.camera/Viewport.component5|component5(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/Viewport.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/Viewport.hashCode|hashCode(){}[0]
     final fun metersPerDpAtLatitude(kotlin/Double): kotlin/Double? // org.maplibre.compose.camera/Viewport.metersPerDpAtLatitude|metersPerDpAtLatitude(kotlin.Double){}[0]

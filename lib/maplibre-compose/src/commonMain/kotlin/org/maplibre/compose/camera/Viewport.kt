@@ -17,15 +17,37 @@ import org.maplibre.spatialk.geojson.Position
  * latest one. One exception: on a map with terrain, the conversions between positions and screen
  * offsets read the elevation data that the map has loaded, so their results can change as elevation
  * tiles load.
+ *
+ * The map projects [visibleBounds], [visibleRegion], and [metersPerDpAtCenter] the first time you
+ * read one of them, so reading them costs a projection, and a viewport that nobody reads costs
+ * none. Read them before the map is released: afterwards, a viewport that was never read reports
+ * empty bounds. Two viewports are equal when they have the same [cameraPosition] and [size].
  */
 @Immutable
-public data class Viewport
+public class Viewport
 internal constructor(
   /** The camera of this transform. */
   public val cameraPosition: CameraPosition,
 
   /** The size of the map composable in this transform. */
   public val size: DpSize,
+  area: () -> ViewportArea,
+) {
+  internal constructor(
+    cameraPosition: CameraPosition,
+    size: DpSize,
+    visibleBounds: VisibleBounds,
+    visibleRegion: VisibleRegion,
+    metersPerDpAtCenter: Double,
+  ) : this(
+    cameraPosition,
+    size,
+    { ViewportArea(visibleBounds, visibleRegion, metersPerDpAtCenter) },
+  )
+
+  // Projecting the corners takes native calls, and the map publishes a viewport for every frame
+  // that moves the camera.
+  private val area by lazy(area)
 
   /**
    * The smallest bounds that contain the currently visible area.
@@ -33,25 +55,33 @@ internal constructor(
    * These north-aligned bounds can include areas outside [visibleRegion] when the map is rotated or
    * pitched.
    */
-  public val visibleBounds: VisibleBounds,
+  public val visibleBounds: VisibleBounds
+    get() = area.visibleBounds
 
   /**
    * The polygon formed by the map composable's four corners. Camera pitch makes it a trapezoid
    * instead of a rectangle.
    */
-  public val visibleRegion: VisibleRegion,
+  public val visibleRegion: VisibleRegion
+    get() = area.visibleRegion
 
   /** Meters per dp at the camera's center position. */
-  public val metersPerDpAtCenter: Double,
-) {
-  // Outside the constructor, so equality, copy, and componentN ignore it. A copy describes a
-  // different transform, so it starts without one.
+  public val metersPerDpAtCenter: Double
+    get() = area.metersPerDpAtCenter
+
   internal var projection: ViewportProjection? = null
     private set
 
   internal fun withProjection(projection: ViewportProjection?): Viewport = also {
     this.projection = projection
   }
+
+  override fun equals(other: Any?): Boolean =
+    other is Viewport && cameraPosition == other.cameraPosition && size == other.size
+
+  override fun hashCode(): Int = 31 * cameraPosition.hashCode() + size.hashCode()
+
+  override fun toString(): String = "Viewport(cameraPosition=$cameraPosition, size=$size)"
 
   /**
    * Projects [position] into a logical-pixel offset from the top left of the map, as this
@@ -80,6 +110,13 @@ internal constructor(
   public fun metersPerDpAtLatitude(latitude: Double): Double? =
     projection?.metersPerDpAtLatitude(latitude)
 }
+
+/** The area that one transform shows. */
+internal class ViewportArea(
+  val visibleBounds: VisibleBounds,
+  val visibleRegion: VisibleRegion,
+  val metersPerDpAtCenter: Double,
+)
 
 /** The projection of one transform, independent of later camera changes. */
 internal interface ViewportProjection {

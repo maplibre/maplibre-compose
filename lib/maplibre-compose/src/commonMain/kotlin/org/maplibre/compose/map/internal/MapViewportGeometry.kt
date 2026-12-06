@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.ViewportArea
 import org.maplibre.compose.camera.ViewportProjection
 import org.maplibre.compose.camera.VisibleBounds
 import org.maplibre.compose.camera.VisibleRegion
@@ -97,6 +98,16 @@ internal class MapViewProjection(private val map: MapHandle, private val view: M
 
   override fun metersPerDpAtLatitude(latitude: Double): Double? = project {
     it.metersPerPixelAtLatitude(latitude.coerceIn(-90.0, 90.0))
+  }
+
+  /** The corners and scale of this view at [size], with one projection. */
+  fun area(size: DpSize, centerLatitude: Double): ViewportArea? = project {
+    val extents = MapViewportExtents(unprojectedCorners(it, size))
+    ViewportArea(
+      extents.bounds,
+      extents.region,
+      it.metersPerPixelAtLatitude(centerLatitude.coerceIn(-90.0, 90.0)),
+    )
   }
 
   private inline fun <T> project(block: (MapProjectionHandle) -> T): T? {
