@@ -171,14 +171,9 @@ class OfflineManager
 - Format stateful types' `toString` consistently and leave out secrets such as
   access tokens.
   [[4]](https://kotlinlang.org/docs/api-guidelines-debuggability.html#provide-a-tostring-method-for-stateful-types)
-- Keep access tokens and the user's location out of text the library writes:
-  `toString` results, log messages, error text, and exception messages. Show a
-  URL only as its scheme and host, such as `https://tiles.example.com/…`,
-  because its path and query can hold a token or a tile's position, and shorten
-  URLs in MapLibre's text the same way before passing it on. Never print header
-  values, coordinates, or tile positions in a message. Value types such as
-  `CameraPosition` still print their fields, because the app decides whether to
-  log them.
+- Show a URL in messages and `toString` only as its scheme and host, because the
+  rest can hold a token or the user's location. Value types such as
+  `CameraPosition` still print their coordinates.
 - Don't keep state in global variables or stateful top-level functions. Let
   callers pass the object in.
   [[4]](https://kotlinlang.org/docs/api-guidelines-testability.html#avoid-global-state-and-stateful-top-level-functions)
