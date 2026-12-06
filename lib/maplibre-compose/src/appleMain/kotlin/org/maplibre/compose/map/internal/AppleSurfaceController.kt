@@ -21,9 +21,10 @@ import platform.QuartzCore.CAMetalLayer
  * Hosts a map in a `CAMetalLayer` from the main thread; the native Metal worker renders and
  * presents into the layer.
  *
- * The render session demands its own frames at the display's refreshes, within [maximumFps]. On
- * macOS it follows the main display, the one with the menu bar, even while the layer's window is on
- * another display. A frame wake queues a pass on main that only takes the session's frame results.
+ * The render session demands its own frames at the display's refreshes, within [maximumFps]. When a
+ * host supplies a `UIView` or `NSView` (or the layer's delegate is one), pacing follows that view's
+ * window display instead of the main display. A frame wake queues a pass on main that only takes
+ * the session's frame results.
  *
  * The render session outlives its layer: when the layer goes away or the host becomes inactive, the
  * session only releases its target, and the next layer becomes its new target, so the map keeps its
@@ -43,16 +44,25 @@ internal class AppleSurfaceController(
   private val completion = CompletableDeferred<Result<Unit>>()
   private val cleanupFailures = mutableListOf<Throwable>()
   @Volatile private var closeRequested = false
+  private var pacingView: Any? = null
 
-  /** Retains the layer until native teardown has released it. */
-  fun surfaceLayoutChanged(layer: CAMetalLayer, extent: MapExtent) {
+  override fun framePacingView(): NativePointer? = surface?.let {
+    appleFramePacingView(it, pacingView)
+  }
+
+  /** Retains the layer and optional pacing view until native teardown has released them. */
+  fun surfaceLayoutChanged(layer: CAMetalLayer, extent: MapExtent, view: Any? = null) {
     enqueueRenderer {
       if (closeRequested) return@enqueueRenderer
       if (layer !== surface) {
         // The render session uses the old layer until it lets go of it.
         loseSurface()
+        pacingView = view
         attachSurface(extent, layer)
-      } else resizeSurface(extent, reallocates = false)
+      } else {
+        pacingView = view
+        resizeSurface(extent, reallocates = false)
+      }
     }
   }
 
@@ -64,7 +74,10 @@ internal class AppleSurfaceController(
     val detached = CompletableDeferred<Result<Unit>>()
     val accepted = enqueueRenderer {
       val result = runCatching {
-        if (surface === layer) loseSurface()
+        if (surface === layer) {
+          loseSurface()
+          pacingView = null
+        }
       }
         .onFailure(::rethrowIfFatal)
       detached.complete(result)
@@ -82,6 +95,7 @@ internal class AppleSurfaceController(
     closeRequested = true
     scope.launch {
       runCatching { detachSurface() }.exceptionOrNull()?.let(cleanupFailures::add)
+      pacingView = null
       closed = true
       completion.complete(runCatching { cleanupFailures.throwCleanupFailures() })
       scope.cancel()

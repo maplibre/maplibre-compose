@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.BetaInteropApi::class, kotlinx.cinterop.ExperimentalForeignApi::class)
 
 package org.maplibre.compose.map
 
@@ -8,8 +8,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.cinterop.objcPtr
+import kotlinx.cinterop.toLong
 import org.maplibre.compose.map.internal.NonWebPresentationController
+import org.maplibre.compose.map.internal.appleFramePacingView
+import org.maplibre.nativeffi.FramePacingOptions
+import org.maplibre.nativeffi.NativePointer
 import platform.CoreGraphics.CGRectMake
+import platform.QuartzCore.CAMetalLayer
+import platform.UIKit.UIView
 import platform.UIKit.UIWindow
 
 class MaplibreMapViewTest {
@@ -57,6 +64,8 @@ class MaplibreMapViewTest {
       view.layoutIfNeeded()
       f.await("the first render session") { native()?.attachCount == 1 }
       val native = assertNotNull(native())
+      val viewPointer = NativePointer.ofAddress(view.objcPtr().toLong())
+      assertEquals(FramePacingOptions(view = viewPointer), native.lastPacing)
 
       presentation.isActive = false
       f.await("the inactive map to let go of its layer") { native.releaseCount == 1 }
@@ -76,6 +85,25 @@ class MaplibreMapViewTest {
       view.layoutIfNeeded()
       f.await("the reattached map to take its layer back") { native.retargetCount == 2 }
       assertEquals(1, native.attachCount, "the map should have kept its one render session")
+    } finally {
+      view.removeFromSuperview()
+    }
+  }
+
+  @Test
+  fun frame_pacing_resolves_a_uiview_only_while_it_is_in_a_window() {
+    val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
+    val view = UIView(frame = CGRectMake(0.0, 0.0, 160.0, 120.0))
+    val layer = CAMetalLayer()
+    try {
+      assertNull(appleFramePacingView(layer, view))
+      window.addSubview(view)
+      assertEquals(
+        NativePointer.ofAddress(view.objcPtr().toLong()),
+        appleFramePacingView(layer, view),
+      )
+      view.removeFromSuperview()
+      assertNull(appleFramePacingView(layer, view))
     } finally {
       view.removeFromSuperview()
     }
