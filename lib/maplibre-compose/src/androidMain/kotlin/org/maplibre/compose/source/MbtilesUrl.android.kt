@@ -13,7 +13,7 @@ internal actual suspend fun localMbtilesPath(uri: String): String {
   require(parsed.scheme.equals("file", ignoreCase = true) && parsed.authority.isNullOrEmpty()) {
     "MapLibre reads MBTiles from a local file: URI, not ${redactUrl(uri)}"
   }
-  val path = requireNotNull(parsed.path) { "'$uri' has no path" }
+  val path = requireNotNull(parsed.path) { "${redactUrl(uri)} has no path" }
   if (!path.startsWith(AssetPrefix)) return File(path).absolutePath
   val context = AndroidEnginePlatform.applicationContext
   val assetPath = path.removePrefix(AssetPrefix)

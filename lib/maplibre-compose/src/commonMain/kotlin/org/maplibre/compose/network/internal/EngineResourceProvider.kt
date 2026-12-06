@@ -177,7 +177,7 @@ internal class EngineResourceProvider(
       }
     } catch (error: Throwable) {
       rethrowIfFatal(error)
-      MapLog.w(error) { "Failed to answer the resource request for $url" }
+      MapLog.w(error) { "Failed to answer the resource request for ${redactUrl(url)}" }
     }
   }
 
@@ -201,7 +201,7 @@ internal class EngineResourceProvider(
       }
     } catch (error: Throwable) {
       rethrowIfFatal(error)
-      MapLog.w(error) { "Failed to refuse the resource request for $url" }
+      MapLog.w(error) { "Failed to refuse the resource request for ${redactUrl(url)}" }
     }
   }
 

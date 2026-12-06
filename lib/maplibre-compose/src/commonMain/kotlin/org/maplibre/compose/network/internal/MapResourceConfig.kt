@@ -1,5 +1,6 @@
 package org.maplibre.compose.network.internal
 
+import org.maplibre.compose.internal.redactUrl
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.network.MapRequestInterceptor
 import org.maplibre.compose.network.MapResourceProvider
@@ -22,7 +23,9 @@ internal fun MapRequestInterceptor?.rewrittenUrl(
     try {
       this?.rewriteUrl(request)
     } catch (error: Exception) {
-      MapLog.w(error) { "The request interceptor failed to rewrite the URL of ${request.url}" }
+      MapLog.w(error) {
+        "The request interceptor failed to rewrite the URL of ${redactUrl(request.url)}"
+      }
       null
     }
   return if (rewrite.isNullOrBlank()) request.url else rewrite
@@ -38,7 +41,9 @@ internal fun MapRequestInterceptor?.headersOrNone(
   try {
     this?.headers(request) ?: emptyMap()
   } catch (error: Exception) {
-    MapLog.w(error) { "The request interceptor failed to supply headers for ${request.url}" }
+    MapLog.w(error) {
+      "The request interceptor failed to supply headers for ${redactUrl(request.url)}"
+    }
     emptyMap()
   }
 
@@ -52,6 +57,6 @@ internal fun MapResourceProvider.acceptsOrDeclines(
   try {
     accepts(request)
   } catch (error: Exception) {
-    MapLog.w(error) { "The resource provider failed to classify ${request.url}" }
+    MapLog.w(error) { "The resource provider failed to classify ${redactUrl(request.url)}" }
     false
   }

@@ -29,7 +29,7 @@ internal suspend fun desktopMbtilesPath(uri: String, directory: File): String =
       try {
         URI(uri)
       } catch (error: URISyntaxException) {
-        throw IllegalArgumentException("'$uri' is not a URI", error)
+        throw IllegalArgumentException("${redactUrl(uri)} is not a URI", error)
       }
     if (parsed.scheme.equals("file", ignoreCase = true)) {
       return@withContext Paths.get(parsed).toAbsolutePath().toString()
@@ -53,5 +53,5 @@ private fun requireJarOnDisk(uri: URI) {
     File(URI(uri.rawSchemeSpecificPart.substringBefore("!/")))
   }
     .getOrElse { throw IllegalArgumentException(rejection, it) }
-  require(jar.isFile) { "'$uri' names a jar that does not exist: $jar" }
+  require(jar.isFile) { "${redactUrl(uri.toString())} names a jar that does not exist" }
 }
