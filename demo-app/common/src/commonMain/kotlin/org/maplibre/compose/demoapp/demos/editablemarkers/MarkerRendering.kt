@@ -66,66 +66,64 @@ internal fun MarkerLayers(
     }
 
   // A soft shadow makes the lift during hover and drag visible against the map.
-  CircleLayer(
-    id = "editable-marker-shadow-${marker.id}",
-    source = source,
-    radius = const(motion.shadowRadius.dp),
-    color = const(theme.scrim),
-    opacity = const(motion.alpha * 0.18f),
-    blur = const(0.7f),
-    opacityTransition = instant,
-    radiusTransition = instant,
-  )
+  CircleLayer(id = "editable-marker-shadow-${marker.id}", source = source) {
+    radius = const(motion.shadowRadius.dp)
+    color = const(theme.scrim)
+    opacity = const(motion.alpha * 0.18f)
+    blur = const(0.7f)
+    opacityTransition = instant
+    radiusTransition = instant
+  }
 
   // The halo marks selection without changing the pin's chosen color.
-  CircleLayer(
-    id = "editable-marker-halo-${marker.id}",
-    source = source,
-    radius = const((10f + 3f * motion.highlight).dp),
-    color = const(colors.primary),
-    opacity = const(motion.alpha * motion.highlight.coerceIn(0f, 1f) * 0.12f),
-    strokeColor = const(colors.primary),
-    strokeWidth = const(1.5.dp),
-    strokeOpacity = const(motion.alpha * motion.highlight.coerceIn(0f, 1f) * 0.65f),
-    radiusTransition = instant,
-    opacityTransition = instant,
-    strokeOpacityTransition = instant,
-  )
+  CircleLayer(id = "editable-marker-halo-${marker.id}", source = source) {
+    radius = const((10f + 3f * motion.highlight).dp)
+    color = const(colors.primary)
+    opacity = const(motion.alpha * motion.highlight.coerceIn(0f, 1f) * 0.12f)
+    strokeColor = const(colors.primary)
+    strokeWidth = const(1.5.dp)
+    strokeOpacity = const(motion.alpha * motion.highlight.coerceIn(0f, 1f) * 0.65f)
+    radiusTransition = instant
+    opacityTransition = instant
+    strokeOpacityTransition = instant
+  }
 
+  val markerPainter = rememberMarkerPainter(colors)
   // Keep the icon and its live label in one symbol layer.
   SymbolLayer(
     id = "editable-marker-${marker.id}",
     source = source,
-    iconImage = image(rememberMarkerPainter(colors), size = DpSize(40.dp, 48.dp)),
-    iconAnchor = const(SymbolAnchor.Bottom),
-    iconSize = const(motion.scale),
-    iconRotate = const(motion.rotation),
-    iconRotationAlignment = const(IconRotationAlignment.Viewport),
-    iconPitchAlignment = const(IconPitchAlignment.Viewport),
-    iconTranslate = offset(0.dp, motion.offsetY.dp),
-    iconTranslateAnchor = const(TranslateAnchor.Viewport),
-    iconTranslateTransition = instant,
-    iconOpacity = const(motion.alpha),
-    iconOpacityTransition = instant,
-    iconAllowOverlap = const(true),
-    iconIgnorePlacement = const(true),
-    textField = const(marker.label),
-    textFont = const(style.textFont),
-    textSize = const(14.sp),
-    textAnchor = const(SymbolAnchor.Top),
-    textOffset = textOffset(0.dp, 12.dp),
-    textColor = const(theme.onSurface),
-    textHaloColor = const(theme.surface),
-    textHaloWidth = const(2.dp),
-    textOpacity = const(motion.alpha),
-    textOpacityTransition = instant,
-    textAllowOverlap = const(true),
-    textIgnorePlacement = const(true),
     onClick = {
       onSelect()
       ClickResult.Consume
     },
-  )
+  ) {
+    iconImage = image(markerPainter, size = DpSize(40.dp, 48.dp))
+    iconAnchor = const(SymbolAnchor.Bottom)
+    iconSize = const(motion.scale)
+    iconRotate = const(motion.rotation)
+    iconRotationAlignment = const(IconRotationAlignment.Viewport)
+    iconPitchAlignment = const(IconPitchAlignment.Viewport)
+    iconTranslate = offset(0.dp, motion.offsetY.dp)
+    iconTranslateAnchor = const(TranslateAnchor.Viewport)
+    iconTranslateTransition = instant
+    iconOpacity = const(motion.alpha)
+    iconOpacityTransition = instant
+    iconAllowOverlap = const(true)
+    iconIgnorePlacement = const(true)
+    textField = const(marker.label)
+    textFont = const(style.textFont)
+    textSize = const(14.sp)
+    textAnchor = const(SymbolAnchor.Top)
+    textOffset = textOffset(0.dp, 12.dp)
+    textColor = const(theme.onSurface)
+    textHaloColor = const(theme.surface)
+    textHaloWidth = const(2.dp)
+    textOpacity = const(motion.alpha)
+    textOpacityTransition = instant
+    textAllowOverlap = const(true)
+    textIgnorePlacement = const(true)
+  }
 }
 
 internal enum class MarkerColor(val label: String, val seed: Color? = null) {

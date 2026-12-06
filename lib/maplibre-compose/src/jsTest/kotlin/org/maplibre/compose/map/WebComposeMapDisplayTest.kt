@@ -36,9 +36,13 @@ class WebComposeMapDisplayTest {
       val runtime = createMapRuntime()
       val state =
         runtime.createMapState(BaseStyle.Empty) {
-          BackgroundLayer("south", color = const(Color.Red))
+          BackgroundLayer("south") {
+            color = const(Color.Red)
+          }
           val north = rememberGeoJsonSource(GeoJsonData.JsonString(NorthernHemisphere))
-          FillLayer("north", north, color = const(Color.Green))
+          FillLayer("north", north) {
+            color = const(Color.Green)
+          }
         }
       val container =
         (document.createElement("div") as HTMLElement).apply {

@@ -95,13 +95,11 @@ object OverlayAlignmentDemo : Demo {
       rememberGeoJsonSource(
         GeoJsonData.Features(FeatureCollection(positions.map { Feature(Point(it), null) })),
       )
-    CircleLayer(
-      id = "overlay-alignment-discs",
-      source = source,
-      color = const(Color(0xFFFF3B30)),
-      radius = const(discDiameter / 2),
-      pitchScale = const(CirclePitchScale.Viewport),
-    )
+    CircleLayer(id = "overlay-alignment-discs", source = source) {
+      color = const(Color(0xFFFF3B30))
+      radius = const(discDiameter / 2)
+      pitchScale = const(CirclePitchScale.Viewport)
+    }
   }
 
   override fun interactions(mapState: MapState, settings: MapInteractions): MapInteractions =

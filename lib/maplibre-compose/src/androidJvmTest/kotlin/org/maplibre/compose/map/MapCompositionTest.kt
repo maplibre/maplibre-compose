@@ -485,8 +485,9 @@ class MapCompositionTest {
               "shared-source",
               listOf("https://example.invalid/{z}/{x}/{y}.png"),
             ),
-          visible = true,
-        )
+        ) {
+          visible = true
+        }
         DisposableEffect(Unit) {
           evaluatorIdentities += evaluatorIdentity
           onDispose {}
@@ -541,7 +542,9 @@ class MapCompositionTest {
         val evaluatorIdentities = mutableSetOf<Any>()
         val content: @Composable @MaplibreComposable () -> Unit = {
           val evaluatorIdentity = remember { Any() }
-          BackgroundLayer(id = "shared-background", color = const(Color.Green))
+          BackgroundLayer(id = "shared-background") {
+            color = const(Color.Green)
+          }
           DisposableEffect(Unit) {
             evaluatorIdentities += evaluatorIdentity
             onDispose {}
@@ -574,10 +577,9 @@ class MapCompositionTest {
         var latest by mutableStateOf(false)
         val state =
           runtime.createMapState(baseStyle = BaseStyle.Empty) {
-            BackgroundLayer(
-              id = if (latest) "latest-background" else "initial-background",
-              color = const(if (latest) Color.Blue else Color.Red),
-            )
+            BackgroundLayer(id = if (latest) "latest-background" else "initial-background") {
+              color = const(if (latest) Color.Blue else Color.Red)
+            }
           }
 
         setFfiTestMapContent(runtimeOptions, presentationCount = 2) {
@@ -734,7 +736,9 @@ class MapCompositionTest {
       var contentCompositions = 0
       val state =
         runtime.createMapState(baseStyle = BaseStyle.Empty) {
-          BackgroundLayer(id = "content-background", color = const(Color.Red))
+          BackgroundLayer(id = "content-background") {
+            color = const(Color.Red)
+          }
           DisposableEffect(Unit) {
             contentCompositions++
             onDispose {}

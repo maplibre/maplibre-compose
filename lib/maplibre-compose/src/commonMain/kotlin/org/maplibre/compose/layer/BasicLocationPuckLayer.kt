@@ -25,6 +25,43 @@ import org.maplibre.spatialk.units.Rotation
 import org.maplibre.spatialk.units.extensions.inDegrees
 import org.maplibre.spatialk.units.extensions.inMeters
 
+/** Builder for styling and visibility properties of [BasicLocationPuckLayer]. */
+@MapLayerDsl
+public class LocationPuckLayerBuilder internal constructor() : LayerBuilder() {
+  /** The puck's sizes and colors. */
+  public var style: LocationPuckStyle = LocationPuckStyle.Standard
+
+  /** Duration and delay for position changes. */
+  public var locationTransition: TransitionOptions = TransitionOptions()
+
+  private var customBearingTransition: TransitionOptions? = null
+
+  /** Bearing transition timing, defaulting to [locationTransition]. */
+  public var bearingTransition: TransitionOptions
+    get() = customBearingTransition ?: locationTransition
+    set(value) {
+      customBearingTransition = value
+    }
+
+  private var customAccuracyRadiusTransition: TransitionOptions? = null
+
+  /** Accuracy transition timing, defaulting to [locationTransition]. */
+  public var accuracyRadiusTransition: TransitionOptions
+    get() = customAccuracyRadiusTransition ?: locationTransition
+    set(value) {
+      customAccuracyRadiusTransition = value
+    }
+
+  private var customBearingAccuracyTransition: TransitionOptions? = null
+
+  /** Timing for changes to the sector's angle, defaulting to [bearingTransition]. */
+  public var bearingAccuracyTransition: TransitionOptions
+    get() = customBearingAccuracyTransition ?: bearingTransition
+    set(value) {
+      customBearingAccuracyTransition = value
+    }
+}
+
 /**
  * Draws the latest location and the most accurate course or device heading from [locationState].
  *
@@ -32,10 +69,16 @@ import org.maplibre.spatialk.units.extensions.inMeters
  * or an accuracy threshold. Use the value overload for other display policies. Other parameters
  * behave as in the [Position] overload.
  *
+ * @param id Unique layer ID.
  * @param locationState By default, remembers lifecycle-aware location and heading providers.
  *   Permission is never requested automatically. Pass a hoisted [rememberLocationState] to request
  *   permission, inspect provider status, share measurements with camera tracking, or supply a
  *   custom provider.
+ * @param onClick Called when the puck or the arrow is clicked.
+ * @param onLongClick Called for a touch long press or secondary mouse click.
+ * @param onDoubleClick Called for a double tap or double click.
+ * @param hitPadding Expands tap queries to a square of this radius in dp; zero uses a point.
+ * @param block Configures visibility, zoom range, [LocationPuckStyle], and transitions.
  */
 @Composable
 @MaplibreComposable
@@ -43,18 +86,11 @@ public fun BasicLocationPuckLayer(
   id: String,
   locationState: LocationState =
     rememberLocationState(headingProvider = rememberDefaultHeadingProvider()),
-  minZoom: Float = 0f,
-  maxZoom: Float = 24f,
-  visible: Boolean = true,
-  style: LocationPuckStyle = LocationPuckStyle.Standard,
-  locationTransition: TransitionOptions = TransitionOptions(),
-  bearingTransition: TransitionOptions = locationTransition,
-  accuracyRadiusTransition: TransitionOptions = locationTransition,
-  bearingAccuracyTransition: TransitionOptions = bearingTransition,
   onClick: (ClickEvent.() -> ClickResult)? = null,
   onLongClick: (ClickEvent.() -> ClickResult)? = null,
   onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
   hitPadding: Dp = 0.dp,
+  block: LocationPuckLayerBuilder.() -> Unit = {},
 ) {
   val measurement = locationState.mostAccurateBearingMeasurement()
   BasicLocationPuckLayer(
@@ -63,24 +99,17 @@ public fun BasicLocationPuckLayer(
     bearing = measurement?.bearing,
     bearingAccuracy = measurement?.accuracy,
     accuracyRadius = locationState.lastLocation?.horizontalAccuracy,
-    minZoom = minZoom,
-    maxZoom = maxZoom,
-    visible = visible,
-    style = style,
-    locationTransition = locationTransition,
-    bearingTransition = bearingTransition,
-    accuracyRadiusTransition = accuracyRadiusTransition,
-    bearingAccuracyTransition = bearingAccuracyTransition,
     onClick = onClick,
     onLongClick = onLongClick,
     onDoubleClick = onDoubleClick,
     hitPadding = hitPadding,
+    block = block,
   )
 }
 
 /**
  * Draws a location as a puck, with an arrow and an accuracy sector for its bearing and a circle for
- * its horizontal accuracy, as [style] says.
+ * its horizontal accuracy, as configured in [block].
  *
  * The first location appears immediately; later measurements animate with the supplied transition
  * options. Bearing and longitude changes take the shortest path across north and the antimeridian.
@@ -100,19 +129,11 @@ public fun BasicLocationPuckLayer(
  *   30-degree sector. Values at least 180 degrees draw a full circle; zero hides it. Must be finite
  *   and nonnegative. Null accuracy or bearing hides the sector immediately; its first complete
  *   measurement appears immediately.
- * @param minZoom Minimum visible zoom, inclusive.
- * @param maxZoom Maximum visible zoom, exclusive.
- * @param visible Whether to draw the puck.
- * @param style The puck's sizes and colors.
- * @param locationTransition Duration and delay for position changes.
- * @param bearingTransition Bearing transition timing, defaulting to [locationTransition].
- * @param accuracyRadiusTransition Accuracy transition timing, defaulting to [locationTransition].
- * @param bearingAccuracyTransition Timing for changes to the sector's angle, defaulting to
- *   [bearingTransition].
  * @param onClick Called when the puck or the arrow is clicked.
  * @param onLongClick Called for a touch long press or secondary mouse click.
  * @param onDoubleClick Called for a double tap or double click.
  * @param hitPadding Expands tap queries to a square of this radius in dp; zero uses a point.
+ * @param block Configures visibility, zoom range, [LocationPuckStyle], and transitions.
  */
 @Composable
 @MaplibreComposable
@@ -122,18 +143,11 @@ public fun BasicLocationPuckLayer(
   bearing: Bearing? = null,
   accuracyRadius: Length? = null,
   bearingAccuracy: Rotation? = null,
-  minZoom: Float = 0f,
-  maxZoom: Float = 24f,
-  visible: Boolean = true,
-  style: LocationPuckStyle = LocationPuckStyle.Standard,
-  locationTransition: TransitionOptions = TransitionOptions(),
-  bearingTransition: TransitionOptions = locationTransition,
-  accuracyRadiusTransition: TransitionOptions = locationTransition,
-  bearingAccuracyTransition: TransitionOptions = bearingTransition,
   onClick: (ClickEvent.() -> ClickResult)? = null,
   onLongClick: (ClickEvent.() -> ClickResult)? = null,
   onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
   hitPadding: Dp = 0.dp,
+  block: LocationPuckLayerBuilder.() -> Unit = {},
 ) {
   require(
     accuracyRadius == null || (accuracyRadius.inMeters.isFinite() && accuracyRadius.inMeters >= 0),
@@ -150,6 +164,7 @@ public fun BasicLocationPuckLayer(
     "hitPadding must be finite and nonnegative, was $hitPadding"
   }
   if (location == null) return
+  val config = LocationPuckLayerBuilder().apply(block)
   key(id) {
     ComposeLocationPuck(
       id = id,
@@ -157,14 +172,14 @@ public fun BasicLocationPuckLayer(
       bearing = bearing,
       accuracyRadius = accuracyRadius,
       bearingAccuracy = bearingAccuracy,
-      minZoom = minZoom,
-      maxZoom = maxZoom,
-      visible = visible,
-      style = style,
-      locationTransition = locationTransition,
-      bearingTransition = bearingTransition,
-      accuracyRadiusTransition = accuracyRadiusTransition,
-      bearingAccuracyTransition = bearingAccuracyTransition,
+      minZoom = config.minZoom,
+      maxZoom = config.maxZoom,
+      visible = config.visible,
+      style = config.style,
+      locationTransition = config.locationTransition,
+      bearingTransition = config.bearingTransition,
+      accuracyRadiusTransition = config.accuracyRadiusTransition,
+      bearingAccuracyTransition = config.bearingAccuracyTransition,
       onClick = onClick,
       onLongClick = onLongClick,
       onDoubleClick = onDoubleClick,

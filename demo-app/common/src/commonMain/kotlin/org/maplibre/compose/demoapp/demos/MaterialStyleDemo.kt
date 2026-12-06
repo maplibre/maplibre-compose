@@ -133,32 +133,25 @@ object MaterialStyleDemo : Demo {
 
   @Composable
   private fun Terrain(tiles: VectorTileSource, colors: ColorScheme) {
-    BackgroundLayer(id = "material-background", color = const(colors.surfaceDim))
+    BackgroundLayer(id = "material-background") {
+      color = const(colors.surfaceDim)
+    }
 
-    FillLayer(
-      id = "material-earth",
-      source = tiles,
-      sourceLayer = "earth",
-      filter = isPolygon,
-      color = const(colors.surface),
-    )
+    FillLayer(id = "material-earth", source = tiles, sourceLayer = "earth") {
+      filter = isPolygon
+      color = const(colors.surface)
+    }
 
     // Landcover stands in for land use at low zooms and fades out as the landuse layer fades in.
-    FillLayer(
-      id = "material-landcover",
-      source = tiles,
-      sourceLayer = "landcover",
-      opacity = interpolate(linear(), zoom(), 5 to const(1f), 7 to const(0f)),
-      color = const(colors.surfaceContainerLow),
-    )
+    FillLayer(id = "material-landcover", source = tiles, sourceLayer = "landcover") {
+      opacity = interpolate(linear(), zoom(), 5 to const(1f), 7 to const(0f))
+      color = const(colors.surfaceContainerLow)
+    }
 
     // Protomaps Light assigns each land use a hue; this demo gives them all one tone.
     val landuseFade = interpolate(linear(), zoom(), 6 to const(0f), 11 to const(1f))
 
-    FillLayer(
-      id = "material-landuse",
-      source = tiles,
-      sourceLayer = "landuse",
+    FillLayer(id = "material-landuse", source = tiles, sourceLayer = "landuse") {
       filter =
         isKind(
           "national_park",
@@ -184,76 +177,59 @@ object MaterialStyleDemo : Demo {
           "naval_base",
           "airfield",
           "aerodrome",
-        ),
-      opacity = landuseFade,
-      color = const(colors.surfaceContainerLow),
-    )
+        )
+      opacity = landuseFade
+      color = const(colors.surfaceContainerLow)
+    }
 
     FillLayer(
       id = "material-landuse-pedestrian",
       source = tiles,
       sourceLayer = "landuse",
-      filter = isKind("pedestrian", "dam"),
-      color = const(colors.surfaceContainerLow),
-    )
+    ) {
+      filter = isKind("pedestrian", "dam")
+      color = const(colors.surfaceContainerLow)
+    }
 
-    FillLayer(
-      id = "material-landuse-pier",
-      source = tiles,
-      sourceLayer = "landuse",
-      filter = kind eq const("pier"),
-      color = const(colors.surfaceContainerHigh),
-    )
+    FillLayer(id = "material-landuse-pier", source = tiles, sourceLayer = "landuse") {
+      filter = kind eq const("pier")
+      color = const(colors.surfaceContainerHigh)
+    }
 
-    LineLayer(
-      id = "material-roads-runway",
-      source = tiles,
-      sourceLayer = "roads",
-      filter = kindDetail eq const("runway"),
-      color = const(colors.surfaceContainer),
-      width = roadWidth(10 to const(0.dp), 12 to const(4.dp), 18 to const(30.dp)),
-    )
+    LineLayer(id = "material-roads-runway", source = tiles, sourceLayer = "roads") {
+      filter = kindDetail eq const("runway")
+      color = const(colors.surfaceContainer)
+      width = roadWidth(10 to const(0.dp), 12 to const(4.dp), 18 to const(30.dp))
+    }
 
-    LineLayer(
-      id = "material-roads-taxiway",
-      source = tiles,
-      sourceLayer = "roads",
-      minZoom = 13f,
-      filter = kindDetail eq const("taxiway"),
-      color = const(colors.surfaceContainer),
-      width = roadWidth(13 to const(0.dp), 13.5 to const(1.dp), 15 to const(6.dp)),
-    )
+    LineLayer(id = "material-roads-taxiway", source = tiles, sourceLayer = "roads") {
+      minZoom = 13f
+      filter = kindDetail eq const("taxiway")
+      color = const(colors.surfaceContainer)
+      width = roadWidth(13 to const(0.dp), 13.5 to const(1.dp), 15 to const(6.dp))
+    }
   }
 
   @Composable
   private fun Water(tiles: VectorTileSource, colors: ColorScheme) {
-    FillLayer(
-      id = "material-water",
-      source = tiles,
-      sourceLayer = "water",
-      filter = isPolygon,
-      color = const(colors.secondaryContainer),
-    )
+    FillLayer(id = "material-water", source = tiles, sourceLayer = "water") {
+      filter = isPolygon
+      color = const(colors.secondaryContainer)
+    }
 
-    LineLayer(
-      id = "material-water-river",
-      source = tiles,
-      sourceLayer = "water",
-      minZoom = 9f,
-      filter = isKind("river", "canal"),
-      color = const(colors.secondaryContainer),
-      width = roadWidth(9 to const(0.dp), 9.5 to const(1.dp), 18 to const(12.dp)),
-    )
+    LineLayer(id = "material-water-river", source = tiles, sourceLayer = "water") {
+      minZoom = 9f
+      filter = isKind("river", "canal")
+      color = const(colors.secondaryContainer)
+      width = roadWidth(9 to const(0.dp), 9.5 to const(1.dp), 18 to const(12.dp))
+    }
 
-    LineLayer(
-      id = "material-water-stream",
-      source = tiles,
-      sourceLayer = "water",
-      minZoom = 14f,
-      filter = isKind("stream", "ditch", "drain"),
-      color = const(colors.secondaryContainer),
-      width = const(0.5.dp),
-    )
+    LineLayer(id = "material-water-stream", source = tiles, sourceLayer = "water") {
+      minZoom = 14f
+      filter = isKind("stream", "ditch", "drain")
+      color = const(colors.secondaryContainer)
+      width = const(0.5.dp)
+    }
   }
 
   /**
@@ -298,123 +274,115 @@ object MaterialStyleDemo : Demo {
       id = "material-roads-tunnels",
       source = tiles,
       sourceLayer = sourceLayer,
-      filter = all(isTunnel, isKind("highway", "major_road", "minor_road")),
-      opacity = const(0.5f),
-      color = const(colors.surfaceContainer),
-      width = majorWidth,
-    )
+    ) {
+      filter = all(isTunnel, isKind("highway", "major_road", "minor_road"))
+      opacity = const(0.5f)
+      color = const(colors.surfaceContainer)
+      width = majorWidth
+    }
 
     // Casings: a line whose hollow center (gap width) matches the road drawn on top of it.
     LineLayer(
       id = "material-roads-casing-highway",
       source = tiles,
       sourceLayer = sourceLayer,
-      filter = isHighway,
-      color = const(colors.surface),
-      gapWidth = highwayWidth,
-      width = casingWidth,
-    )
+    ) {
+      filter = isHighway
+      color = const(colors.surface)
+      gapWidth = highwayWidth
+      width = casingWidth
+    }
     LineLayer(
       id = "material-roads-casing-major",
       source = tiles,
       sourceLayer = sourceLayer,
-      filter = isMajor,
-      color = const(colors.surface),
-      gapWidth = majorWidth,
-      width = casingWidth,
-    )
+    ) {
+      filter = isMajor
+      color = const(colors.surface)
+      gapWidth = majorWidth
+      width = casingWidth
+    }
     LineLayer(
       id = "material-roads-casing-minor",
       source = tiles,
       sourceLayer = sourceLayer,
-      filter = isMinor,
-      color = const(colors.surface),
-      gapWidth = minorWidth,
-      width = roadWidth(12 to const(0.dp), 12.5 to const(1.dp)),
-    )
+    ) {
+      filter = isMinor
+      color = const(colors.surface)
+      gapWidth = minorWidth
+      width = roadWidth(12 to const(0.dp), 12.5 to const(1.dp))
+    }
     LineLayer(
       id = "material-roads-casing-link",
       source = tiles,
       sourceLayer = sourceLayer,
-      minZoom = 13f,
-      filter = isSurfaceLink,
-      color = const(colors.surface),
-      gapWidth = linkWidth,
-      width = roadWidth(13 to const(0.dp), 13.5 to const(1.5.dp)),
-    )
+    ) {
+      minZoom = 13f
+      filter = isSurfaceLink
+      color = const(colors.surface)
+      gapWidth = linkWidth
+      width = roadWidth(13 to const(0.dp), 13.5 to const(1.5.dp))
+    }
 
-    LineLayer(
-      id = "material-roads-path",
-      source = tiles,
-      sourceLayer = sourceLayer,
-      filter = isPath,
-      color = const(colors.surfaceContainer),
-      width = roadWidth(14 to const(0.5.dp), 20 to const(12.dp)),
-    )
+    LineLayer(id = "material-roads-path", source = tiles, sourceLayer = sourceLayer) {
+      filter = isPath
+      color = const(colors.surfaceContainer)
+      width = roadWidth(14 to const(0.5.dp), 20 to const(12.dp))
+    }
     LineLayer(
       id = "material-roads-service",
       source = tiles,
       sourceLayer = sourceLayer,
-      filter = isService,
-      color = const(colors.surfaceContainer),
-      width = roadWidth(13 to const(0.dp), 18 to const(8.dp)),
-    )
-    LineLayer(
-      id = "material-roads-minor",
-      source = tiles,
-      sourceLayer = sourceLayer,
-      filter = all(isMinor, !(kindDetail eq const("service"))),
-      cap = roundCap,
-      join = roundJoin,
+    ) {
+      filter = isService
+      color = const(colors.surfaceContainer)
+      width = roadWidth(13 to const(0.dp), 18 to const(8.dp))
+    }
+    LineLayer(id = "material-roads-minor", source = tiles, sourceLayer = sourceLayer) {
+      filter = all(isMinor, !(kindDetail eq const("service")))
+      cap = roundCap
+      join = roundJoin
       color =
         interpolate(
           linear(),
           zoom(),
           11 to const(colors.surfaceContainerHigh),
           16 to const(colors.surfaceContainer),
-        ),
-      width = minorWidth,
-    )
-    LineLayer(
-      id = "material-roads-link",
-      source = tiles,
-      sourceLayer = sourceLayer,
-      filter = isSurfaceLink,
-      cap = roundCap,
-      join = roundJoin,
-      color = const(colors.surfaceContainer),
-      width = linkWidth,
-    )
-    LineLayer(
-      id = "material-roads-major",
-      source = tiles,
-      sourceLayer = sourceLayer,
-      filter = isMajor,
-      cap = roundCap,
-      join = roundJoin,
-      color = const(colors.surfaceContainerHigh),
-      width = majorWidth,
-    )
+        )
+      width = minorWidth
+    }
+    LineLayer(id = "material-roads-link", source = tiles, sourceLayer = sourceLayer) {
+      filter = isSurfaceLink
+      cap = roundCap
+      join = roundJoin
+      color = const(colors.surfaceContainer)
+      width = linkWidth
+    }
+    LineLayer(id = "material-roads-major", source = tiles, sourceLayer = sourceLayer) {
+      filter = isMajor
+      cap = roundCap
+      join = roundJoin
+      color = const(colors.surfaceContainerHigh)
+      width = majorWidth
+    }
     LineLayer(
       id = "material-roads-highway",
       source = tiles,
       sourceLayer = sourceLayer,
-      filter = isHighway,
-      cap = roundCap,
-      join = roundJoin,
-      color = const(colors.surfaceContainerHighest),
-      width = highwayWidth,
-    )
-    LineLayer(
-      id = "material-roads-rail",
-      source = tiles,
-      sourceLayer = sourceLayer,
-      filter = kind eq const("rail"),
-      opacity = const(0.5f),
-      color = const(colors.outline),
-      dasharray = const(listOf(0.3f, 0.75f)),
-      width = roadWidth(3 to const(0.dp), 6 to const(0.15.dp), 18 to const(9.dp)),
-    )
+    ) {
+      filter = isHighway
+      cap = roundCap
+      join = roundJoin
+      color = const(colors.surfaceContainerHighest)
+      width = highwayWidth
+    }
+    LineLayer(id = "material-roads-rail", source = tiles, sourceLayer = sourceLayer) {
+      filter = kind eq const("rail")
+      opacity = const(0.5f)
+      color = const(colors.outline)
+      dasharray = const(listOf(0.3f, 0.75f))
+      width = roadWidth(3 to const(0.dp), 6 to const(0.15.dp), 18 to const(9.dp))
+    }
   }
 
   @Composable
@@ -425,34 +393,33 @@ object MaterialStyleDemo : Demo {
         colors.surfaceDim
       else colors.surfaceContainerLowest
 
-    FillLayer(
-      id = "material-buildings",
-      source = tiles,
-      sourceLayer = "buildings",
-      filter = isKind("building", "building_part"),
-      opacity = const(0.5f),
-      color = const(buildingsColor),
-    )
+    FillLayer(id = "material-buildings", source = tiles, sourceLayer = "buildings") {
+      filter = isKind("building", "building_part")
+      opacity = const(0.5f)
+      color = const(buildingsColor)
+    }
 
     LineLayer(
       id = "material-boundaries-region",
       source = tiles,
       sourceLayer = "boundaries",
-      filter = feature["kind_detail"].asNumber() lte const(4f),
-      opacity = const(0.6f),
-      color = const(colors.outline),
-      dasharray = const(listOf(2f, 2f)),
-      width = const(0.4.dp),
-    )
+    ) {
+      filter = feature["kind_detail"].asNumber() lte const(4f)
+      opacity = const(0.6f)
+      color = const(colors.outline)
+      dasharray = const(listOf(2f, 2f))
+      width = const(0.4.dp)
+    }
     LineLayer(
       id = "material-boundaries-country",
       source = tiles,
       sourceLayer = "boundaries",
-      filter = feature["kind_detail"].asNumber() lte const(2f),
-      opacity = const(0.8f),
-      color = const(colors.outline),
-      width = const(0.7.dp),
-    )
+    ) {
+      filter = feature["kind_detail"].asNumber() lte const(2f)
+      opacity = const(0.8f)
+      color = const(colors.outline)
+      width = const(0.7.dp)
+    }
   }
 
   @Composable
@@ -461,50 +428,41 @@ object MaterialStyleDemo : Demo {
     val medium = const(listOf("Noto Sans Medium"))
     val italic = const(listOf("Noto Sans Italic"))
 
-    SymbolLayer(
-      id = "material-label-country",
-      source = tiles,
-      sourceLayer = "places",
-      filter = kind eq const("country"),
-      sortKey = feature["min_zoom"].asNumber(),
-      textField = label,
-      textFont = medium,
-      textTransform = const(TextTransform.Uppercase),
-      textLetterSpacing = const(0.1f.em),
+    SymbolLayer(id = "material-label-country", source = tiles, sourceLayer = "places") {
+      filter = kind eq const("country")
+      sortKey = feature["min_zoom"].asNumber()
+      textField = label
+      textFont = medium
+      textTransform = const(TextTransform.Uppercase)
+      textLetterSpacing = const(0.1f.em)
       textSize =
-        interpolate(linear(), zoom(), 2 to const(9.sp), 6 to const(12.sp), 8 to const(16.sp)),
-      textColor = const(colors.onSurfaceVariant),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+        interpolate(linear(), zoom(), 2 to const(9.sp), 6 to const(12.sp), 8 to const(16.sp))
+      textColor = const(colors.onSurfaceVariant)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
 
-    SymbolLayer(
-      id = "material-label-region",
-      source = tiles,
-      sourceLayer = "places",
-      filter = kind eq const("region"),
-      textField = label,
-      textFont = regular,
-      textTransform = const(TextTransform.Uppercase),
-      textLetterSpacing = const(0.1f.em),
-      textSize = interpolate(linear(), zoom(), 3 to const(10.sp), 7 to const(14.sp)),
-      textColor = const(colors.outline),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+    SymbolLayer(id = "material-label-region", source = tiles, sourceLayer = "places") {
+      filter = kind eq const("region")
+      textField = label
+      textFont = regular
+      textTransform = const(TextTransform.Uppercase)
+      textLetterSpacing = const(0.1f.em)
+      textSize = interpolate(linear(), zoom(), 3 to const(10.sp), 7 to const(14.sp))
+      textColor = const(colors.outline)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
 
-    SymbolLayer(
-      id = "material-label-locality",
-      source = tiles,
-      sourceLayer = "places",
-      filter = kind eq const("locality"),
-      sortKey = feature["min_zoom"].asNumber(),
-      textField = label,
+    SymbolLayer(id = "material-label-locality", source = tiles, sourceLayer = "places") {
+      filter = kind eq const("locality")
+      sortKey = feature["min_zoom"].asNumber()
+      textField = label
       textFont =
         switch(
           condition(feature["min_zoom"].asNumber() lte const(5f), medium),
           fallback = regular,
-        ),
+        )
       textSize =
         interpolate(
           linear(),
@@ -513,113 +471,100 @@ object MaterialStyleDemo : Demo {
           5 to const(11.sp),
           10 to const(14.sp),
           16 to const(18.sp),
-        ),
-      textColor = const(colors.onSurface),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+        )
+      textColor = const(colors.onSurface)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
 
-    SymbolLayer(
-      id = "material-label-subplace",
-      source = tiles,
-      sourceLayer = "places",
-      minZoom = 11f,
-      filter = isKind("neighbourhood", "macrohood"),
-      textField = label,
-      textFont = regular,
-      textTransform = const(TextTransform.Uppercase),
-      textLetterSpacing = const(0.15f.em),
-      textMaxWidth = const(7f.em),
-      textSize = interpolate(linear(), zoom(), 11 to const(9.sp), 14 to const(12.sp)),
-      textColor = const(colors.onSurfaceVariant),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+    SymbolLayer(id = "material-label-subplace", source = tiles, sourceLayer = "places") {
+      minZoom = 11f
+      filter = isKind("neighbourhood", "macrohood")
+      textField = label
+      textFont = regular
+      textTransform = const(TextTransform.Uppercase)
+      textLetterSpacing = const(0.15f.em)
+      textMaxWidth = const(7f.em)
+      textSize = interpolate(linear(), zoom(), 11 to const(9.sp), 14 to const(12.sp))
+      textColor = const(colors.onSurfaceVariant)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
 
-    SymbolLayer(
-      id = "material-label-ocean",
-      source = tiles,
-      sourceLayer = "water",
-      filter = isKind("sea", "ocean", "bay", "strait", "fjord"),
-      textField = label,
-      textFont = italic,
-      textTransform = const(TextTransform.Uppercase),
-      textLetterSpacing = const(0.2f.em),
-      textMaxWidth = const(9f.em),
-      textSize = interpolate(linear(), zoom(), 3 to const(10.sp), 10 to const(14.sp)),
-      textColor = const(colors.onSecondaryContainer),
-      textHaloColor = const(colors.secondaryContainer),
-      textHaloWidth = const(1.dp),
-    )
+    SymbolLayer(id = "material-label-ocean", source = tiles, sourceLayer = "water") {
+      filter = isKind("sea", "ocean", "bay", "strait", "fjord")
+      textField = label
+      textFont = italic
+      textTransform = const(TextTransform.Uppercase)
+      textLetterSpacing = const(0.2f.em)
+      textMaxWidth = const(9f.em)
+      textSize = interpolate(linear(), zoom(), 3 to const(10.sp), 10 to const(14.sp))
+      textColor = const(colors.onSecondaryContainer)
+      textHaloColor = const(colors.secondaryContainer)
+      textHaloWidth = const(1.dp)
+    }
 
-    SymbolLayer(
-      id = "material-label-lake",
-      source = tiles,
-      sourceLayer = "water",
-      filter = isKind("lake", "water", "reservoir"),
-      textField = label,
-      textFont = italic,
-      textLetterSpacing = const(0.1f.em),
-      textMaxWidth = const(9f.em),
-      textSize = interpolate(linear(), zoom(), 3 to const(10.sp), 10 to const(12.sp)),
-      textColor = const(colors.onSecondaryContainer),
-      textHaloColor = const(colors.secondaryContainer),
-      textHaloWidth = const(1.dp),
-    )
+    SymbolLayer(id = "material-label-lake", source = tiles, sourceLayer = "water") {
+      filter = isKind("lake", "water", "reservoir")
+      textField = label
+      textFont = italic
+      textLetterSpacing = const(0.1f.em)
+      textMaxWidth = const(9f.em)
+      textSize = interpolate(linear(), zoom(), 3 to const(10.sp), 10 to const(12.sp))
+      textColor = const(colors.onSecondaryContainer)
+      textHaloColor = const(colors.secondaryContainer)
+      textHaloWidth = const(1.dp)
+    }
 
-    SymbolLayer(
-      id = "material-label-waterway",
-      source = tiles,
-      sourceLayer = "water",
-      minZoom = 13f,
-      filter = isKind("river", "stream", "canal"),
-      placement = const(SymbolPlacement.Line),
-      textField = label,
-      textFont = italic,
-      textLetterSpacing = const(0.2f.em),
-      textSize = const(11.sp),
-      textColor = const(colors.onSecondaryContainer),
-      textHaloColor = const(colors.secondaryContainer),
-      textHaloWidth = const(1.dp),
-    )
+    SymbolLayer(id = "material-label-waterway", source = tiles, sourceLayer = "water") {
+      minZoom = 13f
+      filter = isKind("river", "stream", "canal")
+      placement = const(SymbolPlacement.Line)
+      textField = label
+      textFont = italic
+      textLetterSpacing = const(0.2f.em)
+      textSize = const(11.sp)
+      textColor = const(colors.onSecondaryContainer)
+      textHaloColor = const(colors.secondaryContainer)
+      textHaloWidth = const(1.dp)
+    }
 
     SymbolLayer(
       id = "material-label-road-major",
       source = tiles,
       sourceLayer = "roads",
-      minZoom = 11f,
-      filter = isKind("highway", "major_road"),
-      placement = const(SymbolPlacement.Line),
-      sortKey = feature["min_zoom"].asNumber(),
-      textField = label,
-      textFont = regular,
-      textSize = const(11.sp),
-      textColor = const(colors.onSurfaceVariant),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+    ) {
+      minZoom = 11f
+      filter = isKind("highway", "major_road")
+      placement = const(SymbolPlacement.Line)
+      sortKey = feature["min_zoom"].asNumber()
+      textField = label
+      textFont = regular
+      textSize = const(11.sp)
+      textColor = const(colors.onSurfaceVariant)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
 
     SymbolLayer(
       id = "material-label-road-minor",
       source = tiles,
       sourceLayer = "roads",
-      minZoom = 15f,
-      filter = isKind("minor_road", "other", "path"),
-      placement = const(SymbolPlacement.Line),
-      sortKey = feature["min_zoom"].asNumber(),
-      textField = label,
-      textFont = regular,
-      textSize = const(10.sp),
-      textColor = const(colors.onSurfaceVariant),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+    ) {
+      minZoom = 15f
+      filter = isKind("minor_road", "other", "path")
+      placement = const(SymbolPlacement.Line)
+      sortKey = feature["min_zoom"].asNumber()
+      textField = label
+      textFont = regular
+      textSize = const(10.sp)
+      textColor = const(colors.onSurfaceVariant)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
 
-    SymbolLayer(
-      id = "material-label-poi",
-      source = tiles,
-      sourceLayer = "pois",
-      minZoom = 15f,
+    SymbolLayer(id = "material-label-poi", source = tiles, sourceLayer = "pois") {
+      minZoom = 15f
       filter =
         isKind(
           "park",
@@ -634,29 +579,30 @@ object MaterialStyleDemo : Demo {
           "stadium",
           "museum",
           "library",
-        ),
-      textField = label,
-      textFont = regular,
-      textMaxWidth = const(8f.em),
-      textSize = interpolate(linear(), zoom(), 15 to const(10.sp), 18 to const(12.sp)),
-      textColor = const(colors.onSurfaceVariant),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+        )
+      textField = label
+      textFont = regular
+      textMaxWidth = const(8f.em)
+      textSize = interpolate(linear(), zoom(), 15 to const(10.sp), 18 to const(12.sp))
+      textColor = const(colors.onSurfaceVariant)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
 
     SymbolLayer(
       id = "material-label-address",
       source = tiles,
       sourceLayer = "buildings",
-      minZoom = 17f,
-      filter = kind eq const("address"),
-      textField = feature["addr_housenumber"].asString(),
-      textFont = italic,
-      textSize = const(10.sp),
-      textColor = const(colors.outline),
-      textHaloColor = const(colors.surface),
-      textHaloWidth = const(1.dp),
-    )
+    ) {
+      minZoom = 17f
+      filter = kind eq const("address")
+      textField = feature["addr_housenumber"].asString()
+      textFont = italic
+      textSize = const(10.sp)
+      textColor = const(colors.outline)
+      textHaloColor = const(colors.surface)
+      textHaloWidth = const(1.dp)
+    }
   }
 
   private data class TokenUse(val token: String, val role: String, val color: Color)

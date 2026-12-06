@@ -73,12 +73,10 @@ internal object NgonEarthquakeHexbins : EarthquakeHexbins {
     val bins = remember(loaded, level) { hexbin(loaded, level, CellRadiusDp) }
     val source = rememberGeoJsonSource(GeoJsonData.Features(bins.cells))
 
-    NgonLayer(
-      id = "earthquake-hexbins",
-      source = source,
-      corners = const(6f),
+    NgonLayer(id = "earthquake-hexbins", source = source) {
+      corners = const(6f)
       // TODO: a zoom ramp, once the plugin layer re-evaluates zoom-dependent paint while zooming.
-      radius = const(bins.radiusDp.dp),
+      radius = const(bins.radiusDp.dp)
       color =
         interpolate(
           linear(),
@@ -86,15 +84,15 @@ internal object NgonEarthquakeHexbins : EarthquakeHexbins {
           0 to const(Color(0xFFFFF176)),
           0.5 to const(Color(0xFFFF9800)),
           1 to const(Color(0xFFB71C1C)),
-        ),
-      colorTransition = TransitionOptions(400.milliseconds),
-      opacity = const(0.8f),
-      strokeWidth = const(1.dp),
-      strokeColor = const(Color.White),
-      strokeOpacity = const(0.7f),
-      pitchAlignment = const(CirclePitchAlignment.Map),
-      pitchScale = const(CirclePitchScale.Map),
-    )
+        )
+      colorTransition = TransitionOptions(400.milliseconds)
+      opacity = const(0.8f)
+      strokeWidth = const(1.dp)
+      strokeColor = const(Color.White)
+      strokeOpacity = const(0.7f)
+      pitchAlignment = const(CirclePitchAlignment.Map)
+      pitchScale = const(CirclePitchScale.Map)
+    }
   }
 }
 

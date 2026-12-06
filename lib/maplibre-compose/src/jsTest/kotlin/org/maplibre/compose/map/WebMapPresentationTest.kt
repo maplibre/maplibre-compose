@@ -216,7 +216,9 @@ private class WebFixture : AutoCloseable {
       val current = color
       val currentDirection = LocalLayoutDirection.current
       val currentDensity = LocalDensity.current.density
-      BackgroundLayer("background", color = const(current))
+      BackgroundLayer("background") {
+        color = const(current)
+      }
       SideEffect {
         composedColor = current
         direction = currentDirection

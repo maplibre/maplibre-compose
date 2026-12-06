@@ -122,12 +122,6 @@ fun SelectableStops() {
       CircleLayer(
         id = "stops",
         source = source,
-        radius = const(10.dp),
-        color =
-          switch(
-            condition(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
-            fallback = const(Color.Blue),
-          ),
         onClick = { features ->
           val handle = mapState?.style?.sources?.get(source)
           val id = features.first().id?.content
@@ -138,7 +132,14 @@ fun SelectableStops() {
           }
           ClickResult.Consume
         },
-      )
+      ) {
+        radius = const(10.dp)
+        color =
+          switch(
+            condition(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
+            fallback = const(Color.Blue),
+          )
+      }
     }
   MaplibreMap(state = state)
 }

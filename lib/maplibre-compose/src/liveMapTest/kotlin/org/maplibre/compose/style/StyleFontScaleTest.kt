@@ -55,12 +55,11 @@ class StyleFontScaleTest {
           ) {
             // Exercise the synchronized scale without a font download or platform glyph
             // differences.
-            CircleLayer(
-              "circle",
-              source,
-              radius = const(24.dp) * styleFontScale(),
-              color = const(Color.Red),
-            )
+            val fontScale = styleFontScale()
+            CircleLayer("circle", source) {
+              radius = const(24.dp) * fontScale
+              color = const(Color.Red)
+            }
           }
         }
         fixture.loadStyle(BlackStyle)

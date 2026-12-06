@@ -10,6 +10,7 @@ import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.IlluminationAnchor
 import org.maplibre.compose.expression.value.VectorValue
+import org.maplibre.compose.map.MapOptionsDsl
 import org.maplibre.compose.style.internal.putExpression
 import org.maplibre.compose.style.internal.putTransition
 
@@ -35,15 +36,67 @@ import org.maplibre.compose.style.internal.putTransition
  *   transition.
  */
 @Immutable
-public data class Light(
-  val anchor: Expression<IlluminationAnchor>? = const(IlluminationAnchor.Viewport),
-  val position: Expression<VectorValue<Number>>? = const(listOf(1.15f, 210f, 30f)),
-  val color: Expression<ColorValue>? = const(Color.White),
-  val intensity: Expression<FloatValue>? = const(0.5f),
-  val positionTransition: TransitionOptions? = null,
-  val colorTransition: TransitionOptions? = null,
-  val intensityTransition: TransitionOptions? = null,
+public data class Light
+private constructor(
+  public val anchor: Expression<IlluminationAnchor>?,
+  public val position: Expression<VectorValue<Number>>?,
+  public val color: Expression<ColorValue>?,
+  public val intensity: Expression<FloatValue>?,
+  public val positionTransition: TransitionOptions?,
+  public val colorTransition: TransitionOptions?,
+  public val intensityTransition: TransitionOptions?,
 ) {
+  private constructor(
+    builder: Builder,
+  ) : this(
+    anchor = builder.anchor,
+    position = builder.position,
+    color = builder.color,
+    intensity = builder.intensity,
+    positionTransition = builder.positionTransition,
+    colorTransition = builder.colorTransition,
+    intensityTransition = builder.intensityTransition,
+  )
+
+  /** Builds a [Light] starting from [from] and applying [block]. */
+  public constructor(
+    from: Light = Standard,
+    block: Builder.() -> Unit,
+  ) : this(Builder(from).apply(block))
+
+  /** Mutable builder for [Light]. */
+  @MapOptionsDsl
+  public class Builder internal constructor(from: Light?) {
+    /** Whether extruded geometries are lit relative to the map or viewport. */
+    public var anchor: Expression<IlluminationAnchor>? =
+      if (from != null) from.anchor else const(IlluminationAnchor.Viewport)
+
+    /** Position of the light source relative to lit geometries, as `[r, a, p]`. */
+    public var position: Expression<VectorValue<Number>>? =
+      if (from != null) from.position else const(listOf(1.15f, 210f, 30f))
+
+    /** Color tint for lighting extruded geometries. */
+    public var color: Expression<ColorValue>? = if (from != null) from.color else const(Color.White)
+
+    /** Intensity of lighting in `[0..1]`. */
+    public var intensity: Expression<FloatValue>? =
+      if (from != null) from.intensity else const(0.5f)
+
+    /** Timing for changes to [position]. Null uses the style's global transition. */
+    public var positionTransition: TransitionOptions? = from?.positionTransition
+
+    /** Timing for changes to [color]. Null uses the style's global transition. */
+    public var colorTransition: TransitionOptions? = from?.colorTransition
+
+    /** Timing for changes to [intensity]. Null uses the style's global transition. */
+    public var intensityTransition: TransitionOptions? = from?.intensityTransition
+  }
+
+  public companion object {
+    /** The default light matching the MapLibre style specification. */
+    public val Standard: Light = Light(Builder(from = null))
+  }
+
   internal fun toJson(): JsonObject = buildJsonObject {
     putExpression("anchor", anchor)
     putExpression("position", position)

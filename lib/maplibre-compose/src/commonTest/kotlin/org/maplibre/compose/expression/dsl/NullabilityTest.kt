@@ -24,7 +24,7 @@ import org.maplibre.compose.expression.value.StringValue
  * - `feature["name"].cast<StringValue?>().uppercase()`: `upcase` needs a string.
  * - `feature["rank"].cast<FloatValue?>() gt const(1f)`: ordering needs a value.
  * - `interpolate(linear(), zoom(), 0 to feature["w"].cast<FloatValue?>())`: stops need values.
- * - `CircleLayer(radius = feature["r"].cast<DpValue?>())`: a numeric property needs a value.
+ * - `CircleLayer() { radius = feature["r"].cast<DpValue?>() }`: a numeric property needs a value.
  */
 class NullabilityTest {
 

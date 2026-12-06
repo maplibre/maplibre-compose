@@ -65,8 +65,9 @@ class LocationPuckCompositionTest {
                 bearing = bearing,
                 bearingAccuracy = accuracy,
                 accuracyRadius = 20.meters,
-                locationTransition = TransitionOptions(2.seconds),
-              )
+              ) {
+                locationTransition = TransitionOptions(2.seconds)
+              }
             }
           },
         )

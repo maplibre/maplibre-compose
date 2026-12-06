@@ -41,12 +41,11 @@ fun Images() {
     rememberMapState(initialCameraPosition = CameraPosition(center = position, zoom = 15.5)) {
       val source =
         rememberGeoJsonSource(GeoJsonData.Features(Feature(Point(position), properties = null)))
-      SymbolLayer(
-        id = "badge",
-        source = source,
-        iconImage = image(rememberBadgePainter("12 min")),
-        iconAllowOverlap = const(true),
-      )
+      val badge = rememberBadgePainter("12 min")
+      SymbolLayer(id = "badge", source = source) {
+        iconImage = image(badge)
+        iconAllowOverlap = const(true)
+      }
     }
   MaplibreMap(state = state)
   // #endregion icon-painter
@@ -61,7 +60,9 @@ fun Images() {
         bottomLeft = Position(longitude = -74.0120, latitude = 40.7006),
       )
     val plan = rememberImageSource(position = corners, uri = Res.getUri("files/castello-plan.jpg"))
-    RasterLayer(id = "castello-plan", source = plan, opacity = const(0.8f))
+    RasterLayer(id = "castello-plan", source = plan) {
+      opacity = const(0.8f)
+    }
     // #endregion image-source
   }
   MaplibreMap(state = imageState)

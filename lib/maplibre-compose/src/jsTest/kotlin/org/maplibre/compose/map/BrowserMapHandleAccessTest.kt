@@ -73,7 +73,11 @@ class BrowserMapHandleAccessTest {
           GeoJsonData.JsonString("""{"type":"FeatureCollection","features":[]}"""),
         ),
       )
-      fixture.declare { BackgroundLayer("above", visible = true) }
+      fixture.declare {
+        BackgroundLayer("above") {
+          visible = true
+        }
+      }
       assertEquals(StyleLoadState.Ready, fixture.state.style.loadState)
       // A layer added through the platform map is not reflected in the published layers.
       assertEquals(listOf("above"), fixture.state.style.layers.map { it.id })

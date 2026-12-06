@@ -74,11 +74,9 @@ object DataVizDemo : Demo {
   @Composable
   private fun Points() {
     val source = rememberGeoJsonSource(GeoJsonData.Uri(FeedUri))
-    CircleLayer(
-      id = "earthquake-points",
-      source = source,
+    CircleLayer(id = "earthquake-points", source = source) {
       radius =
-        interpolate(linear(), magnitude, 2.5 to const(2.dp), 5 to const(8.dp), 8 to const(24.dp)),
+        interpolate(linear(), magnitude, 2.5 to const(2.dp), 5 to const(8.dp), 8 to const(24.dp))
       color =
         interpolate(
           linear(),
@@ -86,22 +84,20 @@ object DataVizDemo : Demo {
           2.5 to const(Color(0xFFFFEB3B)),
           5 to const(Color(0xFFFF9800)),
           8 to const(Color(0xFFD32F2F)),
-        ),
-      opacity = const(0.7f),
-      strokeWidth = const(1.dp),
-      strokeColor = const(Color.White),
-    )
+        )
+      opacity = const(0.7f)
+      strokeWidth = const(1.dp)
+      strokeColor = const(Color.White)
+    }
   }
 
   @Composable
   private fun Heatmap() {
     val source = rememberGeoJsonSource(GeoJsonData.Uri(FeedUri))
-    HeatmapLayer(
-      id = "earthquake-heatmap",
-      source = source,
-      weight = interpolate(linear(), magnitude, 2.5 to const(0.1f), 8 to const(1f)),
-      radius = const(20.dp),
-    )
+    HeatmapLayer(id = "earthquake-heatmap", source = source) {
+      weight = interpolate(linear(), magnitude, 2.5 to const(0.1f), 8 to const(1f))
+      radius = const(20.dp)
+    }
   }
 
   @Composable
@@ -114,39 +110,33 @@ object DataVizDemo : Demo {
       }
     val pointCount = feature["point_count"].asNumber()
 
-    CircleLayer(
-      id = "earthquake-clusters",
-      source = source,
-      filter = feature.has("point_count"),
-      radius = step(pointCount, const(14.dp), 25 to const(20.dp), 100 to const(28.dp)),
+    CircleLayer(id = "earthquake-clusters", source = source) {
+      filter = feature.has("point_count")
+      radius = step(pointCount, const(14.dp), 25 to const(20.dp), 100 to const(28.dp))
       color =
         step(
           pointCount,
           const(Color(0xFF4FC3F7)),
           25 to const(Color(0xFFFFB74D)),
           100 to const(Color(0xFFE57373)),
-        ),
-      opacity = const(0.85f),
-    )
+        )
+      opacity = const(0.85f)
+    }
 
-    SymbolLayer(
-      id = "earthquake-cluster-counts",
-      source = source,
-      filter = feature.has("point_count"),
-      textField = feature["point_count_abbreviated"].convertToString(),
-      textFont = const(style.textFont),
-      textColor = const(Color.Black),
-    )
+    SymbolLayer(id = "earthquake-cluster-counts", source = source) {
+      filter = feature.has("point_count")
+      textField = feature["point_count_abbreviated"].convertToString()
+      textFont = const(style.textFont)
+      textColor = const(Color.Black)
+    }
 
-    CircleLayer(
-      id = "earthquake-unclustered",
-      source = source,
-      filter = !feature.has("point_count"),
-      radius = const(4.dp),
-      color = const(Color(0xFF4FC3F7)),
-      strokeWidth = const(1.dp),
-      strokeColor = const(Color.White),
-    )
+    CircleLayer(id = "earthquake-unclustered", source = source) {
+      filter = !feature.has("point_count")
+      radius = const(4.dp)
+      color = const(Color(0xFF4FC3F7))
+      strokeWidth = const(1.dp)
+      strokeColor = const(Color.White)
+    }
   }
 
   @Composable

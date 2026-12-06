@@ -53,10 +53,9 @@ class DesktopDensityPresentationTest {
               styleEffectStarts.incrementAndGet()
               onDispose {}
             }
-            BackgroundLayer(
-              "density-${current.density}-${current.fontScale}",
-              color = const(Color.Red),
-            )
+            BackgroundLayer("density-${current.density}-${current.fontScale}") {
+              color = const(Color.Red)
+            }
           }
         try {
           setFfiTestMapContent(options, presentationCount = 3) {

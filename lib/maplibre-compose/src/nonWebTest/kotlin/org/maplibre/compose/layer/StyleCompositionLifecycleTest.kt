@@ -72,7 +72,11 @@ class StyleCompositionLifecycleTest {
       rememberStyleComposition(
         maybeStyle = remember { BaseStyleContext() },
         baseStyle = { it },
-        content = { FillLayer("points", rememberGeoJsonSource(data), visible = true) },
+        content = {
+          FillLayer("points", rememberGeoJsonSource(data)) {
+            visible = true
+          }
+        },
         applyRevision = { _, revision -> applied += revision },
       )
     }
@@ -104,8 +108,9 @@ class StyleCompositionLifecycleTest {
                 rememberGeoJsonSource(
                   data = GeoJsonData.JsonString("""{"type":"FeatureCollection","features":[]}"""),
                 ),
-              color = const(Color.Red),
-            )
+            ) {
+              color = const(Color.Red)
+            }
           }
         },
       )

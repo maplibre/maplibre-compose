@@ -257,7 +257,9 @@ private class LifecycleFixture(val runtime: MapRuntime, val initialRenderThreads
         if (failurePhase == FailurePhase.Effect) throw expectedFailure
       }
       val currentColor = color
-      BackgroundLayer("background", color = const(currentColor))
+      BackgroundLayer("background") {
+        color = const(currentColor)
+      }
       SideEffect { composedColor = currentColor.toArgb() }
     }
   private val presenters = mutableListOf<AndroidMapPresentation>()

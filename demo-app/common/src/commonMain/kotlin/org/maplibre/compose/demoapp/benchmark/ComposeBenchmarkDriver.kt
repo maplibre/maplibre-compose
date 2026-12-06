@@ -74,12 +74,10 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
       if (config.scenario == BenchmarkScenario.StyleOverlay || overlayShown) {
         val source = checkNotNull(getBaseSource<GeoJsonSource>("data"))
         Anchor.Above(predicate = { it.id == "workload-0" }) {
-          CircleLayer(
-            metadataOverlayId,
-            source,
-            radius = const(8.dp),
-            color = const(BenchmarkColors[1]),
-          )
+          CircleLayer(metadataOverlayId, source) {
+            radius = const(8.dp)
+            color = const(BenchmarkColors[1])
+          }
         }
       }
       return
@@ -91,36 +89,39 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
     // Declared sources are reference-counted by layers. Keep a hidden reference so
     // structural layer work does not also remove and reparse the source.
     if (config.scenario == BenchmarkScenario.Layers) {
-      if (resources.line) LineLayer("source-anchor", source, visible = false)
-      else CircleLayer("source-anchor", source, visible = false)
+      if (resources.line)
+        LineLayer("source-anchor", source) {
+          visible = false
+        }
+      else
+        CircleLayer("source-anchor", source) {
+          visible = false
+        }
     }
     val partitioned = resources.partitioned
     repeat(layerCount) { index ->
       // A sparse update recolors only the first layer.
-      val color =
+      val layerColor =
         if (config.scenario == BenchmarkScenario.SparsePaint && index != 0) 0 else colorIndex
+      val isVisible = this.visible
       if (resources.line)
-        LineLayer(
-          "workload-$index",
-          source,
-          color = const(BenchmarkColors[color]),
-          width = const(3.dp),
-          visible = visible,
-        )
+        LineLayer("workload-$index", source) {
+          color = const(BenchmarkColors[layerColor])
+          width = const(3.dp)
+          visible = isVisible
+        }
       else
-        CircleLayer(
-          "workload-$index",
-          source,
-          color = const(BenchmarkColors[color]),
+        CircleLayer("workload-$index", source) {
+          color = const(BenchmarkColors[layerColor])
           radius =
             if (partitioned)
               interpolate(linear(), zoom(), 0 to const(2.dp), 12 to const(5.dp), 20 to const(9.dp))
-            else const(5.dp),
+            else const(5.dp)
           filter =
             if (partitioned) (feature.id().asNumber() % const(config.layers)) eq const(index)
-            else null,
-          visible = visible,
-        )
+            else null
+          visible = isVisible
+        }
     }
   }
 

@@ -149,7 +149,6 @@ class LayerClickOrderTest {
             FillLayer(
               id = Front,
               source = source,
-              color = const(Color.Red),
               onClick = {
                 clicked += Front
                 frontResult
@@ -158,13 +157,14 @@ class LayerClickOrderTest {
                 longClicked += Front
                 frontResult
               },
-            )
+            ) {
+              color = const(Color.Red)
+            }
           }
           val back: @Composable () -> Unit = {
             FillLayer(
               id = Back,
               source = source,
-              color = const(Color.Blue),
               onClick = {
                 clicked += Back
                 ClickResult.Consume
@@ -173,7 +173,9 @@ class LayerClickOrderTest {
                 longClicked += Back
                 ClickResult.Consume
               },
-            )
+            ) {
+              color = const(Color.Blue)
+            }
           }
 
           if (composeFrontLayerFirst) {

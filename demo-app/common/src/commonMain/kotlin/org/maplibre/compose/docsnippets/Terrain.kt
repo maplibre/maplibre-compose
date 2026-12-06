@@ -47,15 +47,12 @@ fun Terrain() {
       getBaseSource<VectorTileSource>(id = "openmaptiles")?.let { tiles ->
         // Below the base style's labels
         Anchor.Below({ it.type == "symbol" }) {
-          FillExtrusionLayer(
-            id = "3d-buildings",
-            source = tiles,
-            sourceLayer = "building",
-            minZoom = 15f,
-            color = const(Color.LightGray),
-            height = feature["render_height"].asNumber(const(0f)),
-            base = feature["render_min_height"].asNumber(const(0f)),
-          )
+          FillExtrusionLayer(id = "3d-buildings", source = tiles, sourceLayer = "building") {
+            minZoom = 15f
+            color = const(Color.LightGray)
+            height = feature["render_height"].asNumber(const(0f))
+            base = feature["render_min_height"].asNumber(const(0f))
+          }
         }
       }
     }
@@ -66,13 +63,13 @@ fun Terrain() {
   LaunchedEffect(mapState, mapState.style.loadState) {
     if (mapState.style.loadState == StyleLoadState.Ready) {
       mapState.style.light.set(
-        Light(
+        Light {
           // Light from the west, whichever way the map is rotated
-          anchor = const(IlluminationAnchor.Map),
-          position = const(listOf(1.5f, 270f, 60f)),
-          color = const(Color(0xFFFFE0B2)),
-          intensity = const(0.6f),
-        ),
+          anchor = const(IlluminationAnchor.Map)
+          position = const(listOf(1.5f, 270f, 60f))
+          color = const(Color(0xFFFFE0B2))
+          intensity = const(0.6f)
+        },
       )
     }
   }
@@ -94,7 +91,9 @@ fun HillshadeMap() {
           tileSize = 256,
         )
       Anchor.Below({ it.type == "symbol" }) {
-        HillshadeLayer(id = "hillshade", source = dem, exaggeration = const(0.7f))
+        HillshadeLayer(id = "hillshade", source = dem) {
+          exaggeration = const(0.7f)
+        }
       }
     }
   MaplibreMap(state = mapState)
@@ -110,9 +109,7 @@ fun ColorReliefMap() {
         uri = "https://demotiles.maplibre.org/terrain-tiles/tiles.json",
         tileSize = 256,
       )
-    ColorReliefLayer(
-      id = "color-relief",
-      source = dem,
+    ColorReliefLayer(id = "color-relief", source = dem) {
       color =
         interpolate(
           type = linear(),
@@ -121,9 +118,9 @@ fun ColorReliefMap() {
           1500 to const(Color(0xFFF0E68C)),
           2500 to const(Color(0xFF8B5A2B)),
           3000 to const(Color.White),
-        ),
-      opacity = const(0.6f),
-    )
+        )
+      opacity = const(0.6f)
+    }
     // #endregion color-relief
   }
   MaplibreMap(state = state)

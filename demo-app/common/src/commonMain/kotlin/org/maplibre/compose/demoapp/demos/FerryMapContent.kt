@@ -25,41 +25,33 @@ internal fun FerryMapContent(network: FerrySchedule.Network, selected: String?, 
   val terminalSource = rememberGeoJsonSource(GeoJsonData.Features(network.terminals))
 
   Anchor.Below({ it.type == "symbol" }) {
-    LineLayer(
-      id = "transit-routes",
-      source = routeSource,
-      color = feature["color"].asString().convertToColor(),
-      width = const(3.dp),
-      opacity = if (selected == null) const(0.8f) else const(0.2f),
-    )
+    LineLayer(id = "transit-routes", source = routeSource) {
+      color = feature["color"].asString().convertToColor()
+      width = const(3.dp)
+      opacity = if (selected == null) const(0.8f) else const(0.2f)
+    }
     if (selected != null) {
-      LineLayer(
-        id = "transit-route-selected",
-        source = routeSource,
-        filter = feature["route"] eq const(selected),
-        color = feature["color"].asString().convertToColor(),
-        width = const(4.dp),
-      )
+      LineLayer(id = "transit-route-selected", source = routeSource) {
+        filter = feature["route"] eq const(selected)
+        color = feature["color"].asString().convertToColor()
+        width = const(4.dp)
+      }
     }
 
-    CircleLayer(
-      id = "transit-terminals",
-      source = terminalSource,
-      radius = const(4.dp),
-      color = const(Color.White),
-      strokeWidth = const(2.dp),
-      strokeColor = const(Color(0xFF37474F)),
-    )
+    CircleLayer(id = "transit-terminals", source = terminalSource) {
+      radius = const(4.dp)
+      color = const(Color.White)
+      strokeWidth = const(2.dp)
+      strokeColor = const(Color(0xFF37474F))
+    }
   }
-  SymbolLayer(
-    id = "transit-terminal-names",
-    source = terminalSource,
-    textField = feature["name"].asString(),
-    textFont = const(style.textFont),
-    textColor = const(Color(0xFF37474F)),
-    textHaloColor = const(Color.White),
-    textHaloWidth = const(1.dp),
-    textAnchor = const(SymbolAnchor.Top),
-    textOffset = textOffset(0.em, 0.4.em),
-  )
+  SymbolLayer(id = "transit-terminal-names", source = terminalSource) {
+    textField = feature["name"].asString()
+    textFont = const(style.textFont)
+    textColor = const(Color(0xFF37474F))
+    textHaloColor = const(Color.White)
+    textHaloWidth = const(1.dp)
+    textAnchor = const(SymbolAnchor.Top)
+    textOffset = textOffset(0.em, 0.4.em)
+  }
 }

@@ -48,7 +48,10 @@ object CastelloPlanDemo : Demo {
   override fun MapContent(style: DemoStyle) {
     val source =
       rememberImageSource(position = corners, uri = Res.getUri("files/castello-plan.jpg"))
-    RasterLayer(id = "castello-plan", source = source, opacity = const(opacity))
+    val overlayOpacity = opacity
+    RasterLayer(id = "castello-plan", source = source) {
+      opacity = const(overlayOpacity)
+    }
   }
 
   @Composable
