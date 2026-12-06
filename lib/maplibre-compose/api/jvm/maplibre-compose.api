@@ -1345,6 +1345,11 @@ public final class org/maplibre/compose/interaction/ClickEvent {
 	public final fun getUptimeMillis ()J
 }
 
+public final class org/maplibre/compose/interaction/ClickEventKt {
+	public static final fun ClickEvent-W5RresU (JJLorg/maplibre/spatialk/geojson/Position;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;)Lorg/maplibre/compose/interaction/ClickEvent;
+	public static synthetic fun ClickEvent-W5RresU$default (JJLorg/maplibre/spatialk/geojson/Position;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Lorg/maplibre/compose/interaction/ClickEvent;
+}
+
 public abstract interface class org/maplibre/compose/interaction/ClickHandler {
 	public abstract fun onClick (Lorg/maplibre/compose/interaction/ClickEvent;)Lorg/maplibre/compose/interaction/ClickResult;
 }
@@ -1398,8 +1403,11 @@ public abstract interface class org/maplibre/compose/interaction/FeatureClickHan
 
 public final class org/maplibre/compose/interaction/FeatureHit {
 	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Feature;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Lorg/maplibre/spatialk/geojson/Feature;
+	public final fun copy (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Feature;)Lorg/maplibre/compose/interaction/FeatureHit;
+	public static synthetic fun copy$default (Lorg/maplibre/compose/interaction/FeatureHit;Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Feature;ILjava/lang/Object;)Lorg/maplibre/compose/interaction/FeatureHit;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFeature ()Lorg/maplibre/spatialk/geojson/Feature;
 	public final fun getLayerId ()Ljava/lang/String;
@@ -1414,6 +1422,11 @@ public final class org/maplibre/compose/interaction/FeatureInteractionsBuilder {
 	public final fun onDoubleClick (Lorg/maplibre/compose/interaction/FeatureClickHandler;)V
 	public final fun onLongClick (Lorg/maplibre/compose/interaction/FeatureClickHandler;)V
 	public final fun setHitPadding-0680j_4 (F)V
+}
+
+public final class org/maplibre/compose/interaction/FeatureInteractionsKt {
+	public static final fun FeatureClickEvent (Ljava/util/List;Lorg/maplibre/compose/interaction/ClickEvent;)Lorg/maplibre/compose/interaction/FeatureClickEvent;
+	public static synthetic fun FeatureClickEvent$default (Ljava/util/List;Lorg/maplibre/compose/interaction/ClickEvent;ILjava/lang/Object;)Lorg/maplibre/compose/interaction/FeatureClickEvent;
 }
 
 public final class org/maplibre/compose/interaction/FeatureRowsBuilder {

@@ -14,8 +14,7 @@ import org.maplibre.spatialk.geojson.Position
 
 /** A rendered feature and the ID of the style layer that drew it. */
 @Immutable
-public data class FeatureHit
-internal constructor(
+public data class FeatureHit(
   public val layerId: String,
   /** Geometries follow [org.maplibre.compose.map.MapState.queryRenderedFeatures]. */
   public val feature: Feature<Geometry, JsonObject?>,
@@ -43,6 +42,20 @@ internal constructor(
   public val pointerTypes: Set<PointerType> = click.pointerTypes
   public val buttons: Set<PointerButton> = click.buttons
   public val modifierKeys: Set<KeyModifier> = click.modifierKeys
+}
+
+/**
+ * Creates a [FeatureClickEvent] with the click data of [click], for tests that call a
+ * [FeatureClickHandler] directly.
+ *
+ * @throws IllegalArgumentException if [hits] is empty.
+ */
+public fun FeatureClickEvent(
+  hits: List<FeatureHit>,
+  click: ClickEvent = ClickEvent(),
+): FeatureClickEvent {
+  require(hits.isNotEmpty()) { "hits must not be empty" }
+  return FeatureClickEvent(click, hits.toList())
 }
 
 /**

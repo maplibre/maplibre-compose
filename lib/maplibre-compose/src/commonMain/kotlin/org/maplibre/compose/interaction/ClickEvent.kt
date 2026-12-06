@@ -24,6 +24,22 @@ public class ClickEvent internal constructor(sample: GesturePointerSample) {
 }
 
 /**
+ * Creates a [ClickEvent] with the given values, for tests that call a [ClickHandler] directly. The
+ * defaults describe a touch click at the map's top-left corner with no geographic position.
+ */
+public fun ClickEvent(
+  uptimeMillis: Long = 0L,
+  screenOffset: DpOffset = DpOffset.Zero,
+  position: Position? = null,
+  pointerTypes: Set<PointerType> = setOf(PointerType.Touch),
+  buttons: Set<PointerButton> = emptySet(),
+  modifierKeys: Set<KeyModifier> = emptySet(),
+): ClickEvent =
+  ClickEvent(
+    GesturePointerSample(uptimeMillis, screenOffset, position, pointerTypes, buttons, modifierKeys),
+  )
+
+/**
  * Responds to a map or location-puck click. Set it with [ClickCallbackBuilder.onEvent],
  * [ClickCallbackBuilder.onUnhandled],
  * [LocationPuckInteractionsBuilder.onClick][org.maplibre.compose.layer.LocationPuckInteractionsBuilder.onClick],
