@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.annotation.MainThread
 import java.util.ServiceConfigurationError
 import java.util.ServiceLoader
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 
 /**
  * An Android location implementation discovered through [ServiceLoader].
@@ -16,6 +18,10 @@ import java.util.ServiceLoader
  * [LocationBackendAvailability.Misconfigured]. The installed backend documents its own availability
  * conditions.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "ServiceLoader SPI implemented by location runtime artifacts and custom backends.",
+)
 public interface AndroidLocationBackend {
   /** A stable name used in diagnostics and to break priority ties. */
   public val id: String

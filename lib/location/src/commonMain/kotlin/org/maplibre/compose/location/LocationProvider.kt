@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyNullableBoolean
+import kotlinx.library.watchdog.IntentionallyOpen
 import org.maplibre.spatialk.units.Length
 import org.maplibre.spatialk.units.extensions.inMeters
 import org.maplibre.spatialk.units.extensions.meters
@@ -20,6 +21,10 @@ import org.maplibre.spatialk.units.extensions.meters
  * Implement this interface for custom location sources. Sources without permission handling can use
  * the default [permission] and [requestPermission] implementations.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Implemented by callers supplying custom location sources.",
+)
 public interface LocationProvider : AutoCloseable {
   /** A stable implementation name for diagnostics, when the provider declares one. */
   public val backendId: String?

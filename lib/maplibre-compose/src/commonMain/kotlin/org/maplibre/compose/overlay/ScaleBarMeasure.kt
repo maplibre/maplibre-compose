@@ -3,6 +3,8 @@ package org.maplibre.compose.overlay
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLocale
 import kotlin.math.pow
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.feet_symbol
@@ -23,6 +25,10 @@ import org.maplibre.spatialk.units.extensions.kilometers
 import org.maplibre.spatialk.units.extensions.toLength
 
 /** A measurement system to show in the scale bar. */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Implemented by callers supplying custom scale bar measurement systems.",
+)
 public interface ScaleBarMeasure {
   /**
    * List of stops, sorted ascending, at which the scalebar should show. For best results, each stop
@@ -39,16 +45,30 @@ public interface ScaleBarMeasure {
    * For example, if the units are [Meters, Kilometers] and the mantissas are [1, 2, 5], the stops
    * will be: 0.1m, 0.2m, 0.5m, 1m, 2m, 5m, 10m, 20m, 50m, 100m, 200m, 500m, 1km, 2km, 5km, 10km,
    * ...
-   *
-   * @param units the units to generate stops for.
-   * @param mantissas the mantissas to generate stops for. Must be single digit positive integers.
    */
-  public open class Default(
+  public class Default
+  internal constructor(
     units: Set<LengthUnit>,
-    mantissas: Set<Int> = setOf(1, 2, 5),
-    lowerBound: Length = 100.centimeters,
-    upperBound: Length = 50000.kilometers,
+    mantissas: Set<Int>,
+    lowerBound: Length,
+    upperBound: Length,
+    private val formatUnit: @Composable (LengthUnit) -> String,
   ) : ScaleBarMeasure {
+
+    /**
+     * Creates a measure from [units], [mantissas], and bounds.
+     *
+     * @param units the units to generate stops for.
+     * @param mantissas the mantissas to generate stops for. Must be single digit positive integers.
+     * @param lowerBound the lower bound for generated stops.
+     * @param upperBound the upper bound for generated stops.
+     */
+    public constructor(
+      units: Set<LengthUnit>,
+      mantissas: Set<Int> = setOf(1, 2, 5),
+      lowerBound: Length = 100.centimeters,
+      upperBound: Length = 50000.kilometers,
+    ) : this(units, mantissas, lowerBound, upperBound, { it.symbol })
 
     /** Creates a measure from [units] with the default mantissas and bounds. */
     public constructor(vararg units: LengthUnit) : this(units.toSet())
@@ -93,16 +113,10 @@ public interface ScaleBarMeasure {
     }
 
     @Composable
-    final override fun getText(stop: Length): String {
+    override fun getText(stop: Length): String {
       val unit = sortedUnits.lastOrNull { 1.0.toLength(it) <= stop } ?: sortedUnits.last()
-      return getText(stop.toDouble(unit), unit)
-    }
-
-    /** Get the formatted text to show for a given generated stop and length. */
-    @Composable
-    protected open fun getText(stop: Double, unit: LengthUnit): String {
       val formatter = rememberNumberFormatter(LocalLocale.current)
-      return "${formatter.format(stop)}\u202F${unit.symbol}"
+      return "${formatter.format(stop.toDouble(unit))}\u202F${formatUnit(unit)}"
     }
 
     override fun toString(): String =
@@ -110,47 +124,50 @@ public interface ScaleBarMeasure {
   }
 
   /** Metric scale bar measure using localized meters and kilometers. */
-  public data object Metric : Default(Meters, Kilometers) {
-    @Composable
-    override fun getText(stop: Double, unit: LengthUnit): String {
-      val formatter = rememberNumberFormatter(LocalLocale.current)
-      val symbol =
+  public data object Metric :
+    ScaleBarMeasure by Default(
+      units = setOf(Meters, Kilometers),
+      mantissas = setOf(1, 2, 5),
+      lowerBound = 100.centimeters,
+      upperBound = 50000.kilometers,
+      formatUnit = { unit ->
         when (unit) {
           Meters -> stringResource(Res.string.meters_symbol)
           Kilometers -> stringResource(Res.string.kilometers_symbol)
           else -> error("impossible")
         }
-      return "${formatter.format(stop)}\u202F$symbol"
-    }
-  }
+      },
+    )
 
   /** Imperial scale bar measure using localized feet and miles. */
-  public data object FeetAndMiles : Default(Feet, Miles) {
-    @Composable
-    override fun getText(stop: Double, unit: LengthUnit): String {
-      val formatter = rememberNumberFormatter(LocalLocale.current)
-      val symbol =
+  public data object FeetAndMiles :
+    ScaleBarMeasure by Default(
+      units = setOf(Feet, Miles),
+      mantissas = setOf(1, 2, 5),
+      lowerBound = 100.centimeters,
+      upperBound = 50000.kilometers,
+      formatUnit = { unit ->
         when (unit) {
           Feet -> stringResource(Res.string.feet_symbol)
           Miles -> stringResource(Res.string.miles_symbol)
           else -> error("impossible")
         }
-      return "${formatter.format(stop)}\u202F$symbol"
-    }
-  }
+      },
+    )
 
   /** Imperial scale bar measure using localized yards and miles. */
-  public data object YardsAndMiles : Default(Yards, Miles) {
-    @Composable
-    override fun getText(stop: Double, unit: LengthUnit): String {
-      val formatter = rememberNumberFormatter(LocalLocale.current)
-      val symbol =
+  public data object YardsAndMiles :
+    ScaleBarMeasure by Default(
+      units = setOf(Yards, Miles),
+      mantissas = setOf(1, 2, 5),
+      lowerBound = 100.centimeters,
+      upperBound = 50000.kilometers,
+      formatUnit = { unit ->
         when (unit) {
           Yards -> stringResource(Res.string.yards_symbol)
           Miles -> stringResource(Res.string.miles_symbol)
           else -> error("impossible")
         }
-      return "${formatter.format(stop)}\u202F$symbol"
-    }
-  }
+      },
+    )
 }

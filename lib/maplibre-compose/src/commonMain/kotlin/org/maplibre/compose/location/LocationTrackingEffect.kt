@@ -8,6 +8,8 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 
 /**
  * A form of [LaunchedEffect] that is specialized for tracking user location.
@@ -51,6 +53,10 @@ public fun LocationTrackingEffect(
 }
 
 /** Handles a location or heading change from [LocationTrackingEffect]. */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Functional callback interface implemented by callers.",
+)
 public fun interface LocationChangeHandler {
   /**
    * Called sequentially on the effect's coroutine dispatcher for each observed [LocationChange].

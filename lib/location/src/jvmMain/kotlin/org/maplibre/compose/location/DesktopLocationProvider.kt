@@ -2,6 +2,8 @@ package org.maplibre.compose.location
 
 import java.util.ServiceConfigurationError
 import java.util.ServiceLoader
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 
 /**
  * A host-specific desktop location implementation discovered through [ServiceLoader].
@@ -13,6 +15,11 @@ import java.util.ServiceLoader
  * property to [LocationBackendAvailability.Misconfigured]. The selected backend documents its
  * location-event and permission mappings.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description =
+    "ServiceLoader SPI implemented by desktop location runtime artifacts and custom backends.",
+)
 public interface DesktopLocationBackend {
   /** A stable name used in diagnostics. */
   public val id: String

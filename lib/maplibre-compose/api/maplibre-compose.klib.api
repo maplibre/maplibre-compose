@@ -104,32 +104,43 @@ abstract interface org.maplibre.compose.overlay/ScaleBarMeasure { // org.maplibr
 
     abstract fun getText(org.maplibre.spatialk.units/Length, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.getText|getText(org.maplibre.spatialk.units.Length;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 
-    open class Default : org.maplibre.compose.overlay/ScaleBarMeasure { // org.maplibre.compose.overlay/ScaleBarMeasure.Default|null[0]
+    final class Default : org.maplibre.compose.overlay/ScaleBarMeasure { // org.maplibre.compose.overlay/ScaleBarMeasure.Default|null[0]
         constructor <init>(kotlin.collections/Set<org.maplibre.spatialk.units/LengthUnit>, kotlin.collections/Set<kotlin/Int> = ..., org.maplibre.spatialk.units/Length = ..., org.maplibre.spatialk.units/Length = ...) // org.maplibre.compose.overlay/ScaleBarMeasure.Default.<init>|<init>(kotlin.collections.Set<org.maplibre.spatialk.units.LengthUnit>;kotlin.collections.Set<kotlin.Int>;org.maplibre.spatialk.units.Length;org.maplibre.spatialk.units.Length){}[0]
         constructor <init>(kotlin/Array<out org.maplibre.spatialk.units/LengthUnit>...) // org.maplibre.compose.overlay/ScaleBarMeasure.Default.<init>|<init>(kotlin.Array<out|org.maplibre.spatialk.units.LengthUnit>...){}[0]
 
-        open val stops // org.maplibre.compose.overlay/ScaleBarMeasure.Default.stops|{}stops[0]
-            open fun <get-stops>(): kotlin.collections/List<org.maplibre.spatialk.units/Length> // org.maplibre.compose.overlay/ScaleBarMeasure.Default.stops.<get-stops>|<get-stops>(){}[0]
+        final val stops // org.maplibre.compose.overlay/ScaleBarMeasure.Default.stops|{}stops[0]
+            final fun <get-stops>(): kotlin.collections/List<org.maplibre.spatialk.units/Length> // org.maplibre.compose.overlay/ScaleBarMeasure.Default.stops.<get-stops>|<get-stops>(){}[0]
 
         final fun getText(org.maplibre.spatialk.units/Length, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Default.getText|getText(org.maplibre.spatialk.units.Length;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-        open fun getText(kotlin/Double, org.maplibre.spatialk.units/LengthUnit, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Default.getText|getText(kotlin.Double;org.maplibre.spatialk.units.LengthUnit;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
-        open fun toString(): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Default.toString|toString(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Default.toString|toString(){}[0]
     }
 
-    final object FeetAndMiles : org.maplibre.compose.overlay/ScaleBarMeasure.Default { // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles|null[0]
+    final object FeetAndMiles : org.maplibre.compose.overlay/ScaleBarMeasure { // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles|null[0]
+        final val stops // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles.stops|{}stops[0]
+            final fun <get-stops>(): kotlin.collections/List<org.maplibre.spatialk.units/Length> // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles.stops.<get-stops>|<get-stops>(){}[0]
+
         final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles.equals|equals(kotlin.Any?){}[0]
+        final fun getText(org.maplibre.spatialk.units/Length, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles.getText|getText(org.maplibre.spatialk.units.Length;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
         final fun hashCode(): kotlin/Int // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.FeetAndMiles.toString|toString(){}[0]
     }
 
-    final object Metric : org.maplibre.compose.overlay/ScaleBarMeasure.Default { // org.maplibre.compose.overlay/ScaleBarMeasure.Metric|null[0]
+    final object Metric : org.maplibre.compose.overlay/ScaleBarMeasure { // org.maplibre.compose.overlay/ScaleBarMeasure.Metric|null[0]
+        final val stops // org.maplibre.compose.overlay/ScaleBarMeasure.Metric.stops|{}stops[0]
+            final fun <get-stops>(): kotlin.collections/List<org.maplibre.spatialk.units/Length> // org.maplibre.compose.overlay/ScaleBarMeasure.Metric.stops.<get-stops>|<get-stops>(){}[0]
+
         final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.overlay/ScaleBarMeasure.Metric.equals|equals(kotlin.Any?){}[0]
+        final fun getText(org.maplibre.spatialk.units/Length, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Metric.getText|getText(org.maplibre.spatialk.units.Length;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
         final fun hashCode(): kotlin/Int // org.maplibre.compose.overlay/ScaleBarMeasure.Metric.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.Metric.toString|toString(){}[0]
     }
 
-    final object YardsAndMiles : org.maplibre.compose.overlay/ScaleBarMeasure.Default { // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles|null[0]
+    final object YardsAndMiles : org.maplibre.compose.overlay/ScaleBarMeasure { // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles|null[0]
+        final val stops // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles.stops|{}stops[0]
+            final fun <get-stops>(): kotlin.collections/List<org.maplibre.spatialk.units/Length> // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles.stops.<get-stops>|<get-stops>(){}[0]
+
         final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles.equals|equals(kotlin.Any?){}[0]
+        final fun getText(org.maplibre.spatialk.units/Length, androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles.getText|getText(org.maplibre.spatialk.units.Length;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
         final fun hashCode(): kotlin/Int // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // org.maplibre.compose.overlay/ScaleBarMeasure.YardsAndMiles.toString|toString(){}[0]
     }
