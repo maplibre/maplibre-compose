@@ -4,16 +4,19 @@ import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.expression.internal.ExpressionContext
 
 /**
- * Encodes this expression as
- * [MapLibre style-spec JSON](https://maplibre.org/maplibre-style-spec/expressions/), the form the
- * library sends to the map. It needs no map and no composition, so tests can evaluate the result
- * with any style-spec implementation, and apps can log it to debug a style.
+ * Returns this expression as
+ * [MapLibre style-spec JSON](https://maplibre.org/maplibre-style-spec/expressions/), the same JSON
+ * that a layer, source, or style property sends to the map for it. This works without a map or a
+ * composition, so tests can evaluate the JSON with any style-spec implementation, and apps can log
+ * it.
  *
- * The result is equivalent to what a map receives, but its exact form, such as number formatting or
- * how a literal is wrapped, may change between releases. Compare its meaning, not its text.
+ * The exact JSON can differ between platforms and between releases while meaning the same thing to
+ * MapLibre. For example, a whole-number float is `1.0` on the JVM and `1` in Kotlin/JS. To test an
+ * expression, evaluate the JSON or compare numbers by value, not JSON text or [JsonElement]
+ * equality.
  *
  * @throws IllegalArgumentException if the expression contains a text unit (SP or EM), a DP text
- *   offset, or an image from a bitmap or painter. A map resolves these from the property that uses
- *   the expression. Images named by a string need no map.
+ *   offset, or an image from a bitmap or painter, because only a map can resolve these. An image
+ *   named by a string is allowed.
  */
 public fun Expression<*>.toJson(): JsonElement = compile(ExpressionContext.None)
