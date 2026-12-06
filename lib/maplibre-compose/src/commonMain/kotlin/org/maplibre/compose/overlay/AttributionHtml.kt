@@ -388,12 +388,11 @@ private class AttributionHtmlParser(
 
   private fun markOpenTagStarts() {
     val currentLength = builder.length
-    for (i in openTags.indices) {
+    for (i in openTags.lastIndex downTo 0) {
       val tag = openTags[i]
-      if (tag.start == -1) {
-        tag.start = currentLength
-        tag.recordedStyle?.start = currentLength
-      }
+      if (tag.start != -1) break
+      tag.start = currentLength
+      tag.recordedStyle?.start = currentLength
     }
   }
 
