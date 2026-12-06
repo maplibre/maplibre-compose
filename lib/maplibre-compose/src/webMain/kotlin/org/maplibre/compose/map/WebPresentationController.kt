@@ -21,7 +21,6 @@ import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OpenGlContextDescriptor
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderFrameResult
-import org.maplibre.nativeffi.RenderResult
 import org.maplibre.nativeffi.RenderSessionAttachOptions
 import org.maplibre.nativeffi.RenderSessionCapabilityFlag
 import org.maplibre.nativeffi.RenderSessionHandle
@@ -51,24 +50,18 @@ internal actual fun createPresentationController(
  * a queued task when it arrives outside one.
  */
 internal class WebPresentationController(
-  override var backend: MapRenderBackend,
-  private val isClosing: () -> Boolean,
-  private val canRender: () -> Boolean,
-  private val viewport: MapViewport,
-  private val onAttached: () -> Unit,
-) : MapPresentationController {
+  backend: MapRenderBackend,
+  isClosing: () -> Boolean,
+  canRender: () -> Boolean,
+  viewport: MapViewport,
+  onAttached: () -> Unit,
+) : MapPresentationController(backend, isClosing, canRender, viewport, onAttached) {
   private var attachment: WebAttachment? = null
-  override var attachCount: Int = 0
-    private set
 
-  override var retargetCount: Int = 0
-    private set
+  override val sessionFailureMessage: String
+    get() = "The browser MapLibre render session failed"
 
-  override var resizeCount: Int = 0
-    private set
-
-  override var hasRenderedAFrame: Boolean = false
-    private set
+  override fun describeRenderer(): String = "WebGL2"
 
   private enum class Phase {
     Detached,
@@ -335,18 +328,7 @@ internal class WebPresentationController(
       queueDemand(current)
       current.serviceNow(notifyHostGlState = false)
 
-      val completed =
-        try {
-          val results = session.drainFrameResults()
-          val chosen =
-            results.firstOrNull { it.disposition == RenderResult.FAILED }
-              ?: results.lastOrNull { it.disposition == RenderResult.RENDERED }
-              ?: results.lastOrNull()
-          if (chosen != null) current.demandPending = false
-          chosen
-        } catch (error: MaplibreException) {
-          throw sessionFailed(session, error)
-        }
+      val completed = drainCompletedFrame(session) { current.demandPending = false }
 
       val outcome =
         if (completed == null) {
@@ -487,11 +469,8 @@ internal class WebPresentationController(
         onAttached()
         current.redrawRequested = false
         current.demandPending = true
-        try {
-          session.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
-        } catch (error: MaplibreException) {
+        demandFrame(session, FrameDemand(flags = FrameDemandFlag.FORCE)) {
           current.demandPending = false
-          throw sessionFailed(session, error)
         }
         current.serviceNow(notifyHostGlState = false)
         current.host.requestFrame()
@@ -542,17 +521,10 @@ internal class WebPresentationController(
     result: RenderFrameResult,
     captureProjection: Boolean,
   ): FrameResult {
-    when (result.disposition) {
-      RenderResult.RENDERED -> {
-        // Replacement retires unacquired textures; a queued result can still describe the old one.
-        val expected = current.targetGeneration ?: session.getSnapshot().generation
-        if (result.generation != expected) return retry(current)
-      }
-      RenderResult.FAILED -> throw sessionFailed(session, null)
-      // The map had nothing new to draw, or a later demand took this one's place.
-      RenderResult.NO_UPDATE,
-      RenderResult.SUPERSEDED -> return FrameResult.AwaitUpdate
-      else -> return retry(current)
+    when (checkFrameResult(session, result, current.targetGeneration)) {
+      FrameCheck.Present -> Unit
+      FrameCheck.Retry -> return retry(current)
+      FrameCheck.AwaitUpdate -> return FrameResult.AwaitUpdate
     }
 
     var presentedView = result.view
@@ -568,19 +540,11 @@ internal class WebPresentationController(
         }
       }
     } catch (error: MaplibreException) {
-      throw RecoverableFrameException("The browser MapLibre render session failed", error)
+      throw RecoverableFrameException(sessionFailureMessage, error)
     }
 
     current.ready = true
-    if (!hasRenderedAFrame) {
-      hasRenderedAFrame = true
-      MapLog.i { "Rendered the first map frame with WebGL2, extent ${frame.target.extent}" }
-    }
-    return FrameResult.Rendered(
-      if (captureProjection)
-        viewport.captureFrameProjection(map, presentedView, frame.target.extent)
-      else null,
-    )
+    return presented(map, frame, presentedView, captureProjection)
   }
 
   /** A frame to ask for again, which the next pass demands. */
@@ -595,25 +559,7 @@ internal class WebPresentationController(
     if (current.demandPending || !current.redrawRequested) return
     current.redrawRequested = false
     current.demandPending = true
-    try {
-      session.demandFrame(FrameDemand())
-    } catch (error: MaplibreException) {
-      current.demandPending = false
-      throw sessionFailed(session, error)
-    }
-  }
-
-  private fun sessionFailed(
-    session: RenderSessionHandle,
-    cause: MaplibreException?,
-  ): RecoverableFrameException {
-    val status = runCatching { session.getSnapshot().failureStatus }.getOrNull()
-    val reason = runCatching { session.getFailure() }.getOrNull()?.takeIf { it.isNotBlank() }
-    return RecoverableFrameException(
-      "The browser MapLibre render session failed (${status ?: cause?.status}): " +
-        (reason ?: cause?.message ?: "no reason given"),
-      cause,
-    )
+    demandFrame(session) { current.demandPending = false }
   }
 
   private inline fun <T> WebGlBorrowedRenderTarget.withFfiTarget(block: (RenderTarget) -> T): T =

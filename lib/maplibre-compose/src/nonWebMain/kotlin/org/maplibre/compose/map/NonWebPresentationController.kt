@@ -32,7 +32,6 @@ import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.MapView
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderFrameResult
@@ -64,12 +63,12 @@ internal actual fun createPresentationController(
   NonWebPresentationController(backend, isClosing, canRender, viewport, onAttached)
 
 internal class NonWebPresentationController(
-  override var backend: MapRenderBackend,
-  private val isClosing: () -> Boolean,
-  private val canRender: () -> Boolean,
-  private val viewport: MapViewport,
-  private val onAttached: () -> Unit,
-) : MapPresentationController {
+  backend: MapRenderBackend,
+  isClosing: () -> Boolean,
+  canRender: () -> Boolean,
+  viewport: MapViewport,
+  onAttached: () -> Unit,
+) : MapPresentationController(backend, isClosing, canRender, viewport, onAttached) {
   private val stateLock = reentrantLock()
 
   /** A host and every native borrow of its targets retire together on its renderer thread. */
@@ -276,25 +275,13 @@ internal class NonWebPresentationController(
 
   /** Renderer-thread state, read by tests. */
   @Volatile
-  override var attachCount: Int = 0
-    private set
-
-  @Volatile
-  override var retargetCount: Int = 0
-    private set
-
-  @Volatile
-  override var resizeCount: Int = 0
-    private set
-
-  @Volatile
   internal var releaseCount: Int = 0
     private set
 
-  /** Renderer-thread state, read by tests. */
-  @Volatile
-  override var hasRenderedAFrame: Boolean = false
-    private set
+  override val sessionFailureMessage: String
+    get() = "The MapLibre render session failed"
+
+  override fun describeRenderer(): String = "$backend on ${currentThreadName()}"
 
   override fun onSurfaceAvailable(session: MapHostSession) {
     while (!isClosing() && !session.isClosed) {
@@ -319,10 +306,8 @@ internal class NonWebPresentationController(
     // The render session must go before the host session is dropped: that is the only route to the
     // thread allowed to drive the session's teardown.
     MapLog.i { "Host surface lost; closing the render session and waiting for a new one" }
-    val attachment = stateLock.withLock {
-      val current = rendererAttachment?.takeIf { it.host === session } ?: return
-      current
-    }
+    val attachment =
+      stateLock.withLock { rendererAttachment?.takeIf { it.host === session } } ?: return
     try {
       attachment.host.completeConsumerAccess()
     } finally {
@@ -380,11 +365,11 @@ internal class NonWebPresentationController(
     attachment.host.requestFrame()
   }
 
-  /** The attached render session, once it has drawn a frame, for queries from any thread. */
   /** The host session presented into, if any. */
   override val host: MapHostSession?
     get() = rendererAttachment?.host
 
+  /** The attached render session, once it has drawn a frame, for queries from any thread. */
   override fun readySession(): RenderSessionHandle? {
     val attachment = rendererAttachment ?: return null
     if (isClosing() || attachment.releaseRequested || !attachment.ready) return null
@@ -408,19 +393,7 @@ internal class NonWebPresentationController(
     if (demands is FrameDemands.Paced) {
       return takePacedFrames(attachment, map, session, demands, frame, captureProjection)
     }
-    val completed =
-      try {
-        val results = session.drainFrameResults()
-        val completed =
-          results.firstOrNull { it.disposition == RenderResult.FAILED }
-            ?: results.lastOrNull { it.disposition == RenderResult.RENDERED }
-            ?: results.lastOrNull()
-        if (completed != null) attachment.demandPending = false
-        completed
-      } catch (error: MaplibreException) {
-        // A failed session rejects new demands with its failure status.
-        throw sessionFailed(session, error)
-      }
+    val completed = drainCompletedFrame(session) { attachment.demandPending = false }
     val outcome =
       if (completed == null) FrameResult.AwaitUpdate
       else presentResult(attachment, map, session, frame, completed, captureProjection)
@@ -437,11 +410,7 @@ internal class NonWebPresentationController(
   private fun demandAfterRedraw(attachment: RendererAttachment, session: RenderSessionHandle) {
     if (attachment.demandPending || !attachment.redrawRequested.exchange(false)) return
     attachment.demandPending = true
-    try {
-      session.demandFrame(FrameDemand())
-    } catch (error: MaplibreException) {
-      throw sessionFailed(session, error)
-    }
+    demandFrame(session)
   }
 
   private fun presentResult(
@@ -452,17 +421,10 @@ internal class NonWebPresentationController(
     result: RenderFrameResult,
     captureProjection: Boolean,
   ): FrameResult {
-    when (result.disposition) {
-      RenderResult.RENDERED -> {
-        // Replacement retires unacquired textures; a queued result can still describe the old one.
-        val expected = attachment.targetGeneration ?: session.getSnapshot().generation
-        if (result.generation != expected) return retry(attachment)
-      }
-      RenderResult.FAILED -> throw sessionFailed(session, null)
-      // The map had nothing new to draw, or a later demand took this one's place.
-      RenderResult.NO_UPDATE,
-      RenderResult.SUPERSEDED -> return FrameResult.AwaitUpdate
-      else -> return retry(attachment)
+    when (checkFrameResult(session, result, attachment.targetGeneration)) {
+      FrameCheck.Present -> Unit
+      FrameCheck.Retry -> return retry(attachment)
+      FrameCheck.AwaitUpdate -> return FrameResult.AwaitUpdate
     }
     var presentedView = result.view
     try {
@@ -493,9 +455,10 @@ internal class NonWebPresentationController(
         attachment.host.requestFrame()
       }
     } catch (error: MaplibreException) {
-      throw RecoverableFrameException("The MapLibre render session failed", error)
+      throw RecoverableFrameException(sessionFailureMessage, error)
     }
-    return presented(attachment, map, frame, presentedView, captureProjection)
+    attachment.ready = true
+    return presented(map, frame, presentedView, captureProjection)
   }
 
   /** Renderer thread. Takes the frames that the session's pacing demanded. */
@@ -520,42 +483,20 @@ internal class NonWebPresentationController(
           results.lastOrNull { it.disposition == RenderResult.RENDERED }
             ?: return FrameResult.AwaitUpdate
         // A frame from before the session's last retarget showed the previous window.
-        val expected = attachment.targetGeneration ?: session.getSnapshot().generation
-        if (latest.generation != expected) return FrameResult.AwaitUpdate
+        if (!rendersCurrentTarget(session, latest, attachment.targetGeneration))
+          return FrameResult.AwaitUpdate
         latest
       } catch (error: MaplibreException) {
         throw sessionFailed(session, error)
       }
-    return presented(attachment, map, frame, rendered.view, captureProjection)
+    attachment.ready = true
+    return presented(map, frame, rendered.view, captureProjection)
   }
 
   /** A frame to ask for again, which this pass demands. */
   private fun retry(attachment: RendererAttachment): FrameResult {
     attachment.redrawRequested.store(true)
     return FrameResult.AwaitUpdate
-  }
-
-  private fun presented(
-    attachment: RendererAttachment,
-    map: MapHandle,
-    frame: MapFrame,
-    presentedView: MapView,
-    captureProjection: Boolean,
-  ): FrameResult {
-    attachment.ready = true
-
-    if (!hasRenderedAFrame) {
-      hasRenderedAFrame = true
-      MapLog.i {
-        "Rendered the first map frame with $backend on ${currentThreadName()}, " +
-          "extent ${frame.target.extent}"
-      }
-    }
-    return FrameResult.Rendered(
-      if (captureProjection)
-        viewport.captureFrameProjection(map, presentedView, frame.target.extent)
-      else null,
-    )
   }
 
   /**
@@ -724,22 +665,5 @@ internal class NonWebPresentationController(
       "The render session would not take the host's replacement target; re-attaching instead"
     }
     return false
-  }
-
-  /**
-   * Why [session] failed, for the host's recovery. A session that failed for any reason accepts
-   * nothing but its release, so recovery attaches a new one, which the host bounds in attempts.
-   */
-  private fun sessionFailed(
-    session: RenderSessionHandle,
-    cause: MaplibreException?,
-  ): RecoverableFrameException {
-    val status = runCatching { session.getSnapshot().failureStatus }.getOrNull()
-    val reason = runCatching { session.getFailure() }.getOrNull()?.takeIf { it.isNotBlank() }
-    return RecoverableFrameException(
-      "The MapLibre render session failed (${status ?: cause?.status}): " +
-        (reason ?: cause?.message ?: "no reason given"),
-      cause,
-    )
   }
 }
