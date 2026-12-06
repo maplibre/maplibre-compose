@@ -6,28 +6,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration.Companion.milliseconds
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.exponential
-import org.maplibre.compose.expressions.dsl.interpolate
-import org.maplibre.compose.expressions.dsl.zoom
-import org.maplibre.compose.expressions.value.ColorValue
-import org.maplibre.compose.expressions.value.DpValue
-import org.maplibre.compose.expressions.value.FloatValue
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.Layer
-import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.exponential
+import org.maplibre.compose.expression.dsl.interpolate
+import org.maplibre.compose.expression.dsl.zoom
+import org.maplibre.compose.expression.value.ColorValue
+import org.maplibre.compose.expression.value.DpValue
+import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.CircleLayer
+import org.maplibre.compose.layer.Layer
+import org.maplibre.compose.layer.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.Source
-import org.maplibre.compose.sources.VectorTileSource
-import org.maplibre.compose.sources.getBaseSource
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.Source
+import org.maplibre.compose.source.VectorTileSource
+import org.maplibre.compose.source.getBaseSource
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.util.MaplibreComposable
 
 private const val TrailUri = "https://maplibre.org/maplibre-gl-js/docs/assets/hike.geojson"
 

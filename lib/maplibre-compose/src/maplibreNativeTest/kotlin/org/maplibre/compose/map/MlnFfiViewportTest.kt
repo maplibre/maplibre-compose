@@ -18,14 +18,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.VisibleRegion
+import org.maplibre.compose.map.internal.toPosition
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.systemAnimatorDurationScale
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.skipMapTest
-import org.maplibre.compose.util.DpPadding
-import org.maplibre.compose.util.VisibleRegion
-import org.maplibre.compose.util.toPosition
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.ProjectionModeOptions

@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import org.maplibre.compose.map.MapStyleState
 import org.maplibre.compose.map.MutableStyleImageHandle
 import org.maplibre.compose.map.ResolvedStyleImage
-import org.maplibre.compose.util.PreparedImage
+import org.maplibre.compose.style.PreparedImage
 
 internal suspend fun MapStyleState.setImage(
   id: String,

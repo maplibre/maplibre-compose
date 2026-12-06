@@ -10,11 +10,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.ComposeMapSurface
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.mapSurface
-import org.maplibre.compose.util.rethrowIfFatal
 
 /**
  * The node schedules preparation before overlay placement; the controller owns the presentation.

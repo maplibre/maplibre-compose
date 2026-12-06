@@ -66,10 +66,10 @@ import org.maplibre.compose.generated.attribution
 import org.maplibre.compose.generated.info
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapStyleState
-import org.maplibre.compose.util.horizontal
-import org.maplibre.compose.util.reverse
-import org.maplibre.compose.util.toArrangement
-import org.maplibre.compose.util.vertical
+import org.maplibre.compose.overlay.internal.horizontal
+import org.maplibre.compose.overlay.internal.reverse
+import org.maplibre.compose.overlay.internal.toArrangement
+import org.maplibre.compose.overlay.internal.vertical
 
 /**
  * Info button from which an attribution popup text is expanded. This version retracts when the user
@@ -179,7 +179,7 @@ public fun ExpandingAttributionButton(
  * A composable function that displays a collection of attribution links as a flow layout.
  *
  * @param attributions A list of HTML strings representing the attributions that need to be
- *   displayed as links. See: [org.maplibre.compose.sources.Source.attributionHtml].
+ *   displayed as links. See: [org.maplibre.compose.source.Source.attributionHtml].
  * @param textStyle Style of the attribution text.
  * @param linkStyles Optional style for hyperlinks. Default is underlined.
  * @param spacing The horizontal spacing between items in the flow layout.

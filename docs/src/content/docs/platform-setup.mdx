@@ -11,6 +11,7 @@ import versions from "../../generated/versions.json";
 import desktopGettingStarted from "../../../../demo-app/common/src/jvmMain/kotlin/org/maplibre/compose/docsnippets/GettingStartedDesktop.kt?raw";
 import renderBackends from "../../../../demo-app/common/src/maplibreNativeMain/kotlin/org/maplibre/compose/docsnippets/RenderBackends.kt?raw";
 import nucleusMain from "../../../../demo-app/desktop-nucleus/src/main/kotlin/org/maplibre/compose/nucleus/Main.kt?raw";
+import taoHost from "../../../../demo-app/desktop-nucleus/src/main/kotlin/org/maplibre/compose/nucleus/TaoMapPresentationHost.kt?raw";
 
 [Getting started](/maplibre-compose/getting-started/) picks one setup for each
 target. Read the section for a target when you want to choose its graphics API,
@@ -70,7 +71,7 @@ Metal and needs no runtime artifact. It is experimental in both Compose and this
 library, and it runs only on Apple silicon.
 
 Each window that shows a map needs
-<Api of="org.maplibre.compose.macos.ProvideMapPresentationHost" /> around its
+<Api of="ProvideMacosMapPresentationHost" /> around its
 content. Maps draw in a native view behind the window's Compose content, so
 they don't support `graphicsLayer` effects such as scaling and rotation.
 
@@ -139,8 +140,8 @@ how to add the flag.
 ### Window hosts
 
 Maps draw with the GPU context of the window that shows them. A
-<Api of="ComposeMapPresentationHost" /> gives maps that context, and
-<Api of="org.maplibre.compose.desktop.ProvideMapPresentationHost" /> installs it
+<Api of="DesktopMapPresentationHost" /> gives maps that context, and
+<Api of="ProvideDesktopMapPresentationHost" /> installs it
 for a window's content. Each window that shows a map needs a host.
 
 Maps also deliver their events on `Dispatchers.Main`, so the window toolkit must
@@ -160,10 +161,16 @@ jvmMain.dependencies {
 }
 ```
 
-Start the app with `nucleusApplication`. Tao
-supplies the main dispatcher. Copy [the demo's Tao host][nucleus-host] into your
-app; it builds a host from the window's Tao GPU context. Then wrap each window's
-content:
+Start the app with `nucleusApplication`. Tao supplies the main dispatcher. Add a
+host helper that adapts the window's Tao GPU context:
+
+<details>
+  <summary>TaoMapPresentationHost.kt</summary>
+
+  <Code code={taoHost.trimEnd()} lang="kotlin" title="TaoMapPresentationHost.kt" />
+</details>
+
+Then wrap each window's content:
 
 <Code code={region(nucleusMain, "host")} lang="kotlin" />
 
@@ -179,7 +186,7 @@ shows the Gradle configuration and a complete app.
 #### Compose Desktop (AWT)
 
 For a Compose window that uses AWT, such as one from `singleWindowApplication`
-or `Window`, use <Api of="rememberAwtComposeMapPresentationHost" />, and add
+or `Window`, use <Api of="rememberDesktopAwtMapPresentationHost" />, and add
 `kotlinx-coroutines-swing` for the main dispatcher.
 [Getting started](/maplibre-compose/getting-started/#desktop-jvm) shows the
 setup.
@@ -187,7 +194,7 @@ setup.
 #### Other windows
 
 A window that draws Compose another way creates its host with a factory on
-<Api of="ComposeMapPresentationHost" />: `macosMetal`, `windowsDirect3d12`,
+<Api of="DesktopMapPresentationHost" />: `macosMetal`, `windowsDirect3d12`,
 `linuxOpenGl`, or `windowsAngle`. Pick the one that matches the window's
 operating system and graphics API. You supply the window's Skia context and a
 way to run code on its GPU thread:
@@ -281,8 +288,6 @@ maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version =
 [nucleus]: https://github.com/NucleusFramework/Nucleus
 
 [nucleus-setup]: https://nucleusframework.dev/en/docs/start/project-setup/
-
-[nucleus-host]: https://github.com/maplibre/maplibre-compose/blob/main/demo-app/desktop-nucleus/src/main/kotlin/org/maplibre/compose/nucleus/TaoComposeMapPresentationHost.kt
 
 [nucleus-demo]: https://github.com/maplibre/maplibre-compose/tree/main/demo-app/desktop-nucleus
 

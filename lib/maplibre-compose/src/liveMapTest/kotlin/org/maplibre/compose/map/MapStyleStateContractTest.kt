@@ -8,8 +8,8 @@ import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.testing.MapTestResult

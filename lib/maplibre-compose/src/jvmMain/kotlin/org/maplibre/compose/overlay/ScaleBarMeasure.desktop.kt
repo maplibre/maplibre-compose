@@ -7,7 +7,7 @@ import java.lang.foreign.Linker
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.SymbolLookup
 import java.lang.foreign.ValueLayout
-import org.maplibre.compose.desktop.bridge.ObjectiveC
+import org.maplibre.compose.map.internal.desktop.bridge.ObjectiveC
 
 @Composable
 internal actual fun systemDefaultPrimaryMeasure(): ScaleBarMeasure? {

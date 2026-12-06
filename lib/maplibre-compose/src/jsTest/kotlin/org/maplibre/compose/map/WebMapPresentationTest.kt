@@ -28,8 +28,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.promise
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.BackgroundLayer
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.yieldToBrowser
 import web.dom.document

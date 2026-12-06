@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.Position
 
 /**

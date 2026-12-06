@@ -1,4 +1,4 @@
-@file:OptIn(org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class)
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
 
 package org.maplibre.compose.map
 
@@ -6,11 +6,11 @@ import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.resource.MapRequestRules
 import org.maplibre.compose.resource.MapResourceProvider
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 @Immutable
 public actual data class MapRuntimeOptions

@@ -26,11 +26,11 @@ import org.maplibre.compose.demoapp.DemoApp
 import org.maplibre.compose.demoapp.DemoAppTheme
 import org.maplibre.compose.demoapp.DemoLaunch
 import org.maplibre.compose.demoapp.rememberDemoAppState
-import org.maplibre.compose.desktop.ProvideMapPresentationHost
+import org.maplibre.compose.map.ProvideDesktopMapPresentationHost
 
 /**
  * The same `DemoApp` the Compose Desktop demo runs, in a Nucleus Tao window instead of an AWT one;
- * the only difference is which `ComposeMapPresentationHost` is in scope.
+ * the only difference is which `DesktopMapPresentationHost` is in scope.
  */
 fun main(args: Array<String>) {
   val launch = DemoLaunch.parse(args.toList())
@@ -71,8 +71,8 @@ fun main(args: Array<String>) {
           titleBarPlacement = TitleBarPlacement.Overlay(),
         ) { chromePadding ->
           // #region host
-          val host = rememberTaoComposeMapPresentationHost() ?: return@WindowScaffold
-          ProvideMapPresentationHost(host = host) { DemoApp(state, launch, chromePadding) }
+          val host = rememberTaoMapPresentationHost() ?: return@WindowScaffold
+          ProvideDesktopMapPresentationHost(host = host) { DemoApp(state, launch, chromePadding) }
           // #endregion host
         }
       }

@@ -19,9 +19,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.FeaturesClickHandler
-import org.maplibre.compose.layers.TestLayer
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.FeaturesClickHandler
+import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry

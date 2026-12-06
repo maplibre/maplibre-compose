@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import js.numbers.JsNumbers.toKotlinDouble
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 import web.animations.cancelAnimationFrame
 import web.animations.requestAnimationFrame
 import web.dom.document

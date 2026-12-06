@@ -2,10 +2,10 @@ package org.maplibre.compose.interaction
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.interaction.internal.rememberMapInput
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 /**
  * Lets this composable control the map that a presentation shows for [state], with the same

@@ -1,8 +1,8 @@
 package org.maplibre.compose.offline
 
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.util.toBoundingBox
-import org.maplibre.compose.util.toLatLngBounds
+import org.maplibre.compose.map.internal.toBoundingBox
+import org.maplibre.compose.map.internal.toLatLngBounds
 import org.maplibre.nativeffi.OfflineGeometryRegionDefinition
 import org.maplibre.nativeffi.OfflineRegionDefinition as FfiRegionDefinition
 import org.maplibre.nativeffi.OfflineRegionDownloadState

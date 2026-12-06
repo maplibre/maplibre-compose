@@ -4,10 +4,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.FeaturesClickHandler
-import org.maplibre.compose.layers.LayerProperty
-import org.maplibre.compose.sources.Source
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.FeaturesClickHandler
+import org.maplibre.compose.layer.LayerProperty
+import org.maplibre.compose.source.Source
 
 /** Receives immutable snapshots only when composition applies its node updates. */
 internal class LayerNode(var definition: LayerDefinition, var anchor: Anchor) : MapNode {

@@ -39,10 +39,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.Viewport
-import org.maplibre.compose.sources.GeometryTileProvider
-import org.maplibre.compose.sources.VectorTileProvider
+import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.source.GeometryTileProvider
+import org.maplibre.compose.source.VectorTileProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.GroundScaleGlobalState
@@ -53,8 +55,6 @@ import org.maplibre.compose.style.StyleNode
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.groundScale
 import org.maplibre.compose.style.toBaseStyleContext
-import org.maplibre.compose.util.MaplibreComposable
-import org.maplibre.compose.util.formatToString
 
 /**
  * Immutable inputs for one snapshot capture.

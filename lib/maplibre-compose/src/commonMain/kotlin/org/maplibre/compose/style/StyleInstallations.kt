@@ -8,8 +8,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.sources.GeometryTileProvider
-import org.maplibre.compose.sources.VectorTileProvider
+import org.maplibre.compose.source.GeometryTileProvider
+import org.maplibre.compose.source.VectorTileProvider
 
 /** A source installed in exactly one loaded-style generation. */
 internal class SourceInstallation(

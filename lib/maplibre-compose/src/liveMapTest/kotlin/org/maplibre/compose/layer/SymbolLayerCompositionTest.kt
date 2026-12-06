@@ -1,0 +1,452 @@
+package org.maplibre.compose.layer
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import org.maplibre.compose.expression.dsl.asNumber
+import org.maplibre.compose.expression.dsl.coalesce
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.image
+import org.maplibre.compose.expression.dsl.interpolate
+import org.maplibre.compose.expression.dsl.linear
+import org.maplibre.compose.expression.dsl.offset
+import org.maplibre.compose.expression.dsl.sp
+import org.maplibre.compose.expression.dsl.textOffset
+import org.maplibre.compose.expression.dsl.textVariableAnchorOffset
+import org.maplibre.compose.expression.dsl.zoom
+import org.maplibre.compose.expression.value.SymbolAnchor
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.style.FontScaleGlobalState
+import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.testing.ComposedStyle
+import org.maplibre.compose.testing.composeStyle
+import org.maplibre.compose.testing.runGraphicsTest
+import org.maplibre.spatialk.geojson.dsl.featureCollectionOf
+
+class SymbolLayerCompositionTest {
+
+  @Test
+  fun variable_anchor_offsets_reach_the_layer_through_the_public_api() = runTest {
+    val source =
+      GeoJsonSource(
+        "features",
+        GeoJsonData.Features(featureCollectionOf()),
+      )
+
+    val style = composeStyle {
+      SymbolLayer(
+        id = "labels",
+        source = source,
+        textVariableAnchorOffset =
+          textVariableAnchorOffset(
+            SymbolAnchor.Top to textOffset(0.em, 1.em),
+            SymbolAnchor.Bottom to textOffset(0.em, (-2).em),
+          ),
+      )
+    }
+
+    val layer = assertNotNull(style.getLayer("labels"))
+    val layout = assertNotNull(layer.value["layout"] as? JsonObject)
+    assertEquals(
+      Json.parseToJsonElement(
+          """["semiliteral",["top",["literal",[0,1]],"bottom",["literal",[0,-2]]]]""",
+        )
+        .normalizeNumbers(),
+      assertNotNull(layout["text-variable-anchor-offset"]).normalizeNumbers(),
+    )
+  }
+
+  @Test
+  fun dp_text_offsets_stay_fixed_when_font_scale_and_text_size_change() = runTest {
+    val source =
+      GeoJsonSource(
+        "features",
+        GeoJsonData.Features(featureCollectionOf()),
+      )
+    val fontScale = mutableStateOf(1f)
+    val textSize = mutableStateOf(16.sp)
+    // Reuse the same offsets as font scale and text size change.
+    val offsets =
+      mapOf(
+        "dp" to textOffset((-4).dp, 12.dp),
+        "sp" to textOffset((-4).sp, 12.sp),
+        "em" to textOffset((-4).em, 12.em),
+      )
+
+    fun checkOffsets(style: ComposedStyle) {
+      for (unit in offsets.keys) {
+        val layout = style.layers[unit]!!["layout"] as JsonObject
+        val renderedSize = layout.getValue("text-size").numberValue(style.globalStateValues)
+        assertEquals(textSize.value.value * fontScale.value.toDouble(), renderedSize, 0.0001)
+        val offset = layout.getValue("text-offset").jsonArray
+        val components = offset.semiliteralOrLiteralArray()
+        val variableOffsets =
+          layout.getValue("text-variable-anchor-offset").jsonArray.semiliteralOrLiteralArray()
+        assertEquals("top", variableOffsets[0].jsonPrimitive.contentOrNull)
+        assertEquals(offset, variableOffsets[1])
+        val expectedScale =
+          when (unit) {
+            "dp" -> 1.0
+            "sp" -> fontScale.value.toDouble()
+            else -> renderedSize
+          }
+        for ((index, distance) in listOf(-4.0, 12.0).withIndex()) {
+          assertEquals(
+            distance * expectedScale,
+            components[index].numberValue(style.globalStateValues) * renderedSize,
+            0.0001,
+            unit,
+          )
+        }
+        // Ordinary DP offsets retain their original units.
+        assertEquals(
+          Json.parseToJsonElement("""["literal",[-4,12]]""").normalizeNumbers(),
+          layout.getValue("icon-offset").normalizeNumbers(),
+        )
+      }
+    }
+
+    val changed =
+      composeStyle(
+        thenChange = {
+          checkOffsets(it)
+          fontScale.value = 2f
+          textSize.value = 24.sp
+        },
+      ) {
+        CompositionLocalProvider(LocalDensity provides Density(3f, fontScale.value)) {
+          for ((unit, value) in offsets) key(unit) {
+            SymbolLayer(
+              id = unit,
+              source = source,
+              textSize = const(textSize.value),
+              textOffset = value,
+              textVariableAnchorOffset = textVariableAnchorOffset(SymbolAnchor.Top to value),
+              iconOffset = offset((-4).dp, 12.dp),
+            )
+          }
+        }
+      }
+    checkOffsets(changed)
+  }
+
+  @Test
+  fun root_font_scale_changes_one_global_without_rewriting_layer_expressions() = runTest {
+    val source =
+      GeoJsonSource(
+        "features",
+        GeoJsonData.Features(featureCollectionOf()),
+      )
+    val fontScale = mutableStateOf(1f)
+    var original: ComposedStyle? = null
+    val style =
+      composeStyle(
+        density = { Density(3f, fontScale.value) },
+        thenChange = {
+          original = it
+          fontScale.value = 2f
+        },
+      ) {
+        SymbolLayer("normal", source, textSize = const(16.sp), textOffset = textOffset(0.dp, 12.dp))
+        CompositionLocalProvider(LocalDensity provides Density(3f, 1.25f)) {
+          SymbolLayer(
+            "override",
+            source,
+            textSize = const(16.sp),
+            textOffset = textOffset(0.dp, 12.dp),
+          )
+        }
+      }
+    assertEquals(checkNotNull(original).layers, style.layers)
+    assertEquals(
+      listOf(1.0, 2.0),
+      listOf(checkNotNull(original), style).map {
+        it.globalStateValues.getValue(FontScaleGlobalState).jsonPrimitive.double
+      },
+    )
+    assertEquals(setOf(FontScaleGlobalState), style.globalStateValues.keys)
+    val normal = style.layers.getValue("normal").getValue("layout") as JsonObject
+    val override = style.layers.getValue("override").getValue("layout") as JsonObject
+    assertEquals(32.0, normal.getValue("text-size").numberValue(style.globalStateValues))
+    assertEquals(20.0, override.getValue("text-size").numberValue(style.globalStateValues))
+  }
+
+  @Test
+  fun global_text_size_and_font_scale_keep_dp_offsets_fixed() = runTest {
+    val source =
+      GeoJsonSource(
+        "features",
+        GeoJsonData.Features(featureCollectionOf()),
+      )
+    val size = org.maplibre.compose.expression.dsl.globalState("label-size").asNumber().sp
+    val binding =
+      composeStyle(density = { Density(2f, 1.5f) }) {
+        SymbolLayer("labels", source, textSize = size, textOffset = textOffset(0.dp, 12.dp))
+      }
+    val layout = binding.layers.getValue("labels").getValue("layout") as JsonObject
+    val offsetY = layout.getValue("text-offset").jsonArray.semiliteralOrLiteralArray()[1]
+    for (textSize in listOf(16f, 24f)) {
+      val globals = binding.globalStateValues + ("label-size" to JsonPrimitive(textSize))
+      val renderedSize = layout.getValue("text-size").numberValue(globals)
+      assertEquals(textSize * 1.5, renderedSize, 0.0001)
+      assertEquals(12.0, offsetY.numberValue(globals) * renderedSize, 0.0001)
+    }
+  }
+
+  @Test
+  fun zoom_text_size_keeps_interpolation_at_the_root_and_em_offsets_literal() = runTest {
+    val source =
+      GeoJsonSource(
+        "features",
+        GeoJsonData.Features(featureCollectionOf()),
+      )
+    val binding = composeStyle {
+      SymbolLayer(
+        "labels",
+        source,
+        textSize = interpolate(linear(), zoom(), 0 to const(16.sp), 10 to const(32.sp)),
+        textOffset = textOffset(1.em, 2.em),
+      )
+    }
+    val layout = binding.layers.getValue("labels").getValue("layout") as JsonObject
+    val size = layout.getValue("text-size").jsonArray
+    assertEquals("interpolate", size[0].jsonPrimitive.content)
+    assertEquals(16.0, size[4].numberValue(binding.globalStateValues))
+    assertEquals(32.0, size[6].numberValue(binding.globalStateValues))
+    assertEquals(
+      Json.parseToJsonElement("""["literal",[1,2]]""").normalizeNumbers(),
+      layout.getValue("text-offset").normalizeNumbers(),
+    )
+  }
+
+  private fun JsonArray.semiliteralOrLiteralArray(): JsonArray =
+    when (this[0].jsonPrimitive.contentOrNull) {
+      "literal",
+      "semiliteral" -> this[1].jsonArray
+      else -> error("Unexpected offset expression: $this")
+    }
+
+  private fun JsonElement.numberValue(globals: Map<String, JsonElement> = emptyMap()): Double {
+    if (this is JsonPrimitive) return double
+    val args = jsonArray
+    return when (args[0].jsonPrimitive.contentOrNull) {
+      "*" -> args[1].numberValue(globals) * args[2].numberValue(globals)
+      "/" -> args[1].numberValue(globals) / args[2].numberValue(globals)
+      "number" -> args[1].numberValue(globals)
+      "global-state" -> globals.getValue(args[1].jsonPrimitive.content).numberValue(globals)
+      else -> error("Unexpected numeric expression: $this")
+    }
+  }
+
+  @Test
+  fun keyed_layers_reorder_and_release_their_images() = runGraphicsTest { graphics ->
+    val source =
+      GeoJsonSource(
+        "features",
+        GeoJsonData.Features(featureCollectionOf()),
+      )
+    val pixels = ImageBitmap(2, 2)
+    val icon =
+      coalesce(
+        image(pixels),
+        image(pixels, isSdf = true),
+        image(ColorPainter(Color.Red), size = DpSize(2.dp, 2.dp)),
+      )
+    val imageCount = 3
+    for (remaining in listOf(listOf("c", "a"), emptyList())) {
+      val ids = mutableStateOf(listOf("a", "b", "c"))
+      var initialImageIds = emptySet<String>()
+      val binding =
+        composeStyle(
+          graphicsContext = graphics,
+          thenChange = { initial ->
+            assertEquals(ids.value, initial.layers.keys.toList())
+            assertEquals(imageCount, initial.imageIds.size)
+            initialImageIds = initial.imageIds
+            ids.value = remaining
+          },
+        ) {
+          for (id in ids.value) {
+            key(id) { SymbolLayer(id = id, source = source, iconImage = icon) }
+          }
+        }
+
+      assertEquals(remaining, binding.layers.keys.toList())
+      assertEquals(if (remaining.isEmpty()) 0 else imageCount, binding.imageIds.size)
+      assertTrue(
+        initialImageIds.containsAll(binding.imageIds),
+        "surviving nodes retain their images",
+      )
+    }
+  }
+
+  @Test
+  fun image_requests_share_preparation_and_equal_pixels_share_installed_images() =
+    runGraphicsTest { graphics ->
+      val source =
+        GeoJsonSource(
+          "features",
+          GeoJsonData.Features(featureCollectionOf()),
+        )
+      var draws = 0
+      fun painter() =
+        object : Painter() {
+          override val intrinsicSize = Size(4f, 4f)
+
+          override fun DrawScope.onDraw() {
+            draws++
+            drawRect(Color.Red)
+          }
+        }
+      val first = painter()
+      val equalPixels = painter()
+      val binding =
+        composeStyle(graphicsContext = graphics) {
+          SymbolLayer("first", source, iconImage = image(first))
+          FillLayer("shared-request", source, pattern = image(first))
+          SymbolLayer("equal-pixels", source, iconImage = image(equalPixels))
+          SymbolLayer("different-size", source, iconImage = image(first, size = DpSize(8.dp, 8.dp)))
+        }
+      fun iconId(id: String) =
+        (binding.layers.getValue(id)["layout"] as JsonObject).getValue("icon-image")
+      val pattern =
+        (binding.layers.getValue("shared-request")["paint"] as JsonObject).getValue("fill-pattern")
+      assertEquals(3, draws, "one draw per distinct painter request")
+      assertEquals(2, binding.imageIds.size)
+      assertEquals(iconId("first"), pattern)
+      assertEquals(iconId("first"), iconId("equal-pixels"))
+      assertTrue(iconId("first") != iconId("different-size"))
+    }
+
+  @Test
+  fun changing_an_expression_keeps_its_unchanged_painter_visible() = runGraphicsTest { graphics ->
+    val source =
+      GeoJsonSource(
+        "features",
+        GeoJsonData.Features(featureCollectionOf()),
+      )
+    val frame = mutableStateOf(0)
+    var draws = 0
+    val painter =
+      object : Painter() {
+        override val intrinsicSize = Size(4f, 4f)
+
+        override fun DrawScope.onDraw() {
+          draws++
+          drawRect(Color.Red)
+        }
+      }
+    var ready = false
+    var imageId: String? = null
+    composeStyle(
+      graphicsContext = graphics,
+      onRevision = { revision ->
+        if (!ready && revision.images.isNotEmpty()) imageId = revision.images.single().id
+        if (ready) {
+          assertEquals(listOf(imageId), revision.images.map { it.id })
+          val layout = revision.layers.single().definition.value["layout"] as JsonObject
+          assertTrue(layout["icon-image"] != null && layout["icon-image"] != JsonNull)
+        }
+      },
+      thenChange = {
+        assertNotNull(imageId)
+        ready = true
+        frame.value++
+      },
+    ) {
+      SymbolLayer(
+        id = "animated",
+        source = source,
+        iconImage = coalesce(image(painter), image("fallback-${frame.value}")),
+        iconSize = const(1f + frame.value * 0.1f),
+      )
+    }
+    assertEquals(1, draws)
+  }
+
+  @Test
+  fun replacing_a_painter_releases_its_image_and_never_exposes_stale_ids() =
+    runGraphicsTest { graphics ->
+      val source =
+        GeoJsonSource(
+          "features",
+          GeoJsonData.Features(featureCollectionOf()),
+        )
+      val replace = mutableStateOf(false)
+      val red = ColorPainter(Color.Red)
+      val blue = ColorPainter(Color.Blue)
+      var initialId: String? = null
+      var replacementId: String? = null
+
+      fun StyleSnapshot.iconId(): String? {
+        val layout = layers.singleOrNull()?.definition?.value?.get("layout") as? JsonObject
+        return (layout?.get("icon-image") as? JsonArray)?.get(1)?.jsonPrimitive?.contentOrNull
+      }
+
+      val binding =
+        composeStyle(
+          graphicsContext = graphics,
+          onRevision = { revision ->
+            val id = revision.iconId()
+            if (replace.value && revision.imagesPending) assertEquals(initialId, id)
+            if (id != null) {
+              val image = assertNotNull(revision.images.singleOrNull { it.id == id })
+              val pixels = IntArray(16)
+              image.image.toImageBitmap().readPixels(pixels)
+              val expected =
+                if (replace.value && !revision.imagesPending) 0xff0000ff.toInt()
+                else 0xffff0000.toInt()
+              assertEquals(List(16) { expected }, pixels.toList())
+              if (replace.value && !revision.imagesPending) replacementId = id else initialId = id
+            }
+          },
+          thenChange = {
+            assertNotNull(initialId)
+            replace.value = true
+          },
+        ) {
+          SymbolLayer(
+            id = "replaced",
+            source = source,
+            iconImage = image(if (replace.value) blue else red, size = DpSize(4.dp, 4.dp)),
+          )
+        }
+      assertEquals(setOf(assertNotNull(replacementId)), binding.imageIds)
+    }
+
+  private fun JsonElement.normalizeNumbers(): JsonElement =
+    when (this) {
+      is JsonArray -> JsonArray(map { it.normalizeNumbers() })
+      is JsonObject -> JsonObject(mapValues { (_, value) -> value.normalizeNumbers() })
+      is JsonPrimitive -> doubleOrNull?.let(::JsonPrimitive) ?: this
+    }
+}

@@ -47,7 +47,7 @@ checks every spec property of those objects against the writes in that file.
    spec name in its `Layer` properties block. Built-in and plugin wrappers share
    the same layer implementation. Follow the surrounding layer. A new enum
    belongs next to the others in
-   `lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/expressions/value/`.
+   `lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/expression/value/`.
 2. Default to the spec default. Use `nil()` when the property is optional and an
    unset value should stay absent.
 3. Add a `liveMapTest` round-trip case in `LayerPropertyRoundTripTest`.

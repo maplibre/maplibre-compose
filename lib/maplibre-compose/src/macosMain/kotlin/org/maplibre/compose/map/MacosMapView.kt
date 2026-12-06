@@ -6,9 +6,7 @@ import org.maplibre.compose.mlnffi.MacosMlnFfiSurface
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.appleRenderBackendDiagnostic
 
-@Composable
-internal actual fun mapPresentationHostIdentity(): Any =
-  org.maplibre.compose.macos.LocalAppKitMapHost.current
+@Composable internal actual fun mapPresentationHostIdentity(): Any = LocalAppKitMapHost.current
 
 @Composable
 internal actual fun rememberComposeMapPresentation(

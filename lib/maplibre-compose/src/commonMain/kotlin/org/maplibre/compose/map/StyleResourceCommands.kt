@@ -1,8 +1,8 @@
 package org.maplibre.compose.map
 
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.sources.MutableSourceHandle
-import org.maplibre.compose.sources.Source
+import org.maplibre.compose.source.MutableSourceHandle
+import org.maplibre.compose.source.Source
 import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.SourceDefinition
 import org.maplibre.compose.style.StyleContents

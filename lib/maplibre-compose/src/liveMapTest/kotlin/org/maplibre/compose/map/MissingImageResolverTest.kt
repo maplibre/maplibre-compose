@@ -14,6 +14,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.MissingIconId
 import org.maplibre.compose.testing.RecordingList
@@ -22,7 +23,6 @@ import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.missingIconStyle
 import org.maplibre.compose.testing.pumpUntilPixel
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.PreparedImage
 import org.maplibre.spatialk.geojson.Position
 
 /** MapLibre asks [MapState.missingImageResolver] for an image that the style draws and lacks. */

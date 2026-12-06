@@ -8,10 +8,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import org.maplibre.compose.DelicateMaplibreComposeApi
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.DelicateMaplibreComposeApi
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 class MapHandleAccessTest {
   @Test

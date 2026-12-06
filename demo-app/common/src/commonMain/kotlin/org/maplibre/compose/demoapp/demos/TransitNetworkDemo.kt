@@ -35,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraFit
+import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.demoapp.DefaultMapControls
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
@@ -51,7 +52,6 @@ import org.maplibre.compose.demoapp.demos.FerrySchedule.routeDepartures
 import org.maplibre.compose.demoapp.design.SectionHeader
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.overlay.MapOverlayScope
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.BoundingBox
 
 object TransitNetworkDemo : Demo {

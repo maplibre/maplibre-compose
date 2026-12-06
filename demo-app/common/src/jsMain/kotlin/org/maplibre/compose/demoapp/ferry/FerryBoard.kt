@@ -1,6 +1,6 @@
 @file:OptIn(
   kotlin.time.ExperimentalTime::class,
-  org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class,
+  org.maplibre.compose.ExperimentalMaplibreComposeApi::class,
 )
 
 package org.maplibre.compose.demoapp.ferry
@@ -40,12 +40,12 @@ import org.jetbrains.compose.web.dom.Text
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.demoapp.Protomaps
 import org.maplibre.compose.demoapp.demos.FerryMapContent
 import org.maplibre.compose.demoapp.demos.FerrySchedule
 import org.maplibre.compose.map.WebMapPresentation
 import org.maplibre.compose.map.createMapRuntime
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.Position
 import web.html.HTMLElement
 

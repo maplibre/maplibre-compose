@@ -12,7 +12,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.maplibre_logo
 import org.maplibre.compose.generated.maplibre_logo_description
-import org.maplibre.compose.util.tryOpenUri
+import org.maplibre.compose.overlay.internal.tryOpenUri
 
 /** Contains the address that [MaplibreLogo] opens when clicked. */
 public const val MaplibreWebsiteUrl: String = "https://maplibre.org/"

@@ -1,4 +1,4 @@
-@file:OptIn(org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class)
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
 
 package org.maplibre.compose.offline
 
@@ -6,8 +6,8 @@ import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.io.files.Path
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.MapRuntime
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 /** The offline packs and ambient cache that belong to this runtime. */
 public val MapRuntime.offlineStorage: OfflineStorage

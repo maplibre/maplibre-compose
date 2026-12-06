@@ -68,7 +68,7 @@ public fun ExpandingAttributionButton(
  * Attribution links in a flow layout using the Material 3 theme.
  *
  * @param attributions HTML attribution strings. See
- *   [org.maplibre.compose.sources.Source.attributionHtml].
+ *   [org.maplibre.compose.source.Source.attributionHtml].
  * @param textStyle Style of the attribution text.
  * @param linkStyles Optional style for hyperlinks. Default is primary color and underlined.
  * @param spacing The horizontal spacing between items in the flow layout.

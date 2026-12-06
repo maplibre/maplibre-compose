@@ -5,19 +5,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import org.maplibre.compose.demoapp.DemoStyle
-import org.maplibre.compose.expressions.dsl.asString
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.convertToColor
-import org.maplibre.compose.expressions.dsl.eq
-import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.textOffset
-import org.maplibre.compose.expressions.value.SymbolAnchor
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.LineLayer
-import org.maplibre.compose.layers.SymbolLayer
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.expression.dsl.asString
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.convertToColor
+import org.maplibre.compose.expression.dsl.eq
+import org.maplibre.compose.expression.dsl.feature
+import org.maplibre.compose.expression.dsl.textOffset
+import org.maplibre.compose.expression.value.SymbolAnchor
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.CircleLayer
+import org.maplibre.compose.layer.LineLayer
+import org.maplibre.compose.layer.SymbolLayer
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 
 @Composable
 internal fun FerryMapContent(network: FerrySchedule.Network, selected: String?, style: DemoStyle) {

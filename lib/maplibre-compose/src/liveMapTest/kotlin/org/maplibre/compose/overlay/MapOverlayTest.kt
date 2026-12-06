@@ -39,6 +39,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.LocalViewport
 import org.maplibre.compose.map.MapSnapshotRequest
@@ -48,7 +49,6 @@ import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.map.projectingViewport
 import org.maplibre.compose.map.viewportFor
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.Position
 
 @OptIn(ExperimentalTestApi::class)

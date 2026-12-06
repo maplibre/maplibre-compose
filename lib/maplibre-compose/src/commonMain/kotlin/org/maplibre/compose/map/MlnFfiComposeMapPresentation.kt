@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
-import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.nativeffi.loadNativeLibrary
 import org.maplibre.nativeffi.supportedRenderBackendMask
 

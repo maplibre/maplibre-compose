@@ -53,7 +53,7 @@ import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.compass
 import org.maplibre.compose.generated.compass_needle
 import org.maplibre.compose.map.LocalMapState
-import org.maplibre.compose.util.AngleMath
+import org.maplibre.compose.overlay.internal.AngleMath
 
 /**
  * A compass that points north and returns the camera to [getHomeUpdate] when it is clicked.

@@ -3,8 +3,6 @@ package org.maplibre.compose.camera
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
-import org.maplibre.compose.util.VisibleBounds
-import org.maplibre.compose.util.VisibleRegion
 import org.maplibre.spatialk.geojson.Position
 
 /**

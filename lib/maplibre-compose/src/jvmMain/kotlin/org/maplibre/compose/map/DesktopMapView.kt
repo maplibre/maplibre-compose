@@ -1,8 +1,6 @@
 package org.maplibre.compose.map
 
 import androidx.compose.runtime.Composable
-import org.maplibre.compose.desktop.LocalComposeMapPresentationHost
-import org.maplibre.compose.desktop.mapHostFactory
 
 /** Gives Compose value-based keys reference-identity semantics for physical host resources. */
 internal class ReferenceIdentityKey(private val value: Any) {
@@ -13,7 +11,7 @@ internal class ReferenceIdentityKey(private val value: Any) {
 
 @Composable
 internal actual fun mapPresentationHostIdentity(): Any =
-  ReferenceIdentityKey(LocalMlnFfiMapHostFactory.current ?: LocalComposeMapPresentationHost.current)
+  ReferenceIdentityKey(LocalMlnFfiMapHostFactory.current ?: LocalDesktopMapPresentationHost.current)
 
 @Composable
 internal actual fun rememberComposeMapPresentation(
@@ -22,7 +20,7 @@ internal actual fun rememberComposeMapPresentation(
   options: MapViewOptions,
 ): ComposeMapPresentation? {
   val hostFactory =
-    LocalMlnFfiMapHostFactory.current ?: LocalComposeMapPresentationHost.current.mapHostFactory
+    LocalMlnFfiMapHostFactory.current ?: LocalDesktopMapPresentationHost.current.mapHostFactory
   return rememberMlnFfiComposeMapPresentation(
     hostFactory = hostFactory,
     state = state,

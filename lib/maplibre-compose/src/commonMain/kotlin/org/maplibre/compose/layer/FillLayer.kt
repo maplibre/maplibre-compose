@@ -1,0 +1,142 @@
+package org.maplibre.compose.layer
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.BooleanValue
+import org.maplibre.compose.expression.value.ColorValue
+import org.maplibre.compose.expression.value.DpOffsetValue
+import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.expression.value.ImageValue
+import org.maplibre.compose.expression.value.TranslateAnchor
+import org.maplibre.compose.source.VectorSource
+import org.maplibre.compose.style.TransitionOptions
+
+/**
+ * A fill layer draws polygons from the [sourceLayer] in the given [source] in the given style as a
+ * series of polygon fills. If nothing else is specified, these will be black.
+ *
+ * @param id Unique layer name.
+ * @param source Vector data source for this layer.
+ * @param sourceLayer Layer to use from the given vector tile [source].
+ * @param minZoom The minimum zoom level for the layer. At zoom levels less than this, the layer
+ *   will be hidden. A value in the range of `[0..24]`.
+ * @param maxZoom The maximum zoom level for the layer. At zoom levels equal to or greater than
+ *   this, the layer will be hidden. A value in the range of `[0..24]`.
+ * @param filter An expression specifying conditions on source features. Only features that match
+ *   the filter are displayed. Zoom expressions in filters are only evaluated at integer zoom
+ *   levels. The expression may use feature properties. The
+ *   [feature state][org.maplibre.compose.expression.dsl.Feature.state] expression is not supported.
+ * @param visible Whether the layer should be displayed.
+ * @param sortKey Sorts features within this layer in ascending order based on this value. Features
+ *   with a higher sort key will appear above features with a lower sort key. The expression may use
+ *   feature properties.
+ * @param translate The geometry's offset relative to the [translateAnchor]. Negative numbers
+ *   indicate left and up, respectively.
+ * @param translateTransition Timing for changes to [translate]. Null uses the style's global
+ *   transition.
+ * @param translateAnchor Frame of reference for offsetting geometry.
+ *
+ *   Ignored if [translate] is not set.
+ *
+ * @param opacity Fill opacity. A value in range `[0..1]`. The expression may use feature properties
+ *   and feature state.
+ * @param opacityTransition Timing for changes to [opacity]. Null uses the style's global
+ *   transition.
+ * @param layerOpacity Opacity applied to the layer as a whole. Unlike [opacity] and the alpha of
+ *   [color], which apply per feature and accumulate where fills overlap, this value is applied once
+ *   so overlapping fills appear as a single surface. A value in range `[0..1]`.
+ * @param layerOpacityTransition Timing for changes to [layerOpacity]. Null uses the style's global
+ *   transition.
+ * @param color Fill color. The expression may use feature properties and feature state.
+ *
+ *   Ignored if [pattern] is specified.
+ *
+ * @param colorTransition Timing for changes to [color]. Null uses the style's global transition.
+ * @param pattern Image to use for drawing image fills. For seamless patterns, image width and
+ *   height must be a factor of two (2, 4, 8, ..., 512). Note that zoom-dependent expressions will
+ *   be evaluated only at integer zoom levels. The expression may use feature properties.
+ * @param patternTransition Timing for changes to [pattern]. Null uses the style's global
+ *   transition.
+ * @param antialias Whether or not the fill should be antialiased.
+ * @param outlineColor The outline color of the fill. The outline is drawn at a hairline width. The
+ *   expression may use feature properties and feature state.
+ *
+ *   Ignored if [antialias] is `false`.
+ *
+ * @param outlineColorTransition Timing for changes to [outlineColor]. Defaults to
+ *   [colorTransition], whether or not [outlineColor] is set. Null uses the style's global
+ *   transition.
+ * @param onClick Function to call when any feature in this layer has been clicked.
+ * @param onLongClick Called for a touch long press or secondary mouse click on this layer.
+ * @param onDoubleClick Called for a double tap or double click on this layer.
+ * @param hitPadding Expands tap queries to a square of this radius in dp; zero uses a point.
+ */
+@Composable
+@MaplibreComposable
+public fun FillLayer(
+  id: String,
+  source: VectorSource,
+  sourceLayer: String = "",
+  minZoom: Float = 0.0f,
+  maxZoom: Float = 24.0f,
+  filter: Expression<BooleanValue>? = null,
+  visible: Boolean = true,
+  sortKey: Expression<FloatValue>? = null,
+  translate: Expression<DpOffsetValue> = const(DpOffset.Zero),
+  translateTransition: TransitionOptions? = null,
+  translateAnchor: Expression<TranslateAnchor> = const(TranslateAnchor.Map),
+  opacity: Expression<FloatValue> = const(1f),
+  opacityTransition: TransitionOptions? = null,
+  layerOpacity: Expression<FloatValue>? = null,
+  layerOpacityTransition: TransitionOptions? = null,
+  color: Expression<ColorValue> = const(Color.Black),
+  colorTransition: TransitionOptions? = null,
+  pattern: Expression<ImageValue?>? = null,
+  patternTransition: TransitionOptions? = null,
+  antialias: Expression<BooleanValue> = const(true),
+  outlineColor: Expression<ColorValue> = color,
+  outlineColorTransition: TransitionOptions? = colorTransition,
+  onClick: FeaturesClickHandler? = null,
+  onLongClick: FeaturesClickHandler? = null,
+  onDoubleClick: FeaturesClickHandler? = null,
+  hitPadding: Dp = 0.dp,
+) {
+
+  Layer(
+    id = id,
+    source = source,
+    type = "fill",
+    onClick = onClick,
+    onLongClick = onLongClick,
+    onDoubleClick = onDoubleClick,
+    hitPadding = hitPadding,
+  ) {
+    root("source-layer", JsonPrimitive(sourceLayer))
+    root("minzoom", JsonPrimitive(minZoom))
+    root("maxzoom", JsonPrimitive(maxZoom))
+    root("filter", filter)
+    layout("visibility", JsonPrimitive(if (visible) "visible" else "none"))
+    layout("fill-sort-key", sortKey)
+    paint("fill-antialias", antialias)
+    paint("fill-opacity", opacity)
+    paintTransition("fill-opacity", opacityTransition)
+    paint("fill-layer-opacity", layerOpacity)
+    paintTransition("fill-layer-opacity", layerOpacityTransition)
+    paint("fill-color", color)
+    paintTransition("fill-color", colorTransition)
+    paint("fill-outline-color", outlineColor)
+    paintTransition("fill-outline-color", outlineColorTransition)
+    paint("fill-translate", translate)
+    paintTransition("fill-translate", translateTransition)
+    paint("fill-translate-anchor", translateAnchor)
+    paint("fill-pattern", pattern)
+    paintTransition("fill-pattern", patternTransition)
+  }
+}

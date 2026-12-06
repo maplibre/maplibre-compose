@@ -9,11 +9,11 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.setImage
-import org.maplibre.compose.util.PreparedImage
 
 /** How the map state calls its [MissingImageResolver] for the images that the engine reports. */
 class MissingImageResolutionTest {

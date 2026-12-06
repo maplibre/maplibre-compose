@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.isSpecified
 import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.util.toScreenPoint
+import org.maplibre.compose.map.internal.toScreenPoint
 import org.maplibre.nativeffi.GestureDelta
 import org.maplibre.nativeffi.GestureDeltaEnd
 import org.maplibre.nativeffi.GestureFling

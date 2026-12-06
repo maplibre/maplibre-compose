@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlinx.coroutines.withContext
-import org.maplibre.compose.util.imageBitmapContext
-import org.maplibre.compose.util.toImageBitmap
+import org.maplibre.compose.style.internal.imageBitmapContext
+import org.maplibre.compose.style.internal.toImageBitmap
 
 internal fun validatePainterSize(painter: Painter, size: DpSize?) {
   val dimensions =

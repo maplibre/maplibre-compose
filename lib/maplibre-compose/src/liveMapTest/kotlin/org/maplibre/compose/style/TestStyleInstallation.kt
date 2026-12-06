@@ -1,7 +1,7 @@
 package org.maplibre.compose.style
 
-import org.maplibre.compose.layers.TestLayer
-import org.maplibre.compose.sources.Source
+import org.maplibre.compose.layer.TestLayer
+import org.maplibre.compose.source.Source
 
 internal fun MlnFfiStyleBinding.install(source: Source): SourceInstallation =
   SourceInstallation(this, source.definition())

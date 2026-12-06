@@ -5,15 +5,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.maplibre.compose.layers.TestLayer
+import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.map.FakeImageBitmap
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceProvider
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
-import org.maplibre.compose.sources.ImageSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.source.ImageSource
+import org.maplibre.compose.source.PositionQuad
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.MlnFfiMapFixture
 import org.maplibre.compose.testing.RgbaPixel
@@ -21,8 +22,6 @@ import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.pumpUntilPixel
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.PositionQuad
-import org.maplibre.compose.util.PreparedImage
 import org.maplibre.spatialk.geojson.Position
 
 class SourceInstallationTest {

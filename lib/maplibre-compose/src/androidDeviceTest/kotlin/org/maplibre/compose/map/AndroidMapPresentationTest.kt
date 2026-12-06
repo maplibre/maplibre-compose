@@ -39,21 +39,21 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.mapInput
-import org.maplibre.compose.layers.BackgroundLayer
-import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.layer.BackgroundLayer
+import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.include
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 /** Exercises the public presenter with a real buffer consumer, without a Compose UI host. */
 class AndroidMapPresentationTest {

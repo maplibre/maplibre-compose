@@ -24,10 +24,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
+import org.maplibre.compose.internal.throwCleanupFailures
 import org.maplibre.compose.mlnffi.AppleMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.appleRenderBackendDiagnostic
-import org.maplibre.compose.util.throwCleanupFailures
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSThread
 import platform.QuartzCore.CAMetalLayer

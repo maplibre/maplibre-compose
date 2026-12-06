@@ -1,6 +1,6 @@
 package org.maplibre.compose.interaction
 
-import org.maplibre.compose.layers.FeaturesClickHandler
+import org.maplibre.compose.layer.FeaturesClickHandler
 
 /**
  * Whether map click handling continues after a map callback or [FeaturesClickHandler].

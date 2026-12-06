@@ -14,10 +14,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapSnapshotException
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.util.MaplibreComposable
 
 @Composable
 fun ShareMapButton(

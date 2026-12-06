@@ -5,9 +5,9 @@ package org.maplibre.compose.mlnffi
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.nativeffi.FramePacingOptions
 
 /**

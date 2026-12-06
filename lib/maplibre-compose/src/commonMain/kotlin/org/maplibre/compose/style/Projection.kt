@@ -3,11 +3,11 @@ package org.maplibre.compose.style
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.ProjectionType
-import org.maplibre.compose.expressions.value.ProjectionValue
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.ProjectionType
+import org.maplibre.compose.expression.value.ProjectionValue
 
 /**
  * The style's map projection.

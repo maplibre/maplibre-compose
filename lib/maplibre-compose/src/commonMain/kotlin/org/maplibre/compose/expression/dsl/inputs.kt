@@ -1,0 +1,36 @@
+package org.maplibre.compose.expression.dsl
+
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.value.AnyValue
+import org.maplibre.compose.expression.value.FloatValue
+
+/**
+ * Gets the current zoom level. Note that in layer style properties, [zoom] may only appear as the
+ * input to a top-level [step] or [interpolate] (, [interpolateHcl], [interpolateLab], ...)
+ * expression.
+ */
+public fun zoom(): Expression<FloatValue> = call("zoom")
+
+/**
+ * Gets the kernel density estimation of a pixel in a heatmap layer, which is a relative measure of
+ * how many data points are crowded around a particular pixel. Can only be used in the expression
+ * for the `color` parameter in a HeatmapLayer
+ * [HeatmapLayer][org.maplibre.compose.layer.HeatmapLayer].
+ */
+public fun heatmapDensity(): Expression<FloatValue> = call("heatmap-density")
+
+/**
+ * Gets the elevation of a pixel in meters. Can only be used in the expression for the `color`
+ * parameter in a [ColorReliefLayer][org.maplibre.compose.layer.ColorReliefLayer].
+ */
+public fun elevation(): Expression<FloatValue> = call("elevation")
+
+/**
+ * Evaluates to null when [key] has no value.
+ *
+ * Use assertions such as [asBoolean], [asNumber], or [asString], or a conversion such as
+ * [convertToColor], to give the runtime value a type and fallback. Set values through
+ * [org.maplibre.compose.map.MapStyleState.globalState]. The base style's root `state` object
+ * supplies defaults; replacing the base style resets all runtime values.
+ */
+public fun globalState(key: String): Expression<AnyValue?> = call("global-state", const(key))

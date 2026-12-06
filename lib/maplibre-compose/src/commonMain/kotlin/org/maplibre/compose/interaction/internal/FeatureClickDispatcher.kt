@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.FeaturesClickHandler
+import org.maplibre.compose.layer.FeaturesClickHandler
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.StyleSnapshot

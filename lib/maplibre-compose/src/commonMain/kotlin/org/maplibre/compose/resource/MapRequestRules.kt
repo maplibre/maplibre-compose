@@ -1,11 +1,11 @@
 package org.maplibre.compose.resource
 
 import androidx.compose.runtime.Immutable
+import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.MapOptionsDsl
 import org.maplibre.compose.resource.internal.UrlGlob
 import org.maplibre.compose.resource.internal.appendQuery
 import org.maplibre.compose.resource.internal.encodeQuery
-import org.maplibre.compose.util.formatToString
 
 /**
  * A request interceptor that adds fixed query parameters and HTTP headers to the requests whose URL

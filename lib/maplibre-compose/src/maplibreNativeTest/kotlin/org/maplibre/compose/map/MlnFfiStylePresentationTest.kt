@@ -6,10 +6,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.TestLayer
-import org.maplibre.compose.layers.asLayerProperty
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.TestLayer
+import org.maplibre.compose.layer.asLayerProperty
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
 import org.maplibre.compose.style.BaseStyle

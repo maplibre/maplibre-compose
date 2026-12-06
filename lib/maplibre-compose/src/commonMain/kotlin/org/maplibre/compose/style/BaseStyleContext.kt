@@ -1,7 +1,7 @@
 package org.maplibre.compose.style
 
-import org.maplibre.compose.layers.LayerSummary
-import org.maplibre.compose.sources.Source
+import org.maplibre.compose.layer.LayerSummary
+import org.maplibre.compose.source.Source
 
 /**
  * What a style composition reads from the loaded style it declares content for: the base style's

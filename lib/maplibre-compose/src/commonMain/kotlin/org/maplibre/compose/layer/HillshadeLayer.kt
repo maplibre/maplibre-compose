@@ -1,0 +1,102 @@
+package org.maplibre.compose.layer
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.ColorValue
+import org.maplibre.compose.expression.value.FloatOrVectorValue
+import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.expression.value.HillshadeMethod
+import org.maplibre.compose.expression.value.IlluminationAnchor
+import org.maplibre.compose.expression.value.RasterResampling
+import org.maplibre.compose.source.RasterDemTileSource
+import org.maplibre.compose.style.TransitionOptions
+
+/**
+ * Client-side hillshading visualization based on DEM data. The implementation supports Mapbox
+ * Terrain RGB, Mapzen Terrarium tiles and custom encodings.
+ *
+ * @param id Unique layer name.
+ * @param source Raster DEM data source for this layer.
+ * @param minZoom The minimum zoom level for the layer. At zoom levels less than this, the layer
+ *   will be hidden. A value in the range of `[0..24]`.
+ * @param maxZoom The maximum zoom level for the layer. At zoom levels equal to or greater than
+ *   this, the layer will be hidden. A value in the range of `[0..24]`.
+ * @param visible Whether the layer should be displayed.
+ * @param shadowColor The shading color of areas that face away from the light source.
+ * @param shadowColorTransition Timing for changes to [shadowColor]. Null uses the style's global
+ *   transition.
+ * @param highlightColor The shading color of areas that faces towards the light source.
+ * @param highlightColorTransition Timing for changes to [highlightColor]. Null uses the style's
+ *   global transition.
+ * @param accentColor The shading color used to accentuate rugged terrain like sharp cliffs and
+ *   gorges.
+ * @param accentColorTransition Timing for changes to [accentColor]. Null uses the style's global
+ *   transition.
+ * @param method The hillshade algorithm to use.
+ * @param illuminationDirection The direction of the light source used to generate the hillshading
+ *   in degrees. A value in the range of `[0..360)`. `0` means the top of the viewport or north,
+ *   depending on the value of [illuminationAnchor]. Pass a list of directions, one per light
+ *   source, when [method] is [HillshadeMethod.Multidirectional].
+ * @param illuminationAltitude The altitude of the light source, in degrees. `0` is sunset and `90`
+ *   is noon. Pass a list of altitudes, one per light source, when [method] is
+ *   [HillshadeMethod.Multidirectional].
+ * @param illuminationAnchor Direction of light source when map is rotated. See
+ *   [illuminationDirection].
+ * @param exaggeration Intensity of the hillshade. A value in the range of `[0..1]`.
+ * @param exaggerationTransition Timing for changes to [exaggeration]. Null uses the style's global
+ *   transition.
+ * @param resampling The resampling/interpolation method to use for overscaling, also known as
+ *   texture magnification filter.
+ */
+@Composable
+@MaplibreComposable
+public fun HillshadeLayer(
+  id: String,
+  source: RasterDemTileSource,
+  minZoom: Float = 0.0f,
+  maxZoom: Float = 24.0f,
+  visible: Boolean = true,
+  shadowColor: Expression<ColorValue> = const(Color.Black),
+  shadowColorTransition: TransitionOptions? = null,
+  highlightColor: Expression<ColorValue> = const(Color.White),
+  highlightColorTransition: TransitionOptions? = null,
+  accentColor: Expression<ColorValue> = const(Color.Black),
+  accentColorTransition: TransitionOptions? = null,
+  method: Expression<HillshadeMethod> = const(HillshadeMethod.Standard),
+  illuminationDirection: Expression<FloatOrVectorValue<Number>> = const(355f),
+  illuminationAltitude: Expression<FloatOrVectorValue<Number>> = const(45f),
+  illuminationAnchor: Expression<IlluminationAnchor> = const(IlluminationAnchor.Viewport),
+  exaggeration: Expression<FloatValue> = const(0.5f),
+  exaggerationTransition: TransitionOptions? = null,
+  resampling: Expression<RasterResampling>? = null,
+) {
+
+  Layer(
+    id = id,
+    source = source,
+    type = "hillshade",
+    onClick = null,
+    onLongClick = null,
+  ) {
+    root("minzoom", JsonPrimitive(minZoom))
+    root("maxzoom", JsonPrimitive(maxZoom))
+    layout("visibility", JsonPrimitive(if (visible) "visible" else "none"))
+    paint("hillshade-method", method)
+    paint("hillshade-illumination-direction", illuminationDirection)
+    paint("hillshade-illumination-altitude", illuminationAltitude)
+    paint("hillshade-illumination-anchor", illuminationAnchor)
+    paint("hillshade-exaggeration", exaggeration)
+    paintTransition("hillshade-exaggeration", exaggerationTransition)
+    paint("resampling", resampling)
+    paint("hillshade-shadow-color", shadowColor)
+    paintTransition("hillshade-shadow-color", shadowColorTransition)
+    paint("hillshade-highlight-color", highlightColor)
+    paintTransition("hillshade-highlight-color", highlightColorTransition)
+    paint("hillshade-accent-color", accentColor)
+    paintTransition("hillshade-accent-color", accentColorTransition)
+  }
+}

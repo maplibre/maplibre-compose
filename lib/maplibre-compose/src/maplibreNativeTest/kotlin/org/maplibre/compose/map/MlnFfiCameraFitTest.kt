@@ -7,9 +7,9 @@ import kotlin.test.assertFalse
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.nativeffi.CameraOptions
 
 class MlnFfiCameraFitTest {

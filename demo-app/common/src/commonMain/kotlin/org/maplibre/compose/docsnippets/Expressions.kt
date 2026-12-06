@@ -6,24 +6,24 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import org.maplibre.compose.expressions.dsl.asNumber
-import org.maplibre.compose.expressions.dsl.condition
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.eq
-import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.gte
-import org.maplibre.compose.expressions.dsl.interpolate
-import org.maplibre.compose.expressions.dsl.linear
-import org.maplibre.compose.expressions.dsl.neq
-import org.maplibre.compose.expressions.dsl.nil
-import org.maplibre.compose.expressions.dsl.step
-import org.maplibre.compose.expressions.dsl.switch
-import org.maplibre.compose.expressions.dsl.zoom
-import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.expression.dsl.asNumber
+import org.maplibre.compose.expression.dsl.condition
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.eq
+import org.maplibre.compose.expression.dsl.feature
+import org.maplibre.compose.expression.dsl.gte
+import org.maplibre.compose.expression.dsl.interpolate
+import org.maplibre.compose.expression.dsl.linear
+import org.maplibre.compose.expression.dsl.neq
+import org.maplibre.compose.expression.dsl.nil
+import org.maplibre.compose.expression.dsl.step
+import org.maplibre.compose.expression.dsl.switch
+import org.maplibre.compose.expression.dsl.zoom
+import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 
 @Composable
 fun Expressions() {

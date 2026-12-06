@@ -4,15 +4,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.layers.LocationPuckLayer as CoreLocationPuckLayer
-import org.maplibre.compose.layers.LocationPuckStyle
+import org.maplibre.compose.layer.LocationPuckLayer as CoreLocationPuckLayer
+import org.maplibre.compose.layer.LocationPuckStyle
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.rememberDefaultHeadingProvider
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.Length
@@ -42,7 +42,7 @@ public object LocationPuckDefaults {
 }
 
 /**
- * [org.maplibre.compose.layers.LocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and
+ * [org.maplibre.compose.layer.LocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and
  * behavior match the core overload.
  */
 @Composable
@@ -83,7 +83,7 @@ public fun LocationPuckLayer(
 }
 
 /**
- * [org.maplibre.compose.layers.LocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and
+ * [org.maplibre.compose.layer.LocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and
  * behavior match the core overload.
  */
 @Composable

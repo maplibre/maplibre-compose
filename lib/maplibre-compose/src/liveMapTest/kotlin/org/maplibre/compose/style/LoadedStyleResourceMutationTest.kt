@@ -9,12 +9,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.TestLayer
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.map.StyleLoadState
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
-import org.maplibre.compose.sources.GeoJsonSourceHandle
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.source.GeoJsonSourceHandle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture

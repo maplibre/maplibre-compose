@@ -9,9 +9,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.FloatValue
-import org.maplibre.compose.expressions.value.IlluminationAnchor
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.expression.value.IlluminationAnchor
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture

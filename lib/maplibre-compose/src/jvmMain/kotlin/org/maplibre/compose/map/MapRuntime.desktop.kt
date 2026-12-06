@@ -1,8 +1,8 @@
 package org.maplibre.compose.map
 
 import kotlinx.io.files.Path
-import org.maplibre.compose.desktop.desktopCachePath
-import org.maplibre.compose.desktop.inferredApplicationId
+import org.maplibre.compose.map.internal.desktop.desktopCachePath
+import org.maplibre.compose.map.internal.desktop.inferredApplicationId
 
 /** `maplibre-cache.db` in a per-user cache directory named after the process main class package. */
 internal actual fun defaultCacheFile(): Path =

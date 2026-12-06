@@ -19,6 +19,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.FontScaleGlobalState
 import org.maplibre.compose.style.LayerDefinition
@@ -27,7 +28,6 @@ import org.maplibre.compose.style.StyleContent
 import org.maplibre.compose.style.StyleNode
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.resolveFor
-import org.maplibre.compose.util.MaplibreComposable
 
 /** What a style composition declared in one revision, read as the engine receives it. */
 internal class ComposedStyle(val revision: StyleSnapshot) {

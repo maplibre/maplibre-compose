@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import org.maplibre.compose.material3.util.backgroundColorFor
+import org.maplibre.compose.material3.internal.backgroundColorFor
 import org.maplibre.compose.overlay.DisappearingScaleBar as BaseDisappearingScaleBar
 import org.maplibre.compose.overlay.ScaleBar as BaseScaleBar
 import org.maplibre.compose.overlay.ScaleBarDefaults

@@ -3,19 +3,19 @@ package org.maplibre.compose.style
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.asNumber
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.div
-import org.maplibre.compose.expressions.dsl.dp
-import org.maplibre.compose.expressions.dsl.exponential
-import org.maplibre.compose.expressions.dsl.globalState
-import org.maplibre.compose.expressions.dsl.interpolate
-import org.maplibre.compose.expressions.dsl.times
-import org.maplibre.compose.expressions.dsl.zoom
-import org.maplibre.compose.expressions.value.DpValue
-import org.maplibre.compose.expressions.value.FloatValue
-import org.maplibre.compose.util.metersPerDpAtLatitude
+import org.maplibre.compose.camera.internal.metersPerDpAtLatitude
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.asNumber
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.div
+import org.maplibre.compose.expression.dsl.dp
+import org.maplibre.compose.expression.dsl.exponential
+import org.maplibre.compose.expression.dsl.globalState
+import org.maplibre.compose.expression.dsl.interpolate
+import org.maplibre.compose.expression.dsl.times
+import org.maplibre.compose.expression.dsl.zoom
+import org.maplibre.compose.expression.value.DpValue
+import org.maplibre.compose.expression.value.FloatValue
 
 /** Meters per dp at zoom 0 and the camera's latitude, from which zoom curves derive the rest. */
 internal const val GroundScaleGlobalState = "${InternalGlobalStatePrefix}meters-per-dp-at-zoom-0"

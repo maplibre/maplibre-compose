@@ -14,9 +14,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MlnFfiBackgroundDispatcher
-import org.maplibre.compose.util.rethrowIfFatal
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.ResourceErrorReason
 import org.maplibre.nativeffi.ResourceLoadingMethod

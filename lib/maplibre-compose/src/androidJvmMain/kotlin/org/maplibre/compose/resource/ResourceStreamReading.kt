@@ -3,7 +3,7 @@ package org.maplibre.compose.resource
 import java.io.FileNotFoundException
 import java.net.URI
 import java.net.URISyntaxException
-import org.maplibre.compose.util.rethrowIfFatal
+import org.maplibre.compose.internal.rethrowIfFatal
 
 /**
  * Runs [read] and turns a non-fatal failure into an [MlnFfiResourceReadException]. A

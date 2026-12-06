@@ -1,4 +1,4 @@
-@file:OptIn(org.maplibre.compose.util.DelicateMaplibreComposeApi::class)
+@file:OptIn(org.maplibre.compose.DelicateMaplibreComposeApi::class)
 
 package org.maplibre.compose.map
 

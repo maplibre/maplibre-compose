@@ -20,20 +20,20 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.resource.MapResourceError
 import org.maplibre.compose.resource.MapResourceLoad
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
-import org.maplibre.compose.sources.GeoJsonSourceHandle
-import org.maplibre.compose.sources.VectorTileSource
-import org.maplibre.compose.sources.VectorTileSourceHandle
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.source.GeoJsonSourceHandle
+import org.maplibre.compose.source.VectorTileSource
+import org.maplibre.compose.source.VectorTileSourceHandle
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.setImage
-import org.maplibre.compose.util.PreparedImage
 
 /** How a snapshotter publishes its style state, on a real offscreen runtime. */
 class SnapshotStyleStateTest {

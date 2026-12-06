@@ -4,8 +4,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.LayerSummary
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.logging.MapLog
 
 /**

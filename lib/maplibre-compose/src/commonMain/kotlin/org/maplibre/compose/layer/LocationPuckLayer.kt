@@ -1,0 +1,283 @@
+package org.maplibre.compose.layer
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.time.Duration
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.interaction.ClickEvent
+import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.location.LocationState
+import org.maplibre.compose.location.mostAccurateBearingMeasurement
+import org.maplibre.compose.location.rememberDefaultHeadingProvider
+import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.spatialk.geojson.Position
+import org.maplibre.spatialk.units.Bearing
+import org.maplibre.spatialk.units.Length
+import org.maplibre.spatialk.units.Rotation
+import org.maplibre.spatialk.units.extensions.inDegrees
+import org.maplibre.spatialk.units.extensions.inMeters
+
+/**
+ * Draws the latest location and the most accurate course or device heading from [locationState].
+ *
+ * Retained measurements remain visible when tracking stops. The layer does not apply stale styling
+ * or an accuracy threshold. Use the value overload for other display policies. Other parameters
+ * behave as in the [Position] overload.
+ *
+ * @param locationState By default, remembers lifecycle-aware location and heading providers.
+ *   Permission is never requested automatically. Pass a hoisted [rememberLocationState] to request
+ *   permission, inspect provider status, share measurements with camera tracking, or supply a
+ *   custom provider.
+ */
+@Composable
+@MaplibreComposable
+public fun LocationPuckLayer(
+  id: String,
+  locationState: LocationState =
+    rememberLocationState(headingProvider = rememberDefaultHeadingProvider()),
+  minZoom: Float = 0f,
+  maxZoom: Float = 24f,
+  visible: Boolean = true,
+  style: LocationPuckStyle = LocationPuckStyle.Standard,
+  locationTransition: TransitionOptions = TransitionOptions(),
+  bearingTransition: TransitionOptions = locationTransition,
+  accuracyRadiusTransition: TransitionOptions = locationTransition,
+  bearingAccuracyTransition: TransitionOptions = bearingTransition,
+  onClick: (ClickEvent.() -> ClickResult)? = null,
+  onLongClick: (ClickEvent.() -> ClickResult)? = null,
+  onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
+  hitPadding: Dp = 0.dp,
+) {
+  val measurement = locationState.mostAccurateBearingMeasurement()
+  LocationPuckLayer(
+    id = id,
+    location = locationState.lastLocation?.position,
+    bearing = measurement?.bearing,
+    bearingAccuracy = measurement?.accuracy,
+    accuracyRadius = locationState.lastLocation?.horizontalAccuracy,
+    minZoom = minZoom,
+    maxZoom = maxZoom,
+    visible = visible,
+    style = style,
+    locationTransition = locationTransition,
+    bearingTransition = bearingTransition,
+    accuracyRadiusTransition = accuracyRadiusTransition,
+    bearingAccuracyTransition = bearingAccuracyTransition,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    onDoubleClick = onDoubleClick,
+    hitPadding = hitPadding,
+  )
+}
+
+/**
+ * Draws a location as a puck, with an arrow and an accuracy sector for its bearing and a circle for
+ * its horizontal accuracy, as [style] says.
+ *
+ * The first location appears immediately; later measurements animate with the supplied transition
+ * options. Bearing and longitude changes take the shortest path across north and the antimeridian.
+ *
+ * Click handlers target the puck and the bearing arrow where they show, but not the shadow, the
+ * accuracy circle, or the bearing's accuracy sector. Handlers run with the [ClickEvent] as their
+ * receiver, so they can read where and how the click happened. Return [ClickResult.Pass] to
+ * continue to layers below or [ClickResult.Consume] to stop dispatch.
+ *
+ * @param id Unique layer ID.
+ * @param location Position of the puck, or null to hide it. Altitude is not rendered. A null
+ *   [location] removes the puck and resets its animation history.
+ * @param bearing The heading that the arrow and the sector point along, clockwise from north. Null
+ *   hides the arrow and the sector. Its first available value appears immediately.
+ * @param accuracyRadius Horizontal error radius, or null to hide the circle.
+ * @param bearingAccuracy Angular error on either side of [bearing]. For example, 15 degrees draws a
+ *   30-degree sector. Values at least 180 degrees draw a full circle; zero hides it. Must be finite
+ *   and nonnegative. Null accuracy or bearing hides the sector immediately; its first complete
+ *   measurement appears immediately.
+ * @param minZoom Minimum visible zoom, inclusive.
+ * @param maxZoom Maximum visible zoom, exclusive.
+ * @param visible Whether to draw the puck.
+ * @param style The puck's sizes and colors.
+ * @param locationTransition Duration and delay for position changes.
+ * @param bearingTransition Bearing transition timing, defaulting to [locationTransition].
+ * @param accuracyRadiusTransition Accuracy transition timing, defaulting to [locationTransition].
+ * @param bearingAccuracyTransition Timing for changes to the sector's angle, defaulting to
+ *   [bearingTransition].
+ * @param onClick Called when the puck or the arrow is clicked.
+ * @param onLongClick Called for a touch long press or secondary mouse click.
+ * @param onDoubleClick Called for a double tap or double click.
+ * @param hitPadding Expands tap queries to a square of this radius in dp; zero uses a point.
+ */
+@Composable
+@MaplibreComposable
+public fun LocationPuckLayer(
+  id: String,
+  location: Position?,
+  bearing: Bearing? = null,
+  accuracyRadius: Length? = null,
+  bearingAccuracy: Rotation? = null,
+  minZoom: Float = 0f,
+  maxZoom: Float = 24f,
+  visible: Boolean = true,
+  style: LocationPuckStyle = LocationPuckStyle.Standard,
+  locationTransition: TransitionOptions = TransitionOptions(),
+  bearingTransition: TransitionOptions = locationTransition,
+  accuracyRadiusTransition: TransitionOptions = locationTransition,
+  bearingAccuracyTransition: TransitionOptions = bearingTransition,
+  onClick: (ClickEvent.() -> ClickResult)? = null,
+  onLongClick: (ClickEvent.() -> ClickResult)? = null,
+  onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
+  hitPadding: Dp = 0.dp,
+) {
+  require(
+    accuracyRadius == null || (accuracyRadius.inMeters.isFinite() && accuracyRadius.inMeters >= 0),
+  ) {
+    "accuracyRadius must be finite and nonnegative, was $accuracyRadius"
+  }
+  require(
+    bearingAccuracy == null ||
+      (bearingAccuracy.inDegrees.isFinite() && bearingAccuracy.inDegrees >= 0),
+  ) {
+    "bearingAccuracy must be finite and nonnegative, was $bearingAccuracy"
+  }
+  require(hitPadding.value.isFinite() && hitPadding.value >= 0f) {
+    "hitPadding must be finite and nonnegative, was $hitPadding"
+  }
+  if (location == null) return
+  key(id) {
+    ComposeLocationPuck(
+      id = id,
+      location = location,
+      bearing = bearing,
+      accuracyRadius = accuracyRadius,
+      bearingAccuracy = bearingAccuracy,
+      minZoom = minZoom,
+      maxZoom = maxZoom,
+      visible = visible,
+      style = style,
+      locationTransition = locationTransition,
+      bearingTransition = bearingTransition,
+      accuracyRadiusTransition = accuracyRadiusTransition,
+      bearingAccuracyTransition = bearingAccuracyTransition,
+      onClick = onClick,
+      onLongClick = onLongClick,
+      onDoubleClick = onDoubleClick,
+      hitPadding = hitPadding,
+    )
+  }
+}
+
+/** The layer type that MapLibre Native registers for the puck. */
+internal const val LocationPuckLayerType = "org.maplibre.location-puck"
+
+@Composable
+@MaplibreComposable
+private fun ComposeLocationPuck(
+  id: String,
+  location: Position,
+  bearing: Bearing?,
+  accuracyRadius: Length?,
+  bearingAccuracy: Rotation?,
+  minZoom: Float,
+  maxZoom: Float,
+  visible: Boolean,
+  style: LocationPuckStyle,
+  locationTransition: TransitionOptions,
+  bearingTransition: TransitionOptions,
+  accuracyRadiusTransition: TransitionOptions,
+  bearingAccuracyTransition: TransitionOptions,
+  onClick: (ClickEvent.() -> ClickResult)?,
+  onLongClick: (ClickEvent.() -> ClickResult)?,
+  onDoubleClick: (ClickEvent.() -> ClickResult)?,
+  hitPadding: Dp,
+) {
+  val history = remember { PuckHistory() }
+  // A part's first measurement appears at once; later ones animate.
+  val bearingTiming =
+    remember(bearing, bearingTransition) {
+      if (history.bearingAvailable && bearing != null) bearingTransition else Immediately
+    }
+  val accuracyTiming =
+    remember(accuracyRadius, accuracyRadiusTransition) {
+      if (history.accuracyAvailable && accuracyRadius != null) accuracyRadiusTransition
+      else Immediately
+    }
+  val sectorAvailable = bearing != null && bearingAccuracy != null
+  val sectorTiming =
+    remember(sectorAvailable, bearingAccuracy, bearingAccuracyTransition) {
+      if (history.sectorAvailable && sectorAvailable) bearingAccuracyTransition else Immediately
+    }
+  SideEffect {
+    history.sectorAvailable = sectorAvailable
+    history.bearingAvailable = bearing != null
+    history.accuracyAvailable = accuracyRadius != null
+  }
+  Layer(
+    id = id,
+    type = LocationPuckLayerType,
+    onClick = onClick?.asFeaturesClickHandler(),
+    onLongClick = onLongClick?.asFeaturesClickHandler(),
+    onDoubleClick = onDoubleClick?.asFeaturesClickHandler(),
+    hitPadding = hitPadding,
+  ) {
+    root("minzoom", JsonPrimitive(minZoom))
+    root("maxzoom", JsonPrimitive(maxZoom))
+    layout("visibility", JsonPrimitive(if (visible) "visible" else "none"))
+    paintTransition("puck-position", locationTransition)
+    paintTransition("puck-bearing", bearingTiming)
+    paintTransition("puck-accuracy-radius", accuracyTiming)
+    paintTransition("puck-bearing-accuracy", sectorTiming)
+    // The arrow shows as soon as there's a bearing and hides as soon as there's none.
+    paintTransition("puck-bearing-visible", TransitionOptions(duration = Duration.ZERO))
+    paint(
+      "puck-position",
+      JsonArray(listOf(JsonPrimitive(location.longitude), JsonPrimitive(location.latitude))),
+    )
+    paint("puck-bearing", number(bearing?.let { (it - Bearing.North).inDegrees } ?: 0.0))
+    paint("puck-bearing-visible", JsonPrimitive(bearing != null))
+    paint(
+      "puck-bearing-accuracy",
+      number(if (sectorAvailable) bearingAccuracy.inDegrees.coerceAtMost(180.0) else 0.0),
+    )
+    paint("puck-accuracy-radius", number(accuracyRadius?.inMeters ?: 0.0))
+    paint("puck-radius", size(style.radius))
+    paint("puck-color", const(style.color))
+    paint("puck-border-width", size(style.borderWidth))
+    paint("puck-border-color", const(style.borderColor))
+    paint("puck-shadow-radius", size(style.shadowRadius))
+    paint("puck-shadow-color", const(style.shadowColor))
+    paint("puck-bearing-radius", size(style.bearingRadius))
+    paint("puck-bearing-arrow-color", const(style.bearingArrowColor))
+    paint("puck-bearing-accuracy-radius", size(style.bearingAccuracyRadius))
+    paint("puck-bearing-accuracy-color", const(style.bearingAccuracyColor))
+    paint("puck-accuracy-color", const(style.accuracyColor))
+    paint("puck-accuracy-border-width", size(style.accuracyBorderWidth))
+    paint("puck-accuracy-border-color", const(style.accuracyBorderColor))
+    paint("puck-perspective-compensation", number(style.perspectiveCompensation.toDouble()))
+    paint("puck-tilt-displacement", size(style.tiltDisplacement))
+  }
+}
+
+private val Immediately = TransitionOptions(Duration.ZERO)
+
+private fun number(value: Double) = JsonPrimitive(value)
+
+/** Logical pixels, as the puck's sizes are. */
+private fun size(value: Dp) = JsonPrimitive(value.value.toDouble())
+
+private class PuckHistory {
+  var bearingAvailable: Boolean = false
+  var accuracyAvailable: Boolean = false
+  var sectorAvailable: Boolean = false
+}
+
+internal fun (ClickEvent.() -> ClickResult).asFeaturesClickHandler(): FeaturesClickHandler {
+  val onClick = this
+  return { onClick(this) }
+}

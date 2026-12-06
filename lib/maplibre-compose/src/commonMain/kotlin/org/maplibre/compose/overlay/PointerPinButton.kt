@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import org.maplibre.compose.util.proportionalPadding
+import org.maplibre.compose.overlay.internal.proportionalPadding
 import org.maplibre.spatialk.geojson.Position
 
 /**

@@ -9,8 +9,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.ImageStretch
-import org.maplibre.compose.util.PreparedImage
 import org.maplibre.nativeffi.ImageContent
 import org.maplibre.nativeffi.ImageStretch as FfiImageStretch
 
