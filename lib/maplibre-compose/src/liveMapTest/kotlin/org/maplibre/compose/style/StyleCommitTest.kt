@@ -90,7 +90,7 @@ class StyleCommitTest {
 
   private class Fixture(private val scope: TestScope) : AutoCloseable {
     val revisions = mutableListOf<StyleSnapshot>()
-    val root = StyleNode(RecordingStyleBinding(), scope.backgroundScope)
+    val root = StyleNode(BaseStyleContext(), scope.backgroundScope)
     private val clock = BroadcastFrameClock()
     private val recomposer = Recomposer(scope.backgroundScope.coroutineContext + clock)
     private val composition = Composition(MapNodeApplier(root), recomposer)

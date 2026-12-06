@@ -70,7 +70,7 @@ class RuntimeShaderPainterTest {
       val revision =
         evaluateStyleComposition(
           content = { SymbolLayer(id = "shader", source = source, iconImage = image(painter)) },
-          style = RecordingStyleBinding(),
+          style = BaseStyleContext(),
           viewport = viewportFor(MapSnapshotRequest(DpSize(4.dp, 4.dp))),
           density = Density(1f),
           layoutDirection = LayoutDirection.Ltr,

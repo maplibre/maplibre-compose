@@ -77,7 +77,7 @@ import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MlnFfiMapSession
-import org.maplibre.compose.map.createNativeMapRuntime
+import org.maplibre.compose.map.createMlnFfiMapRuntime
 import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiFrameResult
@@ -361,7 +361,7 @@ class LinuxOpenGlInteropTest {
       }
 
     private val runtime =
-      createNativeMapRuntime(
+      createMlnFfiMapRuntime(
         MlnFfiRuntimeOptions(
           cacheFile = Path(cacheDirectory.resolve("cache.db").toString()),
           mainDispatcher = TestMapMain.dispatcher,

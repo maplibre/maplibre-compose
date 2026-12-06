@@ -21,6 +21,7 @@ import org.maplibre.compose.map.evaluateStyleComposition
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.toBaseStyleContext
 import org.maplibre.compose.util.MaplibreComposable
 
 /**
@@ -144,7 +145,7 @@ internal suspend fun MapFixture.declare(
   val revision =
     evaluateStyleComposition(
       content,
-      checkNotNull(style),
+      checkNotNull(style).toBaseStyleContext(),
       checkNotNull(session.getViewport()),
       density,
       LayoutDirection.Ltr,

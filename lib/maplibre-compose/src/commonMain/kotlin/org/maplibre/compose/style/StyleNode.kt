@@ -12,7 +12,7 @@ import org.maplibre.compose.sources.Source
  * busy cost one build instead of one each.
  */
 internal class StyleNode(
-  val style: StyleBinding,
+  val style: BaseStyleContext,
   imageScope: CoroutineScope,
   replaceableSourceIds: Set<String> = emptySet(),
   replaceableLayerIds: Set<String> = emptySet(),

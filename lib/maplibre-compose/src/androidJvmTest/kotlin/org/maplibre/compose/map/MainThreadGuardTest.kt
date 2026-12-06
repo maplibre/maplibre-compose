@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.RecordingStyleBinding
 
 class MainThreadGuardTest {
   @Test
@@ -74,10 +73,6 @@ class MainThreadGuardTest {
   fun a_style_handle_operation_from_another_thread_is_rejected_before_it_runs() = runTest {
     val runtime = mapRuntimeForTest(mainDispatcher = TestMainDispatcher())
     val state = runtime.createMapState(BaseStyle.Demo)
-    val adapter = PresentationTestAdapter()
-    state.publishPresentation(state.reservePresentation(), adapter)
-    val binding = RecordingStyleBinding()
-    assertTrue(state.styleAuthority.updateLoadedStyle(adapter, binding))
 
     var ran = false
     val failure =

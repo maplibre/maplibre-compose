@@ -18,8 +18,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.MapNodeApplier
-import org.maplibre.compose.style.RecordingStyleBinding
 import org.maplibre.compose.style.StyleContent
 import org.maplibre.compose.style.StyleNode
 import org.maplibre.compose.style.StyleSnapshot
@@ -28,7 +28,7 @@ class LayerCompositionCommitTest {
   @Test
   fun recomposition_does_not_change_the_revision_or_mutate_a_snapshot_until_apply() = runTest {
     val tick = mutableIntStateOf(0)
-    val root = StyleNode(RecordingStyleBinding(), backgroundScope)
+    val root = StyleNode(BaseStyleContext(), backgroundScope)
     val recomposer = Recomposer(EmptyCoroutineContext)
     val composition = ControlledComposition(MapNodeApplier(root), recomposer)
     try {

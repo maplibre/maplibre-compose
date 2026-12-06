@@ -46,8 +46,8 @@ import org.maplibre.compose.expressions.value.SymbolAnchor
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.style.FontScaleGlobalState
-import org.maplibre.compose.style.RecordingStyleBinding
 import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.testing.ComposedStyle
 import org.maplibre.compose.testing.composeStyle
 import org.maplibre.compose.testing.runGraphicsTest
 import org.maplibre.spatialk.geojson.dsl.featureCollectionOf
@@ -92,7 +92,6 @@ class SymbolLayerCompositionTest {
         "features",
         GeoJsonData.Features(featureCollectionOf()),
       )
-    val binding = RecordingStyleBinding()
     val fontScale = mutableStateOf(1f)
     val textSize = mutableStateOf(16.sp)
     // Reuse the same offsets as font scale and text size change.
@@ -103,10 +102,10 @@ class SymbolLayerCompositionTest {
         "em" to textOffset((-4).em, 12.em),
       )
 
-    fun checkOffsets() {
+    fun checkOffsets(style: ComposedStyle) {
       for (unit in offsets.keys) {
-        val layout = binding.layers[unit]!!["layout"] as JsonObject
-        val renderedSize = layout.getValue("text-size").numberValue(binding.globalStateValues)
+        val layout = style.layers[unit]!!["layout"] as JsonObject
+        val renderedSize = layout.getValue("text-size").numberValue(style.globalStateValues)
         assertEquals(textSize.value.value * fontScale.value.toDouble(), renderedSize, 0.0001)
         val offset = layout.getValue("text-offset").jsonArray
         val components = offset.semiliteralOrLiteralArray()
@@ -123,7 +122,7 @@ class SymbolLayerCompositionTest {
         for ((index, distance) in listOf(-4.0, 12.0).withIndex()) {
           assertEquals(
             distance * expectedScale,
-            components[index].numberValue(binding.globalStateValues) * renderedSize,
+            components[index].numberValue(style.globalStateValues) * renderedSize,
             0.0001,
             unit,
           )
@@ -136,28 +135,28 @@ class SymbolLayerCompositionTest {
       }
     }
 
-    composeStyle(
-      binding,
-      thenChange = {
-        checkOffsets()
-        fontScale.value = 2f
-        textSize.value = 24.sp
-      },
-    ) {
-      CompositionLocalProvider(LocalDensity provides Density(3f, fontScale.value)) {
-        for ((unit, value) in offsets) key(unit) {
-          SymbolLayer(
-            id = unit,
-            source = source,
-            textSize = const(textSize.value),
-            textOffset = value,
-            textVariableAnchorOffset = textVariableAnchorOffset(SymbolAnchor.Top to value),
-            iconOffset = offset((-4).dp, 12.dp),
-          )
+    val changed =
+      composeStyle(
+        thenChange = {
+          checkOffsets(it)
+          fontScale.value = 2f
+          textSize.value = 24.sp
+        },
+      ) {
+        CompositionLocalProvider(LocalDensity provides Density(3f, fontScale.value)) {
+          for ((unit, value) in offsets) key(unit) {
+            SymbolLayer(
+              id = unit,
+              source = source,
+              textSize = const(textSize.value),
+              textOffset = value,
+              textVariableAnchorOffset = textVariableAnchorOffset(SymbolAnchor.Top to value),
+              iconOffset = offset((-4).dp, 12.dp),
+            )
+          }
         }
       }
-    }
-    checkOffsets()
+    checkOffsets(changed)
   }
 
   @Test
@@ -167,37 +166,38 @@ class SymbolLayerCompositionTest {
         "features",
         GeoJsonData.Features(featureCollectionOf()),
       )
-    val binding = RecordingStyleBinding()
     val fontScale = mutableStateOf(1f)
-    var originalLayers = emptyMap<String, JsonObject>()
-    var originalWrites = emptyList<Pair<String, String>>()
-    composeStyle(
-      binding,
-      density = { Density(3f, fontScale.value) },
-      thenChange = {
-        originalLayers = binding.layers.toMap()
-        originalWrites = binding.layerPropertyWrites.toList()
-        fontScale.value = 2f
-      },
-    ) {
-      SymbolLayer("normal", source, textSize = const(16.sp), textOffset = textOffset(0.dp, 12.dp))
-      CompositionLocalProvider(LocalDensity provides Density(3f, 1.25f)) {
-        SymbolLayer(
-          "override",
-          source,
-          textSize = const(16.sp),
-          textOffset = textOffset(0.dp, 12.dp),
-        )
+    var original: ComposedStyle? = null
+    val style =
+      composeStyle(
+        density = { Density(3f, fontScale.value) },
+        thenChange = {
+          original = it
+          fontScale.value = 2f
+        },
+      ) {
+        SymbolLayer("normal", source, textSize = const(16.sp), textOffset = textOffset(0.dp, 12.dp))
+        CompositionLocalProvider(LocalDensity provides Density(3f, 1.25f)) {
+          SymbolLayer(
+            "override",
+            source,
+            textSize = const(16.sp),
+            textOffset = textOffset(0.dp, 12.dp),
+          )
+        }
       }
-    }
-    assertEquals(originalLayers, binding.layers)
-    assertEquals(originalWrites, binding.layerPropertyWrites)
-    assertEquals(listOf(1.0, 2.0), binding.globalStateWrites.map { it.second.jsonPrimitive.double })
-    assertTrue(binding.globalStateWrites.all { it.first == FontScaleGlobalState })
-    val normal = binding.layers.getValue("normal").getValue("layout") as JsonObject
-    val override = binding.layers.getValue("override").getValue("layout") as JsonObject
-    assertEquals(32.0, normal.getValue("text-size").numberValue(binding.globalStateValues))
-    assertEquals(20.0, override.getValue("text-size").numberValue(binding.globalStateValues))
+    assertEquals(checkNotNull(original).layers, style.layers)
+    assertEquals(
+      listOf(1.0, 2.0),
+      listOf(checkNotNull(original), style).map {
+        it.globalStateValues.getValue(FontScaleGlobalState).jsonPrimitive.double
+      },
+    )
+    assertEquals(setOf(FontScaleGlobalState), style.globalStateValues.keys)
+    val normal = style.layers.getValue("normal").getValue("layout") as JsonObject
+    val override = style.layers.getValue("override").getValue("layout") as JsonObject
+    assertEquals(32.0, normal.getValue("text-size").numberValue(style.globalStateValues))
+    assertEquals(20.0, override.getValue("text-size").numberValue(style.globalStateValues))
   }
 
   @Test
@@ -207,11 +207,11 @@ class SymbolLayerCompositionTest {
         "features",
         GeoJsonData.Features(featureCollectionOf()),
       )
-    val binding = RecordingStyleBinding()
     val size = org.maplibre.compose.expressions.dsl.globalState("label-size").asNumber().sp
-    composeStyle(binding, density = { Density(2f, 1.5f) }) {
-      SymbolLayer("labels", source, textSize = size, textOffset = textOffset(0.dp, 12.dp))
-    }
+    val binding =
+      composeStyle(density = { Density(2f, 1.5f) }) {
+        SymbolLayer("labels", source, textSize = size, textOffset = textOffset(0.dp, 12.dp))
+      }
     val layout = binding.layers.getValue("labels").getValue("layout") as JsonObject
     val offsetY = layout.getValue("text-offset").jsonArray.semiliteralOrLiteralArray()[1]
     for (textSize in listOf(16f, 24f)) {
@@ -229,8 +229,7 @@ class SymbolLayerCompositionTest {
         "features",
         GeoJsonData.Features(featureCollectionOf()),
       )
-    val binding = RecordingStyleBinding()
-    composeStyle(binding) {
+    val binding = composeStyle {
       SymbolLayer(
         "labels",
         source,
@@ -285,24 +284,23 @@ class SymbolLayerCompositionTest {
     val imageCount = 3
     for (remaining in listOf(listOf("c", "a"), emptyList())) {
       val ids = mutableStateOf(listOf("a", "b", "c"))
-      val binding = RecordingStyleBinding()
       var initialImageIds = emptySet<String>()
-      composeStyle(
-        style = binding,
-        graphicsContext = graphics,
-        thenChange = {
-          assertEquals(ids.value, binding.layers.keys.toList())
-          assertEquals(imageCount, binding.imageIds.size)
-          initialImageIds = binding.imageIds.toSet()
-          ids.value = remaining
-        },
-      ) {
-        for (id in ids.value) {
-          key(id) { SymbolLayer(id = id, source = source, iconImage = icon) }
+      val binding =
+        composeStyle(
+          graphicsContext = graphics,
+          thenChange = { initial ->
+            assertEquals(ids.value, initial.layers.keys.toList())
+            assertEquals(imageCount, initial.imageIds.size)
+            initialImageIds = initial.imageIds
+            ids.value = remaining
+          },
+        ) {
+          for (id in ids.value) {
+            key(id) { SymbolLayer(id = id, source = source, iconImage = icon) }
+          }
         }
-      }
 
-      assertEquals(remaining, binding.layerIds())
+      assertEquals(remaining, binding.layers.keys.toList())
       assertEquals(if (remaining.isEmpty()) 0 else imageCount, binding.imageIds.size)
       assertTrue(
         initialImageIds.containsAll(binding.imageIds),

@@ -31,7 +31,7 @@ import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MlnFfiMapSession
-import org.maplibre.compose.map.createNativeMapRuntime
+import org.maplibre.compose.map.createMlnFfiMapRuntime
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
@@ -81,7 +81,7 @@ private constructor(
   private val ownsRuntime = sharedRuntime == null
   private val runtime =
     sharedRuntime
-      ?: createNativeMapRuntime(
+      ?: createMlnFfiMapRuntime(
         MlnFfiRuntimeOptions(
           cacheFile = cacheFile,
           mainDispatcher = TestMapMain.dispatcher,
