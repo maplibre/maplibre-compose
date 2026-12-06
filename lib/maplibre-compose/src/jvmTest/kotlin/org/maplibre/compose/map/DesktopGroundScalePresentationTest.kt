@@ -17,9 +17,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.DelicateMaplibreComposeApi
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.mlnffi.FfiTestPlatform
-import org.maplibre.compose.mlnffi.runFfiComposeUiTest
-import org.maplibre.compose.mlnffi.setFfiTestMapContent
+import org.maplibre.compose.map.internal.FfiTestPlatform
+import org.maplibre.compose.map.internal.runFfiComposeUiTest
+import org.maplibre.compose.map.internal.setFfiTestMapContent
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.GroundScaleGlobalState
 import org.maplibre.compose.style.GroundScaleTolerance

@@ -2,7 +2,7 @@ package org.maplibre.compose.map
 
 import kotlin.concurrent.Volatile
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 
 /**
  * A style image in one loaded style generation. The handle expires when the image is replaced or
@@ -29,7 +29,7 @@ public sealed interface MutableStyleImageHandle : StyleImageHandle {
 internal class StyleImageHandleImpl(
   override val id: String,
   private val style: MapStyleState,
-  private val binding: MlnFfiStyleBinding,
+  private val binding: StyleBinding,
 ) : StyleImageHandle {
   private val identity = binding.identity.images.get(id)
   // Set when this handle submits its removal; using it afterward is misuse.

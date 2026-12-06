@@ -1,0 +1,54 @@
+@file:OptIn(ExperimentalForeignApi::class)
+
+package org.maplibre.compose.map.internal
+
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.io.files.Path
+import org.maplibre.nativeffi.loadNativeLibrary
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
+
+internal actual object FfiTestPlatform {
+  actual fun initialize() {
+    // The runtime klib links MapLibre Native statically into the test binary, so loading only
+    // checks that the linked archive's C ABI matches the binding.
+    loadNativeLibrary()
+  }
+
+  actual fun createCacheFile(): Path {
+    initialize()
+    val directory = "${NSTemporaryDirectory()}ffi-test-${NSUUID().UUIDString()}"
+    check(
+      NSFileManager.defaultManager.createDirectoryAtPath(
+        directory,
+        withIntermediateDirectories = true,
+        attributes = null,
+        error = null,
+      ),
+    ) {
+      "Could not create FFI test directory $directory"
+    }
+    return Path(directory, "cache.db")
+  }
+
+  actual fun deleteCacheFile(file: Path) {
+    val directory = file.parent ?: return
+    NSFileManager.defaultManager.removeItemAtPath(directory.toString(), error = null)
+  }
+
+  actual val renderBackend: MapRenderBackend = MapRenderBackend.Metal
+
+  actual fun createRenderDriver(): FfiTestRenderDriver {
+    initialize()
+    return AppleMetalTestRenderDriver.create()
+  }
+
+  /**
+   * kotlin.test on Native has no assumption API to record a skip with. Failing loudly keeps a
+   * skipped test from reading as a pass on iOS without ever having run.
+   */
+  actual fun skip(reason: String): Nothing {
+    error("iOS cannot skip a shared FFI test: $reason")
+  }
+}

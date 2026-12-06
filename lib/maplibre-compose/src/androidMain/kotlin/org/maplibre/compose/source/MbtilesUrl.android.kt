@@ -2,7 +2,7 @@ package org.maplibre.compose.source
 
 import android.net.Uri
 import java.io.File
-import org.maplibre.compose.mlnffi.AndroidMlnFfiPlatform
+import org.maplibre.compose.map.internal.AndroidEnginePlatform
 
 private const val AssetPrefix = "/android_asset/"
 
@@ -13,7 +13,7 @@ internal actual suspend fun localMbtilesPath(uri: String): String {
   }
   val path = requireNotNull(parsed.path) { "'$uri' has no path" }
   if (!path.startsWith(AssetPrefix)) return File(path).absolutePath
-  val context = AndroidMlnFfiPlatform.applicationContext
+  val context = AndroidEnginePlatform.applicationContext
   val assetPath = path.removePrefix(AssetPrefix)
   return copyPackagedFile(
       uri = uri,

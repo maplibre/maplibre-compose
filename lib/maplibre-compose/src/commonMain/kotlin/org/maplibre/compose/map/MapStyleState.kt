@@ -22,10 +22,10 @@ import org.maplibre.compose.source.sourceHandle
 import org.maplibre.compose.source.sourceKind
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.Light
-import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.Projection
 import org.maplibre.compose.style.Sky
 import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleHandleOperationGuard
 import org.maplibre.compose.style.StyleMutationException
 import org.maplibre.compose.style.StyleSnapshot
@@ -87,9 +87,9 @@ internal interface MapStyleStateOwner {
    * Returns true while [binding] is the ready loaded style and the owner is open. Every check after
    * a call starts uses this, so a close during the call reads like a style change.
    */
-  fun isCurrent(binding: MlnFfiStyleBinding): Boolean
+  fun isCurrent(binding: StyleBinding): Boolean
 
-  fun readyLoadedStyle(): MlnFfiStyleBinding?
+  fun readyLoadedStyle(): StyleBinding?
 }
 
 /**
@@ -135,10 +135,10 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
     check(writable) { "$kind ID '$id' is declared by the style content" }
   }
 
-  internal fun isReadyBinding(binding: MlnFfiStyleBinding): Boolean =
+  internal fun isReadyBinding(binding: StyleBinding): Boolean =
     loadState == StyleLoadState.Ready && isCurrentLoadedStyle(binding)
 
-  private var loadedStyle: MlnFfiStyleBinding? = null
+  private var loadedStyle: StyleBinding? = null
   private var sourcesState: Map<String, SourceHandle> by
     mutableStateOf(emptyMap(), referentialEqualityPolicy())
   private var layersState: Map<String, LayerHandle> by
@@ -251,7 +251,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   }
 
   /** Ordered read from the ready style; an expired binding has no result. */
-  private suspend fun <T> readStyle(read: suspend (MlnFfiStyleBinding) -> T?): T? {
+  private suspend fun <T> readStyle(read: suspend (StyleBinding) -> T?): T? {
     owner.requireOpen()
     val current = readyLoadedStyle() ?: return null
     return operationGuard(current).read({ true }) { read(current) }
@@ -261,7 +261,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   private fun mutateStyle(
     target: String,
     value: JsonElement? = null,
-    mutate: (MlnFfiStyleBinding) -> Unit,
+    mutate: (StyleBinding) -> Unit,
   ) {
     owner.requireOpen()
     val current = readyLoadedStyle()
@@ -290,7 +290,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
     return layersState[id]
   }
 
-  internal fun readyLoadedStyle(): MlnFfiStyleBinding? {
+  internal fun readyLoadedStyle(): StyleBinding? {
     // Read here as well as in the owner, so snapshot observers track the load state even while no
     // style is loaded.
     if (loadState != StyleLoadState.Ready) return null
@@ -305,7 +305,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
     baseStyleState = value
   }
 
-  internal fun updateLoadedStyle(style: MlnFfiStyleBinding?) {
+  internal fun updateLoadedStyle(style: StyleBinding?) {
     declaredRevision = StyleSnapshot.Empty
     publishedResources = null
     loadedStyle = style
@@ -322,12 +322,12 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
     layersState = emptyMap()
   }
 
-  internal fun isCurrentLoadedStyle(style: MlnFfiStyleBinding): Boolean = loadedStyle === style
+  internal fun isCurrentLoadedStyle(style: StyleBinding): Boolean = loadedStyle === style
 
-  internal fun currentLoadedStyle(): MlnFfiStyleBinding? = loadedStyle
+  internal fun currentLoadedStyle(): StyleBinding? = loadedStyle
 
   /** Builds the resources of [current] from what main submitted to it. */
-  internal fun resources(current: MlnFfiStyleBinding): LoadedStyleResources {
+  internal fun resources(current: StyleBinding): LoadedStyleResources {
     val sourceMetadata =
       current.contents.sources.mapValues { (id, entry) ->
         val definition = desiredSourceDefinition(id)
@@ -349,7 +349,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
    * Reads the engine's metadata for source [id], such as attribution from TileJSON that arrived
    * after the source was added, and publishes it while [current] is still the loaded style.
    */
-  internal suspend fun refreshSource(current: MlnFfiStyleBinding, id: String) {
+  internal suspend fun refreshSource(current: StyleBinding, id: String) {
     val entry = current.contents.sources[id] ?: return
     val source = current.getSource(id) ?: return
     if (!isCurrentLoadedStyle(current) || !current.isLoaded) return
@@ -359,7 +359,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   }
 
   /** [refreshSource] for every source, in one ordered read. */
-  internal suspend fun refreshSources(current: MlnFfiStyleBinding) {
+  internal suspend fun refreshSources(current: StyleBinding) {
     val entries = current.contents.sources.toMap()
     val sources = current.sources()
     if (!isCurrentLoadedStyle(current) || !current.isLoaded) return
@@ -375,7 +375,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   private var publishedResources: LoadedStyleResources? = null
 
   /** Republishes the handles of [current] after an imperative write, once they are published. */
-  internal fun publish(current: MlnFfiStyleBinding) {
+  internal fun publish(current: StyleBinding) {
     if (publishedResources?.binding === current && current.isLoaded) {
       updateResources(resources(current))
     }
@@ -433,7 +433,7 @@ public class MapStyleState internal constructor(baseStyle: BaseStyle) {
   internal fun layerHandles(): Map<String, LayerHandle> =
     if (readyLoadedStyle() == null) emptyMap() else layersState
 
-  internal fun operationGuard(style: MlnFfiStyleBinding): StyleHandleOperationGuard =
+  internal fun operationGuard(style: StyleBinding): StyleHandleOperationGuard =
     object : StyleHandleOperationGuard {
       override fun requireOpen() = owner.requireOpen()
 
@@ -493,7 +493,7 @@ private class StyleDeclarations(val revision: StyleSnapshot) {
 }
 
 internal data class LoadedStyleResources(
-  val binding: MlnFfiStyleBinding,
+  val binding: StyleBinding,
   val sources: Map<String, LoadedSourceMetadata>,
   val layers: Map<String, LoadedLayerMetadata>,
 )

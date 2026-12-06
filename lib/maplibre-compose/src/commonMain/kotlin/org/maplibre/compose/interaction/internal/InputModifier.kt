@@ -69,7 +69,7 @@ internal fun Modifier.mapInput(
   val scrollConverter = rememberScrollConverter()
   val input =
     remember(target, focus) {
-      NativeGestureInput(
+      EngineGestureInput(
         target,
         scope,
         focusRequester,

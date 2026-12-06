@@ -46,8 +46,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.UnconfinedMain
+import org.maplibre.compose.map.internal.runPlainComposeUiTest
 import org.maplibre.compose.map.mapRuntimeForTest
-import org.maplibre.compose.mlnffi.runPlainComposeUiTest
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureInput

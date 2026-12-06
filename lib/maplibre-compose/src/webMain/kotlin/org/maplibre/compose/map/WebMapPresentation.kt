@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import js.numbers.JsNumbers.toKotlinDouble
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.mlnffi.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderBackend
 import web.animations.cancelAnimationFrame
 import web.animations.requestAnimationFrame
 import web.dom.document
@@ -131,7 +131,7 @@ public class WebMapPresentation(
             LocalDensity provides Density(density),
             LocalLayoutDirection provides direction,
           ) {
-            MlnFfiMapPresentation(MapRenderBackend.OpenGl, state, owner, options) {
+            MapPresentation(MapRenderBackend.OpenGl, state, owner, options) {
               session,
               _,
               canPresentFrames ->

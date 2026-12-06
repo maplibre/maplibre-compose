@@ -11,20 +11,19 @@ internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray {
     try {
       fetchResource(url).await<JsAny>()
     } catch (error: Throwable) {
-      throw MlnFfiResourceReadException(MlnFfiResourceReadFailure.Unreadable, error)
+      throw ResourceReadException(ResourceReadFailure.Unreadable, error)
     }
   val status = responseStatus(response)
   if (!responseOk(response)) {
     val failure =
-      if (status == 404) MlnFfiResourceReadFailure.NotFound
-      else MlnFfiResourceReadFailure.Unreadable
-    throw MlnFfiResourceReadException(failure, IllegalStateException("HTTP $status for $url"))
+      if (status == 404) ResourceReadFailure.NotFound else ResourceReadFailure.Unreadable
+    throw ResourceReadException(failure, IllegalStateException("HTTP $status for $url"))
   }
   val buffer =
     try {
       responseArrayBuffer(response).await<ArrayBuffer>()
     } catch (error: Throwable) {
-      throw MlnFfiResourceReadException(MlnFfiResourceReadFailure.Unreadable, error)
+      throw ResourceReadException(ResourceReadFailure.Unreadable, error)
     }
   val view = Uint8Array(buffer)
   return ByteArray(view.length) { index -> uint8At(view, index).toByte() }

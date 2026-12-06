@@ -30,15 +30,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.layer.BackgroundLayer
-import org.maplibre.compose.mlnffi.AppleMlnFfiSurfaceController
-import org.maplibre.compose.mlnffi.FfiTestPlatform
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiFrameResult
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
-import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
-import org.maplibre.compose.mlnffi.TestLatch
-import org.maplibre.compose.mlnffi.runPlainComposeUiTest
+import org.maplibre.compose.map.internal.AppleSurfaceController
+import org.maplibre.compose.map.internal.FfiTestPlatform
+import org.maplibre.compose.map.internal.FrameResult
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapHostSession
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderer
+import org.maplibre.compose.map.internal.TestLatch
+import org.maplibre.compose.map.internal.runPlainComposeUiTest
 import org.maplibre.compose.style.BaseStyle
 import platform.Foundation.NSDate
 import platform.Foundation.NSProcessInfo
@@ -122,6 +122,11 @@ class AppleMapPresentationTest {
     second.update(128, 64, 2f)
     f.await { f.composedDensity.density == 2f }
     second.close()
+    // Keep the last attached layer's scale while detached so the renderer survives view removal.
+    f.color = Color.Green
+    f.await { f.composedColor == Color.Green }
+    assertEquals(2f, f.composedDensity.density)
+    presentation.density = Density(1f)
     f.await { f.composedDensity.density == 1f }
     second.update(0, 0, Float.NaN)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -141,21 +146,21 @@ class AppleMapPresentationTest {
   @Test
   fun layer_reuse_waits_for_previous_controllers_and_reports_release_failure() = withFixture { f ->
     fun controller(onLost: () -> Unit) =
-      AppleMlnFfiSurfaceController(
+      AppleSurfaceController(
         renderer =
-          object : MlnFfiMapRenderer {
+          object : MapRenderer {
             override val backend = MapRenderBackend.Metal
 
-            override fun onSurfaceLost(session: MlnFfiMapHostSession) = onLost()
+            override fun onSurfaceLost(session: MapHostSession) = onLost()
 
             // Losing the layer releases only the kept session's target.
-            override fun onTargetLost(session: MlnFfiMapHostSession) = onLost()
+            override fun onTargetLost(session: MapHostSession) = onLost()
 
             override fun render(
-              host: MlnFfiMapHostSession,
-              frame: MlnFfiMapFrame,
+              host: MapHostSession,
+              frame: MapFrame,
               captureProjection: Boolean,
-            ) = MlnFfiFrameResult.AwaitUpdate
+            ) = FrameResult.AwaitUpdate
 
             override fun close() = Unit
           },

@@ -74,24 +74,24 @@ import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapSessionCallbacks
-import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.OpenGlPresentationHost
-import org.maplibre.compose.map.createMlnFfiMapRuntime
-import org.maplibre.compose.mlnffi.FfiTestPlatform
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiFrameResult
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.MlnFfiMapHostResult
-import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
-import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
-import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
-import org.maplibre.compose.mlnffi.MlnFfiSurfaceController
-import org.maplibre.compose.mlnffi.TestMapMain
+import org.maplibre.compose.map.createEngineMapRuntime
+import org.maplibre.compose.map.internal.DesktopSurfaceController
+import org.maplibre.compose.map.internal.EngineRuntimeOptions
+import org.maplibre.compose.map.internal.FfiTestPlatform
+import org.maplibre.compose.map.internal.FrameResult
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.MapHostResult
+import org.maplibre.compose.map.internal.MapHostSession
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderer
+import org.maplibre.compose.map.internal.TestMapMain
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
 
@@ -144,21 +144,20 @@ class LinuxOpenGlInteropTest {
         )
       val host = LinuxOpenGlMapHost(presentationHost, testProducer())
       val renderer =
-        object : MlnFfiMapRenderer {
+        object : MapRenderer {
           override val backend = host.backends.producer
 
           override fun render(
-            host: MlnFfiMapHostSession,
-            frame: MlnFfiMapFrame,
+            host: MapHostSession,
+            frame: MapFrame,
             captureProjection: Boolean,
-          ): MlnFfiFrameResult = error("This surface never renders")
+          ): FrameResult = error("This surface never renders")
 
-          override fun onSurfaceLost(session: MlnFfiMapHostSession) =
-            session.completeConsumerAccess()
+          override fun onSurfaceLost(session: MapHostSession) = session.completeConsumerAccess()
 
           override fun close() = Unit
         }
-      val controller = MlnFfiSurfaceController(renderer, MlnFfiMapHostResult.Created(host))
+      val controller = DesktopSurfaceController(renderer, MapHostResult.Created(host))
       controller.attach {}
       controller.close()
       assertTrue(completions >= 2, "Both surface loss and host close must try completion")
@@ -178,8 +177,7 @@ class LinuxOpenGlInteropTest {
             clearGlErrors()
             // OpenGL errors are sticky; leave one behind for the bridge to trip over.
             glEnable(Int.MIN_VALUE)
-            val frame =
-              assertIs<MlnFfiMapFrameAcquisition.Acquired>(host.acquireFrame(FirstExtent)).frame
+            val frame = assertIs<MapFrameAcquisition.Acquired>(host.acquireFrame(FirstExtent)).frame
             host.releaseFrame(frame)
           }
         } finally {
@@ -335,50 +333,50 @@ class LinuxOpenGlInteropTest {
 
     private val callbacks =
       object : MapSessionCallbacks {
-        override fun onStyleChanged(map: MlnFfiMapSession, style: MlnFfiStyleBinding?) {
+        override fun onStyleChanged(map: MapSession, style: StyleBinding?) {
           if (style != null) styleLoads.update { it + 1 }
         }
 
-        override fun onStyleReady(map: MlnFfiMapSession) {}
+        override fun onStyleReady(map: MapSession) {}
 
-        override fun onStyleFailed(map: MlnFfiMapSession, reason: String?) {
+        override fun onStyleFailed(map: MapSession, reason: String?) {
           failure.value = reason ?: "unknown map load failure"
         }
 
-        override fun onStyleSourcesChanged(map: MlnFfiMapSession, sourceId: String) {}
+        override fun onStyleSourcesChanged(map: MapSession, sourceId: String) {}
 
-        override fun onEvent(map: MlnFfiMapSession, event: MapEvent) {}
+        override fun onEvent(map: MapSession, event: MapEvent) {}
 
-        override fun resolveMissingImage(map: MlnFfiMapSession, imageId: String) {}
+        override fun resolveMissingImage(map: MapSession, imageId: String) {}
 
-        override fun onGestureActive(map: MlnFfiMapSession, active: Boolean) {}
+        override fun onGestureActive(map: MapSession, active: Boolean) {}
 
-        override fun onGestureMoved(map: MlnFfiMapSession, components: Set<CameraComponent>) {}
+        override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) {}
 
-        override fun onViewportChanged(map: MlnFfiMapSession) {}
+        override fun onViewportChanged(map: MapSession) {}
 
-        override fun onCameraMotionChanged(map: MlnFfiMapSession) {}
+        override fun onCameraMotionChanged(map: MapSession) {}
       }
 
     private val runtime =
-      createMlnFfiMapRuntime(
-        MlnFfiRuntimeOptions(
+      createEngineMapRuntime(
+        EngineRuntimeOptions(
           cacheFile = Path(cacheDirectory.resolve("cache.db").toString()),
           mainDispatcher = TestMapMain.dispatcher,
         ),
       )
     private val state = runtime.createMapState(BaseStyle.Demo)
     private val renderer =
-      MlnFfiMapSession(
+      MapSession(
         lifecycleAuthority = state.lifecycle,
         callbacks = callbacks,
         renderBackend = host.backends.producer,
         layoutDirection = LayoutDirection.Ltr,
-        owner = runtime.mlnFfiRuntime,
+        owner = runtime.engineRuntime,
       )
 
     private val hostSession =
-      object : MlnFfiMapHostSession {
+      object : MapHostSession {
         override val isClosed = false
         override val backends = host.backends
 
@@ -404,7 +402,7 @@ class LinuxOpenGlInteropTest {
       egl: EglTestContext,
       style: BaseStyle,
       extent: MapExtent,
-    ): MlnFfiMapFrame {
+    ): MapFrame {
       val expectedStyleLoads = styleLoads.value + 1
       renderer.setBaseStyle(style)
       // A frame rendered before the style applies would still show the previous one.
@@ -422,9 +420,9 @@ class LinuxOpenGlInteropTest {
     }
 
     /** Renders at [extent] with [egl] current, and again whenever the map asks, until one draws. */
-    suspend fun awaitFrame(egl: EglTestContext, extent: MapExtent): MlnFfiMapFrame {
-      var rendered: MlnFfiMapFrame? = null
-      var lastResult: MlnFfiFrameResult? = null
+    suspend fun awaitFrame(egl: EglTestContext, extent: MapExtent): MapFrame {
+      var rendered: MapFrame? = null
+      var lastResult: FrameResult? = null
       withTimeoutOrNull(TestTimeout) {
         while (true) {
           failure.value?.let { error(it) }
@@ -433,7 +431,7 @@ class LinuxOpenGlInteropTest {
           lastResult = visit.result
           rendered = visit.frame
           if (rendered != null) break
-          if (visit.result == MlnFfiFrameResult.RetryNextFrame) delay(FrameInterval)
+          if (visit.result == FrameResult.RetryNextFrame) delay(FrameInterval)
           else frameRequests.first { it != requested }
         }
       }
@@ -444,10 +442,10 @@ class LinuxOpenGlInteropTest {
     }
 
     private fun renderFrame(extent: MapExtent): FrameVisit {
-      val frame = assertIs<MlnFfiMapFrameAcquisition.Acquired>(host.acquireFrame(extent)).frame
+      val frame = assertIs<MapFrameAcquisition.Acquired>(host.acquireFrame(extent)).frame
       try {
         val result = host.withProducerAccess(frame) { renderer.render(hostSession, frame) }
-        if (result is MlnFfiFrameResult.Rendered) {
+        if (result is FrameResult.Rendered) {
           host.completeProducerAccess(frame)
           return FrameVisit(result, frame)
         }
@@ -474,7 +472,7 @@ class LinuxOpenGlInteropTest {
       cacheDirectory.toFile().deleteRecursively()
     }
 
-    private class FrameVisit(val result: MlnFfiFrameResult, val frame: MlnFfiMapFrame?)
+    private class FrameVisit(val result: FrameResult, val frame: MapFrame?)
   }
 
   private class EglTestContext private constructor() : AutoCloseable {
@@ -524,7 +522,7 @@ class LinuxOpenGlInteropTest {
       return action()
     }
 
-    fun drawAndRead(host: LinuxOpenGlMapHost, frame: MlnFfiMapFrame): RgbaPixel {
+    fun drawAndRead(host: LinuxOpenGlMapHost, frame: MapFrame): RgbaPixel {
       val target = frame.target
       destination.canvas.clear(0xff00ff00.toInt())
       var drew = false
@@ -539,7 +537,7 @@ class LinuxOpenGlInteropTest {
             this,
             target,
             frame.slot,
-            MlnFfiMapDestination(0, 0, target.extent.physicalWidth, target.extent.physicalHeight),
+            MapDestination(0, 0, target.extent.physicalWidth, target.extent.physicalHeight),
           )
       }
       assertTrue(drew, "The OpenGL host did not draw generation ${target.generation}")

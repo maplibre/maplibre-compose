@@ -15,7 +15,7 @@ import platform.Foundation.dataWithContentsOfURL
 /**
  * Reads a resource through `NSURL`; in practice the resource provider passes only `file:` URLs
  * here, which include the application bundle's packaged resources. Every failure arrives as an
- * [MlnFfiResourceReadException].
+ * [ResourceReadException].
  *
  * `NSURL` and `NSData` autorelease onto the calling thread's pool, which a worker thread may never
  * drain, so each read drains a pool of its own.
@@ -25,31 +25,31 @@ internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray = 
   try {
     val nsUrl =
       NSURL.URLWithString(url)
-        ?: throw MlnFfiResourceReadException(
-          MlnFfiResourceReadFailure.InvalidUrl,
+        ?: throw ResourceReadException(
+          ResourceReadFailure.InvalidUrl,
           IllegalArgumentException("NSURL rejected '$url'"),
         )
     if (nsUrl.scheme == "file") {
       val path = nsUrl.path
       if (path == null || !NSFileManager.defaultManager.fileExistsAtPath(path)) {
-        throw MlnFfiResourceReadException(
-          MlnFfiResourceReadFailure.NotFound,
+        throw ResourceReadException(
+          ResourceReadFailure.NotFound,
           NoSuchFileException(path ?: url),
         )
       }
     }
     val data =
       NSData.dataWithContentsOfURL(nsUrl)
-        ?: throw MlnFfiResourceReadException(
-          MlnFfiResourceReadFailure.Unreadable,
+        ?: throw ResourceReadException(
+          ResourceReadFailure.Unreadable,
           IllegalStateException("NSData could not read '$url'"),
         )
     data.toByteArray()
-  } catch (error: MlnFfiResourceReadException) {
+  } catch (error: ResourceReadException) {
     throw error
   } catch (error: Throwable) {
     rethrowIfFatal(error)
-    throw MlnFfiResourceReadException(MlnFfiResourceReadFailure.Unreadable, error)
+    throw ResourceReadException(ResourceReadFailure.Unreadable, error)
   }
 }
 

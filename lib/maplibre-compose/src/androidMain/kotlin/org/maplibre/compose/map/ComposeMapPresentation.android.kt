@@ -1,0 +1,47 @@
+package org.maplibre.compose.map
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import org.maplibre.compose.map.internal.AndroidMapSurface
+import org.maplibre.compose.map.internal.selectAndroidRenderBackend
+
+@Composable internal actual fun mapPresentationHostIdentity(): Any = Unit
+
+@Composable
+internal actual fun rememberComposeMapPresentation(
+  state: MapState,
+  presentationOwner: MapPresentationOwnerToken,
+  options: MapViewOptions,
+): ComposeMapPresentation? {
+  val runtimeBackends = remember { loadRuntimeBackends() }
+  val requestedBackend = options.renderOptions.renderBackend
+  val selection =
+    remember(runtimeBackends, requestedBackend) {
+      selectAndroidRenderBackend(runtimeBackends, requestedBackend)
+    }
+  val renderMode = options.uiOptions.renderMode
+  // A new backend choice re-creates the presentation, as a new render mode does.
+  return key(renderMode, requestedBackend) {
+    val renderBackend = selection.bridge.producer
+    rememberEngineComposeMapPresentation(
+      renderBackend = renderBackend,
+      surface = { renderer, surfaceModifier, presentFrames ->
+        key(renderMode, renderBackend) {
+          AndroidMapSurface(
+            renderer = renderer,
+            backend = renderBackend,
+            unavailable = selection.diagnostic,
+            renderMode = renderMode,
+            maximumFps = options.renderOptions.maximumFps,
+            modifier = surfaceModifier,
+            presentWindow = presentFrames,
+          )
+        }
+      },
+      state = state,
+      presentationOwner = presentationOwner,
+      options = options,
+    )
+  }
+}

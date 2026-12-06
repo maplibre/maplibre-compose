@@ -6,14 +6,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.maplibre.compose.map.AngleD3D11PresentationHost
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderTarget
+import org.maplibre.compose.map.internal.RenderBackendPair
+import org.maplibre.compose.map.internal.TextureRingTarget
 
 /**
  * Bridges MapLibre's Vulkan or OpenGL rendering into Compose's ANGLE/GLES context on Windows.
@@ -37,17 +37,17 @@ internal class WindowsAngleMapHost(
   private var wgl: WindowsWglContext? = null
   private var producerAdapterLuid = 0L
 
-  override fun acquireFrame(extent: MapExtent): MlnFfiMapFrameAcquisition =
+  override fun acquireFrame(extent: MapExtent): MapFrameAcquisition =
     withPreparedContext {
       if (textures.current?.extent != extent) recreateTexture(extent)
-      MlnFfiMapFrameAcquisition.Acquired(
-        MlnFfiMapFrame(
+      MapFrameAcquisition.Acquired(
+        MapFrame(
           target =
             requireNotNull(textures.current) { "Windows OpenGL texture is not initialized" }
               .target(textures.generation),
         ),
       )
-    } ?: MlnFfiMapFrameAcquisition.NotReady
+    } ?: MapFrameAcquisition.NotReady
 
   override fun present(
     scope: DrawScope,
@@ -55,7 +55,7 @@ internal class WindowsAngleMapHost(
     texture: WindowsOpenGlSharedRing,
     slot: Int,
     generation: Long,
-    destination: MlnFfiMapDestination,
+    destination: MapDestination,
   ): Boolean {
     val imported = texture.slots[slot].imported
     // Context replacement abandons GL names. Presenting texture 0 builds an
@@ -174,7 +174,7 @@ internal class WindowsAngleMapHost(
     val extent: MapExtent,
     val slots: List<WindowsOpenGlSharedTexture>,
   ) : AutoCloseable {
-    fun target(generation: Long): MlnFfiRenderTarget =
+    fun target(generation: Long): MapRenderTarget =
       TextureRingTarget(slots.map { it.exported.target(generation) })
 
     override fun close() = slots.closeEach(WindowsOpenGlSharedTexture::close)

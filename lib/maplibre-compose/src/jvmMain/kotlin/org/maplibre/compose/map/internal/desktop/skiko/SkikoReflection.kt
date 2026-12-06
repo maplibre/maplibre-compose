@@ -7,7 +7,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 import javax.swing.SwingUtilities
-import org.maplibre.compose.mlnffi.MlnFfiHostException
+import org.maplibre.compose.map.internal.MapHostException
 
 /**
  * Reaches into Compose Desktop's Skiko internals for the GPU objects it does not expose.
@@ -48,18 +48,18 @@ internal object SkikoReflection {
   fun requireRenderer(layer: Any, expectedClass: String): Any {
     val frameDriverManager =
       layer.getField("frameDriverManager")
-        ?: throw MlnFfiHostException("$SkiaLayerClass.frameDriverManager was null")
+        ?: throw MapHostException("$SkiaLayerClass.frameDriverManager was null")
     val frameDriver =
       frameDriverManager.getField("current")
-        ?: throw MlnFfiHostException("$RenderApiFallbackManagerClass.current was null")
+        ?: throw MapHostException("$RenderApiFallbackManagerClass.current was null")
     val producer =
       frameDriver.getField("producer")
-        ?: throw MlnFfiHostException("$FrameDriverClass.producer was null")
+        ?: throw MapHostException("$FrameDriverClass.producer was null")
     val renderer =
       producer.getField("renderer")
-        ?: throw MlnFfiHostException("$FrameProducerClass.renderer was null")
+        ?: throw MapHostException("$FrameProducerClass.renderer was null")
     if (!Class.forName(expectedClass).isAssignableFrom(renderer.javaClass)) {
-      throw MlnFfiHostException(
+      throw MapHostException(
         "Skiko renderer was ${renderer.javaClass.name}, expected $expectedClass. " +
           "Compose is probably rendering with a different backend than the map host assumed.",
       )
@@ -70,7 +70,7 @@ internal object SkikoReflection {
   /** The monitor Skiko holds while Metal or Direct3D replays and submits a frame. */
   fun requireRenderLock(layer: Any, rendererClass: String): Any =
     requireRenderer(layer, rendererClass).getField("drawLock")
-      ?: throw MlnFfiHostException("$rendererClass.drawLock was null")
+      ?: throw MapHostException("$rendererClass.drawLock was null")
 
   /**
    * The `ID3D12Device` Compose renders with on Windows. Returns null before Skiko has initialized
@@ -98,7 +98,7 @@ internal object SkikoReflection {
         else ->
           device.getField("ptr") as? Long
             ?: device.invokeNoArg("getPtr") as? Long
-            ?: throw MlnFfiHostException(
+            ?: throw MapHostException(
               "${device.javaClass.name} did not expose the Skiko MetalDevice pointer",
             )
       }

@@ -17,7 +17,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.supervisorScope
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
@@ -87,7 +87,7 @@ class SnapshotQueueTest {
       lateinit var observedSnapshotter: MapSnapshotter
       var observedQueuedCompose = false
       var stateAtQueuedCompose: StyleLoadState? = null
-      var loadedStyleAtQueuedCompose: MlnFfiStyleBinding? = null
+      var loadedStyleAtQueuedCompose: StyleBinding? = null
       withTestSnapshotter(
         snapshotTileStyle(),
         tiles.provider,

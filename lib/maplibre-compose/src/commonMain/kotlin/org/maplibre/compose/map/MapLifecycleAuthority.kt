@@ -31,7 +31,7 @@ internal class MapLifecycleAuthority(
   fun postToMain(block: () -> Unit) = postToMain(mainDispatcher, mainThread, block)
 
   /** The session that presents this state, once one exists. Main only. */
-  var session: MlnFfiMapSession? = null
+  var session: MapSession? = null
     private set
 
   private var attachment: Attachment? = null
@@ -67,13 +67,13 @@ internal class MapLifecycleAuthority(
   suspend fun awaitClosed() = closure.await().getOrThrow()
 
   /** Returns this state's session, creating it with [create] when there is none yet. */
-  fun session(create: () -> MlnFfiMapSession): MlnFfiMapSession {
+  fun session(create: () -> MapSession): MapSession {
     requireMain()
     requireOpen()
     return session ?: create().also { adopt(it) }
   }
 
-  private fun adopt(candidate: MlnFfiMapSession): Boolean {
+  private fun adopt(candidate: MapSession): Boolean {
     requireMain()
     if (isClosed) {
       candidate.close()
@@ -84,7 +84,7 @@ internal class MapLifecycleAuthority(
     return true
   }
 
-  fun sessionClosing(closing: MlnFfiMapSession) = postToMain {
+  fun sessionClosing(closing: MapSession) = postToMain {
     if (session === closing) close()
   }
 
@@ -107,7 +107,7 @@ internal class MapLifecycleAuthority(
     return !current.releasing && current.owner !== ownerToken
   }
 
-  fun selectSessionForPresentation(session: MlnFfiMapSession): Boolean {
+  fun selectSessionForPresentation(session: MapSession): Boolean {
     requireMain()
     if (isClosed) return false
     val current = attachment ?: return false
@@ -119,7 +119,7 @@ internal class MapLifecycleAuthority(
     return true
   }
 
-  fun publishPresentation(token: MapPresentationToken, session: MlnFfiMapSession) {
+  fun publishPresentation(token: MapPresentationToken, session: MapSession) {
     requireMain()
     if (isClosed) return
     val current = attachment
@@ -140,7 +140,7 @@ internal class MapLifecycleAuthority(
     owner.attachmentAuthority.seedPresentationViewport(token, session)
   }
 
-  fun releasePresentation(token: MapPresentationToken, session: MlnFfiMapSession?) {
+  fun releasePresentation(token: MapPresentationToken, session: MapSession?) {
     requireMain()
     val current = attachment ?: return
     if (current.token != token || current.releasing) return
@@ -162,18 +162,18 @@ internal class MapLifecycleAuthority(
     }
   }
 
-  fun seedCurrentPresentationViewport(session: MlnFfiMapSession) = postToMain {
+  fun seedCurrentPresentationViewport(session: MapSession) = postToMain {
     val token =
       attachment?.takeIf { it.session === session && !it.releasing }?.token ?: return@postToMain
     owner.attachmentAuthority.seedPresentationViewport(token, session)
   }
 
-  fun acceptsSession(candidate: MlnFfiMapSession): Boolean = !isClosed && session === candidate
+  fun acceptsSession(candidate: MapSession): Boolean = !isClosed && session === candidate
 
-  fun acceptsPresentation(session: MlnFfiMapSession): Boolean =
+  fun acceptsPresentation(session: MapSession): Boolean =
     !isClosed && owner.currentMapAttachment?.session === session
 
-  fun isPendingPublication(session: MlnFfiMapSession): Boolean =
+  fun isPendingPublication(session: MapSession): Boolean =
     !isClosed && attachment?.session === session && attachment?.releasing == false
 
   private fun requireOpen() {
@@ -183,7 +183,7 @@ internal class MapLifecycleAuthority(
   private class Attachment(
     val owner: MapPresentationOwnerToken,
     val token: MapPresentationToken,
-    var session: MlnFfiMapSession? = null,
+    var session: MapSession? = null,
     var releasing: Boolean = false,
   )
 

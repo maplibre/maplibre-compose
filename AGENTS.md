@@ -53,8 +53,8 @@ neighboring tests; scratch checks used while working need not be committed.
 Choose platforms by what the change can break. Shared Kotlin and calls to
 existing FFI APIs can be validated on one platform, usually desktop; OS APIs,
 GPU backends, loading, packaging, and the browser's single-threaded WebAssembly
-runtime need their own platforms. The `maplibreNativeMain` source set holds the
-code that desktop, Android, iOS, and macOS share and the browser doesn't.
+runtime need their own platforms. The `nonWebMain` source set holds the code
+that desktop, Android, iOS, and macOS share and the browser doesn't.
 
 ### Test environment
 

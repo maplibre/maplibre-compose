@@ -15,13 +15,13 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapRuntime
+import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.StyleLoadState
+import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.map.resetForTest
-import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
@@ -89,7 +89,7 @@ class AndroidMapStateRecreationTest {
         padding = DpPadding(left = 12.dp, top = 24.dp, right = 36.dp, bottom = 48.dp),
       )
 
-    fun MlnFfiMapSession.hasCamera(expected: CameraPosition): Boolean =
+    fun MapSession.hasCamera(expected: CameraPosition): Boolean =
       cameraMatches(expected, getCameraPosition())
 
     fun assertCamera(expected: CameraPosition, actual: CameraPosition, owner: String) {

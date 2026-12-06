@@ -9,7 +9,7 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.FeaturesClickHandler
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
@@ -112,7 +112,7 @@ internal class FeatureClickDispatcher(
  * The map that a click starting now targets: the current attachment of this state with the style in
  * [loadedStyle], or null while no map is presented.
  */
-internal fun MapState.captureClickTarget(loadedStyle: State<MlnFfiStyleBinding?>): MapClickTarget? {
+internal fun MapState.captureClickTarget(loadedStyle: State<StyleBinding?>): MapClickTarget? {
   val attachment = currentMapAttachment ?: return null
   val style = loadedStyle.value
   return object : MapClickTarget {

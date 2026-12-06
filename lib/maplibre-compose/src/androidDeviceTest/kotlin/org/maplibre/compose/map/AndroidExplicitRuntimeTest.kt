@@ -4,7 +4,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.test.Test
 import kotlin.test.assertSame
 import kotlinx.io.files.Path
-import org.maplibre.compose.mlnffi.AndroidMlnFfiPlatform
+import org.maplibre.compose.map.internal.AndroidEnginePlatform
 import org.maplibre.compose.testing.runMapTest
 
 class AndroidExplicitRuntimeTest {
@@ -18,7 +18,7 @@ class AndroidExplicitRuntimeTest {
     }
 
     try {
-      assertSame(context.applicationContext, AndroidMlnFfiPlatform.applicationContext)
+      assertSame(context.applicationContext, AndroidEnginePlatform.applicationContext)
     } finally {
       runtime.close()
       runtime.awaitClosed()

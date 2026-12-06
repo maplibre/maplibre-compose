@@ -3,8 +3,8 @@ package org.maplibre.compose.map
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.source.MutableSourceHandle
 import org.maplibre.compose.source.Source
-import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleContents
 import org.maplibre.compose.style.StyleHandleException
 import org.maplibre.compose.style.StyleImageDefinition
@@ -18,7 +18,7 @@ import org.maplibre.compose.style.reportRejectedStyleWrite
  * write it rejects restores the ownership and contents that the write had changed.
  */
 internal class StyleResourceCommands(private val style: MapStyleState) {
-  private class OwnedSource(val binding: MlnFfiStyleBinding, val definition: SourceDefinition)
+  private class OwnedSource(val binding: StyleBinding, val definition: SourceDefinition)
 
   private val sources = mutableMapOf<String, OwnedSource>()
   // False means explicit ownership; true means the missing-image resolver supplied the image.
@@ -107,7 +107,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
     return style.sourceHandle(source.id)?.asMutable
   }
 
-  fun removeSource(id: String, binding: MlnFfiStyleBinding, identity: Any, onRemoved: () -> Unit) {
+  fun removeSource(id: String, binding: StyleBinding, identity: Any, onRemoved: () -> Unit) {
     requireSourceWritable(id)
     if (!style.owner.isCurrent(binding) || !binding.identity.sources.isCurrent(id, identity)) return
     val owned = sources.remove(id)
@@ -145,7 +145,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
     writeImage(binding, id, null)
   }
 
-  fun removeImage(id: String, binding: MlnFfiStyleBinding, identity: Any, onRemoved: () -> Unit) {
+  fun removeImage(id: String, binding: StyleBinding, identity: Any, onRemoved: () -> Unit) {
     requireImageWritable(id)
     if (!style.owner.isCurrent(binding) || !binding.identity.images.isCurrent(id, identity)) return
     writeImage(binding, id, null)
@@ -161,7 +161,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
   }
 
   /** Missing images can be supplied before the style is ready. */
-  fun supply(binding: MlnFfiStyleBinding, id: String, image: ResolvedStyleImage) {
+  fun supply(binding: StyleBinding, id: String, image: ResolvedStyleImage) {
     if (
       !style.isCurrentLoadedStyle(binding) ||
         !binding.isLoaded ||
@@ -183,7 +183,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
    * image gets back the handles and ownership it had before them.
    */
   private fun writeImage(
-    binding: MlnFfiStyleBinding,
+    binding: StyleBinding,
     id: String,
     definition: StyleImageDefinition?,
   ) {
@@ -217,7 +217,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
     }
   }
 
-  private fun readyBinding(target: String): MlnFfiStyleBinding? {
+  private fun readyBinding(target: String): StyleBinding? {
     style.owner.requireOpen()
     val binding = style.readyLoadedStyle()
     if (binding == null) MapLog.w { "Skipped the command to $target: no style is ready" }

@@ -17,17 +17,17 @@ import androidx.compose.ui.platform.webgl.rememberWebGLRenderTarget
 import androidx.compose.ui.unit.IntSize
 import kotlin.js.JsAny
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiFrameResult
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameProjection
-import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
-import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
-import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.WebCanvasRenderTarget
-import org.maplibre.compose.mlnffi.WebGlBorrowedRenderTarget
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.FrameResult
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapFrameProjection
+import org.maplibre.compose.map.internal.MapHostSession
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderer
+import org.maplibre.compose.map.internal.RenderBackendPair
+import org.maplibre.compose.map.internal.WebCanvasRenderTarget
+import org.maplibre.compose.map.internal.WebGlBorrowedRenderTarget
 import web.timers.setTimeout
 
 /**
@@ -37,7 +37,7 @@ import web.timers.setTimeout
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun WebComposeMapSurface(
-  renderer: MlnFfiMapRenderer,
+  renderer: MapRenderer,
   modifier: Modifier,
   presentFrames: Boolean,
 ) {
@@ -59,8 +59,8 @@ internal fun WebComposeMapSurface(
 }
 
 /** The frame scheduling and host session that both browser surfaces share. */
-private abstract class WebComposeSurfaceController(protected val renderer: MlnFfiMapRenderer) :
-  ComposeMapSurface, MlnFfiMapHostSession {
+private abstract class WebComposeSurfaceController(protected val renderer: MapRenderer) :
+  ComposeMapSurface, MapHostSession {
   private var wake: () -> Unit = {}
   private var attached = false
   protected var closed = false
@@ -122,12 +122,12 @@ private abstract class WebComposeSurfaceController(protected val renderer: MlnFf
 
 @OptIn(ExperimentalComposeUiApi::class)
 private class WebGlComposeSurfaceController(
-  renderer: MlnFfiMapRenderer,
+  renderer: MapRenderer,
   private val target: WebGLRenderTarget,
 ) : WebComposeSurfaceController(renderer) {
   private var failed = false
   private var preparedGeneration = -1
-  private var preparedProjection: MlnFfiMapFrameProjection? = null
+  private var preparedProjection: MapFrameProjection? = null
   private var preparedExtent: MapExtent = MapExtent.Empty
   private val deviceKey = Any()
 
@@ -147,7 +147,7 @@ private class WebGlComposeSurfaceController(
       return false
     }
     return try {
-      var result: MlnFfiFrameResult = MlnFfiFrameResult.AwaitUpdate
+      var result: FrameResult = FrameResult.AwaitUpdate
       var renderedGeneration = -1
       val rendered = target.render {
         if (
@@ -165,22 +165,22 @@ private class WebGlComposeSurfaceController(
             deviceKey = deviceKey,
             onGlStateMutated = { if (!closed) target.markGLStateStale() },
           )
-        result = renderer.render(this, MlnFfiMapFrame(frameTarget), captureProjection = true)
+        result = renderer.render(this, MapFrame(frameTarget), captureProjection = true)
       }
       if (!rendered) {
         requestFrame()
         return false
       }
       when (val outcome = result) {
-        is MlnFfiFrameResult.Rendered -> {
+        is FrameResult.Rendered -> {
           preparedProjection?.close()
           preparedProjection = outcome.projection
           preparedExtent = extent
           preparedGeneration = renderedGeneration
           true
         }
-        MlnFfiFrameResult.AwaitUpdate -> false
-        MlnFfiFrameResult.RetryNextFrame -> {
+        FrameResult.AwaitUpdate -> false
+        FrameResult.RetryNextFrame -> {
           requestFrame()
           false
         }
@@ -199,11 +199,11 @@ private class WebGlComposeSurfaceController(
 
   override fun present(extent: MapExtent) {
     if (closed || failed || extent.isEmpty || !hasPreparedFrame) {
-      renderer.presentFrame(null, MlnFfiMapDestination(0, 0, 0, 0), 1.0)
+      renderer.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
       return
     }
     val destination =
-      MlnFfiMapDestination(
+      MapDestination(
         left = 0,
         top = 0,
         width = preparedExtent.physicalWidth,
@@ -237,25 +237,25 @@ private class WebGlComposeSurfaceController(
  * The map renders into a private `OffscreenCanvas` that nothing draws.
  */
 private class DetachedWebComposeSurfaceController(
-  renderer: MlnFfiMapRenderer,
+  renderer: MapRenderer,
 ) : WebComposeSurfaceController(renderer) {
   private var canvas: JsAny? = null
-  private var preparedProjection: MlnFfiMapFrameProjection? = null
+  private var preparedProjection: MapFrameProjection? = null
 
   override fun prepare(extent: MapExtent): Boolean {
     if (closed || extent.isEmpty) return false
     val targetCanvas =
       canvas
         ?: createOffscreenCanvas(extent.physicalWidth, extent.physicalHeight).also { canvas = it }
-    val frame = MlnFfiMapFrame(WebCanvasRenderTarget(targetCanvas, extent, generation = 1L))
+    val frame = MapFrame(WebCanvasRenderTarget(targetCanvas, extent, generation = 1L))
     return when (val outcome = renderer.render(this, frame, captureProjection = true)) {
-      is MlnFfiFrameResult.Rendered -> {
+      is FrameResult.Rendered -> {
         preparedProjection?.close()
         preparedProjection = outcome.projection
         true
       }
-      MlnFfiFrameResult.AwaitUpdate -> false
-      MlnFfiFrameResult.RetryNextFrame -> {
+      FrameResult.AwaitUpdate -> false
+      FrameResult.RetryNextFrame -> {
         requestFrame()
         false
       }
@@ -265,12 +265,12 @@ private class DetachedWebComposeSurfaceController(
   override fun present(extent: MapExtent) {
     val projection = preparedProjection?.takeIf { !closed && presentFrames && !extent.isEmpty }
     if (projection == null) {
-      renderer.presentFrame(null, MlnFfiMapDestination(0, 0, 0, 0), 1.0)
+      renderer.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
       return
     }
     renderer.presentFrame(
       projection,
-      MlnFfiMapDestination(0, 0, extent.physicalWidth, extent.physicalHeight),
+      MapDestination(0, 0, extent.physicalWidth, extent.physicalHeight),
       extent.scaleFactor,
     )
   }

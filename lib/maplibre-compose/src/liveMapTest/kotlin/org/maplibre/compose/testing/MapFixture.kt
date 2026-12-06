@@ -14,15 +14,15 @@ import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
+import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapSessionCallbacks
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MapStateCallbacks
-import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.map.evaluateStyleComposition
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.toBaseStyleContext
 
 /**
@@ -31,12 +31,12 @@ import org.maplibre.compose.style.toBaseStyleContext
  */
 internal interface MapFixture : AutoCloseable {
 
-  val session: MlnFfiMapSession
+  val session: MapSession
 
   /** Public logical-map surface exercised by style-handle tests. */
   val state: MapState
 
-  val style: MlnFfiStyleBinding?
+  val style: StyleBinding?
 
   val events: RecordingList<String>
 
@@ -165,7 +165,7 @@ expect class MapTestResult
 internal expect fun runMapTest(block: suspend CoroutineScope.() -> Unit): MapTestResult
 
 internal class RecordingMapCallbacks(
-  private val beforeStyleChanged: (MlnFfiMapSession, MlnFfiStyleBinding?) -> Unit = { _, _ -> },
+  private val beforeStyleChanged: (MapSession, StyleBinding?) -> Unit = { _, _ -> },
 ) : MapSessionCallbacks {
 
   private var callbacks: MapSessionCallbacks? = null
@@ -180,55 +180,55 @@ internal class RecordingMapCallbacks(
 
   val errors: RecordingList<String> = RecordingList()
 
-  var style: MlnFfiStyleBinding? = null
+  var style: StyleBinding? = null
     private set
 
-  override fun onStyleChanged(map: MlnFfiMapSession, style: MlnFfiStyleBinding?) {
+  override fun onStyleChanged(map: MapSession, style: StyleBinding?) {
     beforeStyleChanged(map, style)
     this.style = style
     callbacks?.onStyleChanged(map, style)
     events += if (style == null) "styleChanged(null)" else MapFixture.StyleLoaded
   }
 
-  override fun onStyleReady(map: MlnFfiMapSession) {
+  override fun onStyleReady(map: MapSession) {
     callbacks?.onStyleReady(map)
     events += MapFixture.StyleReady
   }
 
-  override fun onStyleFailed(map: MlnFfiMapSession, reason: String?) {
+  override fun onStyleFailed(map: MapSession, reason: String?) {
     callbacks?.onStyleFailed(map, reason)
     errors += "styleFailed: $reason"
   }
 
-  override fun onStyleSourcesChanged(map: MlnFfiMapSession, sourceId: String) {
+  override fun onStyleSourcesChanged(map: MapSession, sourceId: String) {
     callbacks?.onStyleSourcesChanged(map, sourceId)
   }
 
-  override fun onEvent(map: MlnFfiMapSession, event: MapEvent) {
+  override fun onEvent(map: MapSession, event: MapEvent) {
     engineEvents += event
     callbacks?.onEvent(map, event)
   }
 
-  override fun resolveMissingImage(map: MlnFfiMapSession, imageId: String) {
+  override fun resolveMissingImage(map: MapSession, imageId: String) {
     callbacks?.resolveMissingImage(map, imageId)
   }
 
-  override fun onGestureActive(map: MlnFfiMapSession, active: Boolean) {
+  override fun onGestureActive(map: MapSession, active: Boolean) {
     events += "gesture($active)"
     callbacks?.onGestureActive(map, active)
   }
 
-  override fun onGestureMoved(map: MlnFfiMapSession, components: Set<CameraComponent>) {
+  override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) {
     events += "moved(${components.sorted().joinToString()})"
     callbacks?.onGestureMoved(map, components)
   }
 
-  override fun onViewportChanged(map: MlnFfiMapSession) {
+  override fun onViewportChanged(map: MapSession) {
     events += "viewportChanged"
     callbacks?.onViewportChanged(map)
   }
 
-  override fun onCameraMotionChanged(map: MlnFfiMapSession) {
+  override fun onCameraMotionChanged(map: MapSession) {
     callbacks?.onCameraMotionChanged(map)
   }
 }

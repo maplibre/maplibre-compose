@@ -5,7 +5,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 
 /**
  * The sink that a session reports to. [onStyleChanged], [onStyleReady], [onStyleFailed], and
@@ -15,71 +15,71 @@ import org.maplibre.compose.style.MlnFfiStyleBinding
  */
 internal interface MapSessionCallbacks {
   /** Offers the binding for a loaded style, or null when no binding is current. */
-  fun onStyleChanged(map: MlnFfiMapSession, style: MlnFfiStyleBinding?)
+  fun onStyleChanged(map: MapSession, style: StyleBinding?)
 
   /** Reports that the base style and initial composition are ready to present. */
-  fun onStyleReady(map: MlnFfiMapSession)
+  fun onStyleReady(map: MapSession)
 
   /**
    * Reports that the style cannot load, either because the base style request failed or because
    * attaching the presentation threw. [reason] is the failure text when the failure carried one.
    */
-  fun onStyleFailed(map: MlnFfiMapSession, reason: String?)
+  fun onStyleFailed(map: MapSession, reason: String?)
 
   /** Reports that the engine changed the metadata of source [sourceId], such as its TileJSON. */
-  fun onStyleSourcesChanged(map: MlnFfiMapSession, sourceId: String)
+  fun onStyleSourcesChanged(map: MapSession, sourceId: String)
 
   /** Reports one engine event whose producing identity is still current. */
-  fun onEvent(map: MlnFfiMapSession, event: MapEvent)
+  fun onEvent(map: MapSession, event: MapEvent)
 
   /**
    * Reports that the loaded style lacks the style image [imageId]. The state may supply it later
    * through the style binding; the engine does not wait for it.
    */
-  fun resolveMissingImage(map: MlnFfiMapSession, imageId: String)
+  fun resolveMissingImage(map: MapSession, imageId: String)
 
   /**
    * Reports whether a gesture holds the camera. MapLibre Native does not emit this; the session's
    * gesture token decides it.
    */
-  fun onGestureActive(map: MlnFfiMapSession, active: Boolean)
+  fun onGestureActive(map: MapSession, active: Boolean)
 
   /**
    * Reports the parts of the camera that the active gesture moved, as MapLibre Native's gesture
    * recognizer reports them.
    */
-  fun onGestureMoved(map: MlnFfiMapSession, components: Set<CameraComponent>)
+  fun onGestureMoved(map: MapSession, components: Set<CameraComponent>)
 
   /** Reports a viewport the map adopted without a camera event, such as after a resize. */
-  fun onViewportChanged(map: MlnFfiMapSession)
+  fun onViewportChanged(map: MapSession)
 
   /**
-   * Reports that [MlnFfiMapSession.isCameraMoving] changed without a camera event, such as when an
+   * Reports that [MapSession.isCameraMoving] changed without a camera event, such as when an
    * animation's caller resumes after the camera already came to rest.
    */
-  fun onCameraMotionChanged(map: MlnFfiMapSession)
+  fun onCameraMotionChanged(map: MapSession)
 }
 
 internal object EmptyMapSessionCallbacks : MapSessionCallbacks {
-  override fun onStyleChanged(map: MlnFfiMapSession, style: MlnFfiStyleBinding?) = Unit
+  override fun onStyleChanged(map: MapSession, style: StyleBinding?) = Unit
 
-  override fun onStyleReady(map: MlnFfiMapSession) = Unit
+  override fun onStyleReady(map: MapSession) = Unit
 
-  override fun onStyleFailed(map: MlnFfiMapSession, reason: String?) = Unit
+  override fun onStyleFailed(map: MapSession, reason: String?) = Unit
 
-  override fun onStyleSourcesChanged(map: MlnFfiMapSession, sourceId: String) = Unit
+  override fun onStyleSourcesChanged(map: MapSession, sourceId: String) = Unit
 
-  override fun onEvent(map: MlnFfiMapSession, event: MapEvent) = Unit
+  override fun onEvent(map: MapSession, event: MapEvent) = Unit
 
-  override fun resolveMissingImage(map: MlnFfiMapSession, imageId: String) = Unit
+  override fun resolveMissingImage(map: MapSession, imageId: String) = Unit
 
-  override fun onGestureActive(map: MlnFfiMapSession, active: Boolean) = Unit
+  override fun onGestureActive(map: MapSession, active: Boolean) = Unit
 
-  override fun onGestureMoved(map: MlnFfiMapSession, components: Set<CameraComponent>) = Unit
+  override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) = Unit
 
-  override fun onViewportChanged(map: MlnFfiMapSession) = Unit
+  override fun onViewportChanged(map: MapSession) = Unit
 
-  override fun onCameraMotionChanged(map: MlnFfiMapSession) = Unit
+  override fun onCameraMotionChanged(map: MapSession) = Unit
 }
 
 /**
@@ -91,22 +91,21 @@ internal object EmptyMapSessionCallbacks : MapSessionCallbacks {
  */
 internal class MapStateCallbacks(
   private val owner: MapState,
-  private val onStyleBound: (map: MlnFfiMapSession, style: MlnFfiStyleBinding?) -> Unit = { _, _ ->
-  },
+  private val onStyleBound: (map: MapSession, style: StyleBinding?) -> Unit = { _, _ -> },
 ) : MapSessionCallbacks {
-  override fun onStyleChanged(map: MlnFfiMapSession, style: MlnFfiStyleBinding?) {
+  override fun onStyleChanged(map: MapSession, style: StyleBinding?) {
     if (owner.styleAuthority.updateLoadedStyle(map, style)) onStyleBound(map, style)
   }
 
-  override fun onStyleReady(map: MlnFfiMapSession) {
+  override fun onStyleReady(map: MapSession) {
     owner.styleAuthority.markStyleReady(map)
   }
 
-  override fun onStyleFailed(map: MlnFfiMapSession, reason: String?) {
+  override fun onStyleFailed(map: MapSession, reason: String?) {
     owner.styleAuthority.markStyleFailed(map, reason)
   }
 
-  override fun onStyleSourcesChanged(map: MlnFfiMapSession, sourceId: String) {
+  override fun onStyleSourcesChanged(map: MapSession, sourceId: String) {
     // Starts undispatched so the read captures its binding inside the engine callback, then
     // finishes on the runtime's main scope rather than the composition's.
     owner.runtime.mainScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -120,27 +119,27 @@ internal class MapStateCallbacks(
     }
   }
 
-  override fun onEvent(map: MlnFfiMapSession, event: MapEvent) {
+  override fun onEvent(map: MapSession, event: MapEvent) {
     owner.attachmentAuthority.onEvent(map, event)
   }
 
-  override fun resolveMissingImage(map: MlnFfiMapSession, imageId: String) {
+  override fun resolveMissingImage(map: MapSession, imageId: String) {
     owner.styleAuthority.resolveMissingImage(map, imageId)
   }
 
-  override fun onGestureActive(map: MlnFfiMapSession, active: Boolean) {
+  override fun onGestureActive(map: MapSession, active: Boolean) {
     owner.attachmentAuthority.setGestureActive(map, active)
   }
 
-  override fun onGestureMoved(map: MlnFfiMapSession, components: Set<CameraComponent>) {
+  override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) {
     owner.attachmentAuthority.gestureMoved(map, components)
   }
 
-  override fun onViewportChanged(map: MlnFfiMapSession) {
+  override fun onViewportChanged(map: MapSession) {
     owner.attachmentAuthority.synchronizeCamera(map)
   }
 
-  override fun onCameraMotionChanged(map: MlnFfiMapSession) {
+  override fun onCameraMotionChanged(map: MapSession) {
     owner.attachmentAuthority.synchronizeCameraMotion(map)
   }
 }

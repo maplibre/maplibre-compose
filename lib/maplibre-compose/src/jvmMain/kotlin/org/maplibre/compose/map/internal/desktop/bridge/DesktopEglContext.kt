@@ -38,7 +38,7 @@ import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GLCapabilities
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.NULL
-import org.maplibre.compose.mlnffi.MlnFfiHostException
+import org.maplibre.compose.map.internal.MapHostException
 import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlContextDescriptor
@@ -125,7 +125,7 @@ internal class DesktopEglContext private constructor(private val requiredDeviceU
       }
       close()
     }
-    throw MlnFfiHostException("No EGL display renders on the map's graphics device", failure)
+    throw MapHostException("No EGL display renders on the map's graphics device", failure)
   }
 
   private fun rendersOnRequiredDevice(): Boolean {

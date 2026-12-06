@@ -7,15 +7,15 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import org.maplibre.compose.map.DesktopMetalGpuContext
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MetalPresentationHost
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MetalTextureTarget
-import org.maplibre.compose.mlnffi.MlnFfiHostException
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.MapHostException
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MetalTextureTarget
+import org.maplibre.compose.map.internal.RenderBackendPair
+import org.maplibre.compose.map.internal.TextureRingTarget
 import org.maplibre.nativeffi.NativePointer
 
 /** MapLibre renders with Metal into a ring of textures that Compose draws with Metal. */
@@ -36,7 +36,7 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     )
   private var device = NativePointer.NULL_POINTER
 
-  override fun acquireFrame(extent: MapExtent): MlnFfiMapFrameAcquisition =
+  override fun acquireFrame(extent: MapExtent): MapFrameAcquisition =
     withPreparedContext { context ->
       if (deviceChange.changed(device.takeUnless { it.isNull }, context.device)) {
         // Recovery closes the FFI session before we release its borrowed device and images.
@@ -48,8 +48,8 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
         val nextGeneration = textures.generation + 1
         textures.replaceCurrent(rendererThread.run { allocate(extent, nextGeneration) })
       }
-      MlnFfiMapFrameAcquisition.Acquired(MlnFfiMapFrame(checkNotNull(textures.current)))
-    } ?: MlnFfiMapFrameAcquisition.NotReady
+      MapFrameAcquisition.Acquired(MapFrame(checkNotNull(textures.current)))
+    } ?: MapFrameAcquisition.NotReady
 
   private fun allocate(extent: MapExtent, generation: Long): TextureRingTarget {
     val textures = ArrayList<NativePointer>(SharedTextureRingSize)
@@ -84,7 +84,7 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     texture: TextureRingTarget,
     slot: Int,
     generation: Long,
-    destination: MlnFfiMapDestination,
+    destination: MapDestination,
   ): Boolean {
     disposePendingMetalTextures(keepAlive = texture.metalTextures().toHashSet())
     return presenter.draw(
@@ -185,7 +185,7 @@ internal object MetalTexture {
         ObjectiveC.sendVoid(descriptor, "setStorageMode:", MTLStorageModePrivate)
         val texture = ObjectiveC.sendPointer(device, "newTextureWithDescriptor:", descriptor)
         if (texture == 0L) {
-          throw MlnFfiHostException("Metal texture allocation returned null")
+          throw MapHostException("Metal texture allocation returned null")
         }
         texture
       } finally {

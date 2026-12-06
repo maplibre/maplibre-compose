@@ -15,7 +15,7 @@ import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
-import org.maplibre.compose.testing.WebMlnFfiMapFixture
+import org.maplibre.compose.testing.WebMapFixture
 import org.maplibre.compose.testing.declare
 import org.maplibre.compose.testing.runMapTest
 
@@ -42,7 +42,7 @@ class BrowserMapHandleAccessTest {
 
   @Test
   fun web_access_uses_the_current_attached_ffi_map(): MapTestResult = runMapTest {
-    val fixture = WebMlnFfiMapFixture(MapExtent.fromLogical(200, 100, 1.0))
+    val fixture = WebMapFixture(MapExtent.fromLogical(200, 100, 1.0))
     try {
       fixture.awaitMapReady()
 
@@ -57,7 +57,7 @@ class BrowserMapHandleAccessTest {
 
   @Test
   fun raw_ffi_layers_leave_published_resources_to_the_style_api(): MapTestResult = runMapTest {
-    val fixture = WebMlnFfiMapFixture(MapExtent.fromLogical(200, 100, 1.0))
+    val fixture = WebMapFixture(MapExtent.fromLogical(200, 100, 1.0))
     try {
       fixture.loadStyle(BaseStyle.Empty)
       fixture.state
@@ -85,7 +85,7 @@ class BrowserMapHandleAccessTest {
 
   @Test
   fun a_web_invocation_queued_for_a_departed_lease_does_not_run(): MapTestResult = runMapTest {
-    val fixture = WebMlnFfiMapFixture(MapExtent.fromLogical(200, 100, 1.0))
+    val fixture = WebMapFixture(MapExtent.fromLogical(200, 100, 1.0))
     try {
       var callbackRan = false
       supervisorScope {

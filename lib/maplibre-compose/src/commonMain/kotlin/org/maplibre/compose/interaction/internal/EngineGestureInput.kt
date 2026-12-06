@@ -1,0 +1,596 @@
+package org.maplibre.compose.interaction.internal
+
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import kotlin.math.log2
+import kotlinx.coroutines.CoroutineScope
+import org.maplibre.compose.camera.internal.CameraInputToken
+import org.maplibre.compose.interaction.CameraAction
+import org.maplibre.compose.interaction.FocusAction
+import org.maplibre.compose.interaction.KeyAction
+import org.maplibre.compose.interaction.PointerButton
+import org.maplibre.compose.map.internal.toScreenPoint
+import org.maplibre.nativeffi.GestureAxis
+import org.maplibre.nativeffi.GestureDelta
+import org.maplibre.nativeffi.GestureDeltaEnd
+import org.maplibre.nativeffi.GestureDragAction
+import org.maplibre.nativeffi.GestureEvent
+import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.GestureMode
+import org.maplibre.nativeffi.GesturePointer
+import org.maplibre.nativeffi.GesturePointerDown
+import org.maplibre.nativeffi.GesturePointerFlag
+import org.maplibre.nativeffi.GestureResult
+import org.maplibre.nativeffi.PointerKind
+import org.maplibre.nativeffi.ScreenPoint
+
+/**
+ * Passes one input node's events to [target]'s gesture recognizer, which recognizes them and moves
+ * the camera as the map's camera settings allow. Main thread only.
+ *
+ * The recognizer takes points in logical pixels and times on one clock that only goes forward. The
+ * taps that it reports go to click handlers. Scrolling, keys, and rotary input have no recognizer
+ * input of their own, so they become deltas.
+ */
+internal class EngineGestureInput(
+  private val target: GestureInputTarget,
+  private val scope: CoroutineScope,
+  private val focusRequester: FocusRequester,
+  private val focus: InputFocus,
+  private val boxZoom: BoxZoomPreview,
+  private val options: () -> InputConfiguration,
+  captureClickPath: (TapFamily) -> ClickPath?,
+  private val onHaptic: (HapticFeedbackType) -> Unit,
+) {
+  private val taps = TapDispatcher(scope, captureClickPath, options)
+  private val ticker = GestureTicker(target, scope, ::answer)
+
+  /** The camera authority of the pointers in progress. */
+  private var token: CameraInputToken? = null
+
+  /** The recognizer's pointer ids of the pointers that it holds, by Compose pointer. */
+  private val pressed = mutableMapOf<PointerId, UInt>()
+
+  /** The sample each recognizer pointer went down with, kept for the taps its lift reports. */
+  private val downs = mutableMapOf<UInt, GesturePointerSample>()
+
+  /** Taps that the recognizer reported and may still confirm as single taps, by pointer. */
+  private val unconfirmedTaps = mutableMapOf<UInt, GesturePointerSample>()
+
+  private var nextPointerId = 1u
+
+  /** The held keys' modes that the recognizer last got. */
+  private var modes = GestureMode.NONE
+
+  private val keys = KeyInput()
+
+  init {
+    target.onGestureCancelled = ::cancelInput
+  }
+
+  private fun cancelInput() {
+    cancelPointers()
+    cancelPinch()
+  }
+
+  fun cancel() {
+    cancelInput()
+    cancelKeys()
+    ticker.cancel()
+    unconfirmedTaps.clear()
+    target.setGestureSlops(null)
+    if (target.onGestureCancelled == ::cancelInput) target.onGestureCancelled = null
+  }
+
+  private fun time(ageMillis: Long = 0L): Double = target.gestureTime(ageMillis.toDouble())
+
+  /**
+   * How far the recognizer's clock is ahead of the held pointers' event times. Set when a gesture's
+   * first pointer goes down, so the gesture's samples keep the spacing of their event times, which
+   * its release speed is measured from.
+   */
+  private var uptimeOffset: Double? = null
+
+  private fun eventTime(uptimeMillis: Long): Double {
+    val offset = uptimeOffset ?: (target.gestureNow() - uptimeMillis).also { uptimeOffset = it }
+    return uptimeMillis + offset
+  }
+
+  // region recognizer
+
+  private fun handle(input: GestureInput, timeMs: Double): GestureResult? {
+    val result = target.handleGesture(input, timeMs) ?: return null
+    answer(result)
+    ticker.schedule(result)
+    return result
+  }
+
+  private fun answer(result: GestureResult) {
+    if (result.boxZoomActive) {
+      boxZoom.start(result.boxZoom.min.toDp(), result.boxZoom.max.toDp())
+    } else {
+      boxZoom.clear()
+    }
+    deliver(result.events)
+  }
+
+  /**
+   * A single tap that the recognizer confirmed is a click, a double tap is a double click, and a
+   * long press is a long click.
+   */
+  private fun deliver(events: List<GestureEvent>) {
+    for (event in events) {
+      when (event) {
+        is GestureEvent.Tap ->
+          downs[event.value.id]?.let {
+            unconfirmedTaps[event.value.id] = it.at(event.value.position)
+          }
+        is GestureEvent.SingleTap ->
+          unconfirmedTaps.remove(event.value.id)?.let {
+            emitTap(
+              if (PointerButton.Secondary in it.buttons) TapFamily.SecondaryClick
+              else TapFamily.Tap,
+              it,
+            )
+          }
+        is GestureEvent.DoubleTap -> {
+          // The first tap won't be confirmed as a single tap.
+          unconfirmedTaps.clear()
+          downs[event.value.id]?.let { emitTap(TapFamily.DoubleTap, it.at(event.value.position)) }
+        }
+        is GestureEvent.LongPress ->
+          downs[event.value.id]?.let { emitTap(TapFamily.LongPress, it.at(event.value.position)) }
+        is GestureEvent.Notch ->
+          if (event.value.axis == GestureAxis.BEARING) {
+            options().camera.settings.rotate.haptics.getOrNull(event.value.kind.toInt())?.let {
+              onHaptic(it.type)
+            }
+          }
+        else -> Unit
+      }
+    }
+  }
+
+  private fun GesturePointerSample.at(point: ScreenPoint): GesturePointerSample {
+    val offset = point.toDp()
+    return copy(screenOffset = offset, position = target.positionFromScreenLocation(offset))
+  }
+
+  /** Delivers a tap that the recognizer reported to the click handlers. */
+  private fun emitTap(family: TapFamily, sample: GesturePointerSample) {
+    accept()
+    taps.dispatch(family, sample)
+  }
+
+  /** Sends a delta that isn't a pointer's, as one complete input. */
+  private fun delta(delta: GestureDelta, timeMs: Double = time()): Boolean {
+    if (!target.isGestureReady) return false
+    target.observeInput()
+    val held = token
+    val owner = held?.takeIf { it.acceptsCommands } ?: target.acquireGesture()
+    if (!owner.acceptsCommands) return false
+    val handled = handle(GestureInput.Delta(delta), timeMs)?.handled == true
+    if (held !== owner) owner.complete()
+    return handled
+  }
+
+  // endregion
+
+  // region pointers
+
+  /** Translates the pointer events of this node until it leaves the composition. */
+  suspend fun PointerInputScope.recognize(scrollConverter: ScrollConverter) {
+    // Compose's detectors take pointers at its touch slop, so the map takes them no sooner.
+    target.setGestureSlops(GestureSlops(touch = (viewConfiguration.touchSlop / density).toDouble()))
+    try {
+      awaitPointerEventScope {
+        while (true) {
+          val event = awaitPointerEvent()
+          when {
+            event.type == PointerEventType.Scroll ->
+              onScroll(event, this, scrollConverter(event, this, size))
+            isPlatformTransform(event.type) -> onPlatformTransform(event, this)
+            else -> onPointers(event, this)
+          }
+        }
+      }
+    } finally {
+      cancelPointers()
+      cancelPinch()
+    }
+  }
+
+  /**
+   * Whether the recognizer took the held pointers' gesture: it passed its slop and moves the
+   * camera. Until then the map consumes none of their moves, so a child or parent that claims the
+   * pointers first, as a Compose drag or transform does past the same slop, takes them before the
+   * map moves.
+   */
+  private var claimed = false
+
+  private fun onPointers(event: PointerEvent, density: Density) {
+    // A pointer that something else claimed before the map did leaves without a tap.
+    if (!claimed && event.changes.any { it.id in pressed && it.isConsumed }) {
+      cancelPointers()
+      return
+    }
+    sendModes(event)
+
+    // The samples that the event batched for the held pointers that moved, in time order across
+    // pointers, so the recognizer measures each release's speed from them.
+    val moves =
+      event.changes
+        .filter {
+          it.id in pressed &&
+            it.pressed &&
+            !it.isConsumed &&
+            (it.positionChanged() || it.historical.isNotEmpty())
+        }
+        .flatMap { change ->
+          change.historical.map { Move(change, it.position, it.uptimeMillis) } +
+            Move(change, change.position, change.uptimeMillis)
+        }
+    send(moves, density)
+
+    for (change in event.changes) {
+      when {
+        change.changedToDownIgnoreConsumed() && !change.isConsumed -> onDown(event, change, density)
+        // Compose cancels a gesture, as when a parent takes the pointers, with releases that are
+        // already consumed.
+        change.changedToUpIgnoreConsumed() && change.id in pressed -> {
+          val id = checkNotNull(pressed.remove(change.id))
+          val pointer = GesturePointer(id, change.position.toPoint(density))
+          val input =
+            if (change.isConsumed) GestureInput.PointerCancel(pointer)
+            else GestureInput.PointerUp(pointer)
+          if (handle(input, eventTime(change.uptimeMillis))?.handled == true) change.consume()
+          downs.remove(id)
+          if (pressed.isEmpty()) endPointers()
+        }
+      }
+    }
+  }
+
+  /** Held Ctrl turns a drag into rotating, and held Shift into a box zoom or a zoom-out tap. */
+  private fun sendModes(event: PointerEvent) {
+    val keys = event.keyboardModifiers
+    var next = GestureMode.NONE
+    if (keys.isCtrlPressed) next = next or GestureMode.ROTATE
+    if (keys.isShiftPressed) next = next or GestureMode.BOX_ZOOM or GestureMode.ZOOM_OUT
+    if (next == modes) return
+    modes = next
+    val timeMs = if (pressed.isEmpty()) time() else eventTime(event.changes.first().uptimeMillis)
+    handle(GestureInput.Modes(next), timeMs)
+  }
+
+  private class Move(val change: PointerInputChange, val position: Offset, val uptime: Long)
+
+  private fun send(moves: List<Move>, density: Density) {
+    for (move in moves.sortedBy { it.uptime }) {
+      val id = pressed[move.change.id] ?: continue
+      val input = GestureInput.PointerMove(GesturePointer(id, move.position.toPoint(density)))
+      val result = handle(input, eventTime(move.uptime)) ?: continue
+      if (result.pointerGestureActive && !claimed) {
+        claimed = true
+        // A tap followed by this gesture, such as a quick zoom, won't be confirmed as a single tap.
+        unconfirmedTaps.clear()
+        accept()
+      }
+      if (claimed && result.handled) move.change.consume()
+    }
+  }
+
+  private fun onDown(event: PointerEvent, change: PointerInputChange, density: Density) {
+    if (!target.isGestureReady) return
+    target.observeInput()
+    // A press takes the camera from programmatic movement.
+    val token = token ?: target.acquireGesture().also { token = it }
+    if (!token.acceptsCommands) return
+    if (pressed.isEmpty()) uptimeOffset = null
+    val id = nextPointerId++
+    val kind = change.type.toKind()
+    val sample = event.gestureSample(target, density, change.position, setOf(change.type))
+    pressed[change.id] = id
+    downs[id] = sample
+    val down =
+      GesturePointerDown(
+        id,
+        kind,
+        sample.screenOffset.toScreenPoint(),
+        dragAction(kind, event.buttons),
+        // Touches pinch, twist, and tilt together, and a held second tap zooms.
+        if (kind == PointerKind.TOUCH) {
+          GesturePointerFlag.ALLOW_PINCH or GesturePointerFlag.ALLOW_TAP_DRAG
+        } else {
+          GesturePointerFlag.NONE
+        },
+      )
+    handle(GestureInput.PointerDown(down), eventTime(change.uptimeMillis))
+  }
+
+  /** A mouse's main button pans and its secondary button rotates. Touches and pens pan. */
+  private fun dragAction(kind: PointerKind, buttons: PointerButtons): GestureDragAction =
+    when {
+      kind != PointerKind.MOUSE || buttons.isPrimaryPressed -> GestureDragAction.PAN
+      buttons.isSecondaryPressed -> GestureDragAction.ROTATE
+      else -> GestureDragAction.NONE
+    }
+
+  /** The map recognized a drag or a tap: it takes focus, and engages for keys. */
+  private fun accept() {
+    runCatching { focusRequester.requestFocus() }
+    focus.engage(byKey = false)
+  }
+
+  /** Ends the held pointers without a tap or a glide, as when the camera is taken from them. */
+  private fun cancelPointers() {
+    if (pressed.isEmpty()) return
+    val now = time()
+    val held = pressed.values.toList()
+    pressed.clear()
+    for (id in held) {
+      // Through handle, so a tap that this press could have paired with is still confirmed.
+      handle(GestureInput.PointerCancel(GesturePointer(id)), now)
+      downs.remove(id)
+    }
+    boxZoom.clear()
+    endPointers()
+  }
+
+  private fun endPointers() {
+    claimed = false
+    token?.complete()
+    token = null
+  }
+
+  // endregion
+
+  // region platform transforms
+
+  /** Whether a pinch that the platform recognized is in progress. */
+  private var pinching = false
+
+  /**
+   * A trackpad pinch that the platform recognized zooms around its position as continuous deltas,
+   * which glide on when it ends. A trackpad pan comes with the platform's own inertia, so its
+   * deltas end when they idle.
+   */
+  private fun onPlatformTransform(event: PointerEvent, density: Density) {
+    val change = event.changes.firstOrNull() ?: return
+    if (change.isConsumed) {
+      cancelPinch()
+      return
+    }
+    val position = change.position.toPoint(density)
+    val handled =
+      when (event.type) {
+        PointerEventType.ScaleStart -> {
+          if (!target.isGestureReady) return
+          val token = target.acquireGesture()
+          if (!token.acceptsCommands) return
+          pinchToken?.complete()
+          pinchToken = token
+          pinching = true
+          accept()
+          true
+        }
+        PointerEventType.ScaleChange -> {
+          val scale = change.scaleFactor.toDouble()
+          pinching &&
+            scale.isFinite() &&
+            scale > 0.0 &&
+            pinch(
+              GestureInput.Delta(
+                GestureDelta(hasAnchor = true, anchor = position, zoom = log2(scale)),
+              ),
+            )
+        }
+        PointerEventType.ScaleEnd -> {
+          if (!pinching) return
+          pinching = false
+          pinch(GestureInput.DeltaEnd(GestureDeltaEnd())).also { endPinch() }
+        }
+        PointerEventType.PanMove -> {
+          // Platform pans report a scroll delta (positive = scroll down/right, like a wheel);
+          // the camera pans in drag convention (content follows the fingers).
+          val pan = (-change.panOffset) / density.density
+          if (!pan.x.isFinite() || !pan.y.isFinite()) return
+          delta(
+            GestureDelta(
+              hasAnchor = true,
+              anchor = position,
+              pan = ScreenPoint(pan.x.toDouble(), pan.y.toDouble()),
+            ),
+          )
+        }
+        else -> false
+      }
+    if (handled) event.changes.forEach { it.consume() }
+  }
+
+  private var pinchToken: CameraInputToken? = null
+
+  private fun pinch(input: GestureInput): Boolean {
+    target.observeInput()
+    return handle(input, time())?.handled == true
+  }
+
+  /** Ends a platform pinch that something else took, without a glide. */
+  private fun cancelPinch() {
+    if (!pinching) return
+    pinching = false
+    target.handleGesture(GestureInput.DeltaCancel, time())
+    endPinch()
+  }
+
+  private fun endPinch() {
+    pinchToken?.complete()
+    pinchToken = null
+  }
+
+  // endregion
+
+  // region scroll, keys, and rotary
+
+  /** A wheel zooms around the pointer. */
+  private fun onScroll(event: PointerEvent, density: Density, delta: Offset) {
+    if (event.changes.any { it.isConsumed }) return
+    val normalized = normalizeScroll(delta, density) ?: return
+    if (normalized.y.value == 0f) return
+    val change = event.changes.firstOrNull() ?: return
+    val zoom =
+      GestureDelta(
+        hasAnchor = true,
+        anchor = change.position.toPoint(density),
+        zoom = normalized.y.value * ScrollZoomPerDp,
+      )
+    if (delta(zoom)) event.changes.forEach { it.consume() }
+  }
+
+  fun onRotary(notches: Float): Boolean {
+    if (notches == 0f || !notches.isFinite()) return false
+    val levels = -notches * RotaryZoomStepLevels
+    return delta(GestureDelta(hasAnchor = true, anchor = center(), discrete = true, zoom = levels))
+  }
+
+  fun onKey(event: KeyEvent): Boolean =
+    keys.onSample(
+      event.key,
+      event.type,
+      shift = event.isShiftPressed,
+      other = event.isCtrlPressed || event.isAltPressed || event.isMetaPressed,
+    )
+
+  fun cancelKeys() {
+    focus.claimedKeys.keys.toList().forEach { focus.claimedKeys[it] = null }
+  }
+
+  /** The center of the map, around which keys and rotary input zoom and turn. */
+  private fun center(): ScreenPoint = target.viewportCenter()
+
+  /**
+   * Arrows pan, and with Shift turn and tilt; plus and minus zoom. Enter engages the map for keys,
+   * and Escape or Back disengages it. Each press of a camera key, and each of its repeats, sends
+   * one step as a discrete delta, which the recognizer eases; a quick run of them merges into one
+   * ease that speeds up.
+   */
+  private inner class KeyInput {
+    fun onSample(key: Key, type: KeyEventType, shift: Boolean, other: Boolean): Boolean {
+      // Releases close an existing claim.
+      if (type == KeyEventType.KeyUp) {
+        if (key !in focus.claimedKeys) return false
+        focus.claimedKeys.remove(key)
+        return true
+      }
+      if (type != KeyEventType.KeyDown) return false
+      val previous = focus.claimedKeys[key]
+      if (key in focus.claimedKeys && previous == null) return true
+      val action = previous ?: action(key, shift, other) ?: return false
+      // A camera key that the recognizer doesn't use, as when its movement is off, stays unclaimed.
+      val consumed =
+        when (action) {
+          FocusAction.Engage -> focus.engage(byKey = true) || previous != null
+          FocusAction.Disengage -> focus.disengage() || previous != null
+          FocusAction.Back -> (focus.consumesBack && focus.disengage()) || previous != null
+          else -> (focus.isEngaged && step(action)) || previous != null
+        }
+      if (!consumed) return false
+      if (previous == null) focus.claimedKeys[key] = action
+      return true
+    }
+
+    private fun action(key: Key, shift: Boolean, other: Boolean): KeyAction? {
+      if (other) return null
+      return when (key) {
+        Key.DirectionLeft -> if (shift) CameraAction.RotateLeft else CameraAction.PanLeft
+        Key.DirectionRight -> if (shift) CameraAction.RotateRight else CameraAction.PanRight
+        Key.DirectionUp -> if (shift) CameraAction.PitchUp else CameraAction.PanUp
+        Key.DirectionDown -> if (shift) CameraAction.PitchDown else CameraAction.PanDown
+        Key.Plus,
+        Key.Equals -> CameraAction.ZoomIn
+        Key.Minus -> CameraAction.ZoomOut.takeIf { !shift }
+        Key.Enter,
+        Key.NumPadEnter,
+        Key.DirectionCenter -> FocusAction.Engage.takeIf { !shift }
+        Key.Escape -> FocusAction.Disengage
+        Key.Back -> FocusAction.Back
+        else -> null
+      }
+    }
+
+    /** Sends [action]'s step and returns whether the recognizer used it. */
+    private fun step(action: KeyAction): Boolean {
+      val pan = KeyPanStep
+      val delta =
+        when (action) {
+          CameraAction.PanLeft -> GestureDelta(pan = ScreenPoint(pan, 0.0))
+          CameraAction.PanRight -> GestureDelta(pan = ScreenPoint(-pan, 0.0))
+          CameraAction.PanUp -> GestureDelta(pan = ScreenPoint(0.0, pan))
+          CameraAction.PanDown -> GestureDelta(pan = ScreenPoint(0.0, -pan))
+          CameraAction.ZoomIn -> GestureDelta(zoom = 1.0)
+          CameraAction.ZoomOut -> GestureDelta(zoom = -1.0)
+          CameraAction.RotateLeft -> GestureDelta(bearing = -KeyBearingStep)
+          CameraAction.RotateRight -> GestureDelta(bearing = KeyBearingStep)
+          CameraAction.PitchUp -> GestureDelta(pitch = KeyPitchStep)
+          CameraAction.PitchDown -> GestureDelta(pitch = -KeyPitchStep)
+          else -> return false
+        }
+      return delta(delta.copy(hasAnchor = true, anchor = center(), discrete = true))
+    }
+  }
+
+  // endregion
+
+  private fun Offset.toPoint(density: Density): ScreenPoint =
+    ScreenPoint(x / density.density.toDouble(), y / density.density.toDouble())
+
+  private fun ScreenPoint.toDp(): DpOffset = DpOffset(x.toFloat().dp, y.toFloat().dp)
+}
+
+/** Zoom levels per dp of wheel scrolling. */
+private const val ScrollZoomPerDp = 1.0 / 300.0
+
+/** Zoom levels per rotary detent. */
+private const val RotaryZoomStepLevels = 0.15
+
+/** Logical pixels per arrow key press. */
+private const val KeyPanStep = 100.0
+
+/** Degrees per Shift+arrow press. */
+private const val KeyBearingStep = 15.0
+private const val KeyPitchStep = 10.0
+
+private fun PointerType.toKind(): PointerKind =
+  when (this) {
+    PointerType.Mouse -> PointerKind.MOUSE
+    PointerType.Stylus,
+    PointerType.Eraser -> PointerKind.PEN
+    else -> PointerKind.TOUCH
+  }

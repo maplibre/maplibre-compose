@@ -6,9 +6,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.ast.Expression
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleHandleOperationGuard
 import org.maplibre.compose.style.StyleIdentity
 import org.maplibre.spatialk.geojson.BoundingBox
@@ -20,7 +20,7 @@ internal sealed class SourceHandleImpl
 protected constructor(
   final override val id: String,
   final override val attributionHtml: String,
-  internal val style: MlnFfiStyleBinding,
+  internal val style: StyleBinding,
   private val expectedKind: String?,
   private val currentKind: () -> String?,
   private val operations: StyleHandleOperationGuard,
@@ -133,7 +133,7 @@ internal class GeoJsonSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -198,7 +198,7 @@ internal open class VectorTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   expectedKind: String = "vector",
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
@@ -240,7 +240,7 @@ internal class CustomVectorTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -271,7 +271,7 @@ internal class CustomGeometrySourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -295,7 +295,7 @@ internal class ImageSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -326,7 +326,7 @@ internal class RasterTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -340,7 +340,7 @@ internal class RasterDemTileSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) :
@@ -359,14 +359,14 @@ internal class UnmodeledSourceHandleImpl
 internal constructor(
   id: String,
   attributionHtml: String,
-  style: MlnFfiStyleBinding,
+  style: StyleBinding,
   kind: String,
   currentKind: () -> String?,
   operations: StyleHandleOperationGuard,
 ) : SourceHandleImpl(id, attributionHtml, style, kind, currentKind, operations)
 
 /** Builds a handle from the metadata of a published source. */
-internal fun MlnFfiStyleBinding.sourceHandle(
+internal fun StyleBinding.sourceHandle(
   id: String,
   kind: String,
   attributionHtml: String,

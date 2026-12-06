@@ -13,7 +13,7 @@ import org.maplibre.compose.source.VectorTileProvider
 
 /** A source installed in exactly one loaded-style generation. */
 internal class SourceInstallation(
-  private val style: MlnFfiStyleBinding,
+  private val style: StyleBinding,
   definition: SourceDefinition,
 ) {
   private val current = AtomicReference(definition)
@@ -89,7 +89,7 @@ internal class SourceInstallation(
  * layer's paint transitions for the engine; a changed scale rewrites them on the next update.
  */
 internal class LayerInstallation(
-  private val style: MlnFfiStyleBinding,
+  private val style: StyleBinding,
   definition: LayerDefinition,
   beforeLayerId: String,
   animatorDurationScale: Float = 1f,
