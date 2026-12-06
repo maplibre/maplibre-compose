@@ -82,6 +82,12 @@ public fun image(
  * that draw identical pixels share one style image, so calling `painterResource` for the same
  * resource in several layers registers the image once.
  *
+ * The painter is drawn once. Changes to state that the painter reads while drawing do not redraw
+ * it. A different painter object or different arguments draw a new bitmap, so an icon that changes
+ * every frame is drawn again every frame and appears late. To draw animated UI at a location on the
+ * map, use [MapOverlayScope.placedAt][org.maplibre.compose.overlay.MapOverlayScope.placedAt]
+ * instead.
+ *
  * @param size The size to create the bitmap with. If not provided, the intrinsic size of the
  *   painter is used, or 16x16 DP if the painter has no intrinsic size.
  * @param drawAsSdf If true, will draw the image to a bitmap as a

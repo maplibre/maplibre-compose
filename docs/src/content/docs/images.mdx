@@ -29,6 +29,14 @@ Use the painter as an icon on a <Api of="SymbolLayer" />:
 icon size. To color a single-color icon from the layer,
 pass `drawAsSdf = true` to `image()` and set the layer's `iconColor`.
 
+The map draws the painter into a bitmap once, in the background, and keeps
+that bitmap. When state that the painter reads changes, the icon does not
+change. A different painter object or different `image()` arguments draw a
+new bitmap, and the layer shows the old icon until the new one is ready. So
+do not use `image()` for an icon that animates. To draw animated or interactive
+UI at a location, use
+[`placedAt`](/maplibre-compose/controls/#pin-ui-to-a-location) instead.
+
 The map hides an icon that would overlap another icon or label. Set
 `iconAllowOverlap = const(true)` on the layer to draw every icon.
 

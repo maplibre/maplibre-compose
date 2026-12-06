@@ -159,10 +159,45 @@ app bundle's `Info.plist`:
 Apps using App Sandbox or Hardened Runtime also need the
 [location entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.personal-information.location).
 
-For JVM apps packaged with Compose Desktop, set the usage description in
-`nativeDistributions { macOS { infoPlist { extraKeysRawXml = ... } } }`.
-Configure `entitlementsFile` and `runtimeEntitlementsFile` if the location
-entitlement is required.
+For JVM apps packaged with Compose Desktop or Nucleus, set the usage
+description and the entitlements file in `nativeDistributions`:
+
+```kotlin title="build.gradle.kts"
+nativeDistributions {
+  macOS {
+    infoPlist {
+      extraKeysRawXml =
+        """
+        <key>NSLocationUsageDescription</key>
+        <string>Shows your position on the map.</string>
+        """.trimIndent()
+    }
+    entitlementsFile.set(project.file("entitlements.plist"))
+    runtimeEntitlementsFile.set(project.file("entitlements.plist"))
+  }
+}
+```
+
+Your entitlements file replaces the default file, so it must also contain the
+entitlements that the Java runtime needs. Copy the defaults and add the
+location entitlement:
+
+```xml title="entitlements.plist"
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+  <key>com.apple.security.personal-information.location</key>
+  <true/>
+</dict>
+</plist>
+```
 
 ### Linux
 
