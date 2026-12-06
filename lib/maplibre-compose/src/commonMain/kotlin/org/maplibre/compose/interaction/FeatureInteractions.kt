@@ -5,6 +5,8 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.internal.FeatureInteractionRow
 import org.maplibre.compose.interaction.internal.FeatureInteractions
@@ -58,6 +60,10 @@ public class FeatureClickEvent(click: ClickEvent, hits: List<FeatureHit>) {
  * Responds to a click that hit features in one feature row. Set it with
  * [FeatureInteractionsBuilder.onClick] and the related builder functions.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Functional callback interface implemented by callers.",
+)
 public fun interface FeatureClickHandler {
   /**
    * Returns [ClickResult.Pass] to continue with the next feature row or [ClickResult.Consume] to

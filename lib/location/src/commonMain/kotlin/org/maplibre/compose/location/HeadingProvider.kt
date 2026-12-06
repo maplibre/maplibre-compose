@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 
 /**
  * Preferences for device-heading updates.
@@ -48,6 +50,10 @@ public data class HeadingRequest internal constructor(public val minimumInterval
 }
 
 /** Supplies device-heading measurements. */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Implemented by callers supplying custom device-heading sources.",
+)
 public interface HeadingProvider {
   /**
    * Returns a cold stream of heading events.

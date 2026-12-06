@@ -1,5 +1,8 @@
 package org.maplibre.compose.location
 
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
+
 /**
  * A window that an XDG portal can use as the parent for a system dialog.
  *
@@ -21,6 +24,10 @@ public sealed interface XdgPortalWindow {
    * `action` runs and release it afterward. Pass null to `action` when the compositor does not
    * support xdg-foreign.
    */
+  @IntentionallyOpen(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Implemented by Wayland hosts to export an xdg-foreign parent handle.",
+  )
   public interface Wayland : XdgPortalWindow {
     /**
      * Exports an xdg-foreign handle for this window, passes it to [action], and releases it after

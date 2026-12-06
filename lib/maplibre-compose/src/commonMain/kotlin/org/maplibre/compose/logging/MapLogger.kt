@@ -1,5 +1,8 @@
 package org.maplibre.compose.logging
 
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
+
 /**
  * Receives every diagnostic from the library and the MapLibre engine.
  *
@@ -8,6 +11,10 @@ package org.maplibre.compose.logging
  * page's main thread. An implementation returns quickly, is safe to call concurrently, and calls no
  * map API.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Functional callback interface implemented by callers.",
+)
 public fun interface MapLogger {
   /**
    * The lowest level this logger receives. The library drops records below this level before it

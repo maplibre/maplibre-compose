@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.internal.withImageGraphicsContext
@@ -17,6 +19,11 @@ import org.maplibre.compose.style.internal.renderPainter
  * Supplies images that the loaded style uses but does not contain. Set one on
  * [MapState.missingImageResolver].
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description =
+    "Functional callback interface implemented by callers supplying missing style images.",
+)
 public fun interface MissingImageResolver {
   /**
    * Returns the image for [MissingImageRequest.id], or null when this resolver cannot supply it.

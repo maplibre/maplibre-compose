@@ -3,6 +3,8 @@ package org.maplibre.compose.interaction
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.DpOffset
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.spatialk.geojson.Position
 
@@ -50,6 +52,10 @@ public class ClickEvent(
  * [LocationPuckInteractionsBuilder.onClick][org.maplibre.compose.layer.LocationPuckInteractionsBuilder.onClick],
  * and the related builder functions.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Functional callback interface implemented by callers.",
+)
 public fun interface ClickHandler {
   /**
    * Returns [ClickResult.Pass] to continue map click handling or [ClickResult.Consume] to stop it.

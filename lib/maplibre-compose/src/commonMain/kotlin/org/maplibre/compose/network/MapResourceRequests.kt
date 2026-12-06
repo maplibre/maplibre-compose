@@ -5,6 +5,7 @@ import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyMutableCollection
+import kotlinx.library.watchdog.IntentionallyOpen
 import org.maplibre.compose.internal.formatToString
 
 /**
@@ -61,6 +62,10 @@ internal constructor(
  * Use [MapRequestRules] to add fixed query parameters or headers without code that runs for each
  * request, and [MapResourceProvider] to supply resource data directly.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Callback interface implemented by callers to rewrite requests or add headers.",
+)
 public interface MapRequestInterceptor {
   /**
    * Returns the URL to fetch instead of [MapResourceRequest.url].
@@ -332,6 +337,10 @@ public sealed interface MapResourceLoad {
  * resource again with the prior validators set on the request. The browser does not maintain an
  * ambient cache.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Callback interface implemented by callers to supply custom map resources.",
+)
 public interface MapResourceProvider {
   /**
    * Returns whether this provider loads [request]. Return true only for requests that [load]

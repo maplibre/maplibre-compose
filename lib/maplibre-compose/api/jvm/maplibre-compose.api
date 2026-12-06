@@ -3723,37 +3723,42 @@ public abstract interface class org/maplibre/compose/overlay/ScaleBarMeasure {
 	public abstract fun getText-C9gXJnE (DLandroidx/compose/runtime/Composer;I)Ljava/lang/String;
 }
 
-public class org/maplibre/compose/overlay/ScaleBarMeasure$Default : org/maplibre/compose/overlay/ScaleBarMeasure {
+public final class org/maplibre/compose/overlay/ScaleBarMeasure$Default : org/maplibre/compose/overlay/ScaleBarMeasure {
 	public static final field $stable I
 	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;DDILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;DDLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> ([Lorg/maplibre/spatialk/units/LengthUnit;)V
 	public fun getStops ()Ljava/util/List;
-	protected fun getText (DLorg/maplibre/spatialk/units/LengthUnit;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
-	public final fun getText-C9gXJnE (DLandroidx/compose/runtime/Composer;I)Ljava/lang/String;
+	public fun getText-C9gXJnE (DLandroidx/compose/runtime/Composer;I)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/overlay/ScaleBarMeasure$FeetAndMiles : org/maplibre/compose/overlay/ScaleBarMeasure$Default {
+public final class org/maplibre/compose/overlay/ScaleBarMeasure$FeetAndMiles : org/maplibre/compose/overlay/ScaleBarMeasure {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/overlay/ScaleBarMeasure$FeetAndMiles;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getStops ()Ljava/util/List;
+	public fun getText-C9gXJnE (DLandroidx/compose/runtime/Composer;I)Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/overlay/ScaleBarMeasure$Metric : org/maplibre/compose/overlay/ScaleBarMeasure$Default {
+public final class org/maplibre/compose/overlay/ScaleBarMeasure$Metric : org/maplibre/compose/overlay/ScaleBarMeasure {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/overlay/ScaleBarMeasure$Metric;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getStops ()Ljava/util/List;
+	public fun getText-C9gXJnE (DLandroidx/compose/runtime/Composer;I)Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/overlay/ScaleBarMeasure$YardsAndMiles : org/maplibre/compose/overlay/ScaleBarMeasure$Default {
+public final class org/maplibre/compose/overlay/ScaleBarMeasure$YardsAndMiles : org/maplibre/compose/overlay/ScaleBarMeasure {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/overlay/ScaleBarMeasure$YardsAndMiles;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getStops ()Ljava/util/List;
+	public fun getText-C9gXJnE (DLandroidx/compose/runtime/Composer;I)Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -9,6 +9,7 @@ import kotlin.math.pow
 import kotlin.math.sinh
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyMutableCollection
+import kotlinx.library.watchdog.IntentionallyOpen
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -70,6 +71,11 @@ public data class TileCoordinate(
  * that it no longer needs, or share one call between requests for the same tile, so do not expect
  * exactly one call for each request.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description =
+    "Functional callback interface implemented by callers supplying custom geometry tiles.",
+)
 public fun interface GeometryTileProvider {
   /**
    * Returns the features of [tile].
@@ -88,6 +94,11 @@ public fun interface GeometryTileProvider {
  * Calls run on the same threads, overlap the same way, and are cancelled or shared the same way as
  * [GeometryTileProvider] calls.
  */
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description =
+    "Functional callback interface implemented by callers supplying custom vector tiles.",
+)
 public fun interface VectorTileProvider {
   /**
    * Returns an uncompressed MVT protobuf document for [tile]. An empty array represents an empty
