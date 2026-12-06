@@ -10,6 +10,8 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.style.internal.scaledBy
+import org.maplibre.compose.style.internal.withScaledTransitions
 
 class AnimatorDurationScaleTest {
 

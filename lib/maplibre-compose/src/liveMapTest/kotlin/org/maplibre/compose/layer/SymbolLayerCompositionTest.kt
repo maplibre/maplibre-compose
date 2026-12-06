@@ -45,8 +45,8 @@ import org.maplibre.compose.expression.dsl.zoom
 import org.maplibre.compose.expression.value.SymbolAnchor
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
-import org.maplibre.compose.style.FontScaleGlobalState
-import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.style.internal.FontScaleGlobalState
+import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.testing.ComposedStyle
 import org.maplibre.compose.testing.composeStyle
 import org.maplibre.compose.testing.runGraphicsTest

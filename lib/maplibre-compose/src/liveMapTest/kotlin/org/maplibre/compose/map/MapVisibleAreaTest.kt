@@ -10,6 +10,8 @@ import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.VisibleBounds
 import org.maplibre.compose.camera.VisibleRegion
+import org.maplibre.compose.map.internal.MapExtent
+import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture

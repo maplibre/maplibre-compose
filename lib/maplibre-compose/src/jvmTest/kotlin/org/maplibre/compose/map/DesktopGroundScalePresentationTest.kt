@@ -21,10 +21,10 @@ import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.runFfiComposeUiTest
 import org.maplibre.compose.map.internal.setFfiTestMapContent
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.GroundScaleGlobalState
-import org.maplibre.compose.style.GroundScaleTolerance
 import org.maplibre.compose.style.StyleLoadState
-import org.maplibre.compose.style.groundScale as expectedGroundScale
+import org.maplibre.compose.style.internal.GroundScaleGlobalState
+import org.maplibre.compose.style.internal.GroundScaleTolerance
+import org.maplibre.compose.style.internal.groundScale as expectedGroundScale
 import org.maplibre.spatialk.geojson.Position
 
 @OptIn(ExperimentalTestApi::class)

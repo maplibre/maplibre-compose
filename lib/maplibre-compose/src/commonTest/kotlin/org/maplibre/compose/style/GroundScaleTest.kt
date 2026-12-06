@@ -5,6 +5,7 @@ import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.maplibre.compose.style.internal.groundScale
 
 class GroundScaleTest {
   @Test

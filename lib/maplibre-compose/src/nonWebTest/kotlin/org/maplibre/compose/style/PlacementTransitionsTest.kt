@@ -3,6 +3,8 @@ package org.maplibre.compose.style
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
+import org.maplibre.compose.style.internal.scaledBy
+import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest

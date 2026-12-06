@@ -10,6 +10,8 @@ import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.IlluminationAnchor
 import org.maplibre.compose.expression.value.VectorValue
+import org.maplibre.compose.style.internal.putExpression
+import org.maplibre.compose.style.internal.putTransition
 
 /**
  * The style's global light source, which shades extruded geometry such as a

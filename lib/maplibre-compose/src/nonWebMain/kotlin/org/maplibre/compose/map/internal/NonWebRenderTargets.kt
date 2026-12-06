@@ -1,7 +1,6 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.runtime.Immutable
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlContextDescriptor
 import org.maplibre.nativeffi.VulkanBorrowedTexture

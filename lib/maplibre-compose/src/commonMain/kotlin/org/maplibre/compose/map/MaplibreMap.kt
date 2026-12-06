@@ -15,6 +15,10 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.map.internal.MapInputHost
+import org.maplibre.compose.map.internal.MapViewOptions
+import org.maplibre.compose.map.internal.mapPresentationHostIdentity
+import org.maplibre.compose.map.internal.rememberComposeMapPresentation
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.MapOverlayHost
 import org.maplibre.compose.overlay.MapOverlayScope

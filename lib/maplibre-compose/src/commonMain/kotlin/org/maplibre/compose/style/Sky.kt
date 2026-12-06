@@ -8,6 +8,8 @@ import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.style.internal.putExpression
+import org.maplibre.compose.style.internal.putTransition
 
 /**
  * The style's sky: the area above the horizon, and the atmosphere around a globe.

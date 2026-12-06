@@ -4,7 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.LayerSummary
-import org.maplibre.compose.style.StyleReconciler.Placement
+import org.maplibre.compose.style.internal.StyleReconciler.Placement
+import org.maplibre.compose.style.internal.placement
 
 class AnchorPlacementResolutionTest {
   private val base =

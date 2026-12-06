@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.nativeffi.Camera
 import org.maplibre.nativeffi.CameraBounds
 import org.maplibre.nativeffi.ImageStretch

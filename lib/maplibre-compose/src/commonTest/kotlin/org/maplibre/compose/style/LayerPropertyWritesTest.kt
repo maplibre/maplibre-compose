@@ -8,6 +8,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import org.maplibre.compose.style.internal.ClearedTransition
+import org.maplibre.compose.style.internal.LayerPropertyWrite
+import org.maplibre.compose.style.internal.layerPropertyWrites
 
 class LayerPropertyWritesTest {
   @Test

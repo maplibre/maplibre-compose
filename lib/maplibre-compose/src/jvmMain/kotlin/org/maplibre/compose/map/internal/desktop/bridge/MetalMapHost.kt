@@ -5,10 +5,10 @@ package org.maplibre.compose.map.internal.desktop.bridge
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import java.util.concurrent.ConcurrentLinkedQueue
 import org.maplibre.compose.map.DesktopMetalGpuContext
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MetalPresentationHost
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.MapHostException

@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.maplibre.compose.network.internal.toCommon
+import org.maplibre.compose.network.internal.toHttpHeaderRules
+import org.maplibre.compose.network.internal.toResourceTransform
 import org.maplibre.nativeffi.HttpHeader
 import org.maplibre.nativeffi.HttpHeaderRule
 import org.maplibre.nativeffi.ResourceKind

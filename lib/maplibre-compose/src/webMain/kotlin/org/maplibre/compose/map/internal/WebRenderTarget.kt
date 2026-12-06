@@ -1,7 +1,6 @@
 package org.maplibre.compose.map.internal
 
 import kotlin.js.JsAny
-import org.maplibre.compose.map.MapExtent
 
 /**
  * A texture that Compose's `WebGLRenderTarget` owns, in the `WebGL2RenderingContext` that Compose

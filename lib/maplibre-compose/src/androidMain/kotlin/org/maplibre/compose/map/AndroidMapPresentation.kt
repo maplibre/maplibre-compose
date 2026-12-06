@@ -28,8 +28,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.map.internal.AndroidPresentationFrameClock
 import org.maplibre.compose.map.internal.AndroidSurfaceController
+import org.maplibre.compose.map.internal.MapPresentation
 import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapSession
+import org.maplibre.compose.map.internal.MapViewOptions
+import org.maplibre.compose.map.internal.StandaloneComposition
+import org.maplibre.compose.map.internal.StandalonePresentationState
+import org.maplibre.compose.map.internal.loadRuntimeBackends
+import org.maplibre.compose.map.internal.requirePhysicalExtent
 import org.maplibre.compose.map.internal.selectAndroidRenderBackend
 
 /**

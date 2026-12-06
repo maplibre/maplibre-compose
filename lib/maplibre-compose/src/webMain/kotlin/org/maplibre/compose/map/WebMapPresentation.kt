@@ -17,7 +17,13 @@ import js.numbers.JsNumbers.toKotlinDouble
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.map.internal.MapPresentation
 import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapViewOptions
+import org.maplibre.compose.map.internal.StandaloneComposition
+import org.maplibre.compose.map.internal.StandalonePresentationState
+import org.maplibre.compose.map.internal.WebMapSurface
+import org.maplibre.compose.map.internal.browserPixelRatio
 import web.animations.cancelAnimationFrame
 import web.animations.requestAnimationFrame
 import web.dom.document

@@ -7,7 +7,7 @@ import kotlin.test.assertIs
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.style.internal.SourceDefinition
 
 /** A raster DEM source writes the style-spec JSON that MapLibre receives. */
 class RasterDemTileSourceJsonTest {

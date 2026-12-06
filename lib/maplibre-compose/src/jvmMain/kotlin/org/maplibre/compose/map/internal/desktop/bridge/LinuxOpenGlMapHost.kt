@@ -21,10 +21,10 @@ import org.lwjgl.vulkan.VK10.VK_IMAGE_LAYOUT_GENERAL
 import org.lwjgl.vulkan.VK11.VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT
 import org.lwjgl.vulkan.VkMemoryGetFdInfoKHR
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.OpenGlPresentationHost
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.MapRenderBackend

@@ -4,8 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Surface
 import java.util.concurrent.FutureTask
-import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.logging.internal.MapLog
 
 /**
  * Presents a map on Android [Surface]s through a render session whose graphics context MapLibre

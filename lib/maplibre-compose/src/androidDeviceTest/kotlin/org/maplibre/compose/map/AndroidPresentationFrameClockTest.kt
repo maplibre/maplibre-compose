@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.maplibre.compose.map.internal.AndroidPresentationFrameClock
 
 class AndroidPresentationFrameClockTest {
   @Test

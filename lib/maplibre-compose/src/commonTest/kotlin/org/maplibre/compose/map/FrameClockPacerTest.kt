@@ -3,6 +3,7 @@ package org.maplibre.compose.map
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.maplibre.compose.map.internal.FrameClockPacer
 
 class FrameClockPacerTest {
   /** Frame times of a 120 Hz display over one second, each up to 0.3 ms off. */

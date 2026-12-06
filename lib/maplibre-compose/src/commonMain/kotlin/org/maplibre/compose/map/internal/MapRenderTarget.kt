@@ -1,7 +1,5 @@
 package org.maplibre.compose.map.internal
 
-import org.maplibre.compose.map.MapExtent
-
 /**
  * A render target the host has allocated for MapLibre Native to render into. These are *borrowed*:
  * the host allocates, recycles, and frees them.

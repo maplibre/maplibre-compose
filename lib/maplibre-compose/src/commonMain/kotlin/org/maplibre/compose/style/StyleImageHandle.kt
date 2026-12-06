@@ -1,7 +1,8 @@
 package org.maplibre.compose.style
 
 import kotlin.concurrent.Volatile
-import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.compose.style.internal.StyleBinding
 
 /**
  * A style image in one loaded style generation. The handle expires when the image is replaced or

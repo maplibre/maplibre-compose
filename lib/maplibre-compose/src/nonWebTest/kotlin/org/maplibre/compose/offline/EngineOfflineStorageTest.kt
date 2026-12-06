@@ -17,6 +17,7 @@ import org.maplibre.compose.map.internal.EngineRuntime
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.TestMapMain
+import org.maplibre.compose.offline.internal.toDownloadProgress
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.OfflineRegionStatus
 import org.maplibre.nativeffi.RuntimeEvent

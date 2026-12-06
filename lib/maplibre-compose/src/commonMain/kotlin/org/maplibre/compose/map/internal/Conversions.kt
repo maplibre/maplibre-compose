@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
-import org.maplibre.compose.map.CameraPadding
 import org.maplibre.nativeffi.Camera
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.EdgeInsets

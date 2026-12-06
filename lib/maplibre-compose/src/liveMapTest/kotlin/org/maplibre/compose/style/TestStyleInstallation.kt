@@ -2,6 +2,11 @@ package org.maplibre.compose.style
 
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.source.Source
+import org.maplibre.compose.style.internal.LayerDefinition
+import org.maplibre.compose.style.internal.LayerInstallation
+import org.maplibre.compose.style.internal.SourceDefinition
+import org.maplibre.compose.style.internal.SourceInstallation
+import org.maplibre.compose.style.internal.StyleBinding
 
 internal fun StyleBinding.install(source: Source): SourceInstallation =
   SourceInstallation(this, source.definition())

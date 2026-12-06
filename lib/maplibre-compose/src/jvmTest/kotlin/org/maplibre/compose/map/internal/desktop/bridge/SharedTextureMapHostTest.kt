@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.ProductionBridgeTestRenderDriver
 import org.maplibre.compose.map.internal.RecoverableFrameException

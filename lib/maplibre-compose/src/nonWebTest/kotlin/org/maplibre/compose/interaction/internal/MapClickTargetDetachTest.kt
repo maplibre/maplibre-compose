@@ -11,7 +11,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.maplibre.compose.map.internal.BridgeMapFixture
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.testing.runMapTest
 
 class MapClickTargetDetachTest {

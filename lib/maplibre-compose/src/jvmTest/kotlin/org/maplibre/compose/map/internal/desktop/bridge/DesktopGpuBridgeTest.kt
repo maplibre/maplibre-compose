@@ -5,9 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.FrameResult
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest

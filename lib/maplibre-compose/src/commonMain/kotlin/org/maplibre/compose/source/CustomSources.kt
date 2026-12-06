@@ -13,7 +13,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.maplibre.compose.map.MapOptionsDsl
 import org.maplibre.compose.map.MapSnapshotter
-import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.Position

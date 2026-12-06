@@ -18,6 +18,8 @@ import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.style.internal.FontScaleGlobalState
+import org.maplibre.compose.style.internal.styleFontScale
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.createMapFixture

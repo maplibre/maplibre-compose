@@ -24,6 +24,11 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.TestLatch
+import org.maplibre.compose.network.internal.EngineResourceProvider
+import org.maplibre.compose.network.internal.MapResourceConfig
+import org.maplibre.compose.network.internal.TakenResourceRequest
+import org.maplibre.compose.network.internal.toLoadRequest
+import org.maplibre.compose.network.internal.toResourceResponse
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RecordingList
 import org.maplibre.compose.testing.runMapTest

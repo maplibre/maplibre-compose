@@ -16,11 +16,11 @@ import org.maplibre.compose.map.DesktopMapPresentationHostImpl
 import org.maplibre.compose.map.DesktopMetalGpuContext
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.Direct3D12PresentationHost
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MetalPresentationHost
 import org.maplibre.compose.map.OpenGlPresentationHost
 import org.maplibre.compose.map.checkOperatingSystem
 import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.MapHostResult
 import org.maplibre.compose.map.internal.MapRenderBackend

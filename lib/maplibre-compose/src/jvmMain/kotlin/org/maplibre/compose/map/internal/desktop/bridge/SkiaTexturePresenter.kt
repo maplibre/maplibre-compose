@@ -13,8 +13,8 @@ import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Surface
 import org.jetbrains.skia.SurfaceColorFormat
 import org.jetbrains.skia.SurfaceOrigin
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapHostException
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MetalTextureTarget

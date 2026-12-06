@@ -9,6 +9,9 @@ import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogger
 import org.maplibre.compose.logging.MapLogging
+import org.maplibre.compose.network.internal.acceptsOrDeclines
+import org.maplibre.compose.network.internal.headersOrNone
+import org.maplibre.compose.network.internal.rewrittenUrl
 
 class MapRequestInterceptorTest {
 

@@ -11,6 +11,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.maplibre.compose.map.internal.ComposeMapSurface
+import org.maplibre.compose.map.internal.MapExtent
+import org.maplibre.compose.map.internal.mapSurface
 
 @OptIn(ExperimentalTestApi::class)
 class MapSurfaceFrameClockTest {

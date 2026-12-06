@@ -12,18 +12,18 @@ import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.MapEvent
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
-import org.maplibre.compose.map.MapSession
-import org.maplibre.compose.map.MapSessionCallbacks
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.MapStateCallbacks
 import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.map.evaluateStyleComposition
+import org.maplibre.compose.map.internal.MapExtent
+import org.maplibre.compose.map.internal.MapSession
+import org.maplibre.compose.map.internal.MapSessionCallbacks
+import org.maplibre.compose.map.internal.MapStateCallbacks
 import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
-import org.maplibre.compose.style.toBaseStyleContext
+import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.toBaseStyleContext
 
 /**
  * A real MapLibre Native map session, driven frame by frame by the test. Every wait suspends: in

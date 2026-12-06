@@ -3,6 +3,7 @@ package org.maplibre.compose.source
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.maplibre.compose.source.internal.TileSourceType
 
 class TileSourceTypeTest {
   @Test

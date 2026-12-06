@@ -15,11 +15,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.cinterop.BetaInteropApi
-import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.AppKitMapEntry
 import org.maplibre.compose.map.LocalAppKitMapHost
-import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.map.ObserveLifecycleStarted
 import platform.AppKit.NSView
 import platform.Foundation.NSMakeRect
 import platform.Metal.MTLPixelFormatBGRA8Unorm

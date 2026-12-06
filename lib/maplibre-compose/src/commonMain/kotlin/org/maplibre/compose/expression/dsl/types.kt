@@ -23,7 +23,7 @@ import org.maplibre.compose.expression.value.NumberValue
 import org.maplibre.compose.expression.value.StringValue
 import org.maplibre.compose.expression.value.TextUnitValue
 import org.maplibre.compose.expression.value.VectorValue
-import org.maplibre.compose.style.metersToDp
+import org.maplibre.compose.style.internal.metersToDp
 
 /** Returns a string describing the type of this expression. */
 public fun Expression<*>.type(): Expression<ExpressionType> = call("typeof", this)

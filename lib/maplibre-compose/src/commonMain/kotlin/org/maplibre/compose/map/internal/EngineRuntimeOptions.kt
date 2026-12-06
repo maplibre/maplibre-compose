@@ -3,10 +3,10 @@ package org.maplibre.compose.map.internal
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.files.Path
-import org.maplibre.compose.network.EngineResourceProvider
-import org.maplibre.compose.network.EngineResourceProviderFactory
 import org.maplibre.compose.network.MapRequestInterceptor
 import org.maplibre.compose.network.MapResourceProvider
+import org.maplibre.compose.network.internal.EngineResourceProvider
+import org.maplibre.compose.network.internal.EngineResourceProviderFactory
 
 /** Platform-resolved configuration for a MapLibre Native FFI runtime. */
 @Immutable

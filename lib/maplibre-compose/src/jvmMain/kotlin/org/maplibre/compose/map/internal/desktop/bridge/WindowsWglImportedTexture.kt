@@ -4,7 +4,7 @@ import org.lwjgl.opengl.EXTMemoryObjectWin32.GL_HANDLE_TYPE_D3D11_IMAGE_EXT
 import org.lwjgl.opengl.EXTMemoryObjectWin32.GL_HANDLE_TYPE_D3D12_RESOURCE_EXT
 import org.lwjgl.opengl.EXTMemoryObjectWin32.glImportMemoryWin32HandleEXT
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
-import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.OpenGlTextureTarget
 
 internal class WindowsWglImportedTexture

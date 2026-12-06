@@ -8,8 +8,10 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
+import org.maplibre.compose.source.internal.styleSpecTypeOrNull
 import org.maplibre.compose.style.PreparedImage
-import org.maplibre.compose.style.SourceDefinition
+import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.spatialk.geojson.Position
 
 /** A map data source of an image placed at a given position. */

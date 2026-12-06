@@ -9,8 +9,8 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.FeaturesClickHandler
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.style.StyleBinding
-import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
 

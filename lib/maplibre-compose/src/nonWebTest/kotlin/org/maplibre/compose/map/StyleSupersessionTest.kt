@@ -13,11 +13,13 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.maplibre.compose.map.internal.BridgeMapFixture
-import org.maplibre.compose.network.MapResourceConfig
+import org.maplibre.compose.map.internal.MapSession
+import org.maplibre.compose.map.internal.MapSessionCallbacks
 import org.maplibre.compose.network.MapResourceProvider
+import org.maplibre.compose.network.internal.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleLoadState
+import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.testing.runMapTest
 
 class StyleSupersessionTest {

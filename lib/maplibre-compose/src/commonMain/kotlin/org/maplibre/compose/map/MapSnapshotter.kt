@@ -44,21 +44,27 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.map.internal.EngineSnapshotter
+import org.maplibre.compose.map.internal.MapExtent
+import org.maplibre.compose.map.internal.MaxStyleRevisionPasses
+import org.maplibre.compose.map.internal.StyleResourceCommands
+import org.maplibre.compose.map.internal.createEngineSnapshotter
+import org.maplibre.compose.map.internal.withImageGraphicsContext
 import org.maplibre.compose.source.GeometryTileProvider
 import org.maplibre.compose.source.VectorTileProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.BaseStyleContext
-import org.maplibre.compose.style.GroundScaleGlobalState
-import org.maplibre.compose.style.MapNodeApplier
 import org.maplibre.compose.style.MapStyleState
 import org.maplibre.compose.style.MapStyleStateOwner
-import org.maplibre.compose.style.StyleBinding
-import org.maplibre.compose.style.StyleContent
 import org.maplibre.compose.style.StyleLoadState
-import org.maplibre.compose.style.StyleNode
-import org.maplibre.compose.style.StyleSnapshot
-import org.maplibre.compose.style.groundScale
-import org.maplibre.compose.style.toBaseStyleContext
+import org.maplibre.compose.style.internal.BaseStyleContext
+import org.maplibre.compose.style.internal.GroundScaleGlobalState
+import org.maplibre.compose.style.internal.MapNodeApplier
+import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.StyleContent
+import org.maplibre.compose.style.internal.StyleNode
+import org.maplibre.compose.style.internal.StyleSnapshot
+import org.maplibre.compose.style.internal.groundScale
+import org.maplibre.compose.style.internal.toBaseStyleContext
 
 /**
  * Immutable inputs for one snapshot capture.

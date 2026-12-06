@@ -10,7 +10,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.withImageGraphicsContext
+import org.maplibre.compose.map.internal.withImageGraphicsContext
+import org.maplibre.compose.style.internal.renderPainter
 
 /**
  * Supplies images that the loaded style uses but does not contain. Set one on

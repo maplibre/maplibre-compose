@@ -14,9 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.AndroidRenderMode
-import org.maplibre.compose.map.ObserveLifecycleStarted
 import org.maplibre.compose.map.RenderBackend
 
 /** The bridges an Android surface can present, in the order the platform default prefers them. */

@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.maplibre.compose.style.internal.captureWithImageReader
 import org.maplibre.compose.testing.runGraphicsTest
 
 class GraphicsLayerCaptureTest {

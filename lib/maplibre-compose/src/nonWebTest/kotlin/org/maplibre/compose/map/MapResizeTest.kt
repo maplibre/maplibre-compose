@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.internal.BridgeMapFixture
+import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapPresentationAnchor
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest

@@ -24,7 +24,7 @@ import org.maplibre.compose.camera.VisibleRegion
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.toPosition
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.systemAnimatorDurationScale
+import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.skipMapTest
 import org.maplibre.nativeffi.EdgeInsets

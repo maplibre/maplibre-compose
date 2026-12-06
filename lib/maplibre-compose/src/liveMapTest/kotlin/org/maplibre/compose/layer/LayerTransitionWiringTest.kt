@@ -14,8 +14,8 @@ import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.RasterDemEncoding
 import org.maplibre.compose.source.RasterDemTileSource
 import org.maplibre.compose.source.RasterTileSource
-import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.compose.style.internal.BaseStyleContext
 import org.maplibre.compose.testing.ComposedStyle
 import org.maplibre.compose.testing.composeStyle
 import org.maplibre.spatialk.geojson.dsl.featureCollectionOf

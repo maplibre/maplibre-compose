@@ -32,9 +32,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.camera.internal.CameraInputToken
-import org.maplibre.compose.interaction.CameraAction
-import org.maplibre.compose.interaction.FocusAction
-import org.maplibre.compose.interaction.KeyAction
 import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.compose.map.internal.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis

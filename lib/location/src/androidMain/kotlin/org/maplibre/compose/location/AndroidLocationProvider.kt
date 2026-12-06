@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
+import org.maplibre.compose.location.internal.HandlerExecutor
 import org.maplibre.spatialk.units.extensions.inMeters
 
 /**

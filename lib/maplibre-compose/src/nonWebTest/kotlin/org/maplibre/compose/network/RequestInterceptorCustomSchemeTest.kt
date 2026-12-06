@@ -5,6 +5,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.unusedLoopbackPort
+import org.maplibre.compose.network.internal.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RecordingList
 import org.maplibre.compose.testing.runMapTest

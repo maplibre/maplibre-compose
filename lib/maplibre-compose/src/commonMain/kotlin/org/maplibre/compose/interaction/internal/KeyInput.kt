@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
-import org.maplibre.compose.interaction.KeyAction
 
 /**
  * The focus and engagement of one [mapInput] node. The node writes both states, and [onChanged]

@@ -18,8 +18,8 @@ import kotlinx.coroutines.supervisorScope
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
-import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleLoadState
+import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest

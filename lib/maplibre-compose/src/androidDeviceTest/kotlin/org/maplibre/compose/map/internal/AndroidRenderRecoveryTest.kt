@@ -13,7 +13,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import org.maplibre.compose.map.MapExtent
 
 class AndroidRenderRecoveryTest {
   @Test

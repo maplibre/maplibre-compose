@@ -18,11 +18,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.maplibre.compose.expression.dsl.const
-import org.maplibre.compose.style.BaseStyleContext
-import org.maplibre.compose.style.MapNodeApplier
-import org.maplibre.compose.style.StyleContent
-import org.maplibre.compose.style.StyleNode
-import org.maplibre.compose.style.StyleSnapshot
+import org.maplibre.compose.style.internal.BaseStyleContext
+import org.maplibre.compose.style.internal.MapNodeApplier
+import org.maplibre.compose.style.internal.StyleContent
+import org.maplibre.compose.style.internal.StyleNode
+import org.maplibre.compose.style.internal.StyleSnapshot
 
 class LayerCompositionCommitTest {
   @Test

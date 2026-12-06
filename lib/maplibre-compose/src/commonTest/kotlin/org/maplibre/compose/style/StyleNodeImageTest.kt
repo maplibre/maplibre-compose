@@ -29,13 +29,20 @@ import org.maplibre.compose.expression.internal.BitmapLiteral
 import org.maplibre.compose.expression.internal.PainterLiteral
 import org.maplibre.compose.expression.value.ImageValue
 import org.maplibre.compose.layer.Anchor
-import org.maplibre.compose.layer.LayerProperty
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.layer.asLayerProperty
+import org.maplibre.compose.layer.internal.LayerProperty
 import org.maplibre.compose.map.FakeImageBitmap
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.Source
+import org.maplibre.compose.style.internal.BaseStyleContext
+import org.maplibre.compose.style.internal.LayerNode
+import org.maplibre.compose.style.internal.SourceDefinition
+import org.maplibre.compose.style.internal.StyleImageRequest
+import org.maplibre.compose.style.internal.StyleNode
+import org.maplibre.compose.style.internal.StyleProperty
+import org.maplibre.compose.style.internal.StyleSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StyleNodeImageTest {

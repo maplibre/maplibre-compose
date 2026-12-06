@@ -8,6 +8,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import org.maplibre.compose.map.internal.BridgeMapFixture
+import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.StyleImageDefinition
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.ImageContent
 import org.maplibre.nativeffi.ImageStretch as FfiImageStretch

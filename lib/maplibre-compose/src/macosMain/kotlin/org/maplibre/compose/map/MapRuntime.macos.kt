@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import kotlinx.io.files.Path
+import org.maplibre.compose.map.internal.appleUserAgent
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSProcessInfo

@@ -21,7 +21,7 @@ import org.lwjgl.opengl.GL11.glFinish
 import org.lwjgl.opengl.GL11.glGenTextures
 import org.lwjgl.opengl.GL11.glTexParameteri
 import org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE
-import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.internal.MapExtent
 
 /**
  * An RGBA8 GL texture backed by memory another API allocated, imported through

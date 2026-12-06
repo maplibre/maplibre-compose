@@ -14,6 +14,7 @@ import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.GeoJsonSourceHandle
+import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture

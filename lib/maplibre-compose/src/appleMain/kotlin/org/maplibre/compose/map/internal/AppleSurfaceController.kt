@@ -13,7 +13,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.internal.throwCleanupFailures
-import org.maplibre.compose.map.MapExtent
 import org.maplibre.nativeffi.NativePointer
 import platform.Foundation.NSThread
 import platform.QuartzCore.CAMetalLayer

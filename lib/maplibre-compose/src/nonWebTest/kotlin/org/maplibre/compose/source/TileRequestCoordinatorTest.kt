@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.map.internal.TestLatch
+import org.maplibre.compose.source.internal.TileRequestCoordinator
 import org.maplibre.compose.testing.RecordingList
 import org.maplibre.nativeffi.CanonicalTileId
 

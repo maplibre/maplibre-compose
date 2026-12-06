@@ -12,6 +12,7 @@ import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.map.internal.MainThreadGuard
 import org.maplibre.compose.style.BaseStyle
 
 class MainThreadGuardTest {

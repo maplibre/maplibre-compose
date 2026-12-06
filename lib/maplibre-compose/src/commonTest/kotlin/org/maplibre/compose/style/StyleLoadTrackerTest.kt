@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.maplibre.compose.style.internal.StyleIdentity
+import org.maplibre.compose.style.internal.StyleLoadTracker
+import org.maplibre.compose.style.internal.StylePresentation
 
 class StyleLoadTrackerTest {
   @Test
