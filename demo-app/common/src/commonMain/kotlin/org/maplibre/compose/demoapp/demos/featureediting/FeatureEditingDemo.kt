@@ -58,7 +58,7 @@ object FeatureEditingDemo : Demo {
     val shown = editor.displayed
     val scheme = MaterialTheme.colorScheme
     val problem = shown.problem()
-    val color =
+    val shapeColor =
       if (problem != null && shown.vertices.size >= shown.kind.minimum) scheme.error
       else scheme.primary
     val geometry = shown.geometry ?: shown.vertices.takeIf { it.size >= 2 }?.let(::LineString)
@@ -76,17 +76,20 @@ object FeatureEditingDemo : Demo {
               FeatureCollection(listOf(Feature(checkNotNull(editor.shape.geometry), null))),
             ),
           )
-        LineLayer(
-          id = "editing-original",
-          source = original,
-          color = const(scheme.onSurfaceVariant.copy(alpha = 0.4f)),
-          width = const(2.dp),
-        )
+        LineLayer(id = "editing-original", source = original) {
+          color = const(scheme.onSurfaceVariant.copy(alpha = 0.4f))
+          width = const(2.dp)
+        }
       }
       if (geometry is Polygon) {
-        FillLayer(id = "editing-fill", source = source, color = const(color.copy(alpha = 0.15f)))
+        FillLayer(id = "editing-fill", source = source) {
+          color = const(shapeColor.copy(alpha = 0.15f))
+        }
       }
-      LineLayer(id = "editing-line", source = source, color = const(color), width = const(3.dp))
+      LineLayer(id = "editing-line", source = source) {
+        color = const(shapeColor)
+        width = const(3.dp)
+      }
     }
     Anchor.Top {
       val vertices =
@@ -101,14 +104,12 @@ object FeatureEditingDemo : Demo {
         ) {
           synchronousTiling = true
         }
-      CircleLayer(
-        id = "editing-vertices",
-        source = vertices,
-        radius = const(5.dp),
-        color = const(scheme.surface),
-        strokeColor = const(color),
-        strokeWidth = const(2.dp),
-      )
+      CircleLayer(id = "editing-vertices", source = vertices) {
+        radius = const(5.dp)
+        color = const(scheme.surface)
+        strokeColor = const(shapeColor)
+        strokeWidth = const(2.dp)
+      }
       val selected = shown.vertices.getOrNull(editor.selectedVertex ?: -1)
       val active =
         rememberGeoJsonSource(
@@ -116,14 +117,12 @@ object FeatureEditingDemo : Demo {
             FeatureCollection(listOfNotNull(selected?.let { Feature(Point(it), null) })),
           ),
         )
-      CircleLayer(
-        id = "editing-active",
-        source = active,
-        radius = const(8.dp),
-        color = const(color.copy(alpha = 0.2f)),
-        strokeColor = const(color),
-        strokeWidth = const(2.dp),
-      )
+      CircleLayer(id = "editing-active", source = active) {
+        radius = const(8.dp)
+        color = const(shapeColor.copy(alpha = 0.2f))
+        strokeColor = const(shapeColor)
+        strokeWidth = const(2.dp)
+      }
     }
   }
 

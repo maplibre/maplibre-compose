@@ -169,14 +169,12 @@ object LiveTrackingDemo : Demo {
       rememberGeoJsonSource(
         GeoJsonData.Features(Feature(geometry = LineString(route), properties = null)),
       )
-    LineLayer(
-      id = "ferry-route",
-      source = routeSource,
-      color = const(Color(0xFF546E7A)),
-      width = const(3.dp),
-      opacity = const(0.5f),
-      dasharray = const(listOf(1, 2)),
-    )
+    LineLayer(id = "ferry-route", source = routeSource) {
+      color = const(Color(0xFF546E7A))
+      width = const(3.dp)
+      opacity = const(0.5f)
+      dasharray = const(listOf(1, 2))
+    }
 
     val vehiclePosition = positionAt(crossing.distance)
     if (showRemainingCrossing) {
@@ -193,14 +191,12 @@ object LiveTrackingDemo : Demo {
             ),
           ),
         )
-      LineLayer(
-        id = "remaining-crossing",
-        source = remainingSource,
-        color = const(Color(0xFF0077B6)),
-        width = const(5.dp),
-        cap = const(LineCap.Round),
-        join = const(LineJoin.Round),
-      )
+      LineLayer(id = "remaining-crossing", source = remainingSource) {
+        color = const(Color(0xFF0077B6))
+        width = const(5.dp)
+        cap = const(LineCap.Round)
+        join = const(LineJoin.Round)
+      }
     }
 
     // Position and route share the frame clock, so the puck must not add another animation.
@@ -208,8 +204,9 @@ object LiveTrackingDemo : Demo {
       id = "ferry-vehicle",
       location = vehiclePosition,
       bearing = bearingAt(crossing.distance, crossing.outbound),
-      locationTransition = TransitionOptions(duration = Duration.ZERO),
-    )
+    ) {
+      locationTransition = TransitionOptions(duration = Duration.ZERO)
+    }
   }
 
   @Composable

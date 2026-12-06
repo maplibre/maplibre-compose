@@ -41,7 +41,11 @@ class DeclaredStyleOwnershipTest {
           "points",
           Data,
         )
-      fixture.declare { CircleLayer("points", source, visible = true) }
+      fixture.declare {
+        CircleLayer("points", source) {
+          visible = true
+        }
+      }
       val original = assertNotNull(fixture.state.style.sources[source])
       assertNotNull(fixture.state.style.layers["points"])
 
@@ -51,7 +55,11 @@ class DeclaredStyleOwnershipTest {
       assertNotNull(fixture.style)
       assertTrue("points" !in fixture.readLayerIds())
 
-      fixture.declare { CircleLayer("points", source, visible = true) }
+      fixture.declare {
+        CircleLayer("points", source) {
+          visible = true
+        }
+      }
       assertNotNull(fixture.state.style.sources["points"])
       assertEquals(
         JsonPrimitive("circle"),
@@ -72,7 +80,9 @@ class DeclaredStyleOwnershipTest {
             rememberGeoJsonSource(Data) {
               cluster = true
             }
-          CircleLayer("points", source, visible = true)
+          CircleLayer("points", source) {
+            visible = true
+          }
         }
         val handle = assertNotNull(fixture.state.style.sources[source])
         val selected = buildJsonObject { put("selected", true) }
@@ -117,7 +127,9 @@ class DeclaredStyleOwnershipTest {
       lateinit var source: ImageSource
       fixture.declare {
         source = rememberImageSource(bounds, PreparedImage.fromBitmap(bitmap))
-        RasterLayer("image", source, visible = true)
+        RasterLayer("image", source) {
+          visible = true
+        }
       }
       val handle = assertNotNull(fixture.state.style.sources[source])
       assertNull(handle.asMutable)

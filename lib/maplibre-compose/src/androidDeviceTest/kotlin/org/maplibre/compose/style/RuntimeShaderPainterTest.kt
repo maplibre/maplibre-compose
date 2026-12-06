@@ -46,7 +46,9 @@ class RuntimeShaderPainterTest {
         awaitRevision = { it.images.size == 1 },
         onRevision = { revision -> captured = revision.images.singleOrNull()?.image ?: captured },
       ) {
-        SymbolLayer(id = "shader", source = source, iconImage = image(painter))
+        SymbolLayer(id = "shader", source = source) {
+          iconImage = image(painter)
+        }
       }
       val bitmap = requireNotNull(captured).toImageBitmap()
       val pixels = IntArray(16)
@@ -68,7 +70,11 @@ class RuntimeShaderPainterTest {
       // The snapshotter's own evaluation: no UI owner supplies a graphics context or frames.
       val revision =
         evaluateStyleComposition(
-          content = { SymbolLayer(id = "shader", source = source, iconImage = image(painter)) },
+          content = {
+            SymbolLayer(id = "shader", source = source) {
+              iconImage = image(painter)
+            }
+          },
           style = BaseStyleContext(),
           viewport = viewportFor(MapSnapshotRequest(DpSize(4.dp, 4.dp))),
           density = Density(1f),

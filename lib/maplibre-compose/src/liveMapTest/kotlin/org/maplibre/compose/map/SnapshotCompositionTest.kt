@@ -63,11 +63,15 @@ class SnapshotCompositionTest {
     val source = GeoJsonSource("features", GeoJsonData.Features(featureCollectionOf()))
     val bitmap = ImageBitmap(1, 1)
     var declared by mutableStateOf(true)
-    var visible by mutableStateOf(true)
+    var layerVisible by mutableStateOf(true)
     withTestSnapshotter(
       EmptyStyle,
       content = {
-        if (declared) SymbolLayer("pin", source, visible = visible, iconImage = image(bitmap))
+        if (declared)
+          SymbolLayer("pin", source) {
+            visible = layerVisible
+            iconImage = image(bitmap)
+          }
       },
     ) { _, snapshotter ->
       val style = snapshotter.style
@@ -88,7 +92,7 @@ class SnapshotCompositionTest {
       snapshotter.capture(Request)
       assertSame(sourceHandle, style.sources[source])
       assertSame(layerHandle, style.layers["pin"])
-      visible = false
+      layerVisible = false
       snapshotter.capture(Request)
       assertEquals(JsonPrimitive("none"), style.layers["pin"]?.getProperty("visibility"))
 
@@ -131,7 +135,9 @@ class SnapshotCompositionTest {
       backgroundStyle(Blue),
       content = {
         Anchor.Above({ if (throwing) error("bad predicate") else it.id == "base" }) {
-          BackgroundLayer("over", color = const(Color.Green))
+          BackgroundLayer("over") {
+            color = const(Color.Green)
+          }
         }
       },
     ) { _, snapshotter ->
@@ -206,12 +212,10 @@ class SnapshotCompositionTest {
       withTestSnapshotter(
         backgroundStyle(Blue),
         content = {
-          SymbolLayer(
-            id = "pin",
-            source = source,
-            iconImage = image(painter, size = DpSize(16.dp, 16.dp)),
-            iconAllowOverlap = const(true),
-          )
+          SymbolLayer(id = "pin", source = source) {
+            iconImage = image(painter, size = DpSize(16.dp, 16.dp))
+            iconAllowOverlap = const(true)
+          }
         },
       ) { _, snapshotter ->
         val bitmap = snapshotter.capture(Request)

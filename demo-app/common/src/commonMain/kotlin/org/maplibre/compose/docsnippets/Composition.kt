@@ -31,7 +31,9 @@ fun CompositionBasePlusContent() {
         rememberGeoJsonSource(
           GeoJsonData.Uri("https://maplibre.org/maplibre-gl-js/docs/assets/earthquakes.geojson"),
         )
-      CircleLayer(id = "earthquakes", source = earthquakes, color = const(Color.Red))
+      CircleLayer(id = "earthquakes", source = earthquakes) {
+        color = const(Color.Red)
+      }
     }
   MaplibreMap(state = state)
   // #endregion base-plus-content
@@ -46,15 +48,15 @@ fun EarthquakeMap(showStrongOnly: Boolean, dotColor: Color) {
         rememberGeoJsonSource(
           GeoJsonData.Uri("https://maplibre.org/maplibre-gl-js/docs/assets/earthquakes.geojson"),
         )
-      CircleLayer(id = "earthquakes", source = earthquakes, color = const(dotColor))
+      CircleLayer(id = "earthquakes", source = earthquakes) {
+        color = const(dotColor)
+      }
       if (showStrongOnly) {
-        CircleLayer(
-          id = "strong-earthquakes",
-          source = earthquakes,
-          filter = feature["mag"].asNumber() gte const(5f),
-          radius = const(10.dp),
-          color = const(Color.Yellow),
-        )
+        CircleLayer(id = "strong-earthquakes", source = earthquakes) {
+          filter = feature["mag"].asNumber() gte const(5f)
+          radius = const(10.dp)
+          color = const(Color.Yellow)
+        }
       }
     }
   MaplibreMap(state = state)
@@ -70,7 +72,9 @@ fun EarthquakeLayers() {
     rememberGeoJsonSource(
       GeoJsonData.Uri("https://maplibre.org/maplibre-gl-js/docs/assets/earthquakes.geojson"),
     )
-  CircleLayer(id = "earthquakes", source = earthquakes, color = const(Color.Red))
+  CircleLayer(id = "earthquakes", source = earthquakes) {
+    color = const(Color.Red)
+  }
 }
 
 @Composable

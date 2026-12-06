@@ -29,7 +29,9 @@ fun DefaultMapPreview() {
 fun MapWithContentPreview() {
   val state = rememberMapState {
     val points = rememberGeoJsonSource(GeoJsonData.Uri("https://example.com/points.geojson"))
-    CircleLayer(id = "points", source = points, color = const(Color.Red))
+    CircleLayer(id = "points", source = points) {
+      color = const(Color.Red)
+    }
   }
   Column {
     BasicText("zoom ${state.cameraPosition.zoom}")

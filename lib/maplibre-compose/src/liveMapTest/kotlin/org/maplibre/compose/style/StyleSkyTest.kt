@@ -21,11 +21,16 @@ class StyleSkyTest {
         val sky = fixture.state.style.sky
         assertNull(sky.getProperty("sky-color"))
 
-        sky.set(Sky(skyColor = null, atmosphereBlend = const(0.25f)))
+        sky.set(
+          Sky {
+            skyColor = null
+            atmosphereBlend = const(0.25f)
+          },
+        )
         assertEquals(JsonPrimitive(0.25), sky.getProperty("atmosphere-blend"))
         assertNull(sky.getProperty("sky-color"))
 
-        sky.set(Sky())
+        sky.set(Sky.Standard)
         assertNotNull(sky.getProperty("sky-color"))
         // MapLibre Native stores the blend as a 32-bit float and reads it back widened.
         assertEquals(

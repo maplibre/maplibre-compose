@@ -130,11 +130,19 @@ class CustomGeometrySourceTest {
             condition(test = feature["name"] eq const(SecondName), output = const(Color.Red)),
             fallback = const(Color.Blue),
           )
-        fixture.declare { FillLayer(LayerId, first, color = layerColor) }
+        fixture.declare {
+          FillLayer(LayerId, first) {
+            color = layerColor
+          }
+        }
         fixture.pumpUntilPixel("the first provider to render", Center, Center, Blue)
         val handle = assertIs<CustomGeometrySourceHandle>(fixture.state.style.sources[SourceId])
 
-        fixture.declare { FillLayer(LayerId, second, color = layerColor) }
+        fixture.declare {
+          FillLayer(LayerId, second) {
+            color = layerColor
+          }
+        }
         assertSame(handle, fixture.state.style.sources[SourceId])
         handle.invalidateTile(TileCoordinate(zoomLevel = 0, x = 0, y = 0))
         fixture.pumpUntilPixel("the replacement provider to render", Center, Center, Red)

@@ -42,7 +42,10 @@ class StyleGroundScaleTest {
         suspend fun declare() {
           fixture.declare(ownership = SnapshotStyleOwnership(setOf("points"), setOf("circle"))) {
             // 24 dp at zoom 10 and latitude 60, where one dp covers about 38.2 meters.
-            CircleLayer("circle", source, radius = const(917f).meters, color = const(Color.Red))
+            CircleLayer("circle", source) {
+              radius = const(917f).meters
+              color = const(Color.Red)
+            }
           }
         }
         // The declaration reads the viewport the engine reports, which follows the camera command.

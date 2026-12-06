@@ -63,15 +63,13 @@ class SymbolLayerCompositionTest {
       )
 
     val style = composeStyle {
-      SymbolLayer(
-        id = "labels",
-        source = source,
+      SymbolLayer(id = "labels", source = source) {
         textVariableAnchorOffset =
           textVariableAnchorOffset(
             SymbolAnchor.Top to textOffset(0.em, 1.em),
             SymbolAnchor.Bottom to textOffset(0.em, (-2).em),
-          ),
-      )
+          )
+      }
     }
 
     val layer = assertNotNull(style.getLayer("labels"))
@@ -145,14 +143,12 @@ class SymbolLayerCompositionTest {
       ) {
         CompositionLocalProvider(LocalDensity provides Density(3f, fontScale.value)) {
           for ((unit, value) in offsets) key(unit) {
-            SymbolLayer(
-              id = unit,
-              source = source,
-              textSize = const(textSize.value),
-              textOffset = value,
-              textVariableAnchorOffset = textVariableAnchorOffset(SymbolAnchor.Top to value),
-              iconOffset = offset((-4).dp, 12.dp),
-            )
+            SymbolLayer(id = unit, source = source) {
+              this.textSize = const(textSize.value)
+              textOffset = value
+              textVariableAnchorOffset = textVariableAnchorOffset(SymbolAnchor.Top to value)
+              iconOffset = offset((-4).dp, 12.dp)
+            }
           }
         }
       }
@@ -176,14 +172,15 @@ class SymbolLayerCompositionTest {
           fontScale.value = 2f
         },
       ) {
-        SymbolLayer("normal", source, textSize = const(16.sp), textOffset = textOffset(0.dp, 12.dp))
+        SymbolLayer("normal", source) {
+          textSize = const(16.sp)
+          textOffset = textOffset(0.dp, 12.dp)
+        }
         CompositionLocalProvider(LocalDensity provides Density(3f, 1.25f)) {
-          SymbolLayer(
-            "override",
-            source,
-            textSize = const(16.sp),
-            textOffset = textOffset(0.dp, 12.dp),
-          )
+          SymbolLayer("override", source) {
+            textSize = const(16.sp)
+            textOffset = textOffset(0.dp, 12.dp)
+          }
         }
       }
     assertEquals(checkNotNull(original).layers, style.layers)
@@ -210,7 +207,10 @@ class SymbolLayerCompositionTest {
     val size = org.maplibre.compose.expression.dsl.globalState("label-size").asNumber().sp
     val binding =
       composeStyle(density = { Density(2f, 1.5f) }) {
-        SymbolLayer("labels", source, textSize = size, textOffset = textOffset(0.dp, 12.dp))
+        SymbolLayer("labels", source) {
+          textSize = size
+          textOffset = textOffset(0.dp, 12.dp)
+        }
       }
     val layout = binding.layers.getValue("labels").getValue("layout") as JsonObject
     val offsetY = layout.getValue("text-offset").jsonArray.semiliteralOrLiteralArray()[1]
@@ -230,12 +230,10 @@ class SymbolLayerCompositionTest {
         GeoJsonData.Features(featureCollectionOf()),
       )
     val binding = composeStyle {
-      SymbolLayer(
-        "labels",
-        source,
-        textSize = interpolate(linear(), zoom(), 0 to const(16.sp), 10 to const(32.sp)),
-        textOffset = textOffset(1.em, 2.em),
-      )
+      SymbolLayer("labels", source) {
+        textSize = interpolate(linear(), zoom(), 0 to const(16.sp), 10 to const(32.sp))
+        textOffset = textOffset(1.em, 2.em)
+      }
     }
     val layout = binding.layers.getValue("labels").getValue("layout") as JsonObject
     val size = layout.getValue("text-size").jsonArray
@@ -296,7 +294,11 @@ class SymbolLayerCompositionTest {
           },
         ) {
           for (id in ids.value) {
-            key(id) { SymbolLayer(id = id, source = source, iconImage = icon) }
+            key(id) {
+              SymbolLayer(id = id, source = source) {
+                iconImage = icon
+              }
+            }
           }
         }
 
@@ -331,10 +333,18 @@ class SymbolLayerCompositionTest {
       val equalPixels = painter()
       val binding =
         composeStyle(graphicsContext = graphics) {
-          SymbolLayer("first", source, iconImage = image(first))
-          FillLayer("shared-request", source, pattern = image(first))
-          SymbolLayer("equal-pixels", source, iconImage = image(equalPixels))
-          SymbolLayer("different-size", source, iconImage = image(first, size = DpSize(8.dp, 8.dp)))
+          SymbolLayer("first", source) {
+            iconImage = image(first)
+          }
+          FillLayer("shared-request", source) {
+            pattern = image(first)
+          }
+          SymbolLayer("equal-pixels", source) {
+            iconImage = image(equalPixels)
+          }
+          SymbolLayer("different-size", source) {
+            iconImage = image(first, size = DpSize(8.dp, 8.dp))
+          }
         }
       fun iconId(id: String) =
         (binding.layers.getValue(id)["layout"] as JsonObject).getValue("icon-image")
@@ -383,12 +393,10 @@ class SymbolLayerCompositionTest {
         frame.value++
       },
     ) {
-      SymbolLayer(
-        id = "animated",
-        source = source,
-        iconImage = coalesce(image(painter), image("fallback-${frame.value}")),
-        iconSize = const(1f + frame.value * 0.1f),
-      )
+      SymbolLayer(id = "animated", source = source) {
+        iconImage = coalesce(image(painter), image("fallback-${frame.value}"))
+        iconSize = const(1f + frame.value * 0.1f)
+      }
     }
     assertEquals(1, draws)
   }
@@ -434,11 +442,9 @@ class SymbolLayerCompositionTest {
             replace.value = true
           },
         ) {
-          SymbolLayer(
-            id = "replaced",
-            source = source,
-            iconImage = image(if (replace.value) blue else red, size = DpSize(4.dp, 4.dp)),
-          )
+          SymbolLayer(id = "replaced", source = source) {
+            iconImage = image(if (replace.value) blue else red, size = DpSize(4.dp, 4.dp))
+          }
         }
       assertEquals(setOf(assertNotNull(replacementId)), binding.imageIds)
     }

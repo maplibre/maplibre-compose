@@ -342,7 +342,9 @@ internal class AppleFixture : AutoCloseable {
       val current = color
       val density = LocalDensity.current
       val direction = LocalLayoutDirection.current
-      BackgroundLayer("background", color = const(current))
+      BackgroundLayer("background") {
+        color = const(current)
+      }
       SideEffect {
         composedColor = current
         composedDensity = density

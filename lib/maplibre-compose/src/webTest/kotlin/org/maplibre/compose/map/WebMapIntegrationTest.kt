@@ -21,7 +21,9 @@ class WebMapIntegrationTest {
     val runtime = createMapRuntime()
     val snapshotter =
       runtime.createSnapshotter(BaseStyle.Empty) {
-        BackgroundLayer("bg", color = const(Color.Red))
+        BackgroundLayer("bg") {
+          color = const(Color.Red)
+        }
       }
     try {
       val image = snapshotter.capture(DpSize(64.dp, 64.dp))
@@ -57,7 +59,9 @@ class WebMapIntegrationTest {
         }
         val snapshotter =
           runtime.createSnapshotter(BaseStyle.Empty) {
-            BackgroundLayer("bg", color = const(Color.Blue))
+            BackgroundLayer("bg") {
+              color = const(Color.Blue)
+            }
           }
         try {
           val image = snapshotter.capture(DpSize(32.dp, 32.dp))

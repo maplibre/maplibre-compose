@@ -208,12 +208,10 @@ class EngineSnapshotterTest {
           id = "points",
           data = data(),
         )
-      CircleLayer(
-        id = "composed-circle",
-        source = points,
-        color = const(Color.Green),
-        radius = const(20.dp),
-      )
+      CircleLayer(id = "composed-circle", source = points) {
+        color = const(Color.Green)
+        radius = const(20.dp)
+      }
     }
   }
 

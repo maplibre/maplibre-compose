@@ -33,101 +33,88 @@ class LayerTransitionWiringTest {
     val raster = rasterSource()
     val dem = demSource()
     val style = composeStyle {
-      SymbolLayer(
-        id = "labels",
-        source = features,
-        iconOpacityTransition = timing(1),
-        iconColorTransition = timing(2),
-        iconHaloColorTransition = timing(3),
-        iconHaloWidthTransition = timing(4),
-        iconHaloBlurTransition = timing(5),
-        iconTranslateTransition = timing(6),
-        textOpacityTransition = timing(7),
-        textColorTransition = timing(8),
-        textHaloColorTransition = timing(9),
-        textHaloWidthTransition = timing(10),
-        textHaloBlurTransition = timing(11),
-        textTranslateTransition = timing(12),
-      )
-      LineLayer(
-        id = "lines",
-        source = features,
-        opacityTransition = timing(13),
-        layerOpacityTransition = timing(14),
-        colorTransition = timing(15),
-        translateTransition = timing(16),
-        widthTransition = timing(17),
-        gapWidthTransition = timing(18),
-        offsetTransition = timing(19),
-        blurTransition = timing(20),
-        dasharrayTransition = timing(21),
-        patternTransition = timing(22),
-      )
-      CircleLayer(
-        id = "circles",
-        source = features,
-        radiusTransition = timing(23),
-        colorTransition = timing(24),
-        blurTransition = timing(25),
-        opacityTransition = timing(26),
-        translateTransition = timing(27),
-        strokeWidthTransition = timing(28),
-        strokeColorTransition = timing(29),
-        strokeOpacityTransition = timing(30),
-      )
-      FillLayer(
-        id = "fills",
-        source = features,
-        opacityTransition = timing(31),
-        layerOpacityTransition = timing(32),
-        colorTransition = timing(33),
-        outlineColorTransition = timing(34),
-        translateTransition = timing(35),
-        patternTransition = timing(36),
-      )
-      FillExtrusionLayer(
-        id = "extrusions",
-        source = features,
-        opacityTransition = timing(37),
-        colorTransition = timing(38),
-        translateTransition = timing(39),
-        patternTransition = timing(40),
-        heightTransition = timing(41),
-        baseTransition = timing(42),
-      )
-      RasterLayer(
-        id = "rasters",
-        source = raster,
-        opacityTransition = timing(43),
-        hueRotateTransition = timing(44),
-        brightnessMinTransition = timing(45),
-        brightnessMaxTransition = timing(46),
-        saturationTransition = timing(47),
-        contrastTransition = timing(48),
-      )
-      BackgroundLayer(
-        id = "backgrounds",
-        colorTransition = timing(49),
-        patternTransition = timing(50),
-        opacityTransition = timing(51),
-      )
-      ColorReliefLayer(id = "reliefs", source = dem, opacityTransition = timing(52))
-      HeatmapLayer(
-        id = "heatmaps",
-        source = features,
-        radiusTransition = timing(53),
-        intensityTransition = timing(54),
-        opacityTransition = timing(55),
-      )
-      HillshadeLayer(
-        id = "hillshades",
-        source = dem,
-        exaggerationTransition = timing(56),
-        shadowColorTransition = timing(57),
-        highlightColorTransition = timing(58),
-        accentColorTransition = timing(59),
-      )
-      CircleLayer(id = "circles-untimed", source = features, visible = true)
+      SymbolLayer(id = "labels", source = features) {
+        iconOpacityTransition = timing(1)
+        iconColorTransition = timing(2)
+        iconHaloColorTransition = timing(3)
+        iconHaloWidthTransition = timing(4)
+        iconHaloBlurTransition = timing(5)
+        iconTranslateTransition = timing(6)
+        textOpacityTransition = timing(7)
+        textColorTransition = timing(8)
+        textHaloColorTransition = timing(9)
+        textHaloWidthTransition = timing(10)
+        textHaloBlurTransition = timing(11)
+        textTranslateTransition = timing(12)
+      }
+      LineLayer(id = "lines", source = features) {
+        opacityTransition = timing(13)
+        layerOpacityTransition = timing(14)
+        colorTransition = timing(15)
+        translateTransition = timing(16)
+        widthTransition = timing(17)
+        gapWidthTransition = timing(18)
+        offsetTransition = timing(19)
+        blurTransition = timing(20)
+        dasharrayTransition = timing(21)
+        patternTransition = timing(22)
+      }
+      CircleLayer(id = "circles", source = features) {
+        radiusTransition = timing(23)
+        colorTransition = timing(24)
+        blurTransition = timing(25)
+        opacityTransition = timing(26)
+        translateTransition = timing(27)
+        strokeWidthTransition = timing(28)
+        strokeColorTransition = timing(29)
+        strokeOpacityTransition = timing(30)
+      }
+      FillLayer(id = "fills", source = features) {
+        opacityTransition = timing(31)
+        layerOpacityTransition = timing(32)
+        colorTransition = timing(33)
+        outlineColorTransition = timing(34)
+        translateTransition = timing(35)
+        patternTransition = timing(36)
+      }
+      FillExtrusionLayer(id = "extrusions", source = features) {
+        opacityTransition = timing(37)
+        colorTransition = timing(38)
+        translateTransition = timing(39)
+        patternTransition = timing(40)
+        heightTransition = timing(41)
+        baseTransition = timing(42)
+      }
+      RasterLayer(id = "rasters", source = raster) {
+        opacityTransition = timing(43)
+        hueRotateTransition = timing(44)
+        brightnessMinTransition = timing(45)
+        brightnessMaxTransition = timing(46)
+        saturationTransition = timing(47)
+        contrastTransition = timing(48)
+      }
+      BackgroundLayer(id = "backgrounds") {
+        colorTransition = timing(49)
+        patternTransition = timing(50)
+        opacityTransition = timing(51)
+      }
+      ColorReliefLayer(id = "reliefs", source = dem) {
+        opacityTransition = timing(52)
+      }
+      HeatmapLayer(id = "heatmaps", source = features) {
+        radiusTransition = timing(53)
+        intensityTransition = timing(54)
+        opacityTransition = timing(55)
+      }
+      HillshadeLayer(id = "hillshades", source = dem) {
+        exaggerationTransition = timing(56)
+        shadowColorTransition = timing(57)
+        highlightColorTransition = timing(58)
+        accentColorTransition = timing(59)
+      }
+      CircleLayer(id = "circles-untimed", source = features) {
+        visible = true
+      }
     }
 
     assertEquals(
@@ -228,7 +215,9 @@ class LayerTransitionWiringTest {
   fun a_fill_outline_color_transition_defaults_to_the_fill_color_transition() = runTest {
     val features = featureSource()
     val style = composeStyle {
-      FillLayer(id = "fills", source = features, colorTransition = timing(400))
+      FillLayer(id = "fills", source = features) {
+        colorTransition = timing(400)
+      }
     }
 
     assertEquals(
@@ -245,7 +234,9 @@ class LayerTransitionWiringTest {
     val features = featureSource()
     val style =
       composeStyle(BaseStyleContext(durationScale = { 0.5f })) {
-        FillLayer(id = "fills", source = features, colorTransition = timing(400))
+        FillLayer(id = "fills", source = features) {
+          colorTransition = timing(400)
+        }
       }
 
     assertEquals(
@@ -264,7 +255,9 @@ class LayerTransitionWiringTest {
         BaseStyleContext(durationScale = { scale.value }),
         thenChange = { scale.value = 0f },
       ) {
-        FillLayer(id = "fills", source = features, colorTransition = timing(400))
+        FillLayer(id = "fills", source = features) {
+          colorTransition = timing(400)
+        }
       }
 
     assertEquals(

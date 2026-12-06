@@ -40,18 +40,14 @@ fun Layers() {
         GeoJsonData.Uri("https://maplibre.org/maplibre-gl-js/docs/assets/hike.geojson"),
       )
 
-    LineLayer(
-      id = "trail-casing",
-      source = trail,
-      color = const(Color.White),
-      width = const(6.dp),
-    )
-    LineLayer(
-      id = "trail",
-      source = trail,
-      color = const(Color.Blue),
-      width = const(4.dp),
-    )
+    LineLayer(id = "trail-casing", source = trail) {
+      color = const(Color.White)
+      width = const(6.dp)
+    }
+    LineLayer(id = "trail", source = trail) {
+      color = const(Color.Blue)
+      width = const(4.dp)
+    }
     // #endregion geojson
   }
   MaplibreMap(state = geoJsonState)
@@ -59,18 +55,16 @@ fun Layers() {
   val expressionState = rememberMapState {
     val trail = rememberGeoJsonSource(GeoJsonData.Uri(TrailUri))
     // #region expressions
-    LineLayer(
-      id = "trail",
-      source = trail,
-      color = const(Color.Blue),
+    LineLayer(id = "trail", source = trail) {
+      color = const(Color.Blue)
       width =
         interpolate(
           type = exponential(1.5f),
           input = zoom(),
           10 to const(1.dp),
           18 to const(12.dp),
-        ),
-    )
+        )
+    }
     // #endregion expressions
   }
   MaplibreMap(state = expressionState)
@@ -79,7 +73,10 @@ fun Layers() {
     val trail = rememberGeoJsonSource(GeoJsonData.Uri(TrailUri))
     // #region anchors
     Anchor.Below({ it.type == "symbol" }) {
-      LineLayer(id = "trail", source = trail, color = const(Color.Blue), width = const(4.dp))
+      LineLayer(id = "trail", source = trail) {
+        color = const(Color.Blue)
+        width = const(4.dp)
+      }
     }
     // #endregion anchors
   }
@@ -90,12 +87,9 @@ fun Layers() {
     rememberMapState(baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty")) {
       val tiles = getBaseSource<VectorTileSource>(id = "openmaptiles")
       if (tiles != null) {
-        CircleLayer(
-          id = "all-pois",
-          source = tiles,
-          sourceLayer = "poi",
-          color = const(Color.Red),
-        )
+        CircleLayer(id = "all-pois", source = tiles, sourceLayer = "poi") {
+          color = const(Color.Red)
+        }
       }
     }
   MaplibreMap(state = baseSourceState)
@@ -107,12 +101,10 @@ fun LayerTransitions(selected: Boolean) {
   val state = rememberMapState {
     val trail = rememberGeoJsonSource(GeoJsonData.Uri(TrailUri))
     // #region transitions
-    LineLayer(
-      id = "trail",
-      source = trail,
-      color = const(if (selected) Color.Red else Color.Blue),
-      colorTransition = TransitionOptions(duration = 500.milliseconds),
-    )
+    LineLayer(id = "trail", source = trail) {
+      color = const(if (selected) Color.Red else Color.Blue)
+      colorTransition = TransitionOptions(duration = 500.milliseconds)
+    }
     // #endregion transitions
   }
   MaplibreMap(state = state)
