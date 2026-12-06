@@ -88,21 +88,20 @@ fun Clustering() {
     val mapState = checkNotNull(LocalMapState.current)
     val scope = rememberCoroutineScope()
 
-    CircleLayer(
-      id = "earthquake-clusters",
-      source = earthquakes,
-      onClick = { features ->
-        val cluster = features.first()
-        scope.launch {
-          val handle = mapState.style.sources[earthquakes] ?: return@launch
-          val zoom = handle.getClusterExpansionZoom(cluster) ?: return@launch
-          val center = (cluster.geometry as? Point)?.coordinates ?: return@launch
-          mapState.animateCamera(CameraUpdate(center = center, zoom = zoom))
-        }
-        ClickResult.Consume
-      },
-    ) {
+    CircleLayer(id = "earthquake-clusters", source = earthquakes) {
       filter = feature.has("point_count")
+      interactions {
+        onClick { event ->
+          val cluster = event.hits.first().feature
+          scope.launch {
+            val handle = mapState.style.sources[earthquakes] ?: return@launch
+            val zoom = handle.getClusterExpansionZoom(cluster) ?: return@launch
+            val center = (cluster.geometry as? Point)?.coordinates ?: return@launch
+            mapState.animateCamera(CameraUpdate(center = center, zoom = zoom))
+          }
+          ClickResult.Consume
+        }
+      }
     }
     // #endregion zoom-on-click
   }

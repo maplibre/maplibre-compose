@@ -2,7 +2,6 @@ package org.maplibre.compose.interaction.internal
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -17,11 +16,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.interaction.ClickEvent
+import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.FeatureClickHandler
+import org.maplibre.compose.interaction.FeatureInteractionsBuilder
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.Anchor
-import org.maplibre.compose.layer.FeaturesClickHandler
 import org.maplibre.compose.layer.TestLayer
+import org.maplibre.compose.map.internal.FeatureQuery
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
@@ -38,17 +40,16 @@ class MapClickDispatcherTest {
           val delivered = mutableListOf<String>()
           val nodes =
             listOf("back", "front").map { id ->
-              val handler: FeaturesClickHandler = {
+              val handler = FeatureClickHandler {
                 delivered += id
                 fixture.revision.value = StyleSnapshot.Empty
                 ClickResult.Pass
               }
-              fixture
-                .node(id, handler)
-                .copy(
-                  onDoubleClick = handler,
-                  onLongClick = handler,
-                )
+              fixture.nodeWith(id) {
+                onClick(handler)
+                onDoubleClick(handler)
+                onLongClick(handler)
+              }
             }
           fixture.revision.value = StyleSnapshot(emptyList(), nodes, emptyList())
           val path = checkNotNull(fixture.dispatcher.capture(family))
@@ -62,25 +63,39 @@ class MapClickDispatcherTest {
 
   @Test
   fun a_tap_waits_for_the_layer_order() = runTest {
-    Fixture().use { fixture ->
+    for (mapRow in listOf(false, true)) Fixture().use { fixture ->
       // The style has loaded, but the read that publishes its layer order has not finished.
       fixture.target.layerOrderGate = CompletableDeferred()
       var handled = 0
       var unhandled = 0
       fixture.revision.value =
-        StyleSnapshot(
-          emptyList(),
-          listOf(
-            fixture.node("front") {
-              handled++
-              ClickResult.Consume
-            },
-          ),
-          emptyList(),
-        )
+        if (mapRow) StyleSnapshot.Empty
+        else
+          StyleSnapshot(
+            emptyList(),
+            listOf(
+              fixture.node("front") {
+                handled++
+                ClickResult.Consume
+              },
+            ),
+            emptyList(),
+          )
       fixture.configure(
         MapInteractions {
           callbacks {
+            if (mapRow) {
+              // A map row alone also waits, since only the published handles say which layers
+              // exist.
+              features {
+                layers("front") {
+                  onClick {
+                    handled++
+                    ClickResult.Consume
+                  }
+                }
+              }
+            }
             click {
               onUnhandled {
                 unhandled++
@@ -161,19 +176,20 @@ class MapClickDispatcherTest {
       val order = mutableListOf<String>()
       fixture.target.featureOffsets["front"] = DpOffset(12.dp, 20.dp)
       val back =
-        fixture.node("back") { features ->
-          assertEquals(JsonPrimitive("back"), features.single().properties?.get("id"))
+        fixture.node("back") { event ->
+          assertEquals(JsonPrimitive("back"), event.hits.single().feature.properties?.get("id"))
           order += "back"
           ClickResult.Pass
         }
       val front =
-        fixture
-          .node("front") { features ->
-            assertEquals(JsonPrimitive("front"), features.single().properties?.get("id"))
+        fixture.nodeWith("front") {
+          hitPadding = 5.dp
+          onClick { event ->
+            assertEquals(JsonPrimitive("front"), event.hits.single().feature.properties?.get("id"))
             order += "front"
             ClickResult.Pass
           }
-          .copy(hitPadding = 5.dp)
+        }
       fixture.revision.value = StyleSnapshot(emptyList(), listOf(front, back), emptyList())
       fixture.configure(
         MapInteractions {
@@ -223,10 +239,13 @@ class MapClickDispatcherTest {
               ClickResult.Pass
             },
             front.copy(
-              onClick = {
-                order += "latest front"
-                ClickResult.Pass
-              },
+              interactions =
+                featureInteractions {
+                  onClick {
+                    order += "latest front"
+                    ClickResult.Pass
+                  }
+                },
             ),
           ),
           emptyList(),
@@ -331,31 +350,300 @@ class MapClickDispatcherTest {
     Fixture().use { fixture ->
       val offsets = mutableListOf<DpOffset>()
       val back =
-        fixture.node("back") {
-          offsets += screenOffset
+        fixture.node("back") { event ->
+          offsets += event.screenOffset
           ClickResult.Pass
         }
       val front =
-        fixture
-          .node("front") {
-            offsets += screenOffset
+        fixture.nodeWith("front") {
+          hitPadding = 5.dp
+          onClick { event ->
+            offsets += event.screenOffset
             ClickResult.Pass
           }
-          .copy(hitPadding = 5.dp)
+        }
       fixture.revision.value = StyleSnapshot(emptyList(), listOf(back, front), emptyList())
 
       fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
 
       assertEquals(
-        listOf(mapOf("front" to 5.dp, "back" to 0.dp)),
+        listOf(setOf(FeatureQuery("front", 5.dp), FeatureQuery("back", 0.dp))),
         fixture.target.layerQueries,
       )
       assertEquals(listOf(fixture.event.screenOffset, fixture.event.screenOffset), offsets)
     }
   }
 
-  private class Fixture : AutoCloseable {
-    val target = FakeClickTarget()
+  @Test
+  fun map_rows_pool_base_layers_and_run_before_the_layers_own_row() = runTest {
+    Fixture().use { fixture ->
+      val calls = mutableListOf<String>()
+      fixture.revision.value =
+        StyleSnapshot(
+          emptyList(),
+          listOf(
+            fixture.node("front") {
+              calls += "layer"
+              ClickResult.Pass
+            },
+          ),
+          emptyList(),
+        )
+      fixture.configure(
+        MapInteractions {
+          callbacks {
+            features {
+              layers("back") {
+                onClick {
+                  calls += "back"
+                  ClickResult.Pass
+                }
+              }
+              layers("back", "front", "missing") {
+                onClick { event ->
+                  assertEquals(listOf("front", "back"), event.hits.map { it.layerId })
+                  assertEquals(
+                    listOf(JsonPrimitive("front"), JsonPrimitive("back")),
+                    event.hits.map { it.feature.properties?.get("id") },
+                  )
+                  calls += "group"
+                  ClickResult.Pass
+                }
+              }
+              layers("front") {
+                onClick {
+                  calls += "front"
+                  ClickResult.Pass
+                }
+              }
+            }
+            click {
+              onUnhandled {
+                calls += "unhandled"
+                ClickResult.Pass
+              }
+            }
+          }
+        },
+      )
+      fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
+      assertEquals(listOf("group", "front", "layer", "back", "unhandled"), calls)
+      assertEquals(
+        listOf(setOf(FeatureQuery("front", 0.dp), FeatureQuery("back", 0.dp))),
+        fixture.target.layerQueries,
+      )
+    }
+  }
+
+  @Test
+  fun expanding_search_selects_a_lower_layer_before_a_farther_front_layer() = runTest {
+    Fixture().use { fixture ->
+      fixture.target.featureOffsets["front"] = DpOffset(12.dp, 20.dp)
+      val selected = mutableListOf<String>()
+      fixture.configure(
+        MapInteractions {
+          callbacks {
+            features {
+              for (padding in listOf(0.dp, 8.dp, 16.dp)) {
+                layers("front", "back") {
+                  hitPadding = padding
+                  onClick { event ->
+                    selected += event.hits.first().layerId
+                    ClickResult.Consume
+                  }
+                }
+              }
+            }
+          }
+        },
+      )
+      assertTrue(fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event).consumed)
+      assertEquals(listOf("back"), selected)
+      assertEquals(
+        setOf(0.dp, 8.dp, 16.dp),
+        fixture.target.layerQueries.single().map { it.hitPadding }.toSet(),
+      )
+    }
+  }
+
+  @Test
+  fun rows_keep_their_topmost_layer_priority_when_only_a_lower_layer_has_hits() = runTest {
+    Fixture(listOf("back", "middle", "front")).use { fixture ->
+      fixture.target.featureOffsets["front"] = DpOffset.Zero
+      var selected = ""
+      fixture.configure(
+        MapInteractions {
+          callbacks {
+            features {
+              layers("middle") { onClick { error("the grouped row should consume first") } }
+              layers("back", "front") {
+                onClick { event ->
+                  assertEquals(listOf("back"), event.hits.map { it.layerId })
+                  selected = "group"
+                  ClickResult.Consume
+                }
+              }
+            }
+          }
+        },
+      )
+      fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
+      assertEquals("group", selected)
+    }
+  }
+
+  @Test
+  fun suspended_map_query_uses_latest_rows_skips_removed_rows_and_ignores_new_rows() = runTest {
+    Fixture().use { fixture ->
+      fixture.configure(
+        MapInteractions {
+          callbacks {
+            features {
+              layers("front") { onClick { error("old callback") } }
+              layers("back") { onClick { error("removed row") } }
+            }
+          }
+        },
+      )
+      fixture.target.gate = CompletableDeferred()
+      val delivery = async { fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event) }
+      fixture.target.entered.await()
+      var calls = 0
+      fixture.configure(
+        MapInteractions {
+          callbacks {
+            features {
+              layers("missing") { onClick { error("new row") } }
+              layers("front") {
+                onClick {
+                  calls++
+                  ClickResult.Pass
+                }
+              }
+              layers("back") {
+                hitPadding = 4.dp
+                onClick { error("a different query") }
+              }
+            }
+          }
+        },
+      )
+      fixture.target.gate!!.complete(Unit)
+      delivery.await()
+      assertEquals(1, calls)
+    }
+  }
+
+  @Test
+  fun every_click_family_skips_rows_without_hits_and_can_consume_unhandled() = runTest {
+    Fixture().use { fixture ->
+      var emptyCalls = 0
+      val handler = FeatureClickHandler {
+        emptyCalls++
+        ClickResult.Pass
+      }
+      fixture.configure(
+        MapInteractions {
+          callbacks {
+            features {
+              layers("missing") {
+                onClick(handler)
+                onDoubleClick(handler)
+                onLongClick(handler)
+              }
+            }
+            click { onUnhandled { ClickResult.Consume } }
+            doubleClick { onUnhandled { ClickResult.Consume } }
+            longClick { onUnhandled { ClickResult.Consume } }
+          }
+        },
+      )
+      for (family in
+        listOf(TapFamily.Tap, TapFamily.DoubleTap, TapFamily.LongPress, TapFamily.SecondaryClick)) {
+        assertTrue(
+          fixture.dispatcher.capture(family)!!.deliver(fixture.event).consumed,
+          family.name,
+        )
+      }
+      assertEquals(0, emptyCalls)
+      assertTrue(fixture.target.layerQueries.isEmpty())
+    }
+  }
+
+  @Test
+  fun event_rows_and_unhandled_run_in_order_for_every_click_family() = runTest {
+    for (family in
+      listOf(TapFamily.Tap, TapFamily.DoubleTap, TapFamily.LongPress, TapFamily.SecondaryClick)) {
+      Fixture().use { fixture ->
+        val calls = mutableListOf<String>()
+        val done = CompletableDeferred<Unit>()
+        val eventHandler = ClickHandler {
+          calls += "event"
+          ClickResult.Pass
+        }
+        val unhandled = ClickHandler {
+          calls += "unhandled"
+          done.complete(Unit)
+          ClickResult.Pass
+        }
+        val rowHandler = FeatureClickHandler {
+          calls += "row"
+          ClickResult.Pass
+        }
+        val layerHandler = FeatureClickHandler {
+          calls += "layer"
+          ClickResult.Pass
+        }
+        fixture.revision.value =
+          StyleSnapshot(
+            emptyList(),
+            listOf(
+              fixture.nodeWith("front") {
+                onClick(layerHandler)
+                onDoubleClick(layerHandler)
+                onLongClick(layerHandler)
+              },
+            ),
+            emptyList(),
+          )
+        fixture.configure(
+          MapInteractions {
+            callbacks {
+              click {
+                onEvent(eventHandler)
+                onUnhandled(unhandled)
+              }
+              doubleClick {
+                onEvent(eventHandler)
+                onUnhandled(unhandled)
+              }
+              longClick {
+                onEvent(eventHandler)
+                onUnhandled(unhandled)
+              }
+              features {
+                layers("front") {
+                  onClick(rowHandler)
+                  onDoubleClick(rowHandler)
+                  onLongClick(rowHandler)
+                }
+              }
+            }
+          },
+        )
+        val taps =
+          TapDispatcher(backgroundScope, fixture.dispatcher::capture) {
+            InputConfiguration(fixture.gestures.value)
+          }
+        taps.dispatch(family, fixture.sample)
+        done.await()
+        assertEquals(listOf("event", "row", "layer", "unhandled"), calls, family.name)
+      }
+    }
+  }
+
+  private class Fixture(layerIds: List<String> = listOf("back", "front")) : AutoCloseable {
+    val target = FakeClickTarget(layerIds)
     var presented = true
     val gestures = mutableStateOf(MapInteractions.Standard)
 
@@ -381,24 +669,30 @@ class MapClickDispatcherTest {
       )
     val event = ClickEvent(sample)
 
-    fun node(id: String, handler: FeaturesClickHandler) =
-      StyleSnapshot.Layer(layer(id).definition(), Anchor.Top, handler, null, registration = Any())
+    fun node(id: String, handler: FeatureClickHandler) = nodeWith(id) { onClick(handler) }
+
+    fun nodeWith(id: String, block: FeatureInteractionsBuilder.() -> Unit) =
+      StyleSnapshot.Layer(
+        layer(id).definition(),
+        Anchor.Top,
+        featureInteractions(block),
+        registration = Any(),
+      )
 
     override fun close() = Unit
   }
 
   /**
-   * A map whose loaded style has the layers "back" and "front", bottom to top, with one feature
-   * under each layer at (10, 20) unless [featureOffsets] moves it.
+   * A map whose loaded style has [layers], bottom to top, with one feature under each layer at
+   * (10, 20) unless [featureOffsets] moves it.
    */
-  private class FakeClickTarget : MapClickTarget {
+  private class FakeClickTarget(var layers: List<String>) : MapClickTarget {
     override var isCurrent = true
-    var layers = listOf("back", "front")
     var layerOrderGate: CompletableDeferred<Unit>? = null
     val featureOffsets = mutableMapOf<String, DpOffset>()
     val entered = CompletableDeferred<Unit>()
     var gate: CompletableDeferred<Unit>? = null
-    val layerQueries = mutableListOf<Map<String, Dp>>()
+    val layerQueries = mutableListOf<Set<FeatureQuery>>()
 
     override suspend fun layerOrder(): List<String> {
       layerOrderGate?.await()
@@ -407,12 +701,12 @@ class MapClickDispatcherTest {
 
     override suspend fun queryRenderedFeaturesByLayer(
       offset: DpOffset,
-      hitPadding: Map<String, Dp>,
-    ): Map<String, List<Feature<Geometry, JsonObject?>>> {
-      layerQueries += hitPadding
+      queries: Set<FeatureQuery>,
+    ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> {
+      layerQueries += queries
       entered.complete(Unit)
       gate?.await()
-      return hitPadding.mapValues { (id, padding) ->
+      return queries.associateWith { (id, padding) ->
         val point = featureOffsets[id] ?: DpOffset(10.dp, 20.dp)
         val hit =
           point.x in (offset.x - padding)..(offset.x + padding) &&
@@ -427,5 +721,8 @@ class MapClickDispatcherTest {
   companion object {
     private fun layer(id: String) =
       TestLayer(id, JsonObject(mapOf("type" to JsonPrimitive("circle"))))
+
+    private fun featureInteractions(block: FeatureInteractionsBuilder.() -> Unit) =
+      FeatureInteractionsBuilder().apply(block).build()
   }
 }

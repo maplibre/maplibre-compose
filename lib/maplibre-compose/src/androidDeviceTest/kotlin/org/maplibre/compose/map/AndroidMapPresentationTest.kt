@@ -370,17 +370,16 @@ private class SurfaceMapFixture(val runtime: MapRuntime) {
         color = const(background)
       }
       if (showPoint) {
-        CircleLayer(
-          "point",
-          source = rememberGeoJsonSource(GeoJsonData.JsonString(Point)),
-          onClick = { features ->
-            clickOrder += "layer"
-            clickedFeatures += features.size
-            ClickResult.Consume
-          },
-        ) {
+        CircleLayer("point", source = rememberGeoJsonSource(GeoJsonData.JsonString(Point))) {
           color = const(Color.Green)
           radius = const(12.dp)
+          interactions {
+            onClick { event ->
+              clickOrder += "layer"
+              clickedFeatures += event.hits.size
+              ClickResult.Consume
+            }
+          }
         }
       }
     }

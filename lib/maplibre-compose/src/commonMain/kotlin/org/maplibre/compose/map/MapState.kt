@@ -6,7 +6,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import kotlin.concurrent.Volatile
@@ -36,6 +35,7 @@ import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.interaction.internal.MapInputAttachment
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.map.internal.FeatureQuery
 import org.maplibre.compose.map.internal.MapAttachmentAuthority
 import org.maplibre.compose.map.internal.MapLifecycleAuthority
 import org.maplibre.compose.map.internal.MapSession
@@ -180,9 +180,9 @@ internal constructor(
 
   suspend fun queryRenderedFeaturesByLayer(
     offset: DpOffset,
-    hitPadding: Map<String, Dp>,
-  ): Map<String, List<Feature<Geometry, JsonObject?>>> = afterViewport {
-    session.queryRenderedFeaturesByLayer(offset, hitPadding)
+    queries: Set<FeatureQuery>,
+  ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> = afterViewport {
+    session.queryRenderedFeaturesByLayer(offset, queries)
   }
 
   internal fun updateViewport(value: Viewport?) {

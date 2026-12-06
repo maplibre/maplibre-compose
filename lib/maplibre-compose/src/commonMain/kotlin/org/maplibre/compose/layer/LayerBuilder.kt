@@ -2,6 +2,8 @@ package org.maplibre.compose.layer
 
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.BooleanValue
+import org.maplibre.compose.interaction.FeatureInteractionsBuilder
+import org.maplibre.compose.interaction.internal.FeatureInteractions
 
 /** Marks builders in the layer configuration DSL. */
 @DslMarker
@@ -41,4 +43,14 @@ public abstract class VectorLayerBuilder internal constructor() : LayerBuilder()
    * [feature state][org.maplibre.compose.expression.dsl.Feature.state] expression is not supported.
    */
   public var filter: Expression<BooleanValue>? = null
+
+  internal var featureInteractions: FeatureInteractions = FeatureInteractions()
+
+  /**
+   * Sets this layer's click handlers and hit padding. Calling this again replaces the previous
+   * declaration; see [FeatureInteractionsBuilder].
+   */
+  public fun interactions(block: FeatureInteractionsBuilder.() -> Unit) {
+    featureInteractions = FeatureInteractionsBuilder().apply(block).build()
+  }
 }

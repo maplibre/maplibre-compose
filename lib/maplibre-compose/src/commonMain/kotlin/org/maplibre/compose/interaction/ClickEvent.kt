@@ -22,3 +22,19 @@ public class ClickEvent internal constructor(sample: GesturePointerSample) {
   public val buttons: Set<PointerButton> = sample.buttons.toSet()
   public val modifierKeys: Set<KeyModifier> = sample.modifierKeys.toSet()
 }
+
+/**
+ * Responds to a map or location-puck click. Set it with [ClickCallbackBuilder.onEvent],
+ * [ClickCallbackBuilder.onUnhandled],
+ * [LocationPuckInteractionsBuilder.onClick][org.maplibre.compose.layer.LocationPuckInteractionsBuilder.onClick],
+ * and the related builder functions.
+ */
+public fun interface ClickHandler {
+  /**
+   * Returns [ClickResult.Pass] to continue map click handling or [ClickResult.Consume] to stop it.
+   *
+   * The map calls this on the main thread, for one click at a time. The map does not catch
+   * exceptions it throws.
+   */
+  public fun onClick(event: ClickEvent): ClickResult
+}

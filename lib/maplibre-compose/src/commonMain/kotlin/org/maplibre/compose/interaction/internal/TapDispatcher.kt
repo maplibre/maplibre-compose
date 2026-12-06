@@ -7,6 +7,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.ClickEvent
+import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
 
 internal enum class TapFamily {
@@ -15,7 +16,7 @@ internal enum class TapFamily {
   SecondaryClick,
   LongPress;
 
-  fun callback(callbacks: InteractionCallbacks): ((ClickEvent) -> ClickResult)? =
+  fun callback(callbacks: InteractionCallbacks): ClickHandler? =
     when (this) {
       Tap -> callbacks.click
       DoubleTap -> callbacks.doubleClick
@@ -48,7 +49,7 @@ internal class TapDispatcher(
             if (!dispatch.path.isValid()) continue
             // A callback that consumes the click stops the feature click handlers.
             val callback = dispatch.family.callback(currentOptions().callbacks)
-            val consumed = callback?.invoke(dispatch.event)?.consumed == true
+            val consumed = callback?.onClick(dispatch.event)?.consumed == true
             if (!consumed && dispatch.path.isValid()) dispatch.path.deliver(dispatch.event)
           } catch (cancelled: CancellationException) {
             // A lease-bound query can be cancelled without cancelling this attached input node.

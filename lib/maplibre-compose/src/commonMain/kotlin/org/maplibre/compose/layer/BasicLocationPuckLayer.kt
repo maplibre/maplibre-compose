@@ -12,7 +12,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.interaction.ClickEvent
+import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.FeatureClickHandler
+import org.maplibre.compose.interaction.MapInteractionDsl
+import org.maplibre.compose.interaction.internal.FeatureInteractions
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.mostAccurateBearingMeasurement
 import org.maplibre.compose.location.rememberDefaultHeadingProvider
@@ -25,7 +29,60 @@ import org.maplibre.spatialk.units.Rotation
 import org.maplibre.spatialk.units.extensions.inDegrees
 import org.maplibre.spatialk.units.extensions.inMeters
 
-/** Builder for styling and visibility properties of [BasicLocationPuckLayer]. */
+/**
+ * The click handlers and hit padding of a [BasicLocationPuckLayer].
+ *
+ * Click handlers target the puck and the bearing arrow where they show, but not the shadow, the
+ * accuracy circle, or the bearing's accuracy sector. Each block describes the complete set of
+ * handlers: handlers it does not set are absent.
+ */
+@MapInteractionDsl
+public class LocationPuckInteractionsBuilder internal constructor() {
+  /**
+   * How far from the click the puck responds, in dp. Zero queries the clicked point; a positive
+   * value queries a square with this half-width centered on the click. Must be finite and
+   * nonnegative.
+   */
+  public var hitPadding: Dp = 0.dp
+    set(value) {
+      require(value.value.isFinite() && value.value >= 0f) {
+        "hitPadding must be finite and nonnegative, was $value"
+      }
+      field = value
+    }
+
+  private var click: ClickHandler? = null
+  private var doubleClick: ClickHandler? = null
+  private var longClick: ClickHandler? = null
+
+  /** Responds to a click or tap on the puck or arrow. Null removes the handler. */
+  public fun onClick(handler: ClickHandler?) {
+    click = handler
+  }
+
+  /** Responds to a double click or double tap on the puck or arrow. Null removes the handler. */
+  public fun onDoubleClick(handler: ClickHandler?) {
+    doubleClick = handler
+  }
+
+  /**
+   * Responds to a touch long press or secondary mouse click on the puck or arrow. Null removes the
+   * handler.
+   */
+  public fun onLongClick(handler: ClickHandler?) {
+    longClick = handler
+  }
+
+  internal fun build(): FeatureInteractions =
+    FeatureInteractions(
+      hitPadding = hitPadding,
+      onClick = click?.asFeatureClickHandler(),
+      onDoubleClick = doubleClick?.asFeatureClickHandler(),
+      onLongClick = longClick?.asFeatureClickHandler(),
+    )
+}
+
+/** Builder for styling, visibility, and interaction properties of [BasicLocationPuckLayer]. */
 @MapLayerDsl
 public class LocationPuckLayerBuilder internal constructor() : LayerBuilder() {
   /** The puck's sizes and colors. */
@@ -60,6 +117,16 @@ public class LocationPuckLayerBuilder internal constructor() : LayerBuilder() {
     set(value) {
       customBearingAccuracyTransition = value
     }
+
+  internal var featureInteractions: FeatureInteractions = FeatureInteractions()
+
+  /**
+   * Sets the puck's click handlers and hit padding. Calling this again replaces the previous
+   * declaration; see [LocationPuckInteractionsBuilder].
+   */
+  public fun interactions(block: LocationPuckInteractionsBuilder.() -> Unit) {
+    featureInteractions = LocationPuckInteractionsBuilder().apply(block).build()
+  }
 }
 
 /**
@@ -74,11 +141,8 @@ public class LocationPuckLayerBuilder internal constructor() : LayerBuilder() {
  *   Permission is never requested automatically. Pass a hoisted [rememberLocationState] to request
  *   permission, inspect provider status, share measurements with camera tracking, or supply a
  *   custom provider.
- * @param onClick Called when the puck or the arrow is clicked.
- * @param onLongClick Called for a touch long press or secondary mouse click.
- * @param onDoubleClick Called for a double tap or double click.
- * @param hitPadding Expands tap queries to a square of this radius in dp; zero uses a point.
- * @param block Configures visibility, zoom range, [LocationPuckStyle], and transitions.
+ * @param block Configures visibility, zoom range, [LocationPuckStyle], transitions, and click
+ *   interactions.
  */
 @Composable
 @MaplibreComposable
@@ -86,10 +150,6 @@ public fun BasicLocationPuckLayer(
   id: String,
   locationState: LocationState =
     rememberLocationState(headingProvider = rememberDefaultHeadingProvider()),
-  onClick: (ClickEvent.() -> ClickResult)? = null,
-  onLongClick: (ClickEvent.() -> ClickResult)? = null,
-  onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
-  hitPadding: Dp = 0.dp,
   block: LocationPuckLayerBuilder.() -> Unit = {},
 ) {
   val measurement = locationState.mostAccurateBearingMeasurement()
@@ -99,10 +159,6 @@ public fun BasicLocationPuckLayer(
     bearing = measurement?.bearing,
     bearingAccuracy = measurement?.accuracy,
     accuracyRadius = locationState.lastLocation?.horizontalAccuracy,
-    onClick = onClick,
-    onLongClick = onLongClick,
-    onDoubleClick = onDoubleClick,
-    hitPadding = hitPadding,
     block = block,
   )
 }
@@ -114,10 +170,10 @@ public fun BasicLocationPuckLayer(
  * The first location appears immediately; later measurements animate with the supplied transition
  * options. Bearing and longitude changes take the shortest path across north and the antimeridian.
  *
- * Click handlers target the puck and the bearing arrow where they show, but not the shadow, the
- * accuracy circle, or the bearing's accuracy sector. Handlers run with the [ClickEvent] as their
- * receiver, so they can read where and how the click happened. Return [ClickResult.Pass] to
- * continue to layers below or [ClickResult.Consume] to stop dispatch.
+ * Click handlers set via [LocationPuckLayerBuilder.interactions] target the puck and the bearing
+ * arrow where they show, but not the shadow, the accuracy circle, or the bearing's accuracy sector.
+ * Handlers receive the [ClickEvent]. Return [ClickResult.Pass] to continue to the next feature row
+ * or [ClickResult.Consume] to stop dispatch.
  *
  * @param id Unique layer ID.
  * @param location Position of the puck, or null to hide it. Altitude is not rendered. A null
@@ -129,11 +185,8 @@ public fun BasicLocationPuckLayer(
  *   30-degree sector. Values at least 180 degrees draw a full circle; zero hides it. Must be finite
  *   and nonnegative. Null accuracy or bearing hides the sector immediately; its first complete
  *   measurement appears immediately.
- * @param onClick Called when the puck or the arrow is clicked.
- * @param onLongClick Called for a touch long press or secondary mouse click.
- * @param onDoubleClick Called for a double tap or double click.
- * @param hitPadding Expands tap queries to a square of this radius in dp; zero uses a point.
- * @param block Configures visibility, zoom range, [LocationPuckStyle], and transitions.
+ * @param block Configures visibility, zoom range, [LocationPuckStyle], transitions, and click
+ *   interactions.
  */
 @Composable
 @MaplibreComposable
@@ -143,10 +196,6 @@ public fun BasicLocationPuckLayer(
   bearing: Bearing? = null,
   accuracyRadius: Length? = null,
   bearingAccuracy: Rotation? = null,
-  onClick: (ClickEvent.() -> ClickResult)? = null,
-  onLongClick: (ClickEvent.() -> ClickResult)? = null,
-  onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
-  hitPadding: Dp = 0.dp,
   block: LocationPuckLayerBuilder.() -> Unit = {},
 ) {
   require(
@@ -160,11 +209,8 @@ public fun BasicLocationPuckLayer(
   ) {
     "bearingAccuracy must be finite and nonnegative, was $bearingAccuracy"
   }
-  require(hitPadding.value.isFinite() && hitPadding.value >= 0f) {
-    "hitPadding must be finite and nonnegative, was $hitPadding"
-  }
-  if (location == null) return
   val config = LocationPuckLayerBuilder().apply(block)
+  if (location == null) return
   key(id) {
     ComposeLocationPuck(
       id = id,
@@ -180,10 +226,7 @@ public fun BasicLocationPuckLayer(
       bearingTransition = config.bearingTransition,
       accuracyRadiusTransition = config.accuracyRadiusTransition,
       bearingAccuracyTransition = config.bearingAccuracyTransition,
-      onClick = onClick,
-      onLongClick = onLongClick,
-      onDoubleClick = onDoubleClick,
-      hitPadding = hitPadding,
+      interactions = config.featureInteractions,
     )
   }
 }
@@ -207,10 +250,7 @@ private fun ComposeLocationPuck(
   bearingTransition: TransitionOptions,
   accuracyRadiusTransition: TransitionOptions,
   bearingAccuracyTransition: TransitionOptions,
-  onClick: (ClickEvent.() -> ClickResult)?,
-  onLongClick: (ClickEvent.() -> ClickResult)?,
-  onDoubleClick: (ClickEvent.() -> ClickResult)?,
-  hitPadding: Dp,
+  interactions: FeatureInteractions,
 ) {
   val history = remember { PuckHistory() }
   // A part's first measurement appears at once; later ones animate.
@@ -233,14 +273,8 @@ private fun ComposeLocationPuck(
     history.bearingAvailable = bearing != null
     history.accuracyAvailable = accuracyRadius != null
   }
-  Layer(
-    id = id,
-    type = LocationPuckLayerType,
-    onClick = onClick?.asFeaturesClickHandler(),
-    onLongClick = onLongClick?.asFeaturesClickHandler(),
-    onDoubleClick = onDoubleClick?.asFeaturesClickHandler(),
-    hitPadding = hitPadding,
-  ) {
+  Layer(id = id, type = LocationPuckLayerType) {
+    featureInteractions = interactions
     root("minzoom", JsonPrimitive(minZoom))
     root("maxzoom", JsonPrimitive(maxZoom))
     layout("visibility", JsonPrimitive(if (visible) "visible" else "none"))
@@ -292,7 +326,7 @@ private class PuckHistory {
   var sectorAvailable: Boolean = false
 }
 
-internal fun (ClickEvent.() -> ClickResult).asFeaturesClickHandler(): FeaturesClickHandler {
-  val onClick = this
-  return { onClick(this) }
-}
+private fun ClickHandler.asFeatureClickHandler(): FeatureClickHandler =
+  FeatureClickHandler { event ->
+    onClick(event.click)
+  }

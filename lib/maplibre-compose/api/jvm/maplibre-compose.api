@@ -1331,8 +1331,8 @@ public final class org/maplibre/compose/interaction/CameraBuilder {
 
 public final class org/maplibre/compose/interaction/ClickCallbackBuilder {
 	public static final field $stable I
-	public final fun onEvent (Lkotlin/jvm/functions/Function1;)V
-	public final fun onUnhandled (Lkotlin/jvm/functions/Function1;)V
+	public final fun onEvent (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun onUnhandled (Lorg/maplibre/compose/interaction/ClickHandler;)V
 }
 
 public final class org/maplibre/compose/interaction/ClickEvent {
@@ -1343,6 +1343,10 @@ public final class org/maplibre/compose/interaction/ClickEvent {
 	public final fun getPosition ()Lorg/maplibre/spatialk/geojson/Position;
 	public final fun getScreenOffset-RKDOV3M ()J
 	public final fun getUptimeMillis ()J
+}
+
+public abstract interface class org/maplibre/compose/interaction/ClickHandler {
+	public abstract fun onClick (Lorg/maplibre/compose/interaction/ClickEvent;)Lorg/maplibre/compose/interaction/ClickResult;
 }
 
 public final class org/maplibre/compose/interaction/ClickResult : java/lang/Enum {
@@ -1373,7 +1377,48 @@ public final class org/maplibre/compose/interaction/CurveMomentumBuilder {
 
 public final class org/maplibre/compose/interaction/DoubleClickCallbackBuilder {
 	public static final field $stable I
-	public final fun onEvent (Lkotlin/jvm/functions/Function1;)V
+	public final fun onEvent (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun onUnhandled (Lorg/maplibre/compose/interaction/ClickHandler;)V
+}
+
+public final class org/maplibre/compose/interaction/FeatureClickEvent {
+	public static final field $stable I
+	public final fun getButtons ()Ljava/util/Set;
+	public final fun getHits ()Ljava/util/List;
+	public final fun getModifierKeys ()Ljava/util/Set;
+	public final fun getPointerTypes ()Ljava/util/Set;
+	public final fun getPosition ()Lorg/maplibre/spatialk/geojson/Position;
+	public final fun getScreenOffset-RKDOV3M ()J
+	public final fun getUptimeMillis ()J
+}
+
+public abstract interface class org/maplibre/compose/interaction/FeatureClickHandler {
+	public abstract fun onClick (Lorg/maplibre/compose/interaction/FeatureClickEvent;)Lorg/maplibre/compose/interaction/ClickResult;
+}
+
+public final class org/maplibre/compose/interaction/FeatureHit {
+	public static final field $stable I
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lorg/maplibre/spatialk/geojson/Feature;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFeature ()Lorg/maplibre/spatialk/geojson/Feature;
+	public final fun getLayerId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/interaction/FeatureInteractionsBuilder {
+	public static final field $stable I
+	public final fun getHitPadding-D9Ej5fM ()F
+	public final fun onClick (Lorg/maplibre/compose/interaction/FeatureClickHandler;)V
+	public final fun onDoubleClick (Lorg/maplibre/compose/interaction/FeatureClickHandler;)V
+	public final fun onLongClick (Lorg/maplibre/compose/interaction/FeatureClickHandler;)V
+	public final fun setHitPadding-0680j_4 (F)V
+}
+
+public final class org/maplibre/compose/interaction/FeatureRowsBuilder {
+	public static final field $stable I
+	public final fun layers ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class org/maplibre/compose/interaction/FrictionMomentumBuilder {
@@ -1394,6 +1439,7 @@ public final class org/maplibre/compose/interaction/InteractionCallbacksBuilder 
 	public static final field $stable I
 	public final fun click (Lkotlin/jvm/functions/Function1;)V
 	public final fun doubleClick (Lkotlin/jvm/functions/Function1;)V
+	public final fun features (Lkotlin/jvm/functions/Function1;)V
 	public final fun longClick (Lkotlin/jvm/functions/Function1;)V
 }
 
@@ -1434,7 +1480,8 @@ public final class org/maplibre/compose/interaction/KeyModifier$Shift : org/mapl
 
 public final class org/maplibre/compose/interaction/LongClickCallbackBuilder {
 	public static final field $stable I
-	public final fun onEvent (Lkotlin/jvm/functions/Function1;)V
+	public final fun onEvent (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun onUnhandled (Lorg/maplibre/compose/interaction/ClickHandler;)V
 }
 
 public final class org/maplibre/compose/interaction/MapInputKt {
@@ -1642,8 +1689,8 @@ public final class org/maplibre/compose/layer/BackgroundLayerKt {
 }
 
 public final class org/maplibre/compose/layer/BasicLocationPuckLayerKt {
-	public static final fun BasicLocationPuckLayer-PfoAEA0 (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun BasicLocationPuckLayer-hB75ea4 (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicLocationPuckLayer (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicLocationPuckLayer-srHKJBI (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class org/maplibre/compose/layer/CircleLayerBuilder : org/maplibre/compose/layer/VectorLayerBuilder {
@@ -1691,7 +1738,7 @@ public final class org/maplibre/compose/layer/CircleLayerBuilder : org/maplibre/
 }
 
 public final class org/maplibre/compose/layer/CircleLayerKt {
-	public static final fun CircleLayer-0vH8DBg (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CircleLayer (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class org/maplibre/compose/layer/ColorReliefLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
@@ -1745,7 +1792,7 @@ public final class org/maplibre/compose/layer/FillExtrusionLayerBuilder : org/ma
 }
 
 public final class org/maplibre/compose/layer/FillExtrusionLayerKt {
-	public static final fun FillExtrusionLayer-0vH8DBg (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FillExtrusionLayer (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class org/maplibre/compose/layer/FillLayerBuilder : org/maplibre/compose/layer/VectorLayerBuilder {
@@ -1783,7 +1830,7 @@ public final class org/maplibre/compose/layer/FillLayerBuilder : org/maplibre/co
 }
 
 public final class org/maplibre/compose/layer/FillLayerKt {
-	public static final fun FillLayer-0vH8DBg (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FillLayer (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class org/maplibre/compose/layer/HeatmapLayerBuilder : org/maplibre/compose/layer/VectorLayerBuilder {
@@ -1807,7 +1854,7 @@ public final class org/maplibre/compose/layer/HeatmapLayerBuilder : org/maplibre
 }
 
 public final class org/maplibre/compose/layer/HeatmapLayerKt {
-	public static final fun HeatmapLayer-0vH8DBg (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HeatmapLayer (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class org/maplibre/compose/layer/HillshadeLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
@@ -1889,11 +1936,12 @@ public abstract interface class org/maplibre/compose/layer/LayerHandle {
 }
 
 public final class org/maplibre/compose/layer/LayerKt {
-	public static final fun Layer-0vH8DBg (Ljava/lang/String;Ljava/lang/String;Lorg/maplibre/compose/source/Source;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Layer (Ljava/lang/String;Ljava/lang/String;Lorg/maplibre/compose/source/Source;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class org/maplibre/compose/layer/LayerProperties {
 	public static final field $stable I
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
 	public final fun layout (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
 	public final fun layout (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;)V
 	public static synthetic fun layout$default (Lorg/maplibre/compose/layer/LayerProperties;Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;ILjava/lang/Object;)V
@@ -1980,7 +2028,16 @@ public final class org/maplibre/compose/layer/LineLayerBuilder : org/maplibre/co
 }
 
 public final class org/maplibre/compose/layer/LineLayerKt {
-	public static final fun LineLayer-0vH8DBg (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LineLayer (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/layer/LocationPuckInteractionsBuilder {
+	public static final field $stable I
+	public final fun getHitPadding-D9Ej5fM ()F
+	public final fun onClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun onDoubleClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun onLongClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun setHitPadding-0680j_4 (F)V
 }
 
 public final class org/maplibre/compose/layer/LocationPuckLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
@@ -1990,6 +2047,7 @@ public final class org/maplibre/compose/layer/LocationPuckLayerBuilder : org/map
 	public final fun getBearingTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getLocationTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getStyle ()Lorg/maplibre/compose/layer/LocationPuckStyle;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
 	public final fun setAccuracyRadiusTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
 	public final fun setBearingAccuracyTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
 	public final fun setBearingTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
@@ -2240,12 +2298,13 @@ public final class org/maplibre/compose/layer/SymbolLayerBuilder : org/maplibre/
 }
 
 public final class org/maplibre/compose/layer/SymbolLayerKt {
-	public static final fun SymbolLayer-0vH8DBg (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;FLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SymbolLayer (Ljava/lang/String;Lorg/maplibre/compose/source/VectorSource;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract class org/maplibre/compose/layer/VectorLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
 	public static final field $stable I
 	public final fun getFilter ()Lorg/maplibre/compose/expression/Expression;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
 	public final fun setFilter (Lorg/maplibre/compose/expression/Expression;)V
 }
 

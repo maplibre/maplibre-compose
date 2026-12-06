@@ -82,8 +82,6 @@ class StylePresentationTest {
                 }
                 .definition(),
               Anchor.Top,
-              null,
-              null,
             ),
           ),
           emptyList(),
@@ -170,8 +168,6 @@ class StylePresentationTest {
                   }
                   .definition(),
               anchor = Anchor.Top,
-              onClick = null,
-              onLongClick = null,
             ),
           ),
         images = emptyList(),

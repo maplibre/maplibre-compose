@@ -2,7 +2,6 @@ package org.maplibre.compose.demoapp.demos.ngon
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,7 +16,7 @@ import org.maplibre.compose.expression.value.DpOffsetValue
 import org.maplibre.compose.expression.value.DpValue
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.TranslateAnchor
-import org.maplibre.compose.layer.FeaturesClickHandler
+import org.maplibre.compose.interaction.FeatureInteractionsBuilder
 import org.maplibre.compose.layer.Layer
 import org.maplibre.compose.layer.MapLayerDsl
 import org.maplibre.compose.source.Source
@@ -86,6 +85,13 @@ class NgonLayerBuilder {
 
   /** Whether polygons shrink with distance when the map is pitched. */
   var pitchScale: Expression<CirclePitchScale> = const(CirclePitchScale.Map)
+
+  internal var interactionsBlock: (FeatureInteractionsBuilder.() -> Unit)? = null
+
+  /** Sets this layer's click handlers and hit padding. */
+  fun interactions(block: FeatureInteractionsBuilder.() -> Unit) {
+    interactionsBlock = block
+  }
 }
 
 /**
@@ -100,22 +106,11 @@ fun NgonLayer(
   id: String,
   source: Source,
   sourceLayer: String = "",
-  onClick: FeaturesClickHandler? = null,
-  onLongClick: FeaturesClickHandler? = null,
-  onDoubleClick: FeaturesClickHandler? = null,
-  hitPadding: Dp = 0.dp,
   block: NgonLayerBuilder.() -> Unit = {},
 ) {
   val config = NgonLayerBuilder().apply(block)
-  Layer(
-    id = id,
-    type = "ngon",
-    source = source,
-    onClick = onClick,
-    onLongClick = onLongClick,
-    onDoubleClick = onDoubleClick,
-    hitPadding = hitPadding,
-  ) {
+  Layer(id = id, type = "ngon", source = source) {
+    config.interactionsBlock?.let(::interactions)
     if (sourceLayer.isNotEmpty()) root("source-layer", JsonPrimitive(sourceLayer))
     root("minzoom", JsonPrimitive(config.minZoom))
     root("maxzoom", JsonPrimitive(config.maxZoom))

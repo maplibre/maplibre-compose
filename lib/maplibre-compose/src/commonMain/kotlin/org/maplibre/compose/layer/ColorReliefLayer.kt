@@ -54,8 +54,6 @@ public fun ColorReliefLayer(
     id = id,
     source = source,
     type = "color-relief",
-    onClick = null,
-    onLongClick = null,
   ) {
     root("minzoom", JsonPrimitive(config.minZoom))
     root("maxzoom", JsonPrimitive(config.maxZoom))
