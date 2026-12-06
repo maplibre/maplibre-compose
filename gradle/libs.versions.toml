@@ -31,7 +31,7 @@ fflate = "0.8.3"
 jsJodaTimezone = "2.22.0"
 htmlConverterCompose = "1.1.1"
 hms-location = "6.12.0.300"
-nucleus = "3.0.0-dev-202611011507"
+nucleus = "3.0.3"
 kermit = "2.2.0"
 kotlin-wrappers = "2026.11.4"
 kotlinx-coroutines = "1.11.0"
@@ -51,7 +51,7 @@ maplibre-styleSpec = "26.4.4"
 mobilityData = "0.7.2"
 playServices-location = "21.4.0"
 spatialk = "0.8.0"
-robolectric = "4.17"
+robolectric = "4.18.1"
 # Kotlin browser reporter is incompatible with Mocha 12 and later.
 mocha = "11.7.6"
 
@@ -76,7 +76,7 @@ gradle-kotlin = "2.4.21"
 # Complexity metrics for tools/code-metrics. Its kotlin-compiler dependency must
 # parse the same syntax the build compiles, so it is built against gradle-kotlin.
 detekt = "2.0.0-alpha.6"
-gradle-android = "9.5.1"
+gradle-android = "9.5.3"
 # Renders @Preview with the Android Studio renderer; tied to the AGP version.
 gradle-composeScreenshot = "0.0.1-alpha16"
 
@@ -102,7 +102,7 @@ dbus-java-transport-native-unixsocket = { module = "com.github.hypfvieh:dbus-jav
 htmlConverterCompose = { module = "be.digitalia.compose.htmlconverter:htmlconverter", version.ref = "htmlConverterCompose" }
 hms-location = { module = "com.huawei.hms:location", version.ref = "hms-location" }
 nucleus-application = { module = "dev.nucleusframework:nucleus.nucleus-application", version.ref = "nucleus" }
-nucleus-decoratedWindowTao = { module = "dev.nucleusframework:nucleus.decorated-window-tao", version.ref = "nucleus" }
+nucleus-windowRuntime = { module = "dev.nucleusframework:nucleus.window-runtime", version.ref = "nucleus" }
 kermit = { group = "co.touchlab", name = "kermit", version.ref = "kermit" }
 kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler", version.ref = "gradle-kotlin" }
 kotlin-wrappers-browser = { group = "org.jetbrains.kotlin-wrappers", name = "kotlin-browser", version.ref = "kotlin-wrappers" }
