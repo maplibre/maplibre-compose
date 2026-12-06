@@ -467,12 +467,12 @@ interactions {
 Events, requests, hits, stats, and summaries are created by the library and only
 read by callers.
 
-- Make constructors internal.
-- When callers write handlers that receive the type, such as `ClickHandler`, let
-  tests create it: add a public factory function named after the type, with a
-  default for each parameter that has a sensible one, such as
-  `ClickEvent(screenOffset = …)`. A data class whose constructor only takes its
-  public fields, such as `FeatureHit`, can make that constructor public instead.
+- Make constructors internal, except for a type that a callback interface
+  receives, such as `ClickEvent` for `ClickHandler`. Callers need to create that
+  type to call their own callbacks, such as in tests. Give it a public
+  constructor that takes each public field, with no defaults, and validates them
+  as the type's KDoc promises. A field added later gets a default, as section 12
+  requires.
 - Data classes are fine. Add new fields only after existing ones, because
   `componentN` follows field order. Departs from
   [[4]](https://kotlinlang.org/docs/api-guidelines-backward-compatibility.html#avoid-using-data-classes-in-your-api).

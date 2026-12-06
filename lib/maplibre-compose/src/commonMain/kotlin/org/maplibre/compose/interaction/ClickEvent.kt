@@ -10,34 +10,39 @@ import org.maplibre.spatialk.geojson.Position
  * A map click in map-local dp, before camera padding. [position] is where the click landed on the
  * map when the map recognized it, and can be null when projection is unavailable. [buttons]
  * contains only physical buttons, including for touch and classified trackpad input.
+ *
+ * The map creates these for its click handlers. Create one yourself to call a [ClickHandler]
+ * directly, such as in a test. The constructor copies the sets.
  */
 @Immutable
-public class ClickEvent internal constructor(sample: GesturePointerSample) {
-  public val uptimeMillis: Long = sample.uptimeMillis
-  public val screenOffset: DpOffset = sample.screenOffset
-  /** Geographic position in the pointed-to world copy; longitude may fall outside ±180°. */
-  public val position: Position? = sample.position
-  /** Android accessibility gestures may report [PointerType.Unknown]. */
-  public val pointerTypes: Set<PointerType> = sample.pointerTypes.toSet()
-  public val buttons: Set<PointerButton> = sample.buttons.toSet()
-  public val modifierKeys: Set<KeyModifier> = sample.modifierKeys.toSet()
-}
-
-/**
- * Creates a [ClickEvent] with the given values, for tests that call a [ClickHandler] directly. The
- * defaults describe a touch click at the map's top-left corner with no geographic position.
- */
-public fun ClickEvent(
-  uptimeMillis: Long = 0L,
-  screenOffset: DpOffset = DpOffset.Zero,
-  position: Position? = null,
-  pointerTypes: Set<PointerType> = setOf(PointerType.Touch),
-  buttons: Set<PointerButton> = emptySet(),
-  modifierKeys: Set<KeyModifier> = emptySet(),
-): ClickEvent =
-  ClickEvent(
-    GesturePointerSample(uptimeMillis, screenOffset, position, pointerTypes, buttons, modifierKeys),
+public class ClickEvent(
+  uptimeMillis: Long,
+  screenOffset: DpOffset,
+  position: Position?,
+  pointerTypes: Set<PointerType>,
+  buttons: Set<PointerButton>,
+  modifierKeys: Set<KeyModifier>,
+) {
+  internal constructor(
+    sample: GesturePointerSample,
+  ) : this(
+    sample.uptimeMillis,
+    sample.screenOffset,
+    sample.position,
+    sample.pointerTypes,
+    sample.buttons,
+    sample.modifierKeys,
   )
+
+  public val uptimeMillis: Long = uptimeMillis
+  public val screenOffset: DpOffset = screenOffset
+  /** Geographic position in the pointed-to world copy; longitude may fall outside ±180°. */
+  public val position: Position? = position
+  /** Android accessibility gestures may report [PointerType.Unknown]. */
+  public val pointerTypes: Set<PointerType> = pointerTypes.toSet()
+  public val buttons: Set<PointerButton> = buttons.toSet()
+  public val modifierKeys: Set<KeyModifier> = modifierKeys.toSet()
+}
 
 /**
  * Responds to a map or location-puck click. Set it with [ClickCallbackBuilder.onEvent],

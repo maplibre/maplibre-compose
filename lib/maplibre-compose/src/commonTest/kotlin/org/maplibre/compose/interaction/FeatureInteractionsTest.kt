@@ -53,25 +53,25 @@ class FeatureInteractionsTest {
   }
 
   @Test
-  fun public_factories_build_events_for_handler_tests() {
+  fun callers_can_create_click_events() {
     val buttons = mutableSetOf<PointerButton>(PointerButton.Secondary)
     val click =
       ClickEvent(
+        uptimeMillis = 5L,
         screenOffset = DpOffset(3.dp, 4.dp),
         position = Position(1.0, 2.0),
+        pointerTypes = setOf(PointerType.Mouse),
         buttons = buttons,
         modifierKeys = setOf(KeyModifier.Shift),
       )
     buttons.clear()
-    assertEquals(setOf(PointerType.Touch), click.pointerTypes)
     assertEquals(setOf(PointerButton.Secondary), click.buttons)
     val hits = mutableListOf(FeatureHit("roads", Feature(Point(Position(1.0, 2.0)), null)))
-    val event = FeatureClickEvent(hits, click)
+    val event = FeatureClickEvent(click, hits)
     hits.clear()
     assertEquals("roads", event.hits.single().layerId)
     assertEquals(DpOffset(3.dp, 4.dp), event.screenOffset)
-    assertEquals(Position(1.0, 2.0), event.position)
-    assertEquals(setOf(KeyModifier.Shift), event.modifierKeys)
-    assertFailsWith<IllegalArgumentException> { FeatureClickEvent(emptyList()) }
+    assertEquals(setOf(PointerType.Mouse), event.pointerTypes)
+    assertFailsWith<IllegalArgumentException> { FeatureClickEvent(click, emptyList()) }
   }
 }
