@@ -172,6 +172,7 @@ public object OfflinePackListItemDefaults {
   @Composable
   public fun LeadingContent(
     pack: OfflinePack,
+    modifier: Modifier = Modifier,
     completedIcon: @Composable () -> Unit = {
       Icon(
         imageVector = vectorResource(Res.drawable.check_circle_filled),
@@ -213,7 +214,7 @@ public object OfflinePackListItemDefaults {
         // NotReported, and any case this version does not name.
         else -> warningIcon
       }
-    AnimatedContent(icon) { icon -> icon() }
+    AnimatedContent(icon, modifier = modifier) { icon -> icon() }
   }
 
   /**
@@ -225,10 +226,12 @@ public object OfflinePackListItemDefaults {
   public fun TrailingContent(
     pack: OfflinePack,
     offlineStorage: OfflineStorage,
-  ): Unit = Row {
-    PauseResumeUpdateButton(pack, offlineStorage)
-    DeleteButton(pack, offlineStorage)
-  }
+    modifier: Modifier = Modifier,
+  ): Unit =
+    Row(modifier = modifier) {
+      PauseResumeUpdateButton(pack, offlineStorage)
+      DeleteButton(pack, offlineStorage)
+    }
 
   /**
    * Displays the pack's download status and size, or its error.
@@ -236,6 +239,8 @@ public object OfflinePackListItemDefaults {
    * @param unknownContent Shows progress that is not reported yet, and a status or progress that
    *   this version does not name.
    */
+  // Delegates directly to one caller-supplied slot lambda with no root layout of its own.
+  @Suppress("ModifierMissing")
   @Composable
   public fun SupportingContent(
     progress: DownloadProgress,

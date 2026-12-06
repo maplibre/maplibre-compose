@@ -42,9 +42,8 @@ Compose:
     active: true
   ModifierComposed:
     active: true
-  # Enabled in follow-up PR (#2017).
   ModifierMissing:
-    active: false
+    active: true
   ModifierNaming:
     active: true
   ModifierNotUsedAtRoot:
