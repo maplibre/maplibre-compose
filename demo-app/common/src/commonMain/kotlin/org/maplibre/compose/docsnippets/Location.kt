@@ -7,7 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import kotlin.time.Duration.Companion.seconds
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.layer.LocationPuckLayer
+import org.maplibre.compose.layer.BasicLocationPuckLayer
 import org.maplibre.compose.location.HeadingRequest
 import org.maplibre.compose.location.HeadingTrackingStatus
 import org.maplibre.compose.location.HeadingUnavailableReason
@@ -38,7 +38,7 @@ fun Location() {
     )
 
   val mapState = rememberMapState {
-    LocationPuckLayer(id = "user", locationState = locationState)
+    BasicLocationPuckLayer(id = "user", locationState = locationState)
   }
 
   LocationTrackingEffect(locationState = locationState) {

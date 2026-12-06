@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.maplibre.compose.material3.internal.backgroundColorFor
-import org.maplibre.compose.overlay.DisappearingScaleBar as BaseDisappearingScaleBar
-import org.maplibre.compose.overlay.ScaleBar as BaseScaleBar
+import org.maplibre.compose.overlay.BasicDisappearingScaleBar
+import org.maplibre.compose.overlay.BasicScaleBar
 import org.maplibre.compose.overlay.ScaleBarDefaults
 import org.maplibre.compose.overlay.ScaleBarMeasures
 
@@ -25,8 +25,7 @@ import org.maplibre.compose.overlay.ScaleBarMeasures
  * A scale bar composable that shows the current scale of the map in feet, meters or feet and meters
  * when zoomed in to the map, changing to miles and kilometers, respectively, when zooming out.
  *
- * This is [org.maplibre.compose.overlay.ScaleBar] with its colors and typography taken from the
- * Material 3 theme.
+ * This is [BasicScaleBar] with its colors and typography taken from the Material 3 theme.
  *
  * @param metersPerDp how many meters are displayed in one device independent pixel (dp), i.e. the
  *   scale. See
@@ -55,7 +54,7 @@ public fun ScaleBar(
   textStyle: TextStyle = MaterialTheme.typography.labelSmall,
   alignment: Alignment.Horizontal = Alignment.Start,
 ) {
-  BaseScaleBar(
+  BasicScaleBar(
     metersPerDp = metersPerDp,
     modifier = modifier,
     measures = measures,
@@ -72,8 +71,8 @@ public fun ScaleBar(
  * An animated scale bar that appears when the [zoom] level of the map changes, and then disappears
  * after [visibilityDuration]. This composable wraps [ScaleBar] with visibility animations.
  *
- * This is [org.maplibre.compose.overlay.DisappearingScaleBar] with its colors and typography taken
- * from the Material 3 theme.
+ * This is [BasicDisappearingScaleBar] with its colors and typography taken from the Material 3
+ * theme.
  *
  * @param metersPerDp how many meters are displayed in one device independent pixel (dp), i.e. the
  *   scale. See
@@ -111,7 +110,7 @@ public fun DisappearingScaleBar(
   enterTransition: EnterTransition = fadeIn(),
   exitTransition: ExitTransition = fadeOut(),
 ) {
-  BaseDisappearingScaleBar(
+  BasicDisappearingScaleBar(
     metersPerDp = metersPerDp,
     zoom = zoom,
     modifier = modifier,

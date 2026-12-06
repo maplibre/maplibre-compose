@@ -32,7 +32,7 @@ class ZoomButtonsTest {
     setContent {
       MapOverlayHost(
         overlay = {
-          ZoomButtons(
+          BasicZoomButtons(
             modifier = Modifier.align(Alignment.BottomEnd),
             onZoomIn = { zoomInClicks++ },
             onZoomOut = { zoomOutClicks++ },

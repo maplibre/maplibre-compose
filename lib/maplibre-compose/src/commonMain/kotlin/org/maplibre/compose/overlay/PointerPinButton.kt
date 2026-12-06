@@ -48,7 +48,7 @@ import org.maplibre.spatialk.geojson.Position
  * @param contentPadding Gap between the round part of the pin and the content.
  */
 @Composable
-public fun MapOverlayScope.PointerPinButton(
+public fun MapOverlayScope.BasicPointerPinButton(
   targetPosition: Position,
   modifier: Modifier = Modifier,
   onClick: () -> Unit = {},

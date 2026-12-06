@@ -94,7 +94,7 @@ public class MapOverlay(
     public val AttributionOnly: MapOverlay = MapOverlay {
       DefaultControls {
         MaplibreLogo(Modifier.align(Alignment.BottomStart))
-        ExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
+        BasicExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
       }
     }
 
@@ -111,13 +111,13 @@ public class MapOverlay(
           "MapOverlay.Default must be included inside a MaplibreMap overlay"
         }
       DefaultControls {
-        DisappearingScaleBar(
+        BasicDisappearingScaleBar(
           metersPerDp = { mapState.viewport?.metersPerDpAtCenter ?: 0.0 },
           zoom = { mapState.cameraPosition.zoom },
           modifier = Modifier.align(Alignment.TopStart),
         )
 
-        DisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
+        BasicDisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
       }
       include(AttributionOnly)
     }
@@ -130,7 +130,7 @@ public class MapOverlay(
      */
     public val Full: MapOverlay = MapOverlay {
       include(Default)
-      DefaultControls { ZoomButtons(Modifier.align(Alignment.CenterEnd)) }
+      DefaultControls { BasicZoomButtons(Modifier.align(Alignment.CenterEnd)) }
     }
   }
 }

@@ -15,15 +15,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.overlay.ZoomButtons as BaseZoomButtons
+import org.maplibre.compose.overlay.BasicZoomButtons
 import org.maplibre.compose.overlay.ZoomButtonsDefaults
 import org.maplibre.compose.overlay.ZoomButtonsStyle
 
 /**
  * Buttons that zoom the camera in and out, drawn as one vertical segmented container.
  *
- * This is [org.maplibre.compose.overlay.ZoomButtons] with the colors, shape, and elevation of an
- * [ElevatedButton].
+ * This is [BasicZoomButtons] with the colors, shape, and elevation of an [ElevatedButton].
  *
  * @param onZoomIn Called when the zoom-in button is clicked, once its animation is requested.
  * @param onZoomOut Called when the zoom-out button is clicked, once its animation is requested.
@@ -56,7 +55,7 @@ public fun ZoomButtons(
   getZoomInUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(zoom = it.zoom + 1) },
   getZoomOutUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(zoom = it.zoom - 1) },
 ) {
-  BaseZoomButtons(
+  BasicZoomButtons(
     modifier = modifier,
     onZoomIn = onZoomIn,
     onZoomOut = onZoomOut,

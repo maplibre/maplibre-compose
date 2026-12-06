@@ -27,11 +27,11 @@ import org.maplibre.compose.demoapp.generated.filter_center_focus_24px
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.overlay.ExpandingAttributionButton
+import org.maplibre.compose.overlay.BasicExpandingAttributionButton
+import org.maplibre.compose.overlay.BasicPointerPinButton
 import org.maplibre.compose.overlay.GeographicLayout
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.MaplibreLogo
-import org.maplibre.compose.overlay.PointerPinButton
 import org.maplibre.compose.overlay.include
 import org.maplibre.spatialk.geojson.Position
 
@@ -53,7 +53,7 @@ fun Controls() {
   MaplibreMap {
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
       MaplibreLogo(Modifier.align(Alignment.BottomStart))
-      ExpandingAttributionButton(
+      BasicExpandingAttributionButton(
         modifier = Modifier.align(Alignment.TopEnd),
         contentAlignment = Alignment.TopEnd,
       )
@@ -113,7 +113,7 @@ fun OffScreenIndicator(position: Position) {
   MaplibreMap(state = mapState) {
     include(MapOverlay.Default)
     GeographicLayout(Modifier.safeDrawingPadding().padding(8.dp)) {
-      PointerPinButton(
+      BasicPointerPinButton(
         targetPosition = position,
         onClick = { scope.launch { mapState.animateCamera(CameraUpdate(center = position)) } },
       ) {

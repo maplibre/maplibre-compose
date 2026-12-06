@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.maplibre.compose.overlay.BasicPointerPinButton
 import org.maplibre.compose.overlay.MapOverlayScope
-import org.maplibre.compose.overlay.PointerPinButton as BasePointerPinButton
 import org.maplibre.compose.overlay.PointerPinButtonStyle
 import org.maplibre.spatialk.geojson.Position
 
@@ -23,8 +23,8 @@ import org.maplibre.spatialk.geojson.Position
  * bounds and pointing towards [targetPosition]. Only shown while [targetPosition] is outside of the
  * ellipse. The content stays upright while the pin turns.
  *
- * This is [org.maplibre.compose.overlay.PointerPinButton] with the colors, elevation, and text
- * style of an [ElevatedButton].
+ * This is [BasicPointerPinButton] with the colors, elevation, and text style of an
+ * [ElevatedButton].
  *
  * @param targetPosition Position (off-screen) the pin points at.
  * @param onClick Called when the button is clicked.
@@ -45,7 +45,7 @@ public fun MapOverlayScope.PointerPinButton(
     LocalContentColor provides colors.contentColor,
     LocalTextStyle provides LocalTextStyle.current.merge(MaterialTheme.typography.labelLarge),
   ) {
-    BasePointerPinButton(
+    BasicPointerPinButton(
       targetPosition = targetPosition,
       modifier = modifier,
       onClick = onClick,

@@ -76,21 +76,21 @@ import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.material3.DisappearingCompassButton as MaterialDisappearingCompassButton
-import org.maplibre.compose.material3.DisappearingScaleBar as MaterialDisappearingScaleBar
-import org.maplibre.compose.material3.ExpandingAttributionButton as MaterialExpandingAttributionButton
-import org.maplibre.compose.material3.PointerPinButton as MaterialPointerPinButton
-import org.maplibre.compose.material3.ZoomButtons as MaterialZoomButtons
+import org.maplibre.compose.material3.DisappearingCompassButton
+import org.maplibre.compose.material3.DisappearingScaleBar
+import org.maplibre.compose.material3.ExpandingAttributionButton
+import org.maplibre.compose.material3.PointerPinButton
+import org.maplibre.compose.material3.ZoomButtons
+import org.maplibre.compose.overlay.BasicDisappearingCompassButton
+import org.maplibre.compose.overlay.BasicDisappearingScaleBar
+import org.maplibre.compose.overlay.BasicExpandingAttributionButton
+import org.maplibre.compose.overlay.BasicPointerPinButton
+import org.maplibre.compose.overlay.BasicZoomButtons
 import org.maplibre.compose.overlay.CompassButtonStyle
 import org.maplibre.compose.overlay.CompassDefaults
-import org.maplibre.compose.overlay.DisappearingCompassButton
-import org.maplibre.compose.overlay.DisappearingScaleBar
-import org.maplibre.compose.overlay.ExpandingAttributionButton
 import org.maplibre.compose.overlay.GeographicLayout
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.MaplibreLogo
-import org.maplibre.compose.overlay.PointerPinButton
-import org.maplibre.compose.overlay.ZoomButtons
 import org.maplibre.compose.overlay.ZoomButtonsDefaults
 import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
@@ -141,9 +141,9 @@ internal fun demoMapControls(
       val metersPerDp = { mapState.viewport?.metersPerDpAtCenter ?: 0.0 }
       val zoom = { mapState.cameraPosition.zoom }
       if (material3) {
-        MaterialDisappearingScaleBar(metersPerDp = metersPerDp, zoom = zoom)
-      } else {
         DisappearingScaleBar(metersPerDp = metersPerDp, zoom = zoom)
+      } else {
+        BasicDisappearingScaleBar(metersPerDp = metersPerDp, zoom = zoom)
       }
     },
     buttons = {
@@ -154,13 +154,13 @@ internal fun demoMapControls(
       ) {
         val compassSpacing = Modifier.padding(bottom = MapOverlay.Spacing)
         if (material3) {
-          MaterialDisappearingCompassButton(
+          DisappearingCompassButton(
             contentModifier = compassSpacing,
             enterTransition = DemoCompassEnter,
             exitTransition = DemoCompassExit,
           )
         } else {
-          DisappearingCompassButton(
+          BasicDisappearingCompassButton(
             contentModifier = compassSpacing,
             enterTransition = DemoCompassEnter,
             exitTransition = DemoCompassExit,
@@ -171,7 +171,7 @@ internal fun demoMapControls(
           horizontalAlignment = Alignment.End,
         ) {
           if (settings.showZoomButtons) {
-            if (material3) MaterialZoomButtons() else ZoomButtons()
+            if (material3) ZoomButtons() else BasicZoomButtons()
           }
           DemoFollowButton(settings, location)
           DemoThemeToggleButton(settings)
@@ -283,7 +283,7 @@ private fun demoControlColors(material3: Boolean): Pair<CompassButtonStyle, Colo
     CompassDefaults.style() to ZoomButtonsDefaults.ContentColor
   }
 
-/** Same chrome as [org.maplibre.compose.overlay.CompassButton]. */
+/** Same chrome as [org.maplibre.compose.overlay.BasicCompassButton]. */
 @Composable
 private fun DemoControlButton(
   onClick: () -> Unit,
@@ -391,11 +391,11 @@ fun DemoMap(
               }
               val description = "Fly back to ${demo.name}"
               if (state.settings.useMaterial3Controls) {
-                MaterialPointerPinButton(targetPosition = it.target, onClick = onClick) {
+                PointerPinButton(targetPosition = it.target, onClick = onClick) {
                   Icon(vectorResource(Res.drawable.filter_center_focus_24px), description)
                 }
               } else {
-                PointerPinButton(targetPosition = it.target, onClick = onClick) {
+                BasicPointerPinButton(targetPosition = it.target, onClick = onClick) {
                   Icon(
                     vectorResource(Res.drawable.filter_center_focus_24px),
                     description,
@@ -587,7 +587,7 @@ private fun PointerPinPlacementOverlay(
   }
 }
 
-// Matches the placement calculation in PointerPinButton.
+// Matches the placement calculation in BasicPointerPinButton.
 private fun findEllipseIntersection(area: Rect, target: Offset): Offset? {
   val delta = target - area.center
   val horizontalRadius = area.width / 2.0
@@ -665,6 +665,6 @@ private fun DemoMapAttribution(material3: Boolean) {
     verticalAlignment = Alignment.Bottom,
   ) {
     MaplibreLogo()
-    if (material3) MaterialExpandingAttributionButton() else ExpandingAttributionButton()
+    if (material3) ExpandingAttributionButton() else BasicExpandingAttributionButton()
   }
 }

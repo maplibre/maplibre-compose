@@ -39,7 +39,7 @@ import org.maplibre.spatialk.units.extensions.inMeters
  */
 @Composable
 @MaplibreComposable
-public fun LocationPuckLayer(
+public fun BasicLocationPuckLayer(
   id: String,
   locationState: LocationState =
     rememberLocationState(headingProvider = rememberDefaultHeadingProvider()),
@@ -57,7 +57,7 @@ public fun LocationPuckLayer(
   hitPadding: Dp = 0.dp,
 ) {
   val measurement = locationState.mostAccurateBearingMeasurement()
-  LocationPuckLayer(
+  BasicLocationPuckLayer(
     id = id,
     location = locationState.lastLocation?.position,
     bearing = measurement?.bearing,
@@ -116,7 +116,7 @@ public fun LocationPuckLayer(
  */
 @Composable
 @MaplibreComposable
-public fun LocationPuckLayer(
+public fun BasicLocationPuckLayer(
   id: String,
   location: Position?,
   bearing: Bearing? = null,

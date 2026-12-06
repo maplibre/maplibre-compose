@@ -22,7 +22,7 @@ import org.maplibre.compose.demoapp.demos.demoLocationEngines
 import org.maplibre.compose.demoapp.design.ButtonRow
 import org.maplibre.compose.demoapp.design.DropdownRow
 import org.maplibre.compose.demoapp.design.SectionHeader
-import org.maplibre.compose.layer.LocationPuckLayer
+import org.maplibre.compose.layer.BasicLocationPuckLayer
 import org.maplibre.compose.location.BearingUpdate
 import org.maplibre.compose.location.LocationBackendAvailability
 import org.maplibre.compose.location.LocationPermission
@@ -33,7 +33,7 @@ import org.maplibre.compose.location.LocationUnavailableReason
 import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.compose.location.updateCamera
 import org.maplibre.compose.map.LocalMapState
-import org.maplibre.compose.material3.LocationPuckLayer as Material3LocationPuckLayer
+import org.maplibre.compose.material3.LocationPuckLayer
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.inDegrees
@@ -170,9 +170,9 @@ internal fun DemoLocationMapContent(
   }
 
   if (useMaterial3) {
-    Material3LocationPuckLayer(id = "user", locationState = locationState)
-  } else {
     LocationPuckLayer(id = "user", locationState = locationState)
+  } else {
+    BasicLocationPuckLayer(id = "user", locationState = locationState)
   }
 }
 

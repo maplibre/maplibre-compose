@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.layer.LocationPuckLayer as CoreLocationPuckLayer
+import org.maplibre.compose.layer.BasicLocationPuckLayer
 import org.maplibre.compose.layer.LocationPuckStyle
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.rememberDefaultHeadingProvider
@@ -42,8 +42,8 @@ public object LocationPuckDefaults {
 }
 
 /**
- * [org.maplibre.compose.layer.LocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and
- * behavior match the core overload.
+ * [BasicLocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and behavior match the
+ * core overload.
  */
 @Composable
 @MaplibreComposable
@@ -64,7 +64,7 @@ public fun LocationPuckLayer(
   onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
   hitPadding: Dp = 0.dp,
 ) {
-  CoreLocationPuckLayer(
+  BasicLocationPuckLayer(
     id = id,
     locationState = locationState,
     minZoom = minZoom,
@@ -83,8 +83,8 @@ public fun LocationPuckLayer(
 }
 
 /**
- * [org.maplibre.compose.layer.LocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and
- * behavior match the core overload.
+ * [BasicLocationPuckLayer] with [LocationPuckDefaults.style]. Parameters and behavior match the
+ * core overload.
  */
 @Composable
 @MaplibreComposable
@@ -107,7 +107,7 @@ public fun LocationPuckLayer(
   onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
   hitPadding: Dp = 0.dp,
 ) {
-  CoreLocationPuckLayer(
+  BasicLocationPuckLayer(
     id = id,
     location = location,
     bearing = bearing,

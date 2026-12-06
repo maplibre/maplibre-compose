@@ -48,7 +48,7 @@ import kotlinx.coroutines.flow.collectLatest
  * @param exitTransition ExitTransition(s) used for the disappearing animation
  */
 @Composable
-public fun DisappearingScaleBar(
+public fun BasicDisappearingScaleBar(
   metersPerDp: () -> Double,
   zoom: () -> Double,
   modifier: Modifier = Modifier,
@@ -83,7 +83,7 @@ public fun DisappearingScaleBar(
     enter = enterTransition,
     exit = exitTransition,
   ) {
-    ScaleBar(
+    BasicScaleBar(
       metersPerDp = metersPerDp,
       measures = measures,
       haloColor = haloColor,

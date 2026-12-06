@@ -59,7 +59,7 @@ class LocationPuckCompositionTest {
                   null
                 },
             ) {
-              LocationPuckLayer(
+              BasicLocationPuckLayer(
                 id = "user",
                 location = location,
                 bearing = bearing,
@@ -174,7 +174,7 @@ class LocationPuckCompositionTest {
           maybeStyle = Style,
           baseStyle = { it },
           content = {
-            LocationPuckLayer(id = "user", locationState = state)
+            BasicLocationPuckLayer(id = "user", locationState = state)
           },
         )
       LaunchedEffect(revision) { latest = revision }
@@ -215,7 +215,7 @@ class LocationPuckCompositionTest {
           maybeStyle = Style,
           baseStyle = { it },
           content = {
-            LocationPuckLayer(
+            BasicLocationPuckLayer(
               id = "user",
               locationState = locationState,
               onClick =

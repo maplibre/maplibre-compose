@@ -19,16 +19,15 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.overlay.CompassButton as BaseCompassButton
+import org.maplibre.compose.overlay.BasicCompassButton
+import org.maplibre.compose.overlay.BasicDisappearingCompassButton
 import org.maplibre.compose.overlay.CompassButtonStyle
 import org.maplibre.compose.overlay.CompassDefaults
-import org.maplibre.compose.overlay.DisappearingCompassButton as BaseDisappearingCompassButton
 
 /**
  * A compass that points north and returns the camera to [getHomeUpdate] when it is clicked.
  *
- * This is [org.maplibre.compose.overlay.CompassButton] with the colors, shape, and elevation of an
- * [ElevatedButton].
+ * This is [BasicCompassButton] with the colors, shape, and elevation of an [ElevatedButton].
  *
  * @param onClick Called after the camera animation starts.
  * @param colors Container and content colors, defaulting to those of an [ElevatedButton].
@@ -51,7 +50,7 @@ public fun CompassButton(
   needlePainter: Painter = CompassDefaults.needlePainter(),
   getHomeUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(bearing = 0.0, pitch = 0.0) },
 ) {
-  BaseCompassButton(
+  BasicCompassButton(
     modifier = modifier,
     onClick = onClick,
     style = elevatedButtonStyle(colors, shape),
@@ -67,8 +66,8 @@ public fun CompassButton(
  * A [CompassButton] that appears when the camera turns away from [getHomeUpdate] and fades out once
  * the camera returns to it.
  *
- * This is [org.maplibre.compose.overlay.DisappearingCompassButton] with the colors, shape, and
- * elevation of an [ElevatedButton].
+ * This is [BasicDisappearingCompassButton] with the colors, shape, and elevation of an
+ * [ElevatedButton].
  *
  * @param contentModifier Applied to the button inside the visibility animation. Padding here
  *   expands and shrinks with the button, unlike [modifier], which sits on the visibility wrapper.
@@ -93,7 +92,7 @@ public fun DisappearingCompassButton(
   slop: Double = 0.5,
   contentModifier: Modifier = Modifier,
 ) {
-  BaseDisappearingCompassButton(
+  BasicDisappearingCompassButton(
     modifier = modifier,
     contentModifier = contentModifier,
     onClick = onClick,
