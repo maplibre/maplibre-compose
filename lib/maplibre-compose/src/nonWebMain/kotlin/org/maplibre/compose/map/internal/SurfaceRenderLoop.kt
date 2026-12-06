@@ -8,6 +8,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.nativeffi.FramePacingOptions
+import org.maplibre.nativeffi.NativePointer
 
 /**
  * How many times one surface controller rebuilds its render session after a recoverable frame
@@ -94,10 +95,16 @@ internal abstract class SurfaceRenderLoop<S : Any>(
   private var terminalFailure = false
   private var recoveryAttempts = 0
 
+  /** The platform view whose display frame pacing should follow, or null for the main display. */
+  protected open fun framePacingView(): NativePointer? = null
+
   final override val frameDemands: FrameDemands
     get() =
       FrameDemands.Paced(
-        FramePacingOptions(maximumFramesPerSecond = maximumFps?.takeIf { it > 0 }?.toUInt()),
+        FramePacingOptions(
+          maximumFramesPerSecond = maximumFps?.takeIf { it > 0 }?.toUInt(),
+          view = framePacingView(),
+        ),
       )
 
   /** Caps the session's frame rate; null or a value below 1 removes the cap. */

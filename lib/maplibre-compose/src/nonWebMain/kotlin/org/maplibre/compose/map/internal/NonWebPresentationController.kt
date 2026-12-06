@@ -214,6 +214,7 @@ internal class NonWebPresentationController(
       if (targetReleased || releaseRequested) return
       targetReleased = true
       targetGeneration = null
+      if (pacing?.view != null) pacing = null
       ready = false
       releaseCount++
       try {
@@ -263,6 +264,10 @@ internal class NonWebPresentationController(
   /** Renderer-thread state, read by tests. */
   @Volatile
   internal var releaseCount: Int = 0
+    private set
+
+  @Volatile
+  internal var lastPacing: FramePacingOptions? = null
     private set
 
   override val sessionFailureMessage: String
@@ -462,6 +467,7 @@ internal class NonWebPresentationController(
         if (attachment.pacing != demands.options) {
           session.setFramePacing(demands.options)
           attachment.pacing = demands.options
+          lastPacing = demands.options
         }
         val results = session.drainFrameResults()
         if (results.any { it.disposition == RenderResult.FAILED })
@@ -593,6 +599,7 @@ internal class NonWebPresentationController(
       if (demands is FrameDemands.Paced) {
         started.setFramePacing(demands.options)
         attachment.pacing = demands.options
+        lastPacing = demands.options
       }
       attachment.await(started, started.ready)
       attachment.targetGeneration = started.getSnapshot().generation

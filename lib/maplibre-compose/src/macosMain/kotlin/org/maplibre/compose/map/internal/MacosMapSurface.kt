@@ -77,6 +77,7 @@ internal fun MacosMapSurface(
                     bounds.height.toInt(),
                     scale.toDouble(),
                   ),
+                  view,
                 )
               } else {
                 controller.surfaceDestroyed(layer)
