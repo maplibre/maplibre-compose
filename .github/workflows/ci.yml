@@ -177,19 +177,6 @@ jobs:
         run: mise run test:js
       - id: wasm-tests
         run: mise run test:wasm
-      - name: Upload JS test results to Trunk
-        if: ${{ !cancelled() && fromJSON(needs.plan.outputs.secrets) }}
-        continue-on-error: true
-        uses: trunk-io/analytics-uploader@6bc623e3c4b7a80d7a35badde2a8e8be1e78605d # v3.0.0
-        with:
-          junit-paths: "**/build/test-results/jsBrowserTest/TEST-*.xml"
-          org-slug: sargunv
-          token: ${{ secrets.TRUNK_API_TOKEN }}
-          variant: js-browser-linux-x64
-          previous-step-outcome: ${{ steps.js-tests.outcome }}
-          allow-missing-junit-files: "false"
-        env:
-          TRUNK_API_TOKEN: ${{ secrets.TRUNK_API_TOKEN }}
       - name: Upload browser test reports
         if:
           ${{ failure() && (steps.js-tests.outcome == 'failure' ||
@@ -233,19 +220,6 @@ jobs:
           native-cache-scope: macos-native
       - id: macos-native-tests
         run: mise run test:macos
-      - name: Upload macOS Native test results to Trunk
-        if: ${{ !cancelled() && fromJSON(needs.plan.outputs.secrets) }}
-        continue-on-error: true
-        uses: trunk-io/analytics-uploader@6bc623e3c4b7a80d7a35badde2a8e8be1e78605d # v3.0.0
-        with:
-          junit-paths: "**/build/test-results/macosArm64Test/TEST-*.xml"
-          org-slug: sargunv
-          token: ${{ secrets.TRUNK_API_TOKEN }}
-          variant: macos-native-arm64
-          previous-step-outcome: ${{ steps.macos-native-tests.outcome }}
-          allow-missing-junit-files: "false"
-        env:
-          TRUNK_API_TOKEN: ${{ secrets.TRUNK_API_TOKEN }}
       - name: Upload macOS Native test reports
         if: ${{ failure() && steps.macos-native-tests.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -286,21 +260,6 @@ jobs:
       - id: android-host-tests
         if: ${{ matrix.api-level == 36 }}
         run: mise run test:android
-      - name: Upload Android host test results to Trunk
-        if:
-          ${{ !cancelled() && matrix.api-level == 36 &&
-          fromJSON(needs.plan.outputs.secrets) }}
-        continue-on-error: true
-        uses: trunk-io/analytics-uploader@6bc623e3c4b7a80d7a35badde2a8e8be1e78605d # v3.0.0
-        with:
-          junit-paths: "**/build/test-results/testDebugUnitTest/TEST-*.xml,**/build/test-results/testAndroidHostTest/TEST-*.xml"
-          org-slug: sargunv
-          token: ${{ secrets.TRUNK_API_TOKEN }}
-          variant: android-host
-          previous-step-outcome: ${{ steps.android-host-tests.outcome }}
-          allow-missing-junit-files: "false"
-        env:
-          TRUNK_API_TOKEN: ${{ secrets.TRUNK_API_TOKEN }}
       - name: Upload Android host test reports
         if: ${{ failure() && steps.android-host-tests.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -313,19 +272,6 @@ jobs:
             **/build/test-results
       - id: android-device-tests
         run: mise run test:android:device ${{ matrix.api-level }}
-      - name: Upload Android device test results to Trunk
-        if: ${{ !cancelled() && fromJSON(needs.plan.outputs.secrets) }}
-        continue-on-error: true
-        uses: trunk-io/analytics-uploader@6bc623e3c4b7a80d7a35badde2a8e8be1e78605d # v3.0.0
-        with:
-          junit-paths: "**/build/outputs/androidTest-results/**/TEST-*.xml"
-          org-slug: sargunv
-          token: ${{ secrets.TRUNK_API_TOKEN }}
-          variant: android-device-api-${{ matrix.api-level }}
-          previous-step-outcome: ${{ steps.android-device-tests.outcome }}
-          allow-missing-junit-files: "false"
-        env:
-          TRUNK_API_TOKEN: ${{ secrets.TRUNK_API_TOKEN }}
       # Job timeout is cancelled, not failure. Logcat's TestRunner lines name a
       # hung test, so capture after every device-test outcome, including cancel.
       - name: Capture Android emulator diagnostics
@@ -385,19 +331,6 @@ jobs:
         run: mise run ios-simulator:install-runtime ${{ matrix.ios-version }}
       - id: ios-tests
         run: mise run test:ios ${{ matrix.ios-version }}
-      - name: Upload iOS test results to Trunk
-        if: ${{ !cancelled() && fromJSON(needs.plan.outputs.secrets) }}
-        continue-on-error: true
-        uses: trunk-io/analytics-uploader@6bc623e3c4b7a80d7a35badde2a8e8be1e78605d # v3.0.0
-        with:
-          junit-paths: "**/build/test-results/iosSimulatorArm64Test/TEST-*.xml"
-          org-slug: sargunv
-          token: ${{ secrets.TRUNK_API_TOKEN }}
-          variant: ios-simulator-${{ matrix.ios-version || 'arm64' }}
-          previous-step-outcome: ${{ steps.ios-tests.outcome }}
-          allow-missing-junit-files: "false"
-        env:
-          TRUNK_API_TOKEN: ${{ secrets.TRUNK_API_TOKEN }}
       - name: Upload iOS test reports
         if: ${{ failure() && steps.ios-tests.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -450,19 +383,6 @@ jobs:
       - uses: ./.github/actions/setup-desktop-vulkan
       - id: desktop-tests
         run: mise run test:desktop:all
-      - name: Upload desktop test results to Trunk
-        if: ${{ !cancelled() && fromJSON(needs.plan.outputs.secrets) }}
-        continue-on-error: true
-        uses: trunk-io/analytics-uploader@6bc623e3c4b7a80d7a35badde2a8e8be1e78605d # v3.0.0
-        with:
-          junit-paths: "build/desktop-backends/**/test-results/TEST-*.xml,**/build/test-results/test/TEST-*.xml"
-          org-slug: sargunv
-          token: ${{ secrets.TRUNK_API_TOKEN }}
-          variant: ${{ matrix.test_variant }}
-          previous-step-outcome: ${{ steps.desktop-tests.outcome }}
-          allow-missing-junit-files: "false"
-        env:
-          TRUNK_API_TOKEN: ${{ secrets.TRUNK_API_TOKEN }}
       - name: Upload desktop test reports
         if: ${{ failure() && steps.desktop-tests.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
