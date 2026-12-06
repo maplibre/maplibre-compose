@@ -13,7 +13,6 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.LoadedStyleContents
 import org.maplibre.compose.style.MlnFfiRenderSessions
 import org.maplibre.compose.style.MlnFfiStyleBinding
-import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleReconciler
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.UnspecifiedBaseStyle
@@ -74,7 +73,7 @@ internal class NativeSnapshotter(private val owner: MlnFfiRuntime) {
     baseStyle: BaseStyle,
     baseStyleRevision: Long,
     request: MapSnapshotRequest,
-  ): StyleBinding {
+  ): MlnFfiStyleBinding {
     val current = ensureEngine(request)
     currentDensity = request.density.density
     configureRequest(current, request)

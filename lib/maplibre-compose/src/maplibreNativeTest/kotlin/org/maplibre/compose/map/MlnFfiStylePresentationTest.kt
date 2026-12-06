@@ -29,7 +29,7 @@ class MlnFfiStylePresentationTest {
   fun an_already_completed_refusal_completes_on_main_after_the_write_returns() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyle(InitialStyle)
-      val loaded = assertNotNull(fixture.style) as MlnFfiStyleBinding
+      val loaded = assertNotNull(fixture.style)
       val binding =
         MlnFfiStyleBinding(
           map = loaded.mapForTest,
@@ -57,8 +57,8 @@ class MlnFfiStylePresentationTest {
       val callbacks = session.callbacks
       var readyCount = 0
       session.callbacks =
-        object : MapAdapter.Callbacks by callbacks {
-          override fun onStyleReady(map: MapAdapter) {
+        object : MapSessionCallbacks by callbacks {
+          override fun onStyleReady(map: MlnFfiMapSession) {
             readyCount++
             callbacks.onStyleReady(map)
           }

@@ -369,11 +369,11 @@ class MlnFfiMapCompositionTest {
       }
       val originalOverlay = overlayIdentity
       val originalPresentation = state.currentMapAttachment
-      val originalSession = originalPresentation?.adapter as MlnFfiMapSession
+      val originalSession = checkNotNull(originalPresentation).session
       val originalMap = originalSession.mapForTest
       runOnUiThread { scale = 2f }
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
-        state.currentMapAttachment?.adapter != null &&
+        state.currentMapAttachment?.session != null &&
           state.currentMapAttachment !== originalPresentation &&
           originalSession.mapForTest !== originalMap &&
           state.style.loadState == StyleLoadState.Ready &&
@@ -449,7 +449,7 @@ class MlnFfiMapCompositionTest {
         MaplibreMap(state = state, cameraConstraints = constraints)
       }
       waitUntil(timeoutMillis = RenderTimeoutMillis) { state.currentMapAttachment != null }
-      val session = requireNotNull(state.currentMapAttachment).adapter
+      val session = requireNotNull(state.currentMapAttachment).session
       val updated = CameraConstraints {
         minZoom = 2.0
         maxZoom = 18.0
@@ -462,7 +462,7 @@ class MlnFfiMapCompositionTest {
         session.getCameraPosition().zoom >= updated.minZoom
       }
 
-      assertSame(session, requireNotNull(state.currentMapAttachment).adapter)
+      assertSame(session, requireNotNull(state.currentMapAttachment).session)
     }
   }
 
@@ -504,7 +504,7 @@ class MlnFfiMapCompositionTest {
             it.definition.id == "shared-layer"
           }
       }
-      val firstSession = first.currentMapAttachment?.adapter as MlnFfiMapSession
+      val firstSession = checkNotNull(first.currentMapAttachment).session
       waitUntilStyleLayers(firstSession, RenderTimeoutMillis) { "shared-layer" in it }
 
       showFirst = false
@@ -513,7 +513,7 @@ class MlnFfiMapCompositionTest {
           second.currentMapAttachment != null &&
           evaluatorIdentities.size == 2
       }
-      val secondSession = second.currentMapAttachment?.adapter as MlnFfiMapSession
+      val secondSession = checkNotNull(second.currentMapAttachment).session
       waitUntilStyleLayers(secondSession, RenderTimeoutMillis) { "shared-layer" in it }
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
         first.style.loadState == StyleLoadState.Ready &&
@@ -581,7 +581,7 @@ class MlnFfiMapCompositionTest {
         waitUntil(timeoutMillis = RenderTimeoutMillis) {
           state.style.loadState == StyleLoadState.Ready && state.currentMapAttachment != null
         }
-        val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+        val session = requireNotNull(state.currentMapAttachment).session
         waitUntilStyleLayers(session, RenderTimeoutMillis) { "initial-background" in it }
 
         presented = false
@@ -621,7 +621,7 @@ class MlnFfiMapCompositionTest {
         state.style.loadState == StyleLoadState.Ready &&
           onAllNodesWithTag(MapLoadPlaceholderTag).fetchSemanticsNodes().isEmpty()
       }
-      val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+      val session = requireNotNull(state.currentMapAttachment).session
       assertTrue("application-layer" !in session.currentStyleLayerIds())
 
       unsupportedLayer = false
@@ -659,7 +659,7 @@ class MlnFfiMapCompositionTest {
           }
         }
         waitUntil(timeoutMillis = RenderTimeoutMillis) { canPresent.load() }
-        val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+        val session = requireNotNull(state.currentMapAttachment).session
         val originalMap = session.mapForTest
 
         runOnUiThread { scale = 2f }
@@ -671,7 +671,7 @@ class MlnFfiMapCompositionTest {
           firstReveals.size == 3 && canPresent.load()
         }
         assertEquals(listOf(false, false, false), firstReveals.toList())
-        assertSame(session, requireNotNull(state.currentMapAttachment).adapter)
+        assertSame(session, requireNotNull(state.currentMapAttachment).session)
       }
     }
 
@@ -689,7 +689,7 @@ class MlnFfiMapCompositionTest {
         state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
       }
       val firstAttachment = requireNotNull(state.currentMapAttachment)
-      val firstMap = firstAttachment.adapter
+      val firstMap = firstAttachment.session
 
       presented = false
       waitUntil(timeoutMillis = RenderTimeoutMillis) { state.currentMapAttachment == null }
@@ -700,19 +700,26 @@ class MlnFfiMapCompositionTest {
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
         state.currentMapAttachment == null && state.style.loadState is StyleLoadState.Failed
       }
+      val moved = CameraPosition(center = Position(longitude = 12.0, latitude = 34.0), zoom = 8.0)
       runOnUiThread {
         state.style.asMutable!!.baseStyle = RetainedStyle
         assertEquals(StyleLoadState.Loading, state.style.loadState)
+        // A camera set while detached is kept, then applied to the next presentation.
+        state.setCameraPosition(moved)
+        assertNull(state.viewport)
       }
+      assertCameraEquals(moved, state.cameraPosition)
 
       presented = true
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
-        state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
+        state.currentMapAttachment != null &&
+          state.style.loadState == StyleLoadState.Ready &&
+          state.viewport != null
       }
 
-      assertSame(firstMap, requireNotNull(state.currentMapAttachment).adapter)
-      assertCameraEquals(camera, state.cameraPosition)
-      assertTrue("retained-style" in (firstMap as MlnFfiMapSession).currentStyleLayerIds())
+      assertSame(firstMap, requireNotNull(state.currentMapAttachment).session)
+      assertCameraEquals(moved, state.cameraPosition)
+      assertTrue("retained-style" in firstMap.currentStyleLayerIds())
 
       presented = false
       waitUntil(timeoutMillis = RenderTimeoutMillis) { state.currentMapAttachment == null }
@@ -741,7 +748,7 @@ class MlnFfiMapCompositionTest {
         state.currentMapAttachment != null && contentCompositions == 1
       }
       val firstAttachment = requireNotNull(state.currentMapAttachment)
-      val firstMap = firstAttachment.adapter
+      val firstMap = firstAttachment.session
       presented = false
       waitUntil(timeoutMillis = RenderTimeoutMillis) { state.currentMapAttachment == null }
 
@@ -751,7 +758,7 @@ class MlnFfiMapCompositionTest {
       waitUntil(timeoutMillis = RenderTimeoutMillis) { state.currentMapAttachment != null }
 
       assertTrue(!firstAttachment.isValid)
-      assertSame(firstMap, requireNotNull(state.currentMapAttachment).adapter)
+      assertSame(firstMap, requireNotNull(state.currentMapAttachment).session)
       // The replacement's own callbacks receive the retained style, so its content composes.
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
         contentCompositions == 2 && state.style.layers["content-background"] != null
@@ -807,7 +814,7 @@ class MlnFfiMapCompositionTest {
           state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
         }
         val firstPresentation = requireNotNull(state.currentMapAttachment)
-        val session = firstPresentation.adapter as MlnFfiMapSession
+        val session = firstPresentation.session
         val firstMap = requireNotNull(session.mapForTest)
 
         presented = false
@@ -818,7 +825,7 @@ class MlnFfiMapCompositionTest {
           state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
         }
 
-        val replacementMap = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+        val replacementMap = requireNotNull(state.currentMapAttachment).session
         assertTrue(!firstPresentation.isValid)
         assertNotSame(firstPresentation, state.currentMapAttachment)
         assertSame(session, replacementMap)
@@ -861,7 +868,7 @@ class MlnFfiMapCompositionTest {
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
         state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
       }
-      val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+      val session = requireNotNull(state.currentMapAttachment).session
       assertTrue(session.canPresentFrames)
       assertTrue(onAllNodesWithTag(MapLoadPlaceholderTag).fetchSemanticsNodes().isEmpty())
 
@@ -892,7 +899,7 @@ class MlnFfiMapCompositionTest {
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
         state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
       }
-      val session = requireNotNull(state.currentMapAttachment).adapter as MlnFfiMapSession
+      val session = requireNotNull(state.currentMapAttachment).session
       assertTrue(session.canPresentFrames)
 
       runOnUiThread { state.style.asMutable!!.baseStyle = BaseStyle.Json("{") }
@@ -922,7 +929,7 @@ class MlnFfiMapCompositionTest {
     waitUntil(timeoutMillis = RenderTimeoutMillis) { errors.isNotEmpty() }
     onNodeWithTag(MapLoadPlaceholderTag).assertExists()
     // The session, because an event collector misses a frame that renders before it subscribes.
-    val session = mapState.currentMapAttachment?.adapter as? MlnFfiMapSession
+    val session = mapState.currentMapAttachment?.session
     assertFalse(
       session?.presentation?.hasRenderedAFrame == true,
       "A frame was rendered before the style loaded: $errors",
@@ -961,12 +968,12 @@ class MlnFfiMapCompositionTest {
 
     runBridgeMapTest(
       body = {
-        val session = requireNotNull(mapState.currentMapAttachment?.adapter as? MlnFfiMapSession)
+        val session = requireNotNull(mapState.currentMapAttachment?.session)
 
         layoutDirection = LayoutDirection.Rtl
         waitForIdle()
 
-        assertSame(session, mapState.currentMapAttachment?.adapter)
+        assertSame(session, mapState.currentMapAttachment?.session)
         assertEquals(LayoutDirection.Rtl, session.layoutDirection)
       },
     ) { errors, onFrame ->
@@ -995,7 +1002,7 @@ class MlnFfiMapCompositionTest {
     runBridgeMapTest(
       body = {
         val map =
-          requireNotNull(mapState.currentMapAttachment?.adapter) { "The map never published" }
+          requireNotNull(mapState.currentMapAttachment?.session) { "The map never published" }
         val actual = map.getCameraPosition()
         assertEquals(
           firstPosition.center.longitude,

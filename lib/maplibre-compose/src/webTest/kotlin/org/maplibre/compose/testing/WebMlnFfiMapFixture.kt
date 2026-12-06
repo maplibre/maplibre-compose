@@ -20,7 +20,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.jetbrains.skiko.wasm.onWasmReady
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MapRuntime
@@ -37,7 +36,7 @@ import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.WebCanvasRenderTarget
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.StyleSnapshot
 import web.dom.document
 import web.html.HTMLCanvasElement
@@ -94,10 +93,10 @@ internal class WebMlnFfiMapFixture(private var extent: MapExtent) : MapFixture {
       }
     }
 
-  override val session: MapAdapter
+  override val session: MlnFfiMapSession
     get() = mlnSession
 
-  override val style: StyleBinding?
+  override val style: MlnFfiStyleBinding?
     get() = recorder.style
 
   override val events: RecordingList<String>

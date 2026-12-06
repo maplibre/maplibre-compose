@@ -54,7 +54,7 @@ class DesktopPresentationHostLifetimeTest {
         state.currentMapAttachment != null
       }
       val firstPresentation = requireNotNull(state.currentMapAttachment)
-      val engine = firstPresentation.adapter
+      val engine = firstPresentation.session
 
       runOnIdle { host = contextlessPresentationHost("same") }
       waitUntil(timeoutMillis = 10_000) {
@@ -64,7 +64,7 @@ class DesktopPresentationHostLifetimeTest {
 
       assertTrue(!firstPresentation.isValid)
       assertNotSame(firstPresentation, state.currentMapAttachment)
-      assertSame(engine, requireNotNull(state.currentMapAttachment).adapter)
+      assertSame(engine, requireNotNull(state.currentMapAttachment).session)
       assertSame(runtime, state.runtime)
       assertTrue(!runtime.isClosed)
       assertTrue(!state.isClosed)

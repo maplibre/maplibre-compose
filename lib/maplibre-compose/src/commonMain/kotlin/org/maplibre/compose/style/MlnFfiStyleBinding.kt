@@ -34,6 +34,7 @@ import org.maplibre.compose.sources.Source
 import org.maplibre.compose.sources.TileCoordinate
 import org.maplibre.compose.sources.VectorTileProvider
 import org.maplibre.compose.sources.featureStateSelector
+import org.maplibre.compose.sources.imageSourceJson
 import org.maplibre.compose.sources.putClusterProperties
 import org.maplibre.compose.sources.reconstructedSource
 import org.maplibre.compose.sources.toMlnFfiTileId
@@ -115,24 +116,30 @@ internal class LoadedStyleContents(
 }
 
 /**
- * [StyleBinding] for one loaded style in a MapLibre Native map.
+ * Provides engine operations for one loaded style in a MapLibre Native map, and its opaque
+ * generation [identity].
  *
- * Commands and ordered queries are submitted on main. A structural write's outcome completes on
- * main; native logs the failure of any other write, which discards its outcome. GeoJSON and custom
- * tile preparation stay on workers.
+ * Style unload invalidates the binding. An operation on an invalid binding produces a stale-style
+ * error.
+ *
+ * Commands and ordered queries are submitted on main, and the engine runs them in submission order.
+ * A structural write returns a [StyleCommand] whose outcome completes on main after the events the
+ * write raised; any other write that the engine rejects keeps the previous value and is logged.
+ * Suspending reads observe every write submitted before them. GeoJSON and custom tile preparation
+ * stay on workers.
  */
 internal class MlnFfiStyleBinding(
   private val map: MapHandle,
   private val owner: MlnFfiRuntime,
   contents: LoadedStyleContents,
-  override val identity: StyleIdentity = StyleIdentity.create(),
+  val identity: StyleIdentity = StyleIdentity.create(),
   private val sessionOpen: () -> Boolean = { false },
   private val renderSessions: MlnFfiRenderSessions = MlnFfiRenderSessions.None,
   private val sourceDataFailed: (StyleIdentity, String, Throwable) -> Unit = { _, _, _ -> },
   private val getScale: () -> Float = { 1f },
   /** Receives the exception of a failed custom source provider call. */
   private val customTileFailed: (Throwable) -> Unit = {},
-) : StyleBinding {
+) {
   private var loaded = true
 
   /** Test seam: the map this style is loaded in. */
@@ -144,18 +151,41 @@ internal class MlnFfiStyleBinding(
   /** The tile coordinators serving this loaded style's custom sources, by source id. */
   private val tileCoordinators = mutableMapOf<String, MlnFfiTileRequestCoordinator<*, *>>()
 
-  override val isLoaded: Boolean
+  val isLoaded: Boolean
     get() = loaded && sessionOpen()
 
-  override val animatorDurationScale: Float
+  /**
+   * @throws IllegalStateException when the style has unloaded. Handles check first and never let it
+   *   reach the caller.
+   */
+  fun requireCurrent() {
+    check(isLoaded) { "Style operation belongs to a stale loaded-style identity" }
+  }
+
+  /** @throws IllegalStateException when the style has unloaded or is not [expectedIdentity]. */
+  fun requireCurrent(expectedIdentity: StyleIdentity) {
+    check(identity === expectedIdentity && isLoaded) {
+      "Style operation belongs to a stale loaded-style identity"
+    }
+  }
+
+  /**
+   * The platform's current animator duration scale. Every transition the library writes to this
+   * style is multiplied by it at the time of the write. A composition reads it as snapshot state,
+   * so a change republishes the composed layers under the new scale.
+   */
+  val animatorDurationScale: Float
     get() = systemAnimatorDurationScale()
 
-  override val baseLayers: List<LayerSummary> = contents.layers
+  /** Base-style layers in stack order. */
+  val baseLayers: List<LayerSummary> = contents.layers
 
-  override val baseSources: Map<String, Source> =
+  /** Immutable base resources captured before the binding is published or composition runs. */
+  val baseSources: Map<String, Source> =
     contents.sources.associate { it.id to reconstructedSource(it.id, sourceDefinition(it)) }
 
-  override val contents: StyleContents = StyleContents(baseSources, baseLayers)
+  /** The sources and layers that main has submitted to this style. */
+  val contents: StyleContents = StyleContents(baseSources, baseLayers)
 
   /**
    * Submits a structural write inline on main. Its outcome completes on main after the events the
@@ -193,7 +223,7 @@ internal class MlnFfiStyleBinding(
     try {
       start(map.discarding)
     } catch (error: MaplibreException) {
-      reportRejectedWrite(target, value, StyleMutationException(error.message, error))
+      reportRejectedStyleWrite(target, value, StyleMutationException(error.message, error))
     }
   }
 
@@ -214,7 +244,12 @@ internal class MlnFfiStyleBinding(
     }
   }
 
-  override fun setImage(definition: StyleImageDefinition): StyleCommand {
+  /**
+   * Adds an image, or replaces the image with its ID in place. A replacement never shows a frame
+   * without the image, which a remove followed by an add does on an engine that renders between the
+   * two.
+   */
+  fun setImage(definition: StyleImageDefinition): StyleCommand {
     val (id, image, sdf, stretch) = definition
     val scale = getScale()
     val stretchPx = stretch?.resolve(image.width, image.height, scale)
@@ -242,34 +277,24 @@ internal class MlnFfiStyleBinding(
     return command { it.setStyleImage(id, image.pixels.ffi, options) }
   }
 
-  override fun removeImage(id: String): StyleCommand = command { it.removeStyleImage(id) }
+  fun removeImage(id: String): StyleCommand = command { it.removeStyleImage(id) }
 
-  override suspend fun imageExists(id: String): Boolean = query { it.getStyleImage(id) } != null
+  /** @return whether the style holds an image with [id]. */
+  suspend fun imageExists(id: String): Boolean = query { it.getStyleImage(id) } != null
 
-  override suspend fun getSource(id: String): Source? = query {
+  suspend fun getSource(id: String): Source? = query {
     it.getStyleSource(id)
   }
     ?.let { reconstructedSource(id, sourceDefinition(it)) }
 
-  override suspend fun sources(): Map<String, Source> = query {
+  /** Captures source metadata with one ordered query. */
+  suspend fun sources(): Map<String, Source> = query {
     it.listStyleSources()
   }
     .associate { it.id to reconstructedSource(it.id, sourceDefinition(it)) }
 
-  override suspend fun sourceIds(): List<String> = query { it.listStyleSources() }.map { it.id }
-
-  override suspend fun getLayer(id: String): LayerDefinition? {
-    val json = query { it.getStyleLayerJson(id) } ?: return null
-    val definition =
-      json.toJsonElement() as? JsonObject
-        ?: buildJsonObject { query { it.getStyleLayer(id) }?.type?.let { put("type", it) } }
-    return layerDefinitionFromJson(id, definition)
-  }
-
   /** The full engine order: insertions and moves are relative to it. */
-  override suspend fun layerIds(): List<String> = query { it.listStyleLayers() }.map { it.id }
-
-  override suspend fun layerSummaries(): List<LayerSummary> = query {
+  suspend fun layerSummaries(): List<LayerSummary> = query {
     it.listStyleLayers()
   }
     .map {
@@ -314,7 +339,8 @@ internal class MlnFfiStyleBinding(
     }
   }
 
-  override fun invalidate() {
+  /** Invalidates this loaded style before its base style starts changing. */
+  fun invalidate() {
     if (!loaded) return
     loaded = false
     geoJsonCoordinators.values.toList().forEach { it.close() }
@@ -333,10 +359,30 @@ internal class MlnFfiStyleBinding(
   }
     ?.isVolatile
 
-  override fun addSource(sourceId: String, source: JsonObject): StyleCommand =
-    addSourceWith { map ->
-      map.addStyleSourceJson(sourceId, source.toString())
+  /** Adds a source from its style-spec definition. */
+  fun addSource(sourceId: String, source: JsonObject): StyleCommand = addSourceWith { map ->
+    map.addStyleSourceJson(sourceId, source.toString())
+  }
+
+  /** Installs an immutable source definition in this loaded style. */
+  fun addSource(definition: SourceDefinition): StyleCommand {
+    requireCurrent()
+    return when (definition) {
+      is SourceDefinition.Json -> addSource(definition.id, definition.value)
+      is SourceDefinition.GeoJson ->
+        addGeoJsonSource(definition.id, definition.data, definition.options)
+      is SourceDefinition.Image ->
+        definition.image?.let { addImageSourceImage(definition.id, definition.coordinates, it) }
+          ?: addSource(
+            definition.id,
+            imageSourceJson(definition.url.orEmpty(), definition.coordinates),
+          )
+      is SourceDefinition.CustomGeometry ->
+        addCustomGeometrySource(definition.id, definition.options, definition.provider)
+      is SourceDefinition.CustomVector ->
+        addCustomVectorSource(definition.id, definition.options, definition.provider)
     }
+  }
 
   /**
    * Adds a source, for the types MapLibre Native creates from a typed adder rather than from source
@@ -344,7 +390,12 @@ internal class MlnFfiStyleBinding(
    */
   fun addSourceWith(add: (MapHandle) -> Completion<CommandCompletion>): StyleCommand = command(add)
 
-  override fun removeSource(sourceId: String): StyleCommand {
+  /**
+   * Removes a source and its feature state. The source's data providers stop once the engine has
+   * removed it; an engine that refuses the removal, such as for a source a layer still uses, keeps
+   * them.
+   */
+  fun removeSource(sourceId: String): StyleCommand {
     identity.sources.remove(sourceId)
     val geoJson = geoJsonCoordinators[sourceId]
     val tiles = tileCoordinators[sourceId]
@@ -360,7 +411,11 @@ internal class MlnFfiStyleBinding(
     return removed
   }
 
-  override fun addCustomGeometrySource(
+  /**
+   * Adds a custom geometry source that obtains feature tiles from [provider]. Removal or style
+   * unload stops the source and releases its resources.
+   */
+  fun addCustomGeometrySource(
     sourceId: String,
     options: CustomGeometrySourceOptions,
     provider: GeometryTileProvider,
@@ -388,15 +443,11 @@ internal class MlnFfiStyleBinding(
     }
   }
 
-  override fun invalidateCustomGeometrySourceBounds(sourceId: String, bounds: BoundingBox) {
-    write { it.invalidateSourceRegion(sourceId, bounds.toLatLngBounds()) }
-  }
-
-  override fun invalidateCustomGeometrySourceTile(sourceId: String, tile: TileCoordinate) {
-    write { it.invalidateSourceTile(sourceId, tile.toMlnFfiTileId()) }
-  }
-
-  override fun addCustomVectorSource(
+  /**
+   * Adds a custom vector source that obtains MVT tiles from [provider]. Removal or style unload
+   * stops the source and releases its resources.
+   */
+  fun addCustomVectorSource(
     sourceId: String,
     options: CustomVectorTileSourceOptions,
     provider: VectorTileProvider,
@@ -422,11 +473,13 @@ internal class MlnFfiStyleBinding(
     }
   }
 
-  override fun invalidateCustomVectorSourceBounds(sourceId: String, bounds: BoundingBox) {
+  /** Requests new tiles of a custom source wherever they intersect [bounds]. */
+  fun invalidateCustomSourceRegion(sourceId: String, bounds: BoundingBox) {
     write { it.invalidateSourceRegion(sourceId, bounds.toLatLngBounds()) }
   }
 
-  override fun invalidateCustomVectorSourceTile(sourceId: String, tile: TileCoordinate) {
+  /** Requests a new copy of one tile of a custom source. */
+  fun invalidateCustomSourceTile(sourceId: String, tile: TileCoordinate) {
     write { it.invalidateSourceTile(sourceId, tile.toMlnFfiTileId()) }
   }
 
@@ -500,7 +553,13 @@ internal class MlnFfiStyleBinding(
     }
   }
 
-  override fun addImageSourceImage(
+  /**
+   * Adds an image source from prepared pixels, which source JSON cannot carry.
+   *
+   * @param coordinates the four corners in MapLibre's order: top left, top right, bottom right,
+   *   bottom left.
+   */
+  fun addImageSourceImage(
     sourceId: String,
     coordinates: List<Position>,
     image: PreparedImage,
@@ -511,20 +570,20 @@ internal class MlnFfiStyleBinding(
     }
   }
 
-  override fun setImageSourceImage(sourceId: String, image: PreparedImage) {
+  fun setImageSourceImage(sourceId: String, image: PreparedImage) {
     write { it.setImageSourceImage(sourceId, image.pixels.ffi) }
   }
 
-  override fun setImageSourceUrl(sourceId: String, url: String) {
+  fun setImageSourceUrl(sourceId: String, url: String) {
     write { it.setImageSourceUrl(sourceId, url) }
   }
 
-  override fun setImageSourceCoordinates(sourceId: String, coordinates: List<Position>) {
+  fun setImageSourceCoordinates(sourceId: String, coordinates: List<Position>) {
     val corners = coordinates.map { it.toLatLng() }
     write { it.setImageSourceCoordinates(sourceId, corners) }
   }
 
-  override fun addGeoJsonSource(
+  fun addGeoJsonSource(
     sourceId: String,
     data: GeoJsonData,
     options: GeoJsonOptions,
@@ -544,7 +603,14 @@ internal class MlnFfiStyleBinding(
     return added
   }
 
-  override fun submitGeoJsonData(sourceId: String, data: GeoJsonData) {
+  /**
+   * Submits immutable [data] to the current installation of [sourceId].
+   *
+   * The binding owns preparation and ordering. A newer submission supersedes older pending data,
+   * and the engine prepares the data with the options the source was added with. Preparation runs
+   * off the caller's thread and doesn't make callers wait.
+   */
+  fun submitGeoJsonData(sourceId: String, data: GeoJsonData) {
     requireCurrent()
     // A source that the loaded style declares gets its coordinator with its first update.
     geoJsonCoordinators.getOrPut(sourceId) { geoJsonCoordinator(sourceId) }.submit(data)
@@ -599,7 +665,14 @@ internal class MlnFfiStyleBinding(
     requireCurrent()
   }
 
-  override suspend fun clusterExpansionZoom(
+  /**
+   * Returns the cluster expansion zoom for [feature].
+   *
+   * @return null if the feature has no cluster ID, the source is unavailable or does not cluster
+   *   its data, or the engine reports that the cluster no longer exists.
+   * @throws StyleHandleException wrapping any other engine failure.
+   */
+  suspend fun clusterExpansionZoom(
     sourceId: String,
     feature: Feature<*, JsonObject?>,
   ): Double? =
@@ -608,7 +681,7 @@ internal class MlnFfiStyleBinding(
       }
       ?.toDouble()
 
-  override suspend fun clusterChildren(
+  suspend fun clusterChildren(
     sourceId: String,
     feature: Feature<*, JsonObject?>,
   ): FeatureCollection<Geometry, JsonObject?>? =
@@ -616,7 +689,7 @@ internal class MlnFfiStyleBinding(
       session.getClusterChildren(sourceId, clusterId)
     }
 
-  override suspend fun clusterLeaves(
+  suspend fun clusterLeaves(
     sourceId: String,
     feature: Feature<*, JsonObject?>,
     limit: Int,
@@ -688,7 +761,12 @@ internal class MlnFfiStyleBinding(
       }
   }
 
-  override fun prepareFeatureStateUpdate(
+  /**
+   * Captures [state] on the caller; the returned command merges it into one feature's state. A null
+   * value drops that key. Run it on main after checking the source installation identity.
+   * Preparation does not call the engine.
+   */
+  fun prepareFeatureStateUpdate(
     sourceId: String,
     sourceLayerId: String?,
     featureId: String,
@@ -699,7 +777,7 @@ internal class MlnFfiStyleBinding(
     return { write { it.setFeatureState(selector, json) } }
   }
 
-  override suspend fun featureState(
+  suspend fun featureState(
     sourceId: String,
     sourceLayerId: String?,
     featureId: String,
@@ -709,7 +787,7 @@ internal class MlnFfiStyleBinding(
       )
       .jsonObject
 
-  override fun removeFeatureState(
+  fun removeFeatureState(
     sourceId: String,
     sourceLayerId: String?,
     featureId: String,
@@ -720,12 +798,18 @@ internal class MlnFfiStyleBinding(
     }
   }
 
-  override fun resetFeatureStates(sourceId: String, sourceLayerId: String?) {
+  fun resetFeatureStates(sourceId: String, sourceLayerId: String?) {
     write { it.removeFeatureState(featureStateSelector(sourceId, sourceLayerId)) }
   }
 
-  /** Empty rather than an exception when no render session is attached. */
-  override suspend fun querySourceFeatures(
+  /**
+   * Queries the features a source has loaded, whether or not they are drawn.
+   *
+   * @param filter a style-spec filter expression, or null to match every feature.
+   * @return empty when the style has unloaded, nothing has rendered yet, or no render session is
+   *   attached.
+   */
+  suspend fun querySourceFeatures(
     sourceId: String,
     sourceLayerIds: Set<String>,
     filter: JsonElement?,
@@ -750,40 +834,40 @@ internal class MlnFfiStyleBinding(
     return withContext(Dispatchers.Default) { result.toGeoJsonFeatures() }
   }
 
-  override fun addLayer(layer: JsonObject, beforeLayerId: String): StyleCommand = command {
+  /** Adds a complete layer object directly below [beforeLayerId], or on top when that is empty. */
+  fun addLayer(layer: JsonObject, beforeLayerId: String): StyleCommand = command {
     it.addStyleLayerJson(layer.toString(), beforeLayerId)
   }
 
-  override fun removeLayer(layerId: String): StyleCommand = command {
+  fun removeLayer(layerId: String): StyleCommand = command {
     it.removeStyleLayer(layerId)
   }
 
-  override fun moveLayer(layerId: String, beforeLayerId: String): StyleCommand = command {
+  /** Moves a layer directly below [beforeLayerId], or to the top when that ID is empty. */
+  fun moveLayer(layerId: String, beforeLayerId: String): StyleCommand = command {
     it.moveStyleLayer(layerId, beforeLayerId)
   }
 
-  override fun setLayerProperty(
-    layerId: String,
-    name: String,
-    value: JsonElement,
-    kind: LayerPropertyKind,
-  ) {
+  /**
+   * Sets one layout, paint, or root property, such as `filter` or `minzoom`, on a layer that is
+   * already in the style. A value the engine rejects keeps the previous value and is logged.
+   */
+  fun setLayerProperty(layerId: String, name: String, value: JsonElement) {
     write("Layer '$layerId' property '$name'", value) {
       it.setStyleLayerProperty(layerId, name, value.toString())
     }
   }
 
-  override fun setLayerProperties(writes: List<LayerPropertyWrite>) {
-    writes.forEach { change ->
-      setLayerProperty(change.layerId, change.name, change.value, change.kind)
-    }
+  /**
+   * Applies a batch of layer property writes in order. A write the engine rejects is logged and
+   * skipped: it does not fail the remaining writes.
+   */
+  fun setLayerProperties(writes: List<LayerPropertyWrite>) {
+    writes.forEach { setLayerProperty(it.layerId, it.name, it.value) }
   }
 
-  override fun setLayerFilter(layerId: String, filter: JsonElement) {
-    setLayerProperty(layerId, "filter", filter, LayerPropertyKind.Root)
-  }
-
-  override suspend fun layerProperty(layerId: String, name: String): JsonElement? =
+  /** @return null if the layer has no value for [name]. */
+  suspend fun layerProperty(layerId: String, name: String): JsonElement? =
     when (name) {
       "id" -> query { it.getStyleLayer(layerId) }?.id?.let(::JsonPrimitive)
       "type" -> query { it.getStyleLayer(layerId) }?.type?.let(::JsonPrimitive)
@@ -791,7 +875,7 @@ internal class MlnFfiStyleBinding(
     }
 
   /** An unset native duration applies paint changes instantly, so it reads as zero. */
-  override suspend fun transition(): TransitionOptions? {
+  suspend fun transition(): TransitionOptions? {
     val options = query { it.getStyleTransitionOptions() }
     return TransitionOptions(
       duration = options.durationMs?.milliseconds ?: Duration.ZERO,
@@ -804,7 +888,8 @@ internal class MlnFfiStyleBinding(
       enablePlacementTransitions = contents.transitionOptions.enablePlacementTransitions ?: true,
     )
 
-  override fun setTransition(options: TransitionOptions) {
+  /** Replaces the loaded style's global transition. */
+  fun setTransition(options: TransitionOptions) {
     val next =
       transitionOptions.copy(
         durationMs = options.duration.toDouble(DurationUnit.MILLISECONDS),
@@ -814,42 +899,55 @@ internal class MlnFfiStyleBinding(
     transitionOptions = next
   }
 
-  override suspend fun placementTransitions(): Boolean? =
+  /** @return whether symbol placement changes cross-fade. */
+  suspend fun placementTransitions(): Boolean? =
     query { it.getStyleTransitionOptions() }.enablePlacementTransitions ?: true
 
-  override fun setPlacementTransitions(enabled: Boolean) {
+  fun setPlacementTransitions(enabled: Boolean) {
     val next = transitionOptions.copy(enablePlacementTransitions = enabled)
     write("The placement transition setting") { it.setStyleTransitionOptions(next) }
     transitionOptions = next
   }
 
-  override suspend fun globalState(): JsonObject? =
+  suspend fun globalState(): JsonObject? =
     Json.parseToJsonElement(query { it.getGlobalState() }).jsonObject
 
-  override fun setGlobalStateProperty(name: String, value: JsonElement) {
+  /** Writes global state. JSON null restores the root default, or null if absent. */
+  fun setGlobalStateProperty(name: String, value: JsonElement) {
     val json = value.toString()
     write("Global state '$name'", value) { it.setGlobalStateProperty(name, json) }
   }
 
-  override suspend fun lightProperty(name: String): JsonElement? = rootObjectProperty("light", name)
+  suspend fun lightProperty(name: String): JsonElement? = rootObjectProperty("light", name)
 
-  override fun setLight(light: JsonObject) {
+  /**
+   * Replaces the style light. A property absent from [light] returns to its spec default. An engine
+   * refusal leaves the previous light in place.
+   */
+  fun setLight(light: JsonObject) {
     val json = light.toString()
     write("The light", light) { it.setStyleRootProperty("light", json) }
   }
 
-  override suspend fun skyProperty(name: String): JsonElement? = rootObjectProperty("sky", name)
+  suspend fun skyProperty(name: String): JsonElement? = rootObjectProperty("sky", name)
 
-  /** A null sky removes it. */
-  override fun setSky(sky: JsonObject?) {
+  /**
+   * Replaces the style sky. A property absent from [sky] returns to its spec default; a null [sky]
+   * removes the sky. An engine refusal leaves the previous sky in place.
+   */
+  fun setSky(sky: JsonObject?) {
     val json = (sky ?: JsonNull).toString()
     write("The sky", sky) { it.setStyleRootProperty("sky", json) }
   }
 
-  override suspend fun projectionProperty(name: String): JsonElement? =
+  suspend fun projectionProperty(name: String): JsonElement? =
     rootObjectProperty("projection", name)
 
-  override fun setProjection(projection: JsonObject) {
+  /**
+   * Replaces the style projection. A property absent from [projection] returns to its spec default.
+   * An engine refusal leaves the previous projection in place.
+   */
+  fun setProjection(projection: JsonObject) {
     val json = projection.toString()
     write("The projection", projection) { it.setStyleRootProperty("projection", json) }
   }

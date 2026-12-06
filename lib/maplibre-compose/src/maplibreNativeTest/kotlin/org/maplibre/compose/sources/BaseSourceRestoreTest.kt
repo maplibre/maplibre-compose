@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.install
 import org.maplibre.compose.style.uninstall
 import org.maplibre.compose.testing.runMapTest
@@ -24,7 +23,7 @@ class BaseSourceRestoreTest {
     val fixture = BridgeMapFixture.create()
     fixture.use {
       it.loadStyle(BaseStyle.Json(VectorStyle))
-      val style = assertNotNull(it.style as? MlnFfiStyleBinding, "Errors: ${it.errors}")
+      val style = assertNotNull(it.style, "Errors: ${it.errors}")
 
       val source = assertIs<VectorTileSource>(style.getSource(SourceId))
       style.uninstall(source)
@@ -46,7 +45,7 @@ class BaseSourceRestoreTest {
     val fixture = BridgeMapFixture.create()
     fixture.use {
       it.loadStyle(BaseStyle.Json(VectorStyle))
-      val style = assertNotNull(it.style as? MlnFfiStyleBinding, "Errors: ${it.errors}")
+      val style = assertNotNull(it.style, "Errors: ${it.errors}")
 
       assertEquals(
         mapOf(SourceId to "vector", RasterSourceId to "raster"),

@@ -20,7 +20,7 @@ internal class StyleReconciler {
   private var fontScale: Float? = null
 
   // Reconciliation state is confined to main.
-  private var binding: StyleBinding? = null
+  private var binding: MlnFfiStyleBinding? = null
   private val sources = linkedMapOf<String, SourceInstallation>()
   private val layers = linkedMapOf<String, AppliedLayer>()
 
@@ -57,7 +57,7 @@ internal class StyleReconciler {
   private var rejected = false
 
   /** Resolves application anchor predicates on the composition's caller, before any write. */
-  fun prepare(style: StyleBinding, revision: StyleSnapshot): PreparedRevision {
+  fun prepare(style: MlnFfiStyleBinding, revision: StyleSnapshot): PreparedRevision {
     style.requireCurrent()
     val placements = hashMapOf<Anchor, Placement>()
     val layers =
@@ -72,10 +72,11 @@ internal class StyleReconciler {
     return PreparedRevision(style.identity, revision, layers)
   }
 
-  fun apply(style: StyleBinding, revision: StyleSnapshot) = apply(style, prepare(style, revision))
+  fun apply(style: MlnFfiStyleBinding, revision: StyleSnapshot) =
+    apply(style, prepare(style, revision))
 
   /** Submits the revision's writes synchronously on main. */
-  fun apply(style: StyleBinding, prepared: PreparedRevision) {
+  fun apply(style: MlnFfiStyleBinding, prepared: PreparedRevision) {
     style.requireCurrent(prepared.identity)
     if (binding !== style) reset(style)
     applyRevision(style, prepared)
@@ -87,7 +88,7 @@ internal class StyleReconciler {
    * @return true if the engine rejected a source, layer, or move. The layer order is then read back
    *   from the engine, and the caller applies the latest revision again.
    */
-  suspend fun settle(style: StyleBinding): Boolean {
+  suspend fun settle(style: MlnFfiStyleBinding): Boolean {
     while (pending.isNotEmpty()) {
       val outcomes = pending.toList()
       pending.clear()
@@ -119,7 +120,7 @@ internal class StyleReconciler {
     }
   }
 
-  private fun applyRevision(style: StyleBinding, prepared: PreparedRevision) {
+  private fun applyRevision(style: MlnFfiStyleBinding, prepared: PreparedRevision) {
     val revision = prepared.revision
     val contents = style.contents
     revision.fontScale?.let { next ->
@@ -204,7 +205,7 @@ internal class StyleReconciler {
       }
   }
 
-  private fun reset(style: StyleBinding) {
+  private fun reset(style: MlnFfiStyleBinding) {
     binding = style
     fontScale = null
     sources.clear()
@@ -217,25 +218,7 @@ internal class StyleReconciler {
     rejected = false
   }
 
-  /** Resolves [anchor] against the base-style layers of the bound generation. */
-  private fun placement(anchor: Anchor, baseLayers: List<LayerSummary>): Placement =
-    when (anchor) {
-      is Anchor.Top -> Placement.Top
-      is Anchor.Bottom -> Placement.Bottom
-      is Anchor.Below ->
-        baseLayers.firstOrNull { anchor.predicate(it) }?.let { Placement.Below(it.id) }
-          ?: Placement.Top
-      is Anchor.Above -> {
-        val highest = baseLayers.indexOfLast { anchor.predicate(it) }
-        when {
-          highest < 0 -> Placement.Bottom
-          highest == baseLayers.lastIndex -> Placement.Top
-          else -> Placement.Below(baseLayers[highest + 1].id)
-        }
-      }
-    }
-
-  private fun addSource(style: StyleBinding, definition: SourceDefinition) {
+  private fun addSource(style: MlnFfiStyleBinding, definition: SourceDefinition) {
     // The engine would reject a second source with the ID, so the existing one is kept as it is.
     if (definition.id in style.contents.sources) {
       rejectedSources[definition.id] = definition
@@ -265,7 +248,7 @@ internal class StyleReconciler {
     }
   }
 
-  private fun removeSource(style: StyleBinding, applied: SourceInstallation) {
+  private fun removeSource(style: MlnFfiStyleBinding, applied: SourceInstallation) {
     sources.remove(applied.id)
     val entry = style.contents.removeSource(applied.id)
     track(applied.remove()) { error ->
@@ -283,7 +266,7 @@ internal class StyleReconciler {
   }
 
   private fun addLayer(
-    style: StyleBinding,
+    style: MlnFfiStyleBinding,
     desired: PlacedLayer,
     placement: Placement,
     before: String,
@@ -326,13 +309,13 @@ internal class StyleReconciler {
     return applied
   }
 
-  private fun removeLayer(style: StyleBinding, applied: AppliedLayer) {
+  private fun removeLayer(style: MlnFfiStyleBinding, applied: AppliedLayer) {
     layers.remove(applied.definition.id)
     style.contents.removeLayer(applied.definition.id)
     track(applied.installation.remove()) { if (binding === style) rejected = true }
   }
 
-  private fun moveLayer(style: StyleBinding, applied: AppliedLayer, before: String) {
+  private fun moveLayer(style: MlnFfiStyleBinding, applied: AppliedLayer, before: String) {
     style.contents.moveLayer(applied.definition.id, before)
     track(applied.installation.move(before)) { if (binding === style) rejected = true }
   }
@@ -342,7 +325,7 @@ internal class StyleReconciler {
     pending += command to onRejected
   }
 
-  private fun syncImages(style: StyleBinding, desired: List<StyleImageDefinition>) {
+  private fun syncImages(style: MlnFfiStyleBinding, desired: List<StyleImageDefinition>) {
     val desiredById = desired.associateBy(StyleImageDefinition::id)
     images.keys.toList().forEach { id ->
       if (id !in desiredById) {
@@ -362,7 +345,7 @@ internal class StyleReconciler {
       style.setImage(definition).onRejected { error ->
         if (binding !== style || images[id] !== definition) return@onRejected
         images[id] = null
-        style.reportRejectedWrite("Image '$id'", null, error)
+        reportRejectedStyleWrite("Image '$id'", null, error)
       }
     }
   }
@@ -400,7 +383,11 @@ internal class StyleReconciler {
     return getOrNull(index + 1).orEmpty()
   }
 
-  private fun layerRejection(style: StyleBinding, definition: LayerDefinition, before: String) =
+  private fun layerRejection(
+    style: MlnFfiStyleBinding,
+    definition: LayerDefinition,
+    before: String,
+  ) =
     LayerRejection(
       definition,
       before,
@@ -445,6 +432,28 @@ internal class StyleReconciler {
     data class Below(val layerId: String) : Placement
   }
 }
+
+/**
+ * Resolves [anchor] against [baseLayers], the base-style layers of one loaded generation in stack
+ * order.
+ */
+internal fun placement(anchor: Anchor, baseLayers: List<LayerSummary>): StyleReconciler.Placement =
+  when (anchor) {
+    is Anchor.Top -> StyleReconciler.Placement.Top
+    is Anchor.Bottom -> StyleReconciler.Placement.Bottom
+    is Anchor.Below ->
+      baseLayers
+        .firstOrNull { anchor.predicate(it) }
+        ?.let { StyleReconciler.Placement.Below(it.id) } ?: StyleReconciler.Placement.Top
+    is Anchor.Above -> {
+      val highest = baseLayers.indexOfLast { anchor.predicate(it) }
+      when {
+        highest < 0 -> StyleReconciler.Placement.Bottom
+        highest == baseLayers.lastIndex -> StyleReconciler.Placement.Top
+        else -> StyleReconciler.Placement.Below(baseLayers[highest + 1].id)
+      }
+    }
+  }
 
 internal fun SourceDefinition.canUpdateTo(next: SourceDefinition): Boolean =
   when {

@@ -48,7 +48,7 @@ class DesktopPackagedStyleTest {
 
       assertEquals(emptyList(), fixture.errors, "the map reported errors loading $url")
       val style = assertNotNull(fixture.style, "the style should have reached the callbacks")
-      val layerIds = style.layerIds()
+      val layerIds = style.layerSummaries().map { it.id }
       assertTrue(layerId in layerIds, "Expected the packaged style's own layer. Got $layerIds")
     }
   }

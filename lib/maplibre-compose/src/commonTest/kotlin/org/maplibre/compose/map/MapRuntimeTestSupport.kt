@@ -1,5 +1,7 @@
 package org.maplibre.compose.map
 
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpSize
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -8,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.maplibre.compose.camera.Viewport
+import org.maplibre.compose.camera.ViewportProjection
 import org.maplibre.compose.util.VisibleBounds
 import org.maplibre.compose.util.VisibleRegion
 import org.maplibre.spatialk.geojson.Position
@@ -51,3 +54,16 @@ internal fun viewportFor(request: MapSnapshotRequest): Viewport =
       ),
     metersPerDpAtCenter = 1.0,
   )
+
+/** A viewport of [size] that projects each position with [project]. */
+internal fun projectingViewport(size: DpSize, project: (Position) -> DpOffset?): Viewport =
+  viewportFor(MapSnapshotRequest(size))
+    .withProjection(
+      object : ViewportProjection {
+        override fun screenLocationFromPosition(position: Position): DpOffset? = project(position)
+
+        override fun positionFromScreenLocation(offset: DpOffset): Position? = null
+
+        override fun metersPerDpAtLatitude(latitude: Double): Double? = null
+      },
+    )

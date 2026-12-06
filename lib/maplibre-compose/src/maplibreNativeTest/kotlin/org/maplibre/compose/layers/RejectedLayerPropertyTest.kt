@@ -14,7 +14,6 @@ import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.install
 import org.maplibre.compose.testing.RecordingList
 import org.maplibre.compose.testing.runMapTest
@@ -48,7 +47,7 @@ class RejectedLayerPropertyTest {
     val fixture = BridgeMapFixture.create()
     fixture.use {
       it.loadStyle(BaseStyle.Empty)
-      val style = assertNotNull(it.style as? MlnFfiStyleBinding, "Errors: ${it.errors}")
+      val style = assertNotNull(it.style, "Errors: ${it.errors}")
       val source =
         GeoJsonSource(
             id = "features",

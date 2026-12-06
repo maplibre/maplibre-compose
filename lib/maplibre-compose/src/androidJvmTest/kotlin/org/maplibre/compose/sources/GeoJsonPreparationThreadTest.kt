@@ -13,8 +13,6 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.map.styleSourceIds
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.MlnFfiStyleBinding
-import org.maplibre.compose.style.readMap
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
@@ -35,7 +33,7 @@ class GeoJsonPreparationThreadTest {
   private fun assertWorkerSerialization(initial: Boolean): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
-      val binding = fixture.style as MlnFfiStyleBinding
+      val binding = fixture.style!!
       val main = Thread.currentThread()
       val entered = CompletableDeferred<Unit>()
       val release = CountDownLatch(1)
@@ -70,7 +68,7 @@ class GeoJsonPreparationThreadTest {
         }
         withTimeout(5.seconds) { entered.await() }
         // Preparation is still blocked, but main and the map still answer a query.
-        assertTrue("points" in binding.readMap { it.styleSourceIds() })
+        assertTrue("points" in binding.mapForTest.styleSourceIds())
       } finally {
         release.countDown()
       }

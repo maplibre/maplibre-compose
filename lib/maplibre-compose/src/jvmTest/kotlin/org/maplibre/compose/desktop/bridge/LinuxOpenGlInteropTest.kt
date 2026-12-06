@@ -73,9 +73,9 @@ import org.lwjgl.system.libffi.LibFFI.ffi_type_pointer
 import org.maplibre.compose.desktop.OpenGlComposeGpuContext
 import org.maplibre.compose.desktop.OpenGlPresentationHost
 import org.maplibre.compose.interaction.internal.CameraComponent
-import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.MapSessionCallbacks
 import org.maplibre.compose.map.MlnFfiMapSession
 import org.maplibre.compose.map.createMlnFfiMapRuntime
 import org.maplibre.compose.mlnffi.FfiTestPlatform
@@ -91,7 +91,7 @@ import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
 import org.maplibre.compose.mlnffi.MlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.TestMapMain
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.StyleBinding
+import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
 
@@ -334,30 +334,30 @@ class LinuxOpenGlInteropTest {
     private val frameRequests = MutableStateFlow(0L)
 
     private val callbacks =
-      object : MapAdapter.Callbacks {
-        override fun onStyleChanged(map: MapAdapter, style: StyleBinding?) {
+      object : MapSessionCallbacks {
+        override fun onStyleChanged(map: MlnFfiMapSession, style: MlnFfiStyleBinding?) {
           if (style != null) styleLoads.update { it + 1 }
         }
 
-        override fun onStyleReady(map: MapAdapter) {}
+        override fun onStyleReady(map: MlnFfiMapSession) {}
 
-        override fun onStyleFailed(map: MapAdapter, reason: String?) {
+        override fun onStyleFailed(map: MlnFfiMapSession, reason: String?) {
           failure.value = reason ?: "unknown map load failure"
         }
 
-        override fun onStyleSourcesChanged(map: MapAdapter, sourceId: String) {}
+        override fun onStyleSourcesChanged(map: MlnFfiMapSession, sourceId: String) {}
 
-        override fun onEvent(map: MapAdapter, event: MapEvent) {}
+        override fun onEvent(map: MlnFfiMapSession, event: MapEvent) {}
 
-        override fun resolveMissingImage(map: MapAdapter, imageId: String) {}
+        override fun resolveMissingImage(map: MlnFfiMapSession, imageId: String) {}
 
-        override fun onGestureActive(map: MapAdapter, active: Boolean) {}
+        override fun onGestureActive(map: MlnFfiMapSession, active: Boolean) {}
 
-        override fun onGestureMoved(map: MapAdapter, components: Set<CameraComponent>) {}
+        override fun onGestureMoved(map: MlnFfiMapSession, components: Set<CameraComponent>) {}
 
-        override fun onViewportChanged(map: MapAdapter) {}
+        override fun onViewportChanged(map: MlnFfiMapSession) {}
 
-        override fun onCameraMotionChanged(map: MapAdapter) {}
+        override fun onCameraMotionChanged(map: MlnFfiMapSession) {}
       }
 
     private val runtime =

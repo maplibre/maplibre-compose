@@ -13,7 +13,7 @@ import org.maplibre.compose.sources.VectorTileProvider
 
 /** A source installed in exactly one loaded-style generation. */
 internal class SourceInstallation(
-  private val style: StyleBinding,
+  private val style: MlnFfiStyleBinding,
   definition: SourceDefinition,
 ) {
   private val current = AtomicReference(definition)
@@ -47,9 +47,6 @@ internal class SourceInstallation(
         val previous = previousDefinition
         if (previous.coordinates != definition.coordinates) {
           style.setImageSourceCoordinates(id, definition.coordinates)
-          // Content can fail after these corners were accepted. Keep their committed value so a
-          // later revision can restore them, including a return to the original definition.
-          current.store(previous.copy(coordinates = definition.coordinates))
         }
         if (previous.image != definition.image || previous.url != definition.url) {
           definition.image?.let { style.setImageSourceImage(id, it) }
@@ -92,7 +89,7 @@ internal class SourceInstallation(
  * layer's paint transitions for the engine; a changed scale rewrites them on the next update.
  */
 internal class LayerInstallation(
-  private val style: StyleBinding,
+  private val style: MlnFfiStyleBinding,
   definition: LayerDefinition,
   beforeLayerId: String,
   animatorDurationScale: Float = 1f,
@@ -127,32 +124,7 @@ internal class LayerInstallation(
       durationScale = animatorDurationScale
       return
     }
-    val writes = buildList {
-      collectProperties(
-        current["layout"] as? JsonObject,
-        next["layout"] as? JsonObject,
-        LayerPropertyKind.Layout,
-      )
-      collectProperties(
-        current["paint"] as? JsonObject,
-        next["paint"] as? JsonObject,
-        LayerPropertyKind.Paint,
-      )
-      RootPropertyNames.forEach { name ->
-        val previous = current[name]
-        val value = next[name]
-        if (previous == value) return@forEach
-        add(
-          LayerPropertyWrite(
-            id,
-            this@LayerInstallation.definition.type,
-            name,
-            value ?: clearingValue(LayerPropertyKind.Root, name),
-            LayerPropertyKind.Root,
-          ),
-        )
-      }
-    }
+    val writes = layerPropertyWrites(id, current, next)
     style.setLayerProperties(writes)
     current = next
     this.definition = definition
@@ -174,47 +146,56 @@ internal class LayerInstallation(
   fun describe(): String =
     "Layer '$id' of type '${definition.type}'" +
       (definition.sourceId?.let { " over source '$it'" } ?: "")
+}
 
-  private fun MutableList<LayerPropertyWrite>.collectProperties(
-    previous: JsonObject?,
-    next: JsonObject?,
-    kind: LayerPropertyKind,
-  ) {
-    // A transition goes before the value it times, so an engine that updates between the two
-    // writes animates the new value with the new timing.
+/** One layer property change in a reconciled revision. */
+internal data class LayerPropertyWrite(
+  val layerId: String,
+  val name: String,
+  val value: JsonElement,
+)
+
+/**
+ * The property writes that bring layer [layerId] from the layer object [previous] to [next]: every
+ * layout, paint, and root property whose value differs, with a removed property set to the value
+ * that clears it. Within each section, a transition goes before the value it times, so an engine
+ * that updates between the two writes animates the new value with the new timing.
+ */
+internal fun layerPropertyWrites(
+  layerId: String,
+  previous: JsonObject,
+  next: JsonObject,
+): List<LayerPropertyWrite> = buildList {
+  fun collect(previous: JsonObject?, next: JsonObject?, clear: (String) -> JsonElement) {
     val names = previous.orEmpty().keys + next.orEmpty().keys
     names
       .sortedByDescending { it.endsWith(TransitionSuffix) }
       .forEach { name ->
         val oldValue = previous?.get(name)
         val newValue = next?.get(name)
-        if (oldValue == newValue) return@forEach
-        add(
-          LayerPropertyWrite(
-            id,
-            this@LayerInstallation.definition.type,
-            name,
-            newValue ?: clearingValue(kind, name),
-            kind,
-          ),
-        )
+        if (oldValue != newValue) add(LayerPropertyWrite(layerId, name, newValue ?: clear(name)))
       }
   }
-
-  private companion object {
-    val RootPropertyNames = setOf("source-layer", "minzoom", "maxzoom", "filter")
+  collect(previous["layout"] as? JsonObject, next["layout"] as? JsonObject) { JsonNull }
+  collect(previous["paint"] as? JsonObject, next["paint"] as? JsonObject) { name ->
+    // MapLibre Native rejects a null paint transition and keeps the previous one.
+    if (name.endsWith(TransitionSuffix)) ClearedTransition else JsonNull
+  }
+  RootLayerPropertyNames.forEach { name ->
+    val oldValue = previous[name]
+    val newValue = next[name]
+    if (oldValue != newValue)
+      add(LayerPropertyWrite(layerId, name, newValue ?: rootClearingValue(name)))
   }
 }
 
-/**
- * The value that removes [name]. MapLibre Native rejects a null transition and keeps the previous
- * one, so a transition that goes away is cleared with an empty object.
- */
-private fun clearingValue(kind: LayerPropertyKind, name: String): JsonElement =
-  when {
-    kind == LayerPropertyKind.Paint && name.endsWith(TransitionSuffix) -> ClearedTransition
-    kind == LayerPropertyKind.Root && name == "minzoom" -> JsonPrimitive(0)
-    kind == LayerPropertyKind.Root && name == "maxzoom" -> JsonPrimitive(24)
+private val RootLayerPropertyNames = listOf("source-layer", "minzoom", "maxzoom", "filter")
+
+/** The value that clears a removed root property, restoring spec defaults for zoom bounds. */
+private fun rootClearingValue(name: String): JsonElement =
+  when (name) {
+    "minzoom" -> JsonPrimitive(0)
+    "maxzoom" -> JsonPrimitive(24)
     else -> JsonNull
   }
 

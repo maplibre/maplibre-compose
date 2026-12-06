@@ -13,7 +13,6 @@ import kotlinx.serialization.json.doubleOrNull
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.install
 import org.maplibre.compose.testing.runMapTest
@@ -23,7 +22,7 @@ class LocationPuckLayerTest {
   fun puck_properties_reach_maplibre() = runMapTest {
     BridgeMapFixture.create().use {
       it.loadStyle(BaseStyle.Empty)
-      val style = assertNotNull(it.style as? MlnFfiStyleBinding, "Errors: ${it.errors}")
+      val style = assertNotNull(it.style, "Errors: ${it.errors}")
 
       val layer = TestLayer("puck", LocationPuckLayerType)
       layer.paintTransition("puck-position", TransitionOptions(500.milliseconds))
@@ -38,7 +37,7 @@ class LocationPuckLayerTest {
       val handle = style.install(layer)
       it.awaitSettled()
 
-      assertTrue("puck" in style.layerIds(), "the layer should have been added")
+      assertTrue(style.layerSummaries().any { it.id == "puck" }, "the layer should have been added")
       val transition = style.layerProperty("puck", "puck-position-transition") as? JsonObject
       assertEquals(500.0, (transition?.get("duration") as? JsonPrimitive)?.doubleOrNull)
       assertEquals(
