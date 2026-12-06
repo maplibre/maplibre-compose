@@ -17,7 +17,6 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -67,6 +66,7 @@ import org.maplibre.nativeffi.StyleSourceInfo
 import org.maplibre.nativeffi.StyleSourceTileInfo
 import org.maplibre.nativeffi.StyleSourceType
 import org.maplibre.nativeffi.StyleTileScheme
+import org.maplibre.nativeffi.StyleTransitionOptions
 import org.maplibre.nativeffi.TileRequestHandle
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
@@ -89,14 +89,14 @@ internal interface MlnFfiRenderSessions {
 internal class LoadedStyleContents(
   val layers: List<LayerSummary>,
   val sources: List<StyleSourceInfo>,
-  val document: JsonObject?,
+  val transitionOptions: StyleTransitionOptions,
 ) {
   companion object {
     /** Reads [map]'s loaded style. Queries run after every command submitted before this call. */
     suspend fun read(map: MapHandle): LoadedStyleContents {
       val layers = map.listStyleLayers()
       val sources = map.listStyleSources()
-      val document = map.getLoadedStyleJson()
+      val transitionOptions = map.getStyleTransitionOptions()
       return LoadedStyleContents(
         layers =
           layers.await().map {
@@ -108,7 +108,7 @@ internal class LoadedStyleContents(
             )
           },
         sources = sources.await(),
-        document = runCatching { document.await().toJsonElement() as? JsonObject }.getOrNull(),
+        transitionOptions = transitionOptions.await(),
       )
     }
   }
@@ -800,14 +800,8 @@ internal class MlnFfiStyleBinding(
   }
 
   private var transitionOptions =
-    org.maplibre.nativeffi.StyleTransitionOptions(
-      durationMs =
-        ((contents.document?.get("transition") as? JsonObject)?.get("duration") as? JsonPrimitive)
-          ?.doubleOrNull,
-      delayMs =
-        ((contents.document?.get("transition") as? JsonObject)?.get("delay") as? JsonPrimitive)
-          ?.doubleOrNull,
-      enablePlacementTransitions = true,
+    contents.transitionOptions.copy(
+      enablePlacementTransitions = contents.transitionOptions.enablePlacementTransitions ?: true,
     )
 
   override fun setTransition(options: TransitionOptions) {

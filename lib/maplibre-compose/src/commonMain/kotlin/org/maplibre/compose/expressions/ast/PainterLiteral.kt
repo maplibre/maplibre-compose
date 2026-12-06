@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.StringValue
 import org.maplibre.compose.style.validatePainterSize
 import org.maplibre.compose.util.ImageStretch
@@ -21,8 +23,8 @@ private constructor(
   val alpha: Float,
   val colorFilter: ColorFilter?,
 ) : Literal<StringValue, Painter> {
-  override fun compile(context: ExpressionContext): StringLiteral =
-    StringLiteral.of(context.resolvePainter(this))
+  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+    JsonPrimitive(context.resolvePainter(this))
 
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)
 

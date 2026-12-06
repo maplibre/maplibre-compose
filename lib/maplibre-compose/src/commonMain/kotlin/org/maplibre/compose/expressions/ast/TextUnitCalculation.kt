@@ -2,6 +2,7 @@ package org.maplibre.compose.expressions.ast
 
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
+import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.expressions.value.FloatValue
 import org.maplibre.compose.expressions.value.TextUnitValue
 
@@ -12,14 +13,14 @@ import org.maplibre.compose.expressions.value.TextUnitValue
 internal data class TextUnitCalculation
 private constructor(val value: Expression<FloatValue>, val type: TextUnitType) :
   ExpressionNode<TextUnitValue> {
-  override fun compile(context: ExpressionContext): CompiledExpression<TextUnitValue> {
+  override fun compile(context: ExpressionContext): JsonElement {
     val scale =
       when (type) {
         TextUnitType.Sp -> context.spScale
         TextUnitType.Em -> context.emScale
         else -> error("Unrecognized TextUnitType: $type")
       }
-    return UnitConversion(value, scale).compile(context).cast()
+    return UnitConversion(value, scale).compile(context)
   }
 
   override fun visit(block: (Expression<*>) -> Unit) {

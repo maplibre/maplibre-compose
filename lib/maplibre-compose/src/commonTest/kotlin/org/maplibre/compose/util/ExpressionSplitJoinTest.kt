@@ -2,7 +2,7 @@ package org.maplibre.compose.util
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.expressions.ast.CompiledExpression
+import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.ast.ExpressionContext
 import org.maplibre.compose.expressions.ast.compile
@@ -16,7 +16,7 @@ import org.maplibre.compose.expressions.dsl.split
 /** Compiles `split` and `join` to the style-spec argument order: input first, separator second. */
 class ExpressionSplitJoinTest {
 
-  private fun json(expression: CompiledExpression<*>): String = expression.toStyleJson().toString()
+  private fun json(expression: JsonElement): String = expression.toString()
 
   private fun compiled(expression: Expression<*>) = expression.compile(ExpressionContext.None)
 

@@ -7,7 +7,6 @@ import org.maplibre.compose.expressions.ast.ExpressionContext
 import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.value.ColorValue
 import org.maplibre.compose.expressions.value.StringValue
-import org.maplibre.compose.util.toStyleJson
 
 /**
  * A feature property has no known type until the map evaluates it. MapLibre accepts it in equality
@@ -16,7 +15,7 @@ import org.maplibre.compose.util.toStyleJson
 class AnyValueTest {
 
   private fun json(expression: Expression<*>): String =
-    expression.compile(ExpressionContext.None).toStyleJson().toString()
+    expression.compile(ExpressionContext.None).toString()
 
   @Test
   fun property_compares_equal_to_a_constant_without_an_assertion() {

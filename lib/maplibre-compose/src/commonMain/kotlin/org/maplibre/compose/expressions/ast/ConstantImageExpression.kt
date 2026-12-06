@@ -1,5 +1,9 @@
 package org.maplibre.compose.expressions.ast
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.ImageValue
 
@@ -12,23 +16,27 @@ internal data class ConstantImageExpression(val expression: Expression<ImageValu
   // Image IDs do not change the expression's structure. Probe without registering resources so
   // unsupported expressions can be omitted and reported only after the layer is committed.
   val isSupported: Boolean
-    get() = constant(expression?.compile(ProbeContext) ?: NullLiteral) != null
+    get() = constant(expression?.compile(ProbeContext) ?: JsonNull) != null
 
-  override fun compile(context: ExpressionContext): CompiledExpression<ImageValue?> =
-    (constant(expression?.compile(context) ?: NullLiteral) ?: NullLiteral).cast()
+  override fun compile(context: ExpressionContext): JsonElement =
+    constant(expression?.compile(context) ?: JsonNull) ?: JsonNull
 
   override fun visit(block: (Expression<*>) -> Unit) {
     block(this)
     expression?.visit(block)
   }
 
-  private fun constant(compiled: CompiledExpression<*>): CompiledExpression<*>? =
+  private fun constant(compiled: JsonElement): JsonElement? =
     when {
-      compiled is StringLiteral || compiled is NullLiteral -> compiled
-      compiled is CompiledFunctionCall && compiled.name == "image" && compiled.args.size == 1 ->
-        compiled.args[0] as? StringLiteral
+      compiled is JsonNull || compiled.isJsonString() -> compiled
+      compiled is JsonArray &&
+        compiled.size == 2 &&
+        compiled[0] == ImageOperator &&
+        compiled[1].isJsonString() -> compiled[1]
       else -> null
     }
+
+  private fun JsonElement.isJsonString() = this is JsonPrimitive && isString
 
   private object ProbeContext : ExpressionContext by ExpressionContext.None {
     override val emScale = const(1f)
@@ -38,5 +46,9 @@ internal data class ConstantImageExpression(val expression: Expression<ImageValu
     override fun resolveBitmap(bitmap: BitmapLiteral): String = ""
 
     override fun resolvePainter(painter: PainterLiteral): String = ""
+  }
+
+  private companion object {
+    val ImageOperator = JsonPrimitive("image")
   }
 }

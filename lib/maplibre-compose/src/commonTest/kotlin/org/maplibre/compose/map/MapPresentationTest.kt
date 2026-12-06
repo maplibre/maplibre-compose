@@ -44,11 +44,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraCommandGuard
-import org.maplibre.compose.expressions.ast.CompiledExpression
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.LayerHandle
 import org.maplibre.compose.layers.TestLayer
@@ -312,7 +308,7 @@ class MapPresentationTest {
         started.await()
         layer.paint(
           "background-opacity",
-          (const(0.5f).compile(ExpressionContext.None)).asLayerProperty(),
+          const(0.5f).asLayerProperty(),
         )
         val next =
           StyleSnapshot(
@@ -2129,7 +2125,7 @@ class MapPresentationTest {
           override suspend fun queryRenderedFeatures(
             offset: DpOffset,
             layerIds: Set<String>?,
-            predicate: CompiledExpression<BooleanValue>?,
+            predicate: JsonElement?,
           ): List<Feature<Geometry, JsonObject?>> {
             state.releasePresentation(token, this)
             return emptyList()
@@ -2138,7 +2134,7 @@ class MapPresentationTest {
           override suspend fun queryRenderedFeatures(
             rect: DpRect,
             layerIds: Set<String>?,
-            predicate: CompiledExpression<BooleanValue>?,
+            predicate: JsonElement?,
           ): List<Feature<Geometry, JsonObject?>> {
             state.releasePresentation(token, this)
             return emptyList()
@@ -2536,7 +2532,7 @@ internal open class PresentationTestAdapter(
   override suspend fun queryRenderedFeatures(
     offset: DpOffset,
     layerIds: Set<String>?,
-    predicate: CompiledExpression<BooleanValue>?,
+    predicate: JsonElement?,
   ): List<Feature<Geometry, JsonObject?>> {
     queryStarted.complete(Unit)
     return queryResult.await()
@@ -2545,7 +2541,7 @@ internal open class PresentationTestAdapter(
   override suspend fun queryRenderedFeatures(
     rect: DpRect,
     layerIds: Set<String>?,
-    predicate: CompiledExpression<BooleanValue>?,
+    predicate: JsonElement?,
   ): List<Feature<Geometry, JsonObject?>> = awaitCancellation()
 }
 

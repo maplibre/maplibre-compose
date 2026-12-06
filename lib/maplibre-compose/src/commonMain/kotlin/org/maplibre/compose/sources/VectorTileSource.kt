@@ -49,6 +49,12 @@ public class VectorTileSource : VectorSource {
   }
 
   override fun toJson(): JsonObject = json
+
+  override val styleSpecType: String?
+    get() = json.styleSpecTypeOrNull()
+
+  override val declaredAttributionHtml: String
+    get() = json.attributionHtmlOrEmpty()
 }
 
 /** Remember a new [VectorTileSource] from the given [uri]. */

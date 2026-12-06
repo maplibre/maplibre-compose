@@ -10,8 +10,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.asString
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
@@ -57,10 +55,10 @@ class CustomVectorTileSourceTest {
       fixture.state.style.sources.add(source)
       val layer = TestLayer("custom-vector-points", "circle", source)
       layer.sourceLayer = SourceLayer
-      layer.paint("circle-radius", (const(48.dp).compile(ExpressionContext.None)).asLayerProperty())
+      layer.paint("circle-radius", const(48.dp).asLayerProperty())
       layer.paint(
         "circle-color",
-        (const(Color.Blue).compile(ExpressionContext.None)).asLayerProperty(),
+        const(Color.Blue).asLayerProperty(),
       )
       style.install(layer)
 

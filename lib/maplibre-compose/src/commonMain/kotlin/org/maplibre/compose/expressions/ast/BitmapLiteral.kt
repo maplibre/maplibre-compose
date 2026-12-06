@@ -1,6 +1,8 @@
 package org.maplibre.compose.expressions.ast
 
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.StringValue
 import org.maplibre.compose.util.ImageStretch
 
@@ -14,8 +16,8 @@ private constructor(
   val sdf: Boolean,
   val stretch: ImageStretch?,
 ) : Literal<StringValue, ImageBitmap> {
-  override fun compile(context: ExpressionContext): StringLiteral =
-    StringLiteral.of(context.resolveBitmap(this))
+  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+    JsonPrimitive(context.resolveBitmap(this))
 
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)
 

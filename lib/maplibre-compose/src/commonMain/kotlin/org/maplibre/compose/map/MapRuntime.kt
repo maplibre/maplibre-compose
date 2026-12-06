@@ -54,10 +54,7 @@ import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraCommandGuard
 import org.maplibre.compose.camera.internal.CameraInputAuthority
-import org.maplibre.compose.expressions.ast.CompiledExpression
 import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.BooleanValue
 import org.maplibre.compose.interaction.internal.MapInputAttachment
@@ -73,6 +70,7 @@ import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.sources.SourceHandle
 import org.maplibre.compose.sources.sourceHandle
 import org.maplibre.compose.sources.sourceKind
+import org.maplibre.compose.sources.toFilterJson
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.Light
 import org.maplibre.compose.style.Projection
@@ -908,7 +906,7 @@ internal constructor(
     layerIds: Set<String>? = null,
     predicate: Expression<BooleanValue> = const(true),
   ): List<Feature<Geometry, JsonObject?>> = afterViewport {
-    adapter.queryRenderedFeatures(offset, layerIds, predicate.compileOrNull())
+    adapter.queryRenderedFeatures(offset, layerIds, predicate.toFilterJson())
   }
 
   suspend fun queryRenderedFeatures(
@@ -916,7 +914,7 @@ internal constructor(
     layerIds: Set<String>? = null,
     predicate: Expression<BooleanValue> = const(true),
   ): List<Feature<Geometry, JsonObject?>> = afterViewport {
-    adapter.queryRenderedFeatures(rect, layerIds, predicate.compileOrNull())
+    adapter.queryRenderedFeatures(rect, layerIds, predicate.toFilterJson())
   }
 
   suspend fun queryRenderedFeaturesByLayer(
@@ -964,11 +962,6 @@ internal constructor(
     gestureActiveState = false
     engineMovingState = false
     engagedState = false
-  }
-
-  private fun Expression<BooleanValue>.compileOrNull(): CompiledExpression<BooleanValue>? {
-    if (this == const(true)) return null
-    return compile(ExpressionContext.None)
   }
 
   private fun <T> withViewport(block: (MapAdapter) -> T): T? =

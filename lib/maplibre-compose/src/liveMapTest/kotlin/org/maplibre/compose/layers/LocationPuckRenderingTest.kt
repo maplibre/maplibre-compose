@@ -9,8 +9,6 @@ import kotlin.time.Duration
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.TransitionOptions
@@ -42,7 +40,7 @@ class LocationPuckRenderingTest {
       number("puck-bearing-accuracy-radius", 80.0)
       layer.paint(
         "puck-bearing-accuracy-color",
-        const(Color.Red).compile(ExpressionContext.None).asLayerProperty(),
+        const(Color.Red).asLayerProperty(),
       )
       layer.paintTransition("puck-bearing", TransitionOptions(Duration.ZERO))
       layer.paintTransition("puck-bearing-accuracy", TransitionOptions(Duration.ZERO))

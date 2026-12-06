@@ -9,13 +9,14 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.ast.scaledTextOffset
 import org.maplibre.compose.expressions.dsl.asNumber
+import org.maplibre.compose.expressions.dsl.call
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.dp
 import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.get
+import org.maplibre.compose.expressions.dsl.verbatim
+import org.maplibre.compose.expressions.value.FloatValue
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.sources.GeoJsonSourceHandle
@@ -64,11 +65,11 @@ class SemiliteralRenderingTest {
         val layer = TestLayer("circle", "circle", source)
         layer.paint(
           "circle-radius",
-          (offset[0].dp.compile(ExpressionContext.None)).asLayerProperty(),
+          call<FloatValue>("at", const(0), verbatim(offset)).dp.asLayerProperty(),
         )
         layer.paint(
           "circle-color",
-          (const(Color.Red).compile(ExpressionContext.None)).asLayerProperty(),
+          const(Color.Red).asLayerProperty(),
         )
         checkNotNull(fixture.style).install(layer)
         val handle = assertIs<GeoJsonSourceHandle>(fixture.state.style.sources["points"])

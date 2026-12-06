@@ -41,9 +41,9 @@ public class ImageSource : RasterSource {
       is Declared ->
         SourceDefinition.Image(
           id,
-          toJson(),
-          content.bounds.toCorners(),
-          content.image,
+          url = content.url.takeIf { content.image == null },
+          coordinates = content.bounds.toCorners(),
+          image = content.image,
         )
       is FromStyle -> super.definition()
     }
@@ -51,16 +51,23 @@ public class ImageSource : RasterSource {
   /** The URL form of this source; a pixel-backed source reports an empty `url` here. */
   override fun toJson(): JsonObject =
     when (val content = content) {
-      is Declared ->
-        buildJsonObject {
-          put("type", "image")
-          put("url", content.url)
-          putJsonArray("coordinates") {
-            content.bounds.toCorners().forEach { add(it.toCoordinateJson()) }
-          }
-        }
+      is Declared -> imageSourceJson(content.url, content.bounds.toCorners())
       is FromStyle -> content.json
     }
+
+  override val styleSpecType: String?
+    get() =
+      when (val content = content) {
+        is Declared -> "image"
+        is FromStyle -> content.json.styleSpecTypeOrNull()
+      }
+
+  override val declaredAttributionHtml: String
+    get() =
+      when (val content = content) {
+        is Declared -> ""
+        is FromStyle -> content.json.attributionHtmlOrEmpty()
+      }
 
   private sealed interface Content
 
@@ -71,6 +78,19 @@ public class ImageSource : RasterSource {
   /** What MapLibre reports about a base-style source; the composition never rebuilds it. */
   private class FromStyle(val json: JsonObject) : Content
 }
+
+/**
+ * The style-spec definition of an image source that loads [url].
+ *
+ * @param coordinates The four corners in MapLibre's order: top left, top right, bottom right,
+ *   bottom left.
+ */
+internal fun imageSourceJson(url: String, coordinates: List<Position>): JsonObject =
+  buildJsonObject {
+    put("type", "image")
+    put("url", url)
+    putJsonArray("coordinates") { coordinates.forEach { add(it.toCoordinateJson()) } }
+  }
 
 /** The order MapLibre expects: top left, top right, bottom right, bottom left. */
 private fun PositionQuad.toCorners(): List<Position> =

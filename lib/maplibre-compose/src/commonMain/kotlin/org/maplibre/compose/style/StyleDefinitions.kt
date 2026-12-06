@@ -24,9 +24,14 @@ internal sealed interface SourceDefinition {
     val options: GeoJsonOptions,
   ) : SourceDefinition
 
+  /**
+   * @param url The URL MapLibre loads the image from, or null when [image] holds the pixels.
+   * @param coordinates The four corners in MapLibre's order: top left, top right, bottom right,
+   *   bottom left.
+   */
   data class Image(
     override val id: String,
-    val value: JsonObject,
+    val url: String?,
     val coordinates: List<Position>,
     val image: PreparedImage?,
   ) : SourceDefinition

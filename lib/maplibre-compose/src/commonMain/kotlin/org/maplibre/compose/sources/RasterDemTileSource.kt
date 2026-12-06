@@ -84,6 +84,12 @@ public class RasterDemTileSource : Source {
   }
 
   override fun toJson(): JsonObject = json
+
+  override val styleSpecType: String?
+    get() = json.styleSpecTypeOrNull()
+
+  override val declaredAttributionHtml: String
+    get() = json.attributionHtmlOrEmpty()
 }
 
 /** Remember a new [RasterDemTileSource] with the given [tileSize] from the given [uri]. */

@@ -14,6 +14,7 @@ import org.maplibre.compose.sources.GeometryTileProvider
 import org.maplibre.compose.sources.Source
 import org.maplibre.compose.sources.TileCoordinate
 import org.maplibre.compose.sources.VectorTileProvider
+import org.maplibre.compose.sources.imageSourceJson
 import org.maplibre.compose.util.PreparedImage
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
@@ -226,7 +227,10 @@ internal interface StyleBinding {
         addGeoJsonSource(definition.id, definition.data, definition.options)
       is SourceDefinition.Image ->
         definition.image?.let { addImageSourceImage(definition.id, definition.coordinates, it) }
-          ?: addSource(definition.id, definition.value)
+          ?: addSource(
+            definition.id,
+            imageSourceJson(definition.url.orEmpty(), definition.coordinates),
+          )
       is SourceDefinition.CustomGeometry ->
         addCustomGeometrySource(definition.id, definition.options, definition.provider)
       is SourceDefinition.CustomVector ->

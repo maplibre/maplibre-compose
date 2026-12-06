@@ -1,11 +1,21 @@
 package org.maplibre.compose.expressions.ast
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.ColorValue
 
 /** A [Literal] representing a [Color] value. */
 internal data class ColorLiteral private constructor(override val value: Color) :
-  CompiledLiteral<ColorValue, Color> {
+  Literal<ColorValue, Color> {
+  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+    JsonPrimitive(
+      value.toArgb().let {
+        "rgba(${(it shr 16) and 0xFF}, ${(it shr 8) and 0xFF}, ${it and 0xFF}, ${value.alpha})"
+      },
+    )
+
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)
 
   companion object {

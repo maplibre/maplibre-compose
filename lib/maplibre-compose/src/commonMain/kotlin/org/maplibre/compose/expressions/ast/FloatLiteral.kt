@@ -1,10 +1,15 @@
 package org.maplibre.compose.expressions.ast
 
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expressions.value.FloatValue
 
 /** A [Literal] representing a [Number] value. */
 internal data class FloatLiteral private constructor(override val value: Float) :
-  CompiledLiteral<FloatValue, Float> {
+  Literal<FloatValue, Float> {
+  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+    JsonPrimitive(value)
+
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)
 
   companion object {

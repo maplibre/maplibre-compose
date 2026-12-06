@@ -18,8 +18,6 @@ import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.all
 import org.maplibre.compose.expressions.dsl.asBoolean
 import org.maplibre.compose.expressions.dsl.condition
@@ -179,21 +177,20 @@ class MlnFfiSurfaceLossTest {
         val layer = TestLayer("circles", "circle", source)
         layer.paint(
           "circle-radius",
-          (const(48.dp).compile(ExpressionContext.None)).asLayerProperty(),
+          const(48.dp).asLayerProperty(),
         )
         layer.paint(
           "circle-color",
-          (switch(
-                condition(
-                  all(
-                    feature.state("before-surface").asBoolean(const(false)),
-                    feature.state("without-surface").asBoolean(const(false)),
-                  ),
-                  const(Color.Red),
+          switch(
+              condition(
+                all(
+                  feature.state("before-surface").asBoolean(const(false)),
+                  feature.state("without-surface").asBoolean(const(false)),
                 ),
-                fallback = const(Color.Blue),
-              )
-              .compile(ExpressionContext.None))
+                const(Color.Red),
+              ),
+              fallback = const(Color.Blue),
+            )
             .asLayerProperty(),
         )
         style.install(layer)

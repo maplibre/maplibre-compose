@@ -410,7 +410,7 @@ internal fun sourceKind(definition: SourceDefinition?, source: Source?): String?
     is SourceDefinition.GeoJson -> "geojson"
     is SourceDefinition.Image -> "image"
     is SourceDefinition.Json -> (definition.value["type"] as? JsonPrimitive)?.content
-    null -> (source?.toJson()?.get("type") as? JsonPrimitive)?.content
+    null -> source?.styleSpecType
   }
 
 private class MutableGeoJsonSourceHandleImpl(val source: GeoJsonSourceHandleImpl) :

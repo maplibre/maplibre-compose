@@ -19,8 +19,6 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.layers.TestLayer
 import org.maplibre.compose.layers.asLayerProperty
@@ -80,10 +78,10 @@ class GeoJsonSourceUpdateTest {
       val layer = TestLayer(LayerId, "circle", source)
       layer.paint(
         "circle-radius",
-        (const(16.dp).compile(ExpressionContext.None)).asLayerProperty(),
+        const(16.dp).asLayerProperty(),
       )
-      layer.paint("circle-color", (const(Color.Black)).asLayerProperty())
-      layer.paint("circle-opacity", (const(1.0f)).asLayerProperty())
+      layer.paint("circle-color", const(Color.Black).asLayerProperty())
+      layer.paint("circle-opacity", const(1.0f).asLayerProperty())
       style.install(layer)
       val sourceHandle = assertIs<GeoJsonSourceHandle>(fixture.state.style.sources[SourceId])
 
@@ -165,8 +163,8 @@ class GeoJsonSourceUpdateTest {
         }
       val handle = assertIs<GeoJsonSourceHandle>(fixture.state.style.sources.add(source))
       val layer = TestLayer(LayerId, "circle", source)
-      layer.paint("circle-radius", (const(16.dp).compile(ExpressionContext.None)).asLayerProperty())
-      layer.paint("circle-color", (const(Color.Black)).asLayerProperty())
+      layer.paint("circle-radius", const(16.dp).asLayerProperty())
+      layer.paint("circle-color", const(Color.Black).asLayerProperty())
       binding.install(layer)
       fixture.pumpUntil("the initial point to render") {
         fixture.readPixel(256, 256).isNear(Circle)

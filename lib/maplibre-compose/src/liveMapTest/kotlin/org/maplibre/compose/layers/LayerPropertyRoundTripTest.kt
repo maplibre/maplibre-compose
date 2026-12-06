@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
-import org.maplibre.compose.expressions.ast.Expression
 import org.maplibre.compose.expressions.ast.ExpressionContext
 import org.maplibre.compose.expressions.ast.compile
 import org.maplibre.compose.expressions.dsl.Feature
@@ -33,7 +32,6 @@ import org.maplibre.compose.expressions.dsl.span
 import org.maplibre.compose.expressions.dsl.textOffset
 import org.maplibre.compose.expressions.dsl.textVariableAnchorOffset
 import org.maplibre.compose.expressions.dsl.zoom
-import org.maplibre.compose.expressions.value.ExpressionValue
 import org.maplibre.compose.expressions.value.FloatValue
 import org.maplibre.compose.expressions.value.SymbolAnchor
 import org.maplibre.compose.sources.GeoJsonData
@@ -222,18 +220,16 @@ class LayerPropertyRoundTripTest {
   private class Case(val property: String, val expected: String, val apply: (TestLayer) -> Unit)
 
   private companion object {
-    fun <T : ExpressionValue?> Expression<T>.c() = compile(ExpressionContext.None)
-
     val Cases =
       listOf<Case>(
         Case("symbol-spacing", "30.0") {
-          it.layout("symbol-spacing", const(30.dp).c().asLayerProperty())
+          it.layout("symbol-spacing", const(30.dp).asLayerProperty())
         },
         Case("symbol-sort-key", """["number",["get","rank"]]""") {
-          it.layout("symbol-sort-key", (Feature["rank"].cast<FloatValue>().c()).asLayerProperty())
+          it.layout("symbol-sort-key", Feature["rank"].cast<FloatValue>().asLayerProperty())
         },
         Case("icon-allow-overlap", "true") {
-          it.layout("icon-allow-overlap", (const(true).c()).asLayerProperty())
+          it.layout("icon-allow-overlap", const(true).asLayerProperty())
         },
         Case(
           "icon-text-fit-padding",
@@ -241,14 +237,14 @@ class LayerPropertyRoundTripTest {
         ) {
           it.layout(
             "icon-text-fit-padding",
-            (const(DpPadding(2.5.dp, (-2.5).dp, 0.1.dp, (-7.1).dp)).c()).asLayerProperty(),
+            const(DpPadding(2.5.dp, (-2.5).dp, 0.1.dp, (-7.1).dp)).asLayerProperty(),
           )
         },
         Case("icon-image", """["image","marker"]""") {
-          it.layout("icon-image", (image("marker").c()).asLayerProperty())
+          it.layout("icon-image", image("marker").asLayerProperty())
         },
         Case("text-field", """["format","Hello",{}]""") {
-          it.layout("text-field", (format(span("Hello")).c()).asLayerProperty())
+          it.layout("text-field", format(span("Hello")).asLayerProperty())
         },
         Case(
           "text-variable-anchor-offset",
@@ -256,30 +252,28 @@ class LayerPropertyRoundTripTest {
         ) {
           it.layout(
             "text-variable-anchor-offset",
-            (textVariableAnchorOffset(
-                  SymbolAnchor.Top to textOffset(0.sp, 16.sp),
-                  SymbolAnchor.Bottom to textOffset(0.em, (-2).em),
-                )
-                .compile(
-                  object : ExpressionContext by ExpressionContext.None {
-                    override val spScale = const(0.0625f)
-                    override val emScale = const(1f)
-                  },
-                ))
-              .asLayerProperty(),
+            textVariableAnchorOffset(
+                SymbolAnchor.Top to textOffset(0.sp, 16.sp),
+                SymbolAnchor.Bottom to textOffset(0.em, (-2).em),
+              )
+              .compile(
+                object : ExpressionContext by ExpressionContext.None {
+                  override val spScale = const(0.0625f)
+                  override val emScale = const(1f)
+                },
+              ),
           )
         },
         Case("text-opacity", """["interpolate",["linear"],["zoom"],0.0,0.0,10.0,1.0]""") {
           it.paint(
             "text-opacity",
-            (interpolate(linear(), zoom(), 0f to const(0f), 10f to const(1f))
-                .cast<FloatValue>()
-                .c())
+            interpolate(linear(), zoom(), 0f to const(0f), 10f to const(1f))
+              .cast<FloatValue>()
               .asLayerProperty(),
           )
         },
         Case("text-color", "\"rgba(17, 34, 51, 0.5019607843137255)\"") {
-          it.paint("text-color", (const(Color(0x80112233)).c()).asLayerProperty())
+          it.paint("text-color", const(Color(0x80112233)).asLayerProperty())
         },
         Case(
           "text-halo-color",
@@ -287,7 +281,7 @@ class LayerPropertyRoundTripTest {
         ) {
           it.paint(
             "text-halo-color",
-            (interpolateHcl(linear(), zoom(), 0f to const(Color.Red), 10f to const(Color.Blue)).c())
+            interpolateHcl(linear(), zoom(), 0f to const(Color.Red), 10f to const(Color.Blue))
               .asLayerProperty(),
           )
         },
@@ -297,7 +291,7 @@ class LayerPropertyRoundTripTest {
         ) {
           it.paint(
             "icon-color",
-            (interpolateLab(linear(), zoom(), 0f to const(Color.Red), 10f to const(Color.Blue)).c())
+            interpolateLab(linear(), zoom(), 0f to const(Color.Red), 10f to const(Color.Blue))
               .asLayerProperty(),
           )
         },
