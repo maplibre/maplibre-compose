@@ -7,6 +7,7 @@ import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyMutableCollection
 import kotlinx.library.watchdog.IntentionallyOpen
 import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.internal.redactUrl
 
 /**
  * The kind of resource MapLibre is about to fetch.
@@ -36,13 +37,19 @@ public value class MapResourceKind internal constructor(public val value: String
 /**
  * One resource MapLibre is about to fetch.
  *
+ * [toString] shortens [url] to its scheme and host, because the rest can hold an access token or a
+ * tile's position.
+ *
  * @property url The URL after the engine resolves tile-server aliases.
  */
 public data class MapResourceRequest
 internal constructor(
   public val url: String,
   public val kind: MapResourceKind,
-)
+) {
+  override fun toString(): String =
+    formatToString("MapResourceRequest", "url" to redactUrl(url), "kind" to kind)
+}
 
 /**
  * Rewrites the URL of a resource request, or adds HTTP headers to it. Override either function.
@@ -108,6 +115,9 @@ public fun MapRequestInterceptor(
  *
  * The prior fields are the validators and the body of the cached copy. A provider uses them to
  * revalidate.
+ *
+ * [toString] shows [kind] and shortens [url] to its scheme and host, because the rest can hold an
+ * access token or a tile's position.
  *
  * @property url The URL after the engine resolves tile-server aliases and [MapRequestInterceptor]
  *   rewrites it.
@@ -203,7 +213,8 @@ internal constructor(
     }
   }
 
-  override fun toString(): String = "MapResourceLoadRequest(url=$url, kind=$kind)"
+  override fun toString(): String =
+    formatToString("MapResourceLoadRequest", "url" to redactUrl(url), "kind" to kind)
 }
 
 /**

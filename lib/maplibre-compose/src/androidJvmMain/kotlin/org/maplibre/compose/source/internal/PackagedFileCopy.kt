@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.maplibre.compose.internal.redactUrl
 
 /** One lock per URI, so two callers in one process read and copy the same resource once. */
 private val copyLocks = ConcurrentHashMap<String, Mutex>()
@@ -47,7 +48,7 @@ internal suspend fun copyPackagedFile(
           return@withContext copy
         }
       }
-      error("The copy of $uri disappeared while it was being resolved")
+      error("The copy of ${redactUrl(uri)} disappeared while it was being resolved")
     }
   }
 }

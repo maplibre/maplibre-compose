@@ -30,10 +30,10 @@ public sealed interface CameraAnchor {
   public data class Geographic(public val position: Position) : CameraAnchor {
     init {
       require(position.longitude.isFinite() && position.latitude.isFinite()) {
-        "The anchor must be finite, was $position"
+        "The anchor must be finite"
       }
       require(position.latitude in -85.0511287798066..85.0511287798066) {
-        "The anchor must be within Mercator latitudes, was $position"
+        "The anchor must be within Mercator latitudes"
       }
     }
   }

@@ -14,7 +14,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import org.maplibre.compose.internal.redactUrl
 import org.maplibre.compose.internal.rethrowIfFatal
+import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.internal.EngineBackgroundDispatcher
 import org.maplibre.compose.network.MapRequestInterceptor
@@ -175,7 +177,7 @@ internal class EngineResourceProvider(
       }
     } catch (error: Throwable) {
       rethrowIfFatal(error)
-      MapLog.w(error) { "Failed to answer the resource request for $url" }
+      MapLog.w(error) { "Failed to answer the resource request for ${redactUrl(url)}" }
     }
   }
 
@@ -199,7 +201,7 @@ internal class EngineResourceProvider(
       }
     } catch (error: Throwable) {
       rethrowIfFatal(error)
-      MapLog.w(error) { "Failed to refuse the resource request for $url" }
+      MapLog.w(error) { "Failed to refuse the resource request for ${redactUrl(url)}" }
     }
   }
 
@@ -321,10 +323,12 @@ private fun failure(
   what: String,
   error: Throwable?,
 ): ResourceResponse {
-  // The style names one URL and the loader may resolve another; report both so the style is
-  // greppable.
-  val named = if (requestedUrl == url) url else "$url (requested as $requestedUrl)"
-  val cause = error?.let { ": ${it.message ?: it::class.simpleName}" }.orEmpty()
+  // The style names one URL and the loader may resolve another, so both are reported. Each shows
+  // only its scheme and host: the rest can hold access tokens and tile positions.
+  val resolved = redactUrl(url)
+  val requested = redactUrl(requestedUrl)
+  val named = if (requested == resolved) resolved else "$resolved (requested as $requested)"
+  val cause = error?.let { ": ${it.message?.withRedactedUrls() ?: it::class.simpleName}" }.orEmpty()
   if (error == null) MapLog.w { "Resource $named $what" }
   else MapLog.w(error) { "Resource $named $what" }
   return ResourceResponse(

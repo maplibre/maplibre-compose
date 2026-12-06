@@ -55,7 +55,8 @@ public sealed interface StyleLoadState {
    * engine rejects does not fail the style: it is left out with a warning. A later revision may
    * recover.
    *
-   * @property reason The failure message, or `null` when the failure has none.
+   * @property reason The failure message, or `null` when the failure has none. Each URL in it is
+   *   shortened to its scheme and host, such as `https://tiles.example.com/…`.
    */
   public data class Failed internal constructor(public val reason: String?) : StyleLoadState
 }

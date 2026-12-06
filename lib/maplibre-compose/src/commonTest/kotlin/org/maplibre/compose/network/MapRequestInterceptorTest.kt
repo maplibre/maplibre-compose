@@ -53,7 +53,38 @@ class MapRequestInterceptorTest {
     val record = records.single()
     assertEquals(MapLogLevel.Warning, record.level)
     assertEquals("token store exploded", record.throwable?.message)
-    assertTrue(Request.url in record.message)
+    // The rest of the URL can hold a token, so the message shows only the scheme and host.
+    assertEquals(
+      "The request interceptor failed to rewrite the URL of https://tiles.example.com/…",
+      record.message,
+    )
+  }
+
+  @Test
+  fun a_provider_exception_logs_a_custom_scheme_url_by_its_scheme_alone() {
+    val records = mutableListOf<MapLogRecord>()
+    val previous = MapLogging.logger
+    MapLogging.logger = MapLogger { records += it }
+    try {
+      val provider =
+        MapResourceProvider(accepts = { error("classifier exploded") }, load = { error("unused") })
+      provider.acceptsOrDeclines(
+        MapResourceRequest("app:tiles/14/8185/5448.pbf?key=secret", MapResourceKind.Tile),
+      )
+    } finally {
+      MapLogging.logger = previous
+    }
+    assertEquals("The resource provider failed to classify app:…", records.single().message)
+  }
+
+  @Test
+  fun to_string_shows_only_the_scheme_and_host_of_the_url() {
+    val request =
+      MapResourceRequest("https://tiles.example.com/1/2/3.pbf?key=secret", MapResourceKind.Tile)
+
+    assertTrue("https://tiles.example.com/…" in request.toString(), request.toString())
+    assertFalse("secret" in request.toString(), request.toString())
+    assertFalse("1/2/3" in request.toString(), request.toString())
   }
 
   @Test

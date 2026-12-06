@@ -2,6 +2,7 @@ package org.maplibre.compose.logging.internal
 
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogSource
@@ -14,7 +15,7 @@ import org.maplibre.compose.logging.MapLogging
  * this object directly rather than holding a logger of its own.
  *
  * Every record, including the engine's, goes through [log], which never lets an exception from the
- * installed logger reach its caller.
+ * installed logger reach its caller, and shortens each URL in the message to its scheme and host.
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal object MapLog {
@@ -47,7 +48,7 @@ internal object MapLog {
         return reportLoggerFailure(logger, error)
       }
     if (level < minLevel) return
-    val record = MapLogRecord(level, source, category, message(), throwable)
+    val record = MapLogRecord(level, source, category, message().withRedactedUrls(), throwable)
     try {
       logger.log(record)
     } catch (error: Exception) {

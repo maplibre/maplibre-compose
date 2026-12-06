@@ -171,6 +171,9 @@ class OfflineManager
 - Format stateful types' `toString` consistently and leave out secrets such as
   access tokens.
   [[4]](https://kotlinlang.org/docs/api-guidelines-debuggability.html#provide-a-tostring-method-for-stateful-types)
+- Show a URL in messages and `toString` only as its scheme and host, because the
+  rest can hold a token or the user's location. Value types such as
+  `CameraPosition` still print their coordinates.
 - Don't keep state in global variables or stateful top-level functions. Let
   callers pass the object in.
   [[4]](https://kotlinlang.org/docs/api-guidelines-testability.html#avoid-global-state-and-stateful-top-level-functions)
