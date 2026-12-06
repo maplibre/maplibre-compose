@@ -5,7 +5,31 @@ import info from "../../../lib/maplibre-compose/src/commonMain/composeResources/
 import logo from "../../../lib/maplibre-compose/src/commonMain/composeResources/drawable/maplibre_logo.xml?raw";
 import remove from "../../../lib/maplibre-compose/src/commonMain/composeResources/drawable/remove.xml?raw";
 import MapDiagram from "./MapDiagram.astro";
-import { vectorPaths as paths } from "./vector-paths";
+
+// Reuse the controls' vector artwork without loading Compose or a map engine.
+function paths(vector: string, tint?: string): string {
+  const attributes: Record<string, string> = {
+    pathData: "d",
+    fillColor: "fill",
+    fillAlpha: "fill-opacity",
+    fillType: "fill-rule",
+    strokeColor: "stroke",
+    strokeAlpha: "stroke-opacity",
+    strokeWidth: "stroke-width",
+    strokeLineCap: "stroke-linecap",
+    strokeLineJoin: "stroke-linejoin",
+  };
+  return [...vector.matchAll(/<path\b[\s\S]*?\/>/g)]
+    .map(([path]) =>
+      path.replace(/android:(\w+)="([^"]*)"/g, (_, name, value) => {
+        if (name === "fillColor" && tint) value = tint;
+        if (name === "fillType")
+          value = value === "evenOdd" ? "evenodd" : "nonzero";
+        return `${attributes[name]}="${value}"`;
+      }),
+    )
+    .join("\n");
+}
 
 interface Props {
   preset: "Default" | "Full" | "AttributionOnly";

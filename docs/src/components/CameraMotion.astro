@@ -3,19 +3,12 @@ import "../styles/camera-diagrams.css";
 
 interface Props {
   label: string;
-  note?: string;
   direction?: "alternate" | "normal";
   duration?: number;
   /** Timing function for the whole loop. Defaults to linear for `normal` and ease-in-out for `alternate`. */
   easing?: string;
 }
-const {
-  label,
-  note,
-  direction = "alternate",
-  duration = 3800,
-  easing,
-} = Astro.props;
+const { label, direction = "alternate", duration = 3800, easing } = Astro.props;
 ---
 
 <camera-motion
@@ -27,7 +20,6 @@ const {
   data-easing={easing}
 >
   <slot />
-  {note && <p class="motion-caption">{note}</p>}
 </camera-motion>
 
 <script>

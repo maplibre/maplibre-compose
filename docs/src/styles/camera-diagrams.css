@@ -37,8 +37,9 @@
   color: var(--sl-color-gray-2);
 }
 
-.anchor-comparison,
-.fit-diagram {
+.camera-illustration .anchor-comparison,
+.camera-illustration .fit-diagram,
+.camera-illustration.fit-diagram {
   max-width: 28rem;
   margin-inline: auto;
 }
