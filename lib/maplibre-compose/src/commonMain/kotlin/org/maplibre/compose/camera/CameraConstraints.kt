@@ -47,6 +47,7 @@ private constructor(
     block: Builder.() -> Unit,
   ) : this(Builder(from).apply(block))
 
+  /** Mutable builder for [CameraConstraints]. */
   @MapOptionsDsl
   public class Builder internal constructor(from: CameraConstraints?) {
     /** See [CameraConstraints.minZoom]. */

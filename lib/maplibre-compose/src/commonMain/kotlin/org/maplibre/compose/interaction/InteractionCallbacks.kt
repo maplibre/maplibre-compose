@@ -11,11 +11,13 @@ import org.maplibre.compose.interaction.internal.InteractionCallbacks
 @MapInteractionDsl
 public class InteractionCallbacksBuilder
 internal constructor(private var value: InteractionCallbacks) {
+  /** Configures handlers for a single click or tap. */
   public fun click(block: ClickCallbackBuilder.() -> Unit) {
     val builder = ClickCallbackBuilder(value.click, value.unhandledClick).apply(block)
     value = value.copy(click = builder.event, unhandledClick = builder.unhandled)
   }
 
+  /** Configures handlers for a double click or double tap. */
   public fun doubleClick(block: DoubleClickCallbackBuilder.() -> Unit) {
     val builder =
       DoubleClickCallbackBuilder(value.doubleClick, value.unhandledDoubleClick).apply(block)
@@ -39,6 +41,7 @@ internal constructor(private var value: InteractionCallbacks) {
   internal fun build(): InteractionCallbacks = value
 }
 
+/** Configures [onEvent] and [onUnhandled] handlers for single clicks. */
 @MapInteractionDsl
 public class ClickCallbackBuilder
 internal constructor(internal var event: ClickHandler?, internal var unhandled: ClickHandler?) {
@@ -60,6 +63,7 @@ internal constructor(internal var event: ClickHandler?, internal var unhandled: 
   }
 }
 
+/** Configures [onEvent] and [onUnhandled] handlers for double clicks. */
 @MapInteractionDsl
 public class DoubleClickCallbackBuilder
 internal constructor(internal var event: ClickHandler?, internal var unhandled: ClickHandler?) {
@@ -74,6 +78,7 @@ internal constructor(internal var event: ClickHandler?, internal var unhandled: 
   }
 }
 
+/** Configures [onEvent] and [onUnhandled] handlers for long clicks. */
 @MapInteractionDsl
 public class LongClickCallbackBuilder
 internal constructor(internal var event: ClickHandler?, internal var unhandled: ClickHandler?) {

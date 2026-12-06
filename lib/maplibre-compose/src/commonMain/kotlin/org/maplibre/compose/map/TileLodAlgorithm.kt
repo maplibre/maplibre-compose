@@ -47,6 +47,7 @@ public abstract class TileLodAlgorithm private constructor() {
       validate(scale, pitchThreshold, zoomShift)
     }
 
+    /** Mutable builder for [ScreenCenter]. */
     @MapOptionsDsl
     public class Builder internal constructor(from: ScreenCenter) {
       /** See [ScreenCenter.minRadius]. */
@@ -107,6 +108,7 @@ public abstract class TileLodAlgorithm private constructor() {
       validate(scale, pitchThreshold, zoomShift)
     }
 
+    /** Mutable builder for [CameraDistance]. */
     @MapOptionsDsl
     public class Builder internal constructor(from: CameraDistance) {
       /** See [CameraDistance.scale]. */

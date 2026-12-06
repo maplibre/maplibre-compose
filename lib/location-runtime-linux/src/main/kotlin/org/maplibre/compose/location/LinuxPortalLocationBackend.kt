@@ -76,6 +76,11 @@ internal constructor(
   private val portal: LinuxLocationPortal,
   coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : LocationProvider {
+  /**
+   * Creates a provider backed by the XDG Location portal.
+   *
+   * @param window Optional parent window for the portal permission dialog.
+   */
   public constructor(window: XdgPortalWindow? = null) : this(DbusLocationPortal(window))
 
   private val job = SupervisorJob(coroutineScope.coroutineContext[Job])
@@ -154,6 +159,11 @@ internal constructor(
     CoroutineScope(SupervisorJob() + Dispatchers.Default),
   private val ownsPortal: Boolean = true,
 ) : AutoCloseable {
+  /**
+   * Creates a permission requester backed by the XDG Location portal.
+   *
+   * @param window Optional parent window for the portal permission dialog.
+   */
   public constructor(window: XdgPortalWindow? = null) : this(DbusLocationPortal(window))
 
   /** Whether the XDG Location portal is installed. */

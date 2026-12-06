@@ -108,6 +108,7 @@ public fun MapOverlayScope.BasicPointerPinButton(
   }
 }
 
+/** Default values and style for [BasicPointerPinButton]. */
 public object PointerPinButtonDefaults {
   /** Reads over both light and dark basemaps, in the absence of a theme to draw colors from. */
   public val ContainerColor: Color = Color.White.copy(alpha = 0.9f)
@@ -116,9 +117,11 @@ public object PointerPinButtonDefaults {
 
   public val HoveredShadowElevation: Dp = 0.dp
 
+  /** Default visual style for [BasicPointerPinButton]. */
   public fun style(): PointerPinButtonStyle = PointerPinButtonStyle()
 }
 
+/** Visual styling for [BasicPointerPinButton]. */
 @Immutable
 public data class PointerPinButtonStyle(
   /** Color of the pin behind the content. */

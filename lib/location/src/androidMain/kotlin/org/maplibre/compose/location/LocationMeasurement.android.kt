@@ -12,6 +12,7 @@ import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.degrees
 import org.maplibre.spatialk.units.extensions.meters
 
+/** Converts this Android location to a [LocationMeasurement]. */
 public fun AndroidLocation.asMaplibreLocationMeasurement(): LocationMeasurement =
   LocationMeasurement(
     position =

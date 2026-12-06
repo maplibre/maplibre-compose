@@ -40,6 +40,7 @@ public sealed interface CameraAnimation {
 
     private constructor(builder: Builder) : this(builder.duration, builder.easing)
 
+    /** Mutable builder for [CameraAnimation.Ease]. */
     @MapOptionsDsl
     public class Builder internal constructor(from: Ease?) {
       /** See [Ease.duration]. */
@@ -97,6 +98,7 @@ public sealed interface CameraAnimation {
       require(speed > 0.0) { "Flight speed must be positive: $speed" }
     }
 
+    /** Mutable builder for [CameraAnimation.Fly]. */
     @MapOptionsDsl
     public class Builder internal constructor(from: Fly?) {
       /** See [Fly.duration]. */

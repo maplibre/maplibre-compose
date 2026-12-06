@@ -1,9 +1,11 @@
+import kotlinx.library.watchdog.WatchdogSeverity
 import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
   id("module-conventions")
   id("org.jetbrains.dokka")
+  id("org.jetbrains.kotlin.library.api-watchdog")
   id("maven-publish")
 }
 
@@ -20,6 +22,36 @@ listOf("org.jetbrains.kotlin.jvm", "org.jetbrains.kotlin.multiplatform").forEach
       }
     }
   }
+}
+
+apiWatchdog {
+  // Section 1: Java callers are not supported.
+  javaInterop { enabled.set(false) }
+
+  // Explicit departures in docs/src/content/docs/api-guidelines.md.
+  dataClassPublicApi.set(WatchdogSeverity.NONE)
+  exhaustivePublicApi.set(WatchdogSeverity.NONE)
+  statefulClassWithoutEquals.set(WatchdogSeverity.NONE)
+  statefulClassWithoutHashCode.set(WatchdogSeverity.NONE)
+
+  // Deferred for follow-up API review (#2017).
+  statefulClassWithoutToString.set(WatchdogSeverity.NONE)
+  openApiWithoutSubclassOptIn.set(WatchdogSeverity.NONE)
+  mutableCollectionPublicApi.set(WatchdogSeverity.NONE)
+  pairOrTriplePublicApi.set(WatchdogSeverity.NONE)
+  requiredParameterAfterOptional.set(WatchdogSeverity.NONE)
+  inconsistentParameterOrderInOverloads.set(WatchdogSeverity.NONE)
+  booleanParameterPublicApi.set(WatchdogSeverity.NONE)
+  nullableBooleanPublicApi.set(WatchdogSeverity.NONE)
+
+  undocumentedPublicApi.set(WatchdogSeverity.ERROR)
+  inlineFunctionWithLogic.set(WatchdogSeverity.ERROR)
+  functionTypeAliasPublicApi.set(WatchdogSeverity.ERROR)
+  subclassOptInWithoutMarkers.set(WatchdogSeverity.ERROR)
+  dslMarkerNoopTarget.set(WatchdogSeverity.ERROR)
+  dslMarkerWithoutExplicitTargets.set(WatchdogSeverity.ERROR)
+  dslMarkerNoopTypePosition.set(WatchdogSeverity.ERROR)
+  publicTypesMustBeTransitiveDependencies.set(true)
 }
 
 dokka {

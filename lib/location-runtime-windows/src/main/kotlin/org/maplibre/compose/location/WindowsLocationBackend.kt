@@ -37,6 +37,7 @@ public class WindowsLocationBackend : DesktopLocationBackend {
  */
 public class WindowsLocationProvider
 internal constructor(private val client: WindowsLocationClient) : LocationProvider {
+  /** Creates a provider backed by the Windows Runtime location API. */
   public constructor() : this(SystemWindowsLocationClient())
 
   private val requester = WindowsLocationPermissionRequester(client, ownsClient = false)
@@ -206,6 +207,7 @@ internal constructor(
   private val client: WindowsLocationClient,
   private val ownsClient: Boolean = true,
 ) : AutoCloseable {
+  /** Creates a permission requester backed by the Windows Runtime location API. */
   public constructor() : this(SystemWindowsLocationClient())
 
   /** Whether the process has a usable Windows Runtime location implementation. */

@@ -105,7 +105,7 @@ kotlin {
       api(project(":lib:location"))
       // Backend-independent MapLibre Native FFI binding; each platform supplies its runtime.
       api(libs.maplibre.nativeFfi)
-      implementation(libs.jetbrains.compose.foundation)
+      api(libs.jetbrains.compose.foundation)
       implementation(libs.jetbrains.compose.components.resources)
       implementation(libs.htmlConverterCompose)
       api(libs.lifecycle.runtime.compose)

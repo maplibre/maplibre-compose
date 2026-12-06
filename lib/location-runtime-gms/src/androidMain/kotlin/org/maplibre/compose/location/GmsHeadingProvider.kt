@@ -39,6 +39,7 @@ internal constructor(
   private val elapsedRealtimeNanos: () -> Long,
   private val executor: Executor = dispatcher.executor,
 ) : HeadingProvider {
+  /** Creates a provider backed by [orientationClient]. */
   public constructor(
     orientationClient: FusedOrientationProviderClient,
   ) : this(orientationClient, SystemClock::elapsedRealtimeNanos)

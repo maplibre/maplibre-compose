@@ -2,6 +2,7 @@ package org.maplibre.compose.source
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlin.reflect.KClass
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
@@ -103,19 +104,19 @@ internal class UnmodeledVectorSource(id: String, private val json: JsonObject) :
  * @throws IllegalStateException if the source is not a [T].
  */
 @Composable
-public inline fun <reified T : Source> getBaseSource(id: String): T? {
-  val source = baseSourceOrNull(id) ?: return null
-  check(source is T) {
-    "Base source '$id' is a ${source::class.simpleName}, not a ${T::class.simpleName}"
-  }
-  return source
-}
+public inline fun <reified T : Source> getBaseSource(id: String): T? =
+  baseSourceOrNull(id, T::class)
 
 @PublishedApi
 @Composable
-internal fun baseSourceOrNull(id: String): Source? {
+internal fun <T : Source> baseSourceOrNull(id: String, type: KClass<T>): T? {
   val node = LocalStyleNode.current
-  return remember(node, id) { node.getBaseSource(id) }
+  val source = remember(node, id) { node.getBaseSource(id) } ?: return null
+  check(type.isInstance(source)) {
+    "Base source '$id' is a ${source::class.simpleName}, not a ${type.simpleName}"
+  }
+  @Suppress("UNCHECKED_CAST")
+  return source as T
 }
 
 @Composable

@@ -210,6 +210,7 @@ internal constructor(
     validateZoomRange(minZoom, maxZoom)
   }
 
+  /** Mutable builder for [CustomGeometrySourceOptions]. */
   @MapOptionsDsl
   public class Builder internal constructor(from: CustomGeometrySourceOptions) {
     /** See [CustomGeometrySourceOptions.minZoom]. */
@@ -264,6 +265,7 @@ internal constructor(
     validateZoomRange(minZoom, maxZoom)
   }
 
+  /** Mutable builder for [CustomVectorTileSourceOptions]. */
   @MapOptionsDsl
   public class Builder internal constructor(from: CustomVectorTileSourceOptions) {
     /** See [CustomVectorTileSourceOptions.minZoom]. */

@@ -51,6 +51,7 @@ public sealed interface Anchor {
    * capture throws a [MapSnapshotException][org.maplibre.compose.map.MapSnapshotException].
    */
   public class Above private constructor(private val selector: LayerSelector) : Anchor {
+    /** Anchors over the highest base-style layer that [predicate] accepts. */
     public constructor(predicate: (LayerSummary) -> Boolean) : this(LayerSelector(predicate))
 
     /** Anchors over the base-style layer with the given [layerId]. */
@@ -77,6 +78,7 @@ public sealed interface Anchor {
    * [predicate] is called, and its exceptions fail the style content, as described for [Above].
    */
   public class Below private constructor(private val selector: LayerSelector) : Anchor {
+    /** Anchors under the lowest base-style layer that [predicate] accepts. */
     public constructor(predicate: (LayerSummary) -> Boolean) : this(LayerSelector(predicate))
 
     /** Anchors under the base-style layer with the given [layerId]. */

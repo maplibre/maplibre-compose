@@ -26,6 +26,7 @@ internal constructor(
 
   private constructor(builder: Builder) : this(builder.algorithm)
 
+  /** Mutable builder for [TileLodOptions]. */
   @MapOptionsDsl
   public class Builder internal constructor(from: TileLodOptions) {
     /** See [TileLodOptions.algorithm]. */

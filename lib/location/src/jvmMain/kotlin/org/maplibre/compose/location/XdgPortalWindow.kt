@@ -22,6 +22,10 @@ public sealed interface XdgPortalWindow {
    * support xdg-foreign.
    */
   public interface Wayland : XdgPortalWindow {
+    /**
+     * Exports an xdg-foreign handle for this window, passes it to [action], and releases it after
+     * [action] returns. Passes `null` when the compositor does not support xdg-foreign.
+     */
     public suspend fun <T> withXdgForeignHandle(action: suspend (String?) -> T): T
   }
 }

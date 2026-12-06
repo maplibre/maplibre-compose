@@ -50,6 +50,7 @@ public interface ScaleBarMeasure {
     upperBound: Length = 50000.kilometers,
   ) : ScaleBarMeasure {
 
+    /** Creates a measure from [units] with the default mantissas and bounds. */
     public constructor(vararg units: LengthUnit) : this(units.toSet())
 
     init {
@@ -105,6 +106,7 @@ public interface ScaleBarMeasure {
     }
   }
 
+  /** Metric scale bar measure using localized meters and kilometers. */
   public data object Metric : Default(Meters, Kilometers) {
     @Composable
     override fun getText(stop: Double, unit: LengthUnit): String {
@@ -119,6 +121,7 @@ public interface ScaleBarMeasure {
     }
   }
 
+  /** Imperial scale bar measure using localized feet and miles. */
   public data object FeetAndMiles : Default(Feet, Miles) {
     @Composable
     override fun getText(stop: Double, unit: LengthUnit): String {
@@ -133,6 +136,7 @@ public interface ScaleBarMeasure {
     }
   }
 
+  /** Imperial scale bar measure using localized yards and miles. */
   public data object YardsAndMiles : Default(Yards, Miles) {
     @Composable
     override fun getText(stop: Double, unit: LengthUnit): String {

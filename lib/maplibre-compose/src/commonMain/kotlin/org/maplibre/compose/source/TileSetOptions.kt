@@ -42,6 +42,7 @@ internal constructor(
     builder.attributionHtml,
   )
 
+  /** Mutable builder for [TileSetOptions]. */
   @MapOptionsDsl
   public class Builder internal constructor(from: TileSetOptions) {
     /** See [TileSetOptions.minZoom]. */

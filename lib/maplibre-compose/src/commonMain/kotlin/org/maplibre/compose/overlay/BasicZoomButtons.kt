@@ -188,6 +188,7 @@ private fun ZoomButton(
   }
 }
 
+/** Default values, icons, and style for [BasicZoomButtons]. */
 public object ZoomButtonsDefaults {
   /** Contrasts with both light and dark basemaps, in the absence of a theme to draw colors from. */
   public val ContainerColor: Color = Color.White.copy(alpha = 0.9f)
@@ -218,9 +219,11 @@ public object ZoomButtonsDefaults {
   /** The minus icon that the zoom-out button draws. */
   @Composable public fun zoomOutPainter(): Painter = painterResource(Res.drawable.remove)
 
+  /** Default visual style for [BasicZoomButtons]. */
   public fun style(): ZoomButtonsStyle = ZoomButtonsStyle()
 }
 
+/** Visual styling for [BasicZoomButtons]. */
 @Immutable
 public data class ZoomButtonsStyle(
   /** Color of the container behind the buttons. */

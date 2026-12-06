@@ -23,6 +23,7 @@ public expect class MapUiOptions {
 
   override fun toString(): String
 
+  /** Mutable builder for [MapUiOptions]. */
   @MapOptionsDsl
   public class Builder internal constructor(from: MapUiOptions) {
     public var loadColor: Color

@@ -12,6 +12,7 @@ import platform.CoreLocation.CLLocation
 import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.timeIntervalSinceNow
 
+/** Converts this Core Location reading to a [LocationMeasurement]. */
 public fun CLLocation.asMaplibreLocationMeasurement(): LocationMeasurement =
   LocationMeasurement(
     position =

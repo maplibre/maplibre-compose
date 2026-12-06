@@ -122,6 +122,7 @@ private constructor(
     }
   }
 
+  /** Mutable builder for [MapSnapshotRequest]. */
   @MapOptionsDsl
   public class Builder internal constructor() {
     /** See [MapSnapshotRequest.cameraPosition]. */

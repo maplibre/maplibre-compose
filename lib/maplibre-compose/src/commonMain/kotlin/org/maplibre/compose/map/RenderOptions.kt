@@ -29,6 +29,7 @@ public expect class RenderOptions {
 
   override fun toString(): String
 
+  /** Mutable builder for [RenderOptions]. */
   @MapOptionsDsl
   public class Builder internal constructor(from: RenderOptions) {
     public var maximumFps: Int?
