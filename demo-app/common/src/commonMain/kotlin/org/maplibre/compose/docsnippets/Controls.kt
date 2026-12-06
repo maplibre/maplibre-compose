@@ -2,14 +2,17 @@
 
 package org.maplibre.compose.docsnippets
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -90,7 +93,7 @@ fun MapWithZoomLabel() {
 // #endregion map-context
 
 @Composable
-fun LocationOverlay(position: Position) {
+fun LocationOverlay(position: Position, onShowSchedule: () -> Unit) {
   // #region placedAt
   MaplibreMap {
     include(MapOverlay.Default)
@@ -99,7 +102,14 @@ fun LocationOverlay(position: Position) {
         Modifier.placedAt(position, alignment = Alignment.BottomCenter).padding(bottom = 8.dp),
       shape = RoundedCornerShape(8.dp),
     ) {
-      Text("Next sailing 12:40", Modifier.padding(8.dp))
+      Row(
+        modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 6.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text("Next sailing 12:40")
+        FilledTonalButton(onClick = onShowSchedule) { Text("Schedule") }
+      }
     }
   }
   // #endregion placedAt

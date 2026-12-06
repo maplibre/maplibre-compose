@@ -1,0 +1,202 @@
+---
+import info from "../../../lib/maplibre-compose/src/commonMain/composeResources/drawable/info.xml?raw";
+import logo from "../../../lib/maplibre-compose/src/commonMain/composeResources/drawable/maplibre_logo.xml?raw";
+import CameraMotion from "./CameraMotion.astro";
+import MapDiagram from "./MapDiagram.astro";
+import MapTerrain from "./MapTerrain.astro";
+import { vectorPaths } from "./vector-paths";
+
+// A ferry dock where the horizontal street meets the river's west bank.
+const dock = [178, 121] as const;
+
+interface View {
+  cx: number;
+  cy: number;
+  scale: number;
+}
+
+const start: View = { cx: 208, cy: 92, scale: 1.48 };
+const end: View = { cx: 155, cy: 127, scale: 2.35 };
+
+const edgeHold = 600;
+const moveTime = 2400;
+const samples = 24;
+const duration = 2 * edgeHold + moveTime;
+
+const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const n = (value: number) => Number(value.toFixed(4));
+
+function cameraAt(progress: number): View {
+  const u = ease(progress);
+  return {
+    cx: start.cx + (end.cx - start.cx) * u,
+    cy: start.cy + (end.cy - start.cy) * u,
+    scale: start.scale * (end.scale / start.scale) ** u,
+  };
+}
+
+const mapOrigin = ({ cx, cy, scale }: View) => ({
+  tx: 160 - cx * scale,
+  ty: 120 - cy * scale,
+});
+
+const mapCssTransform = (view: View) => {
+  const { tx, ty } = mapOrigin(view);
+  return `translate(${n(tx)}px, ${n(ty)}px) scale(${n(view.scale)})`;
+};
+
+const dockPosition = (view: View) => {
+  const { tx, ty } = mapOrigin(view);
+  return [n(tx + dock[0] * view.scale), n(ty + dock[1] * view.scale)] as const;
+};
+
+const stops = [
+  { offset: 0, view: start },
+  ...Array.from({ length: samples + 1 }, (_, i) => ({
+    offset: (edgeHold + (moveTime * i) / samples) / duration,
+    view: cameraAt(i / samples),
+  })),
+  { offset: 1, view: end },
+];
+
+const mapFrames = stops.map(({ offset, view }) => ({
+  offset,
+  transform: mapCssTransform(view),
+}));
+
+const pinFrames = stops.map(({ offset, view }) => {
+  const [x, y] = dockPosition(view);
+  return { offset, transform: `translate(${x}px, ${y}px)` };
+});
+
+const [startX, startY] = dockPosition(start);
+
+const logoPaths = vectorPaths(logo);
+const infoPaths = vectorPaths(info, "#000");
+---
+
+<CameraMotion
+  label="Panning and zooming the map while a Compose card stays pinned above a riverbank location and corner controls stay fixed"
+  duration={duration}
+  easing="linear"
+>
+  <figure class="pinned-ui fit-diagram">
+    <MapDiagram
+      label="A Compose card showing Next sailing 12:40 and a Schedule button stays anchored above a dot on the riverbank as the map pans and zooms, while the MapLibre logo and info button stay in the bottom corners."
+    >
+      <g
+        slot="map"
+        style={`transform: ${mapCssTransform(start)}`}
+        data-camera-frames={JSON.stringify(mapFrames)}
+      >
+        <MapTerrain />
+      </g>
+
+      <g transform="translate(8 209)" set:html={logoPaths} />
+      <g
+        transform="translate(280 200) scale(.025)"
+        opacity=".75"
+        set:html={infoPaths}
+      />
+
+      <g
+        style={`transform: translate(${startX}px, ${startY}px)`}
+        data-camera-frames={JSON.stringify(pinFrames)}
+      >
+        <circle class="anchor-dot" r="4" />
+        <g class="pinned-card">
+          <rect
+            class="card-surface"
+            x="-90"
+            y="-42"
+            width="180"
+            height="34"
+            rx="8"
+          />
+          <text class="card-text" x="-80" y="-25" dominant-baseline="central">
+            Next sailing 12:40
+          </text>
+          <rect
+            class="card-button"
+            x="26"
+            y="-36"
+            width="58"
+            height="22"
+            rx="11"
+          />
+          <text
+            class="card-button-label"
+            x="55"
+            y="-25"
+            text-anchor="middle"
+            dominant-baseline="central"
+          >
+            Schedule
+          </text>
+        </g>
+      </g>
+    </MapDiagram>
+    <figcaption>
+      The card moves with its location at a fixed size while the corner controls
+      stay put.
+    </figcaption>
+  </figure>
+</CameraMotion>
+
+<style>
+.pinned-ui {
+  --pin-accent: #285daa;
+  --pin-ring: #ffffff;
+  --card-bg: #ffffff;
+  --card-border: rgb(17 23 37 / 0.14);
+  --card-text: #172033;
+  --card-button-bg: #dbe9ff;
+  --card-button-text: #285daa;
+  --card-shadow: rgb(17 23 37 / 0.2);
+}
+
+:global([data-theme="dark"]) .pinned-ui {
+  --pin-accent: #6da3f7;
+  --pin-ring: #172033;
+  --card-bg: #172033;
+  --card-border: rgb(244 248 255 / 0.18);
+  --card-text: #f4f8ff;
+  --card-button-bg: #264373;
+  --card-button-text: #dceaff;
+  --card-shadow: rgb(0 0 0 / 0.42);
+}
+
+.anchor-dot {
+  fill: var(--pin-accent);
+  stroke: var(--pin-ring);
+  stroke-width: 1.75;
+}
+
+.pinned-card {
+  filter: drop-shadow(0 2px 3px var(--card-shadow));
+}
+
+.card-surface {
+  fill: var(--card-bg);
+  stroke: var(--card-border);
+  stroke-width: 1;
+}
+
+.card-text {
+  fill: var(--card-text);
+  font-family: var(--sl-font);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.card-button {
+  fill: var(--card-button-bg);
+}
+
+.card-button-label {
+  fill: var(--card-button-text);
+  font-family: var(--sl-font);
+  font-size: 10px;
+  font-weight: 600;
+}
+</style>
