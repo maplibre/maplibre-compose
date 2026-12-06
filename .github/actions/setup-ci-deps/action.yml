@@ -137,14 +137,15 @@ runs:
         echo "key=${prefix}-${{ hashFiles('mise.toml', 'mise.lock') }}" >> "$GITHUB_OUTPUT"
 
     # Restored here rather than by mise-action, whose own cache is written mid-step
-    # and so varies by job. One job per runner label saves it.
+    # and so varies by job. One job per runner label saves it. On GitHub-hosted
+    # Windows runners, mise-action keeps mise on the workspace drive, D:.
     - name: Restore toolchains
       id: toolchains
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.local/share/mise
-          ~/AppData/Local/mise
+          D:/mise
         key: ${{ steps.toolchain-key.outputs.key }}
         restore-keys: |
           ${{ steps.toolchain-key.outputs.prefix }}-
@@ -160,7 +161,7 @@ runs:
         xcodebuild -version
 
     - name: Install toolchains
-      uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+      uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       env:
         # The postinstall hook installs Git hooks, which no CI job commits
         # through.
@@ -178,7 +179,7 @@ runs:
       with:
         path: |
           ~/.local/share/mise
-          ~/AppData/Local/mise
+          D:/mise
         key: ${{ steps.toolchain-key.outputs.key }}
 
     - name: Pin the pnpm store
