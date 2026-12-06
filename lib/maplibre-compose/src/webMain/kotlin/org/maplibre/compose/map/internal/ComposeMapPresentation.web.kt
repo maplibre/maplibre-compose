@@ -1,10 +1,11 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import org.maplibre.compose.map.MapPresentationOwnerToken
 import org.maplibre.compose.map.MapState
 
-@Composable internal actual fun mapPresentationHostIdentity(): Any = Unit
+@Composable @ReadOnlyComposable internal actual fun mapPresentationHostIdentity(): Any = Unit
 
 @Composable
 internal actual fun rememberComposeMapPresentation(
