@@ -110,7 +110,7 @@ class UnitArithmeticTest {
 
   @Test
   fun text_units_need_a_context_that_provides_a_scale() {
-    assertFailsWith<IllegalStateException> { styleJson(const(1.em)) }
+    assertFailsWith<IllegalArgumentException> { styleJson(const(1.em)) }
   }
 
   @Test
