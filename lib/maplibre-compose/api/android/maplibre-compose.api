@@ -3576,7 +3576,7 @@ public final class org/maplibre/compose/overlay/AttributionStyle {
 
 public final class org/maplibre/compose/overlay/BasicCompassButtonKt {
 	public static final fun BasicCompassButton-GHTll3U (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/CompassButtonStyle;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun BasicDisappearingCompassButton-nWy2Q6g (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/CompassButtonStyle;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Lkotlin/jvm/functions/Function1;DLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun BasicDisappearingCompassButton-AOBzx30 (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/CompassButtonStyle;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Lkotlin/jvm/functions/Function1;DLandroidx/compose/runtime/Composer;III)V
 }
 
 public final class org/maplibre/compose/overlay/BasicDisappearingScaleBarKt {

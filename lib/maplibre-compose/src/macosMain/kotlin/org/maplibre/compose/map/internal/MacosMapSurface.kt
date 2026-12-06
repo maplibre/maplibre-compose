@@ -29,8 +29,8 @@ internal fun MacosMapSurface(
   renderer: MapRenderer,
   unavailable: String?,
   maximumFps: Int?,
-  modifier: Modifier = Modifier,
   presentWindow: Boolean,
+  modifier: Modifier = Modifier,
 ) {
   if (unavailable != null) {
     DisposableEffect(unavailable) {

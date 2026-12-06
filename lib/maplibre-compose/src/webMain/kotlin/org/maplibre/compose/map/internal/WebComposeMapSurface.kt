@@ -28,8 +28,8 @@ import web.timers.setTimeout
 @Composable
 internal fun WebComposeMapSurface(
   renderer: MapRenderer,
-  modifier: Modifier = Modifier,
   presentFrames: Boolean,
+  modifier: Modifier = Modifier,
 ) {
   var physicalSize by remember { mutableStateOf(IntSize.Zero) }
   val target = rememberWebGLRenderTarget(physicalSize)

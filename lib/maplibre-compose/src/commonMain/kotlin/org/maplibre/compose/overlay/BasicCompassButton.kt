@@ -141,6 +141,7 @@ public fun BasicCompassButton(
 @Composable
 public fun BasicDisappearingCompassButton(
   modifier: Modifier = Modifier,
+  contentModifier: Modifier = Modifier,
   onClick: () -> Unit = {},
   style: CompassButtonStyle = CompassDefaults.style(),
   contentDescription: String = CompassDefaults.contentDescription(),
@@ -152,7 +153,6 @@ public fun BasicDisappearingCompassButton(
   exitTransition: ExitTransition = fadeOut(),
   getHomeUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(bearing = 0.0, pitch = 0.0) },
   slop: Double = 0.5,
-  contentModifier: Modifier = Modifier,
 ) {
   val mapState =
     checkNotNull(LocalMapState.current) {

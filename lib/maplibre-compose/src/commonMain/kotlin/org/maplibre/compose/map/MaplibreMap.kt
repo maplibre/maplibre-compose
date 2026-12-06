@@ -71,7 +71,7 @@ public fun MaplibreMap(
     )
   key(state, presentationHostIdentity) {
     val presentation = rememberComposeMapPresentation(state, presentationOwner, mapViewOptions)
-    MapInputHost(modifier.fillMaxSize(), state, mapViewOptions, presentation) {
+    MapInputHost(state, mapViewOptions, presentation, modifier.fillMaxSize()) {
       MapOverlayHost(
         overlay = overlay,
         mapState = state,

@@ -14,7 +14,9 @@ internal actual fun rememberComposeMapPresentation(
 ): ComposeMapPresentation? =
   rememberEngineComposeMapPresentation(
     renderBackend = MapRenderBackend.OpenGl,
-    surface = ::WebComposeMapSurface,
+    surface = { renderer, surfaceModifier, presentFrames ->
+      WebComposeMapSurface(renderer, presentFrames, surfaceModifier)
+    },
     state = state,
     presentationOwner = presentationOwner,
     options = options,

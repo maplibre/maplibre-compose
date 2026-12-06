@@ -78,6 +78,7 @@ public fun CompassButton(
 @Composable
 public fun DisappearingCompassButton(
   modifier: Modifier = Modifier,
+  contentModifier: Modifier = Modifier,
   onClick: () -> Unit = {},
   colors: ButtonColors = ButtonDefaults.elevatedButtonColors(),
   contentDescription: String = CompassDefaults.contentDescription(),
@@ -90,7 +91,6 @@ public fun DisappearingCompassButton(
   exitTransition: ExitTransition = fadeOut(),
   getHomeUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(bearing = 0.0, pitch = 0.0) },
   slop: Double = 0.5,
-  contentModifier: Modifier = Modifier,
 ) {
   BasicDisappearingCompassButton(
     modifier = modifier,
