@@ -1,5 +1,6 @@
 package org.maplibre.compose.map.internal
 
+import kotlin.time.Duration
 import kotlinx.io.files.Path
 import org.maplibre.compose.testing.RgbaPixel
 
@@ -43,6 +44,22 @@ internal expect fun pathOfFileUrl(url: String): Path
  * rather than answered or left hanging.
  */
 internal expect fun unusedLoopbackPort(): Int
+
+/**
+ * Runs [block] on the calling thread under a hang watchdog.
+ *
+ * A test thread that is blocked in a GPU or native call ignores coroutine cancellation, so the
+ * `runTest` timeout cannot end it, and the whole test process waits. If [block] is still running
+ * after [dumpAfter], the watchdog prints every thread's stack to standard error. If it is still
+ * running after [haltAfter], the watchdog prints the stacks again and ends the test process, so the
+ * hung test fails its run instead of holding it until the CI job times out. Where the platform
+ * cannot list threads, [block] runs without a watchdog.
+ */
+internal expect fun <T> withHangWatchdog(
+  dumpAfter: Duration,
+  haltAfter: Duration,
+  block: () -> T,
+): T
 
 /**
  * Platform/backend mechanics underneath the shared real-map fixture.
