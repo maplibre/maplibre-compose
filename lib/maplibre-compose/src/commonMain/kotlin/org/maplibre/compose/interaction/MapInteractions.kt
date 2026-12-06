@@ -49,15 +49,18 @@ private constructor(
       "featureRows" to callbacks.features.map { "${it.layerIds}@${it.interactions.hitPadding}" },
     )
 
+  /** Mutable builder for [MapInteractions]. */
   @MapInteractionDsl
   public class Builder internal constructor(from: MapInteractions) {
     internal val cameraBuilder = CameraBuilder(from.camera)
     internal val callbacksBuilder = InteractionCallbacksBuilder(from.callbacks)
 
+    /** Configures camera gesture, mouse, and keyboard controls. */
     public fun camera(block: CameraBuilder.() -> Unit) {
       cameraBuilder.apply(block)
     }
 
+    /** Configures map-wide click callbacks and feature click rows. */
     public fun callbacks(block: InteractionCallbacksBuilder.() -> Unit) {
       callbacksBuilder.apply(block)
     }

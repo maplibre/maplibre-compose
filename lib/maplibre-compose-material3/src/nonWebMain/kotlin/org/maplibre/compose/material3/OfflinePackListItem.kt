@@ -162,6 +162,7 @@ internal fun ConfirmedOfflinePackSwipeToDelete(
   }
 }
 
+/** Default slots and formatting helpers for [OfflinePackListItem]. */
 public object OfflinePackListItemDefaults {
   /**
    * The default leading content for an [OfflinePackListItem]. It includes a

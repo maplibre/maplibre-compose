@@ -165,6 +165,7 @@ import org.maplibre.compose.expression.value.ExpressionValue
  *   [options][org.maplibre.compose.expression.dsl.options] arguments
  */
 public sealed interface Expression<out T : ExpressionValue?> : CallArgument {
+  /** Reinterprets this expression's static value type as [X] without changing the expression. */
   @Suppress("UNCHECKED_CAST")
   public fun <X : ExpressionValue?> cast(): Expression<X> = this as Expression<X>
 }

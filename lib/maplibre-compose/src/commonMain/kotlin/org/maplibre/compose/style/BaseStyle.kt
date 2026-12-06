@@ -32,8 +32,10 @@ public sealed interface BaseStyle {
   @Immutable
   public data class Json(public val json: String) : BaseStyle {
 
+    /** Creates a style from a serialized [JsonObject]. */
     public constructor(json: JsonObject) : this(json.toString())
 
+    /** Creates a style by building a [JsonObject] with [builderAction]. */
     public constructor(
       builderAction: JsonObjectBuilder.() -> Unit,
     ) : this(buildJsonObject(builderAction))

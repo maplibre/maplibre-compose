@@ -237,6 +237,7 @@ private fun ScaleBarLabels(
   }
 }
 
+/** Default colors, sizing, and measurement selection for [BasicScaleBar]. */
 public object ScaleBarDefaults {
   /** Default content color for light and dark basemaps. */
   public val ContentColor: Color = Color.Black.copy(alpha = 0.75f)

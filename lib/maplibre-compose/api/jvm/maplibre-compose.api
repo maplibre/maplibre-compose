@@ -4197,7 +4197,7 @@ public abstract interface class org/maplibre/compose/source/SourceHandle {
 }
 
 public final class org/maplibre/compose/source/SourceKt {
-	public static final fun baseSourceOrNull (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/source/Source;
+	public static final fun baseSourceOrNull (Ljava/lang/String;Lkotlin/reflect/KClass;Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/source/Source;
 }
 
 public final class org/maplibre/compose/source/SourceVolatilityKt {

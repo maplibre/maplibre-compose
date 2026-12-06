@@ -419,8 +419,6 @@ public fun MapButton(
   that the library calls later. DSL builder blocks and blocks that run before
   the function returns, such as `withMapHandle { }`, may use a receiver.
 - Name the callback parameters of composables `onX`.
-- Declare every named callback type as a `fun interface`, not a typealias, so
-  that they're consistent and each has its own KDoc.
 - Name a builder function that sets a handler `onX`, as Compose does with
   `onDispose`. Calling it again replaces the handler.
 - Make a callback that may wait on I/O a `suspend` function.
@@ -455,8 +453,6 @@ interactions {
 }
 
 // Don't
-public typealias MissingImageResolver = suspend (id: String) -> ResolvedStyleImage?
-
 interactions {
   onClick { // `this` is the event
     select(hits.first().feature)
@@ -571,8 +567,6 @@ val uptimeMillis: Long // plain number, unit in the name
 
 ## 11. Documentation
 
-- Write KDoc for every public declaration, except overrides that add nothing.
-  [[3]](https://kotlinlang.org/docs/coding-conventions.html#coding-conventions-for-libraries)
 - Write KDoc as the contract: behavior, parameters, return values, lifecycle,
   threading, and platform limits. Don't describe how it's implemented.
 - Start with one sentence that says what the declaration does, without restating

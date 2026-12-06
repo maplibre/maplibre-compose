@@ -33,6 +33,7 @@ public data class HeadingRequest internal constructor(public val minimumInterval
     }
   }
 
+  /** Mutable builder for [HeadingRequest]. */
   public class Builder internal constructor(from: HeadingRequest) {
     /** See [HeadingRequest.minimumInterval]. */
     public var minimumInterval: Duration = from.minimumInterval

@@ -227,6 +227,10 @@ public fun BasicAttributionLinks(
 public fun MapStyleState.attributions(): List<String> =
   sources.map { it.attributionHtml }.filter { it.isNotEmpty() }.distinct()
 
+/**
+ * Default values, icons, and styles for [BasicExpandingAttributionButton] and
+ * [BasicAttributionLinks].
+ */
 public object AttributionDefaults {
   /** Reads over both light and dark basemaps, in the absence of a theme to draw colors from. */
   public val ContainerColor: Color = Color.White.copy(alpha = 0.75f)
@@ -266,6 +270,7 @@ public object AttributionDefaults {
       BasicAttributionLinks(attributions, textStyle = textStyle)
     }
 
+  /** Default style when the attribution pill is expanded. */
   public fun expandedStyle(): AttributionStyle =
     AttributionStyle(containerColor = ContainerColor, contentColor = ContentColor)
 
@@ -281,6 +286,7 @@ public object AttributionDefaults {
   public val collapse: (Alignment) -> ExitTransition = { shrinkOut(shrinkTowards = it) }
 }
 
+/** Visual styling for [BasicExpandingAttributionButton]. */
 @Immutable
 public data class AttributionStyle(
   /** Color of the attribution container. */

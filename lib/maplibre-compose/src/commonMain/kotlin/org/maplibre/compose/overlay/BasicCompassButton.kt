@@ -209,6 +209,9 @@ public fun BasicDisappearingCompassButton(
   }
 }
 
+/**
+ * Default values, icon, and style for [BasicCompassButton] and [BasicDisappearingCompassButton].
+ */
 public object CompassDefaults {
   /** Reads over both light and dark basemaps, in the absence of a theme to draw colors from. */
   public val ContainerColor: Color = Color.White.copy(alpha = 0.9f)
@@ -223,9 +226,11 @@ public object CompassDefaults {
   /** The two-tone needle that points north. */
   @Composable public fun needlePainter(): Painter = painterResource(Res.drawable.compass_needle)
 
+  /** Default visual style for [BasicCompassButton]. */
   public fun style(): CompassButtonStyle = CompassButtonStyle()
 }
 
+/** Visual styling for [BasicCompassButton]. */
 @Immutable
 public data class CompassButtonStyle(
   /** Color of the button behind the needle. */

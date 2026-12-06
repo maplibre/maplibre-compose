@@ -57,6 +57,7 @@ internal constructor(
   private val dispatcher: CoroutineContext = Dispatchers.Main,
   private val ioDispatcher: CoroutineContext = Dispatchers.IO,
 ) : LocationProvider {
+  /** Creates a provider backed by Core Location. */
   public constructor() : this(SystemCoreLocationClient())
 
   private val job = SupervisorJob()
@@ -232,6 +233,7 @@ internal constructor(
  */
 public class MacosLocationPermissionRequester
 internal constructor(private val client: CoreLocationClient) : AutoCloseable {
+  /** Creates a permission requester backed by Core Location. */
   public constructor() : this(SystemCoreLocationClient())
 
   /** Whether the process has a usable Core Location implementation. */

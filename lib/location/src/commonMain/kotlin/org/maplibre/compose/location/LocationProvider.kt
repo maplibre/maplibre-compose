@@ -151,6 +151,7 @@ internal constructor(
     }
   }
 
+  /** Mutable builder for [LocationRequest]. */
   public class Builder internal constructor(from: LocationRequest) {
     /** See [LocationRequest.accuracy]. */
     public var accuracy: LocationAccuracy = from.accuracy

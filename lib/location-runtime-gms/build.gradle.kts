@@ -30,7 +30,7 @@ kotlin {
     commonMain.dependencies { api(project(":lib:location")) }
 
     androidMain.dependencies {
-      implementation(libs.playServices.location)
+      api(libs.playServices.location)
       implementation(libs.kotlinx.coroutines.playServices)
     }
 

@@ -47,7 +47,7 @@ kotlin {
 
   sourceSets {
     commonMain.dependencies {
-      implementation(libs.jetbrains.compose.material3)
+      api(libs.jetbrains.compose.material3)
       implementation(libs.jetbrains.compose.components.resources)
       implementation(libs.bytesize)
       api(project(":lib:maplibre-compose"))

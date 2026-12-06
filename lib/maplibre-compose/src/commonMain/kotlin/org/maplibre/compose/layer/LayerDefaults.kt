@@ -11,6 +11,7 @@ import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.ListValue
 import org.maplibre.compose.expression.value.StringValue
 
+/** Default style expressions used by layer composables. */
 public object LayerDefaults {
   public val HeatmapColors: Expression<ColorValue> =
     interpolate(

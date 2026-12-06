@@ -43,6 +43,7 @@ internal constructor(
   private val isHeadingAvailable: () -> Boolean,
   private val coroutineContext: CoroutineContext,
 ) : HeadingProvider {
+  /** Creates a provider backed by Core Location heading updates on the main dispatcher. */
   public constructor() : this({ CLLocationManager.headingAvailable() }, Dispatchers.Main)
 
   override fun updates(request: HeadingRequest): Flow<HeadingEvent> = callbackFlow {

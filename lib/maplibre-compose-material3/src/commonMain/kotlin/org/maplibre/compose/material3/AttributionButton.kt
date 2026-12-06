@@ -95,6 +95,7 @@ public fun AttributionLinks(
   )
 }
 
+/** Default values and styles for [ExpandingAttributionButton] and [AttributionLinks]. */
 public object AttributionButtonDefaults {
   public val button: @Composable (onClick: () -> Unit) -> Unit = { onClick ->
     IconButton(
@@ -141,6 +142,7 @@ public object AttributionButtonDefaults {
       )
     }
 
+  /** Default link styling for [AttributionLinks] using the current Material 3 color scheme. */
   @Composable
   public fun linkStyles(): TextLinkStyles =
     TextLinkStyles(
