@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -481,6 +482,7 @@ internal class EngineGestureInput(
     keys.onSample(
       event.key,
       event.type,
+      typed = event.utf16CodePoint,
       shift = event.isShiftPressed,
       other = event.isCtrlPressed || event.isAltPressed || event.isMetaPressed,
     )
@@ -493,13 +495,19 @@ internal class EngineGestureInput(
   private fun center(): ScreenPoint = target.viewportCenter()
 
   /**
-   * Arrows pan, and with Shift turn and tilt; plus and minus zoom. Enter engages the map for keys,
-   * and Escape or Back disengages it. Each press of a camera key, and each of its repeats, sends
-   * one step as a discrete delta, which the recognizer eases; a quick run of them merges into one
-   * ease that speeds up.
+   * Arrows pan, and with Shift turn and tilt; the keys that type `+` and `-` zoom. Enter engages
+   * the map for keys, and Escape or Back disengages it. Each press of a camera key, and each of its
+   * repeats, sends one step as a discrete delta, which the recognizer eases; a quick run of them
+   * merges into one ease that speeds up.
    */
   private inner class KeyInput {
-    fun onSample(key: Key, type: KeyEventType, shift: Boolean, other: Boolean): Boolean {
+    fun onSample(
+      key: Key,
+      type: KeyEventType,
+      typed: Int,
+      shift: Boolean,
+      other: Boolean,
+    ): Boolean {
       // Releases close an existing claim.
       if (type == KeyEventType.KeyUp) {
         if (key !in focus.claimedKeys) return false
@@ -509,7 +517,7 @@ internal class EngineGestureInput(
       if (type != KeyEventType.KeyDown) return false
       val previous = focus.claimedKeys[key]
       if (key in focus.claimedKeys && previous == null) return true
-      val action = previous ?: action(key, shift, other) ?: return false
+      val action = previous ?: action(key, typed, shift, other) ?: return false
       // A camera key that the recognizer doesn't use, as when its movement is off, stays unclaimed.
       val consumed =
         when (action) {
@@ -523,22 +531,19 @@ internal class EngineGestureInput(
       return true
     }
 
-    private fun action(key: Key, shift: Boolean, other: Boolean): KeyAction? {
+    private fun action(key: Key, typed: Int, shift: Boolean, other: Boolean): KeyAction? {
       if (other) return null
       return when (key) {
         Key.DirectionLeft -> if (shift) CameraAction.RotateLeft else CameraAction.PanLeft
         Key.DirectionRight -> if (shift) CameraAction.RotateRight else CameraAction.PanRight
         Key.DirectionUp -> if (shift) CameraAction.PitchUp else CameraAction.PanUp
         Key.DirectionDown -> if (shift) CameraAction.PitchDown else CameraAction.PanDown
-        Key.Plus,
-        Key.Equals -> CameraAction.ZoomIn
-        Key.Minus -> CameraAction.ZoomOut.takeIf { !shift }
         Key.Enter,
         Key.NumPadEnter,
         Key.DirectionCenter -> FocusAction.Engage.takeIf { !shift }
         Key.Escape -> FocusAction.Disengage
         Key.Back -> FocusAction.Back
-        else -> null
+        else -> zoomKeyAction(key, typed, shift)
       }
     }
 
@@ -570,6 +575,37 @@ internal class EngineGestureInput(
 
   private fun ScreenPoint.toDp(): DpOffset = DpOffset(x.toFloat().dp, y.toFloat().dp)
 }
+
+/**
+ * Returns the zoom step of a key press, or null when the key doesn't zoom.
+ *
+ * Each keyboard layout puts `+` and `-` on different keys, and a [Key] is a position on the
+ * keyboard on some platforms and the layout's own key on others. So [typed], the event's
+ * `utf16CodePoint`, decides: `+` zooms in and `-` zooms out, on the main keys and the numpad. `=`
+ * without Shift also zooms in, for the layouts that type `+` with Shift on that key. An event that
+ * reports no character goes by its [key].
+ */
+internal fun zoomKeyAction(key: Key, typed: Int, shift: Boolean): CameraAction? {
+  // The browser reports a key that types nothing as its legacy key code, and Insert's is `-`.
+  if (key == Key.Insert) return null
+  return when (typed) {
+    '+'.code -> CameraAction.ZoomIn
+    '='.code -> CameraAction.ZoomIn.takeIf { !shift }
+    '-'.code -> CameraAction.ZoomOut
+    0,
+    AwtCharUndefined ->
+      when (key) {
+        Key.Plus,
+        Key.Equals -> CameraAction.ZoomIn
+        Key.Minus -> CameraAction.ZoomOut.takeIf { !shift }
+        else -> null
+      }
+    else -> null
+  }
+}
+
+/** The character of an AWT key event that types nothing, `KeyEvent.CHAR_UNDEFINED`. */
+private const val AwtCharUndefined = 0xFFFF
 
 /** Zoom levels per dp of wheel scrolling. */
 private const val ScrollZoomPerDp = 1.0 / 300.0
