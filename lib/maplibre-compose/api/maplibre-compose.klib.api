@@ -53,6 +53,10 @@ final enum class org.maplibre.compose.location/BearingUpdate : kotlin/Enum<org.m
     final fun values(): kotlin/Array<org.maplibre.compose.location/BearingUpdate> // org.maplibre.compose.location/BearingUpdate.values|values#static(){}[0]
 }
 
+abstract fun interface org.maplibre.compose.location/LocationChangeHandler { // org.maplibre.compose.location/LocationChangeHandler|null[0]
+    abstract suspend fun onLocationChange(org.maplibre.compose.location/LocationChange) // org.maplibre.compose.location/LocationChangeHandler.onLocationChange|onLocationChange(org.maplibre.compose.location.LocationChange){}[0]
+}
+
 abstract fun interface org.maplibre.compose.logging/MapLogger { // org.maplibre.compose.logging/MapLogger|null[0]
     open val minLevel // org.maplibre.compose.logging/MapLogger.minLevel|{}minLevel[0]
         open fun <get-minLevel>(): org.maplibre.compose.logging/MapLogLevel // org.maplibre.compose.logging/MapLogger.minLevel.<get-minLevel>|<get-minLevel>(){}[0]
@@ -495,15 +499,6 @@ sealed interface org.maplibre.compose.location/HeadingTrackingStatus { // org.ma
         final fun hashCode(): kotlin/Int // org.maplibre.compose.location/HeadingTrackingStatus.Tracking.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // org.maplibre.compose.location/HeadingTrackingStatus.Tracking.toString|toString(){}[0]
     }
-}
-
-sealed interface org.maplibre.compose.location/LocationChangeScope { // org.maplibre.compose.location/LocationChangeScope|null[0]
-    abstract val currentHeading // org.maplibre.compose.location/LocationChangeScope.currentHeading|{}currentHeading[0]
-        abstract fun <get-currentHeading>(): org.maplibre.compose.location/HeadingMeasurement? // org.maplibre.compose.location/LocationChangeScope.currentHeading.<get-currentHeading>|<get-currentHeading>(){}[0]
-    abstract val currentLocation // org.maplibre.compose.location/LocationChangeScope.currentLocation|{}currentLocation[0]
-        abstract fun <get-currentLocation>(): org.maplibre.compose.location/LocationMeasurement // org.maplibre.compose.location/LocationChangeScope.currentLocation.<get-currentLocation>|<get-currentLocation>(){}[0]
-    abstract val previousLocation // org.maplibre.compose.location/LocationChangeScope.previousLocation|{}previousLocation[0]
-        abstract fun <get-previousLocation>(): org.maplibre.compose.location/LocationMeasurement? // org.maplibre.compose.location/LocationChangeScope.previousLocation.<get-previousLocation>|<get-previousLocation>(){}[0]
 }
 
 sealed interface org.maplibre.compose.location/LocationTrackingStatus { // org.maplibre.compose.location/LocationTrackingStatus|null[0]
@@ -1570,6 +1565,22 @@ final class org.maplibre.compose.layer/LocationPuckStyle { // org.maplibre.compo
         final val Standard // org.maplibre.compose.layer/LocationPuckStyle.Companion.Standard|{}Standard[0]
             final fun <get-Standard>(): org.maplibre.compose.layer/LocationPuckStyle // org.maplibre.compose.layer/LocationPuckStyle.Companion.Standard.<get-Standard>|<get-Standard>(){}[0]
     }
+}
+
+final class org.maplibre.compose.location/LocationChange { // org.maplibre.compose.location/LocationChange|null[0]
+    final val currentHeading // org.maplibre.compose.location/LocationChange.currentHeading|{}currentHeading[0]
+        final fun <get-currentHeading>(): org.maplibre.compose.location/HeadingMeasurement? // org.maplibre.compose.location/LocationChange.currentHeading.<get-currentHeading>|<get-currentHeading>(){}[0]
+    final val currentLocation // org.maplibre.compose.location/LocationChange.currentLocation|{}currentLocation[0]
+        final fun <get-currentLocation>(): org.maplibre.compose.location/LocationMeasurement // org.maplibre.compose.location/LocationChange.currentLocation.<get-currentLocation>|<get-currentLocation>(){}[0]
+    final val previousLocation // org.maplibre.compose.location/LocationChange.previousLocation|{}previousLocation[0]
+        final fun <get-previousLocation>(): org.maplibre.compose.location/LocationMeasurement? // org.maplibre.compose.location/LocationChange.previousLocation.<get-previousLocation>|<get-previousLocation>(){}[0]
+
+    final fun component1(): org.maplibre.compose.location/LocationMeasurement? // org.maplibre.compose.location/LocationChange.component1|component1(){}[0]
+    final fun component2(): org.maplibre.compose.location/LocationMeasurement // org.maplibre.compose.location/LocationChange.component2|component2(){}[0]
+    final fun component3(): org.maplibre.compose.location/HeadingMeasurement? // org.maplibre.compose.location/LocationChange.component3|component3(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.location/LocationChange.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // org.maplibre.compose.location/LocationChange.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.location/LocationChange.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.location/LocationState { // org.maplibre.compose.location/LocationState|null[0]
@@ -3695,6 +3706,7 @@ final val org.maplibre.compose.location/org_maplibre_compose_location_HeadingTra
 final val org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Stopped$stableprop // org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Stopped$stableprop|#static{}org_maplibre_compose_location_HeadingTrackingStatus_Stopped$stableprop[0]
 final val org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Tracking$stableprop // org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Tracking$stableprop|#static{}org_maplibre_compose_location_HeadingTrackingStatus_Tracking$stableprop[0]
 final val org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Unavailable$stableprop // org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Unavailable$stableprop|#static{}org_maplibre_compose_location_HeadingTrackingStatus_Unavailable$stableprop[0]
+final val org.maplibre.compose.location/org_maplibre_compose_location_LocationChange$stableprop // org.maplibre.compose.location/org_maplibre_compose_location_LocationChange$stableprop|#static{}org_maplibre_compose_location_LocationChange$stableprop[0]
 final val org.maplibre.compose.location/org_maplibre_compose_location_LocationState$stableprop // org.maplibre.compose.location/org_maplibre_compose_location_LocationState$stableprop|#static{}org_maplibre_compose_location_LocationState$stableprop[0]
 final val org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Starting$stableprop // org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Starting$stableprop|#static{}org_maplibre_compose_location_LocationTrackingStatus_Starting$stableprop[0]
 final val org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Stopped$stableprop // org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Stopped$stableprop|#static{}org_maplibre_compose_location_LocationTrackingStatus_Stopped$stableprop[0]
@@ -4117,11 +4129,12 @@ final fun org.maplibre.compose.layer/org_maplibre_compose_layer_LayerProperties$
 final fun org.maplibre.compose.layer/org_maplibre_compose_layer_LayerPropertyCache_Entry$stableprop_getter(): kotlin/Int // org.maplibre.compose.layer/org_maplibre_compose_layer_LayerPropertyCache_Entry$stableprop_getter|org_maplibre_compose_layer_LayerPropertyCache_Entry$stableprop_getter(){}[0]
 final fun org.maplibre.compose.layer/org_maplibre_compose_layer_LayerSummary$stableprop_getter(): kotlin/Int // org.maplibre.compose.layer/org_maplibre_compose_layer_LayerSummary$stableprop_getter|org_maplibre_compose_layer_LayerSummary$stableprop_getter(){}[0]
 final fun org.maplibre.compose.layer/org_maplibre_compose_layer_LocationPuckStyle$stableprop_getter(): kotlin/Int // org.maplibre.compose.layer/org_maplibre_compose_layer_LocationPuckStyle$stableprop_getter|org_maplibre_compose_layer_LocationPuckStyle$stableprop_getter(){}[0]
-final fun org.maplibre.compose.location/LocationTrackingEffect(org.maplibre.compose.location/LocationState, kotlin/Boolean, kotlin/Boolean, kotlin.coroutines/SuspendFunction1<org.maplibre.compose.location/LocationChangeScope, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // org.maplibre.compose.location/LocationTrackingEffect|LocationTrackingEffect(org.maplibre.compose.location.LocationState;kotlin.Boolean;kotlin.Boolean;kotlin.coroutines.SuspendFunction1<org.maplibre.compose.location.LocationChangeScope,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun org.maplibre.compose.location/LocationTrackingEffect(org.maplibre.compose.location/LocationState, kotlin/Boolean, kotlin/Boolean, org.maplibre.compose.location/LocationChangeHandler, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // org.maplibre.compose.location/LocationTrackingEffect|LocationTrackingEffect(org.maplibre.compose.location.LocationState;kotlin.Boolean;kotlin.Boolean;org.maplibre.compose.location.LocationChangeHandler;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Starting$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Starting$stableprop_getter|org_maplibre_compose_location_HeadingTrackingStatus_Starting$stableprop_getter(){}[0]
 final fun org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Stopped$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Stopped$stableprop_getter|org_maplibre_compose_location_HeadingTrackingStatus_Stopped$stableprop_getter(){}[0]
 final fun org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Tracking$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Tracking$stableprop_getter|org_maplibre_compose_location_HeadingTrackingStatus_Tracking$stableprop_getter(){}[0]
 final fun org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Unavailable$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_HeadingTrackingStatus_Unavailable$stableprop_getter|org_maplibre_compose_location_HeadingTrackingStatus_Unavailable$stableprop_getter(){}[0]
+final fun org.maplibre.compose.location/org_maplibre_compose_location_LocationChange$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_LocationChange$stableprop_getter|org_maplibre_compose_location_LocationChange$stableprop_getter(){}[0]
 final fun org.maplibre.compose.location/org_maplibre_compose_location_LocationState$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_LocationState$stableprop_getter|org_maplibre_compose_location_LocationState$stableprop_getter(){}[0]
 final fun org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Starting$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Starting$stableprop_getter|org_maplibre_compose_location_LocationTrackingStatus_Starting$stableprop_getter(){}[0]
 final fun org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Stopped$stableprop_getter(): kotlin/Int // org.maplibre.compose.location/org_maplibre_compose_location_LocationTrackingStatus_Stopped$stableprop_getter|org_maplibre_compose_location_LocationTrackingStatus_Stopped$stableprop_getter(){}[0]
@@ -4302,7 +4315,7 @@ final fun org.maplibre.compose.style/org_maplibre_compose_style_StyleSources$sta
 final fun org.maplibre.compose.style/org_maplibre_compose_style_StyleTransition$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_StyleTransition$stableprop_getter|org_maplibre_compose_style_StyleTransition$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style/org_maplibre_compose_style_TransitionOptions$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_TransitionOptions$stableprop_getter|org_maplibre_compose_style_TransitionOptions$stableprop_getter(){}[0]
 final inline fun <#A: reified org.maplibre.compose.source/Source> org.maplibre.compose.source/getBaseSource(kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): #A? // org.maplibre.compose.source/getBaseSource|getBaseSource(kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){0§<org.maplibre.compose.source.Source>}[0]
-final suspend fun (org.maplibre.compose.location/LocationChangeScope).org.maplibre.compose.location/updateCamera(org.maplibre.compose.map/MapState, org.maplibre.compose.camera/CameraAnimation? = ..., org.maplibre.compose.location/BearingUpdate = ...) // org.maplibre.compose.location/updateCamera|updateCamera@org.maplibre.compose.location.LocationChangeScope(org.maplibre.compose.map.MapState;org.maplibre.compose.camera.CameraAnimation?;org.maplibre.compose.location.BearingUpdate){}[0]
+final suspend fun (org.maplibre.compose.location/LocationChange).org.maplibre.compose.location/updateCamera(org.maplibre.compose.map/MapState, org.maplibre.compose.camera/CameraAnimation? = ..., org.maplibre.compose.location/BearingUpdate = ...) // org.maplibre.compose.location/updateCamera|updateCamera@org.maplibre.compose.location.LocationChange(org.maplibre.compose.map.MapState;org.maplibre.compose.camera.CameraAnimation?;org.maplibre.compose.location.BearingUpdate){}[0]
 final suspend fun <#A: kotlin/Any?> (org.maplibre.compose.map/MapState).org.maplibre.compose.map/withMapHandle(kotlin/Function1<org.maplibre.compose.map/MapHandleScope, #A>): #A // org.maplibre.compose.map/withMapHandle|withMapHandle@org.maplibre.compose.map.MapState(kotlin.Function1<org.maplibre.compose.map.MapHandleScope,0:0>){0§<kotlin.Any?>}[0]
 
 // Targets: [apple]

@@ -14,7 +14,7 @@ import org.maplibre.spatialk.units.extensions.inDegrees
  *   one.
  * @param updateBearing determines how the bearing affects the camera state.
  */
-public suspend fun LocationChangeScope.updateCamera(
+public suspend fun LocationChange.updateCamera(
   mapState: MapState,
   animation: CameraAnimation? = CameraAnimation.Ease.Standard,
   updateBearing: BearingUpdate = BearingUpdate.TrackAutomatic,
@@ -76,7 +76,7 @@ public enum class BearingUpdate {
   TrackAutomatic,
 }
 
-private fun LocationChangeScope.mostAccurateBearing(): Bearing? =
+private fun LocationChange.mostAccurateBearing(): Bearing? =
   selectMostAccurateBearing(
       currentLocation.course?.let { BearingMeasurement(it, currentLocation.courseAccuracy) },
       currentHeading?.let { BearingMeasurement(it.bearing, it.accuracy) },

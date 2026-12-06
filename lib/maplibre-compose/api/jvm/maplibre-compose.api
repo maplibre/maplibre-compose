@@ -1837,10 +1837,21 @@ public final class org/maplibre/compose/location/HeadingTrackingStatus$Unavailab
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class org/maplibre/compose/location/LocationChangeScope {
-	public abstract fun getCurrentHeading ()Lorg/maplibre/compose/location/HeadingMeasurement;
-	public abstract fun getCurrentLocation ()Lorg/maplibre/compose/location/LocationMeasurement;
-	public abstract fun getPreviousLocation ()Lorg/maplibre/compose/location/LocationMeasurement;
+public final class org/maplibre/compose/location/LocationChange {
+	public static final field $stable I
+	public final fun component1 ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public final fun component2 ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public final fun component3 ()Lorg/maplibre/compose/location/HeadingMeasurement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrentHeading ()Lorg/maplibre/compose/location/HeadingMeasurement;
+	public final fun getCurrentLocation ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public final fun getPreviousLocation ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class org/maplibre/compose/location/LocationChangeHandler {
+	public abstract fun onLocationChange (Lorg/maplibre/compose/location/LocationChange;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class org/maplibre/compose/location/LocationState {
@@ -1863,7 +1874,7 @@ public final class org/maplibre/compose/location/LocationStateKt {
 }
 
 public final class org/maplibre/compose/location/LocationTrackingEffectKt {
-	public static final fun LocationTrackingEffect (Lorg/maplibre/compose/location/LocationState;ZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LocationTrackingEffect (Lorg/maplibre/compose/location/LocationState;ZZLorg/maplibre/compose/location/LocationChangeHandler;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class org/maplibre/compose/location/LocationTrackingStatus {
@@ -1911,8 +1922,8 @@ public final class org/maplibre/compose/location/RememberDefaults_jvmKt {
 }
 
 public final class org/maplibre/compose/location/UpdateCameraKt {
-	public static final fun updateCamera (Lorg/maplibre/compose/location/LocationChangeScope;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun updateCamera$default (Lorg/maplibre/compose/location/LocationChangeScope;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun updateCamera (Lorg/maplibre/compose/location/LocationChange;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun updateCamera$default (Lorg/maplibre/compose/location/LocationChange;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract class org/maplibre/compose/logging/MapLogLevel : java/lang/Comparable {

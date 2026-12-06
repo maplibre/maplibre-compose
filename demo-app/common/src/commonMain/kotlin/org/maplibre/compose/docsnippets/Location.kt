@@ -41,12 +41,12 @@ fun Location() {
     BasicLocationPuckLayer(id = "user", locationState = locationState)
   }
 
-  LocationTrackingEffect(locationState = locationState) {
-    if (previousLocation == null) {
+  LocationTrackingEffect(locationState = locationState) { change ->
+    if (change.previousLocation == null) {
       // First location: zoom in on the user.
-      mapState.animateCamera(CameraUpdate(center = currentLocation.position, zoom = 15.0))
+      mapState.animateCamera(CameraUpdate(center = change.currentLocation.position, zoom = 15.0))
     } else {
-      updateCamera(mapState)
+      change.updateCamera(mapState)
     }
   }
 
