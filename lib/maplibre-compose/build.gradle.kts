@@ -217,12 +217,12 @@ kotlin {
     // `test:desktop:all` adds a process for each other backend of the platform.
     val jvmTest = getByName("jvmTest")
     jvmTest.dependencies {
-      implementation(compose.desktop.currentOs)
+      implementation(libs.jetbrains.compose.desktop)
       // Real-runtime tests deliver engine callbacks on Dispatchers.Main, which Swing supplies.
       implementation(libs.kotlinx.coroutines.swing)
     }
 
-    androidHostTest.dependencies { implementation(compose.desktop.currentOs) }
+    androidHostTest.dependencies { implementation(libs.jetbrains.compose.desktop) }
 
     androidDeviceTest.dependencies {
       implementation(libs.androidx.activity.compose)

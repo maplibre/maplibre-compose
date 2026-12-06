@@ -73,9 +73,9 @@ kotlin {
       implementation(libs.jetbrains.compose.ui.test)
     }
 
-    jvmTest.dependencies { implementation(compose.desktop.currentOs) }
+    jvmTest.dependencies { implementation(libs.jetbrains.compose.desktop) }
 
-    androidHostTest.dependencies { implementation(compose.desktop.currentOs) }
+    androidHostTest.dependencies { implementation(libs.jetbrains.compose.desktop) }
 
     androidDeviceTest.dependencies {
       implementation(libs.jetbrains.compose.ui.testJunit4)
