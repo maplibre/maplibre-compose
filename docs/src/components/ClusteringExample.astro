@@ -4,6 +4,7 @@ import ClusteringFrame from "./ClusteringFrame.astro";
 import ClusteringMarker from "./ClusteringMarker.astro";
 import MapDiagram from "./MapDiagram.astro";
 import MapTerrain from "./MapTerrain.astro";
+import { zoomMotion, zoomTransform } from "./zoom-motion";
 
 // The same twelve locations appear at every zoom. Cluster centers are the
 // averages of their points; marker sizes stay fixed as the map scales.
@@ -30,42 +31,21 @@ const center = (locations: number[][]) => [
   locations.reduce((sum, point) => sum + point[0], 0) / locations.length,
   locations.reduce((sum, point) => sum + point[1], 0) / locations.length,
 ];
-// Each zoom step eases in and out in zoom levels, the base-2 logarithm of the
-// scale, the way MapLibre animates the camera. Sampling the curve keeps the
-// map and every marker on the same keyframes.
-const edgeHold = 400;
-const middleHold = 700;
-const zoomTime = 1300;
-const samples = 12;
-const duration = 2 * edgeHold + middleHold + 2 * zoomTime;
-const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-const zoomSteps = [
-  { from: 1, to: 1.65, start: edgeHold },
-  { from: 1.65, to: 3, start: edgeHold + zoomTime + middleHold },
-];
-const stops = [
-  { offset: 0, scale: 1 },
-  ...zoomSteps.flatMap(({ from, to, start }) =>
-    Array.from({ length: samples + 1 }, (_, i) => ({
-      offset: (start + (zoomTime * i) / samples) / duration,
-      scale: from * (to / from) ** ease(i / samples),
-    })),
-  ),
-  { offset: 1, scale: 3 },
-];
+const { duration, stops, midpoints } = zoomMotion({
+  scales: [1, 1.65, 3],
+  edgeHold: 400,
+  middleHold: 700,
+  zoomTime: 1300,
+});
 // Clusters split halfway through each zoom step, and the swap is instant, as
 // on a map.
-const [firstSplit, secondSplit] = zoomSteps.map(
-  ({ start }) => (start + zoomTime / 2) / duration,
-) as [number, number];
+const [firstSplit, secondSplit] = midpoints as [number, number];
 const swap = 0.002;
-const mapTransform = (scale: number) =>
-  `translate(${160 * (1 - scale)}px, ${120 * (1 - scale)}px) scale(${scale})`;
 const markerTransform = ([x, y]: number[], scale: number) =>
   `translate(${160 + (x - 160) * scale}px, ${120 + (y - 120) * scale}px)`;
 const mapFrames = stops.map(({ offset, scale }) => ({
   offset,
-  transform: mapTransform(scale),
+  transform: zoomTransform(scale),
 }));
 const markerFrames = (point: number[]) =>
   stops.map(({ offset, scale }) => ({
@@ -140,7 +120,7 @@ const markers = [
       >
         <g
           slot="map"
-          style={`transform: ${mapTransform(1.65)}`}
+          style={`transform: ${zoomTransform(1.65)}`}
           data-camera-frames={JSON.stringify(mapFrames)}
         >
           <MapTerrain />

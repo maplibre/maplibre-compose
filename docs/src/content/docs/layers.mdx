@@ -6,6 +6,7 @@ description: Draw your own data with sources and layers, and place it between th
 import { Code } from "@astrojs/starlight/components";
 import Api from "../../components/Api.astro";
 import LayerOrder from "../../components/LayerOrder.astro";
+import LineWidthZoom from "../../components/LineWidthZoom.astro";
 import SourceLayers from "../../components/SourceLayers.astro";
 import { region, rememberedMapStyle } from "../../snippets";
 
@@ -50,6 +51,18 @@ compute a value for each feature or for the current zoom level. Here the line
 for the `trail` source from the first example gets wider as the user zooms in:
 
 <Code code={rememberedMapStyle(region(layers, "expressions"))} lang="kotlin" title="App.kt" />
+
+The map doubles in size with each zoom level. For a line to keep the same width
+relative to the map, double its width with each zoom level too: 1 dp at zoom
+12, 2 dp at zoom 13, 4 dp at zoom 14. <Api of="exponential" /> with a base of 2
+interpolates this way between two stops:
+
+<Code code={rememberedMapStyle(region(layers, "zoom-width"))} lang="kotlin" title="App.kt" />
+
+<LineWidthZoom />
+
+Outside zoom 12 to 20, the width stays at the nearest stop's value. The example
+above uses `exponential(1.5f)`, so its line grows more slowly than the map.
 
 [Expressions in Kotlin](/maplibre-compose/expressions/) explains how to write
 them. The [MapLibre Style Specification][spec-layers] lists every layer type and
