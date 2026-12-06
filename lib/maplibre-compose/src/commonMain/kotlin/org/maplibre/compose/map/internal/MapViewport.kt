@@ -10,6 +10,7 @@ import kotlinx.atomicfu.locks.withLock
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.Viewport
+import org.maplibre.compose.camera.ViewportArea
 import org.maplibre.compose.camera.internal.metersPerDpAtLatitude
 import org.maplibre.compose.map.extent
 import org.maplibre.nativeffi.CameraOptions
@@ -45,7 +46,6 @@ internal class MapViewport {
           ?.let { view -> map?.projectionCreate(view) }
           ?.also { cachedProjection = it }
 
-  private var extents: MapViewportExtents? = null
   private var cachedViewport: Viewport? = null
 
   val generation: ULong
@@ -154,7 +154,6 @@ internal class MapViewport {
     this.map = map
     snapshot = next
     geometry = next.viewportGeometry(appliedViewportInsets)
-    extents = null
     cachedViewport = null
   }
 
@@ -168,7 +167,8 @@ internal class MapViewport {
   }
 
   fun retire() {
-    viewportExtents()
+    // A published viewport computes its area on first read, which needs the map.
+    cachedViewport?.visibleBounds
     snapshot = null
     map = null
     cachedProjection?.close()
@@ -198,28 +198,25 @@ internal class MapViewport {
       .apply(beforeChange) { camera }
       ?.let { CameraUpdate(camera = CameraOptions(padding = it.toEdgeInsets())) }
 
-  private fun viewportExtents(): MapViewportExtents =
-    extents
-      ?: MapViewportExtents(projection?.let { unprojectedCorners(it, size) } ?: EmptyCorners).also {
-        extents = it
-      }
-
   fun getViewport(): Viewport? {
     if (!hasViewport || size == DpSize.Zero) return null
     cachedViewport?.let {
       return it
     }
-    val extents = viewportExtents()
-    return Viewport(
-        cameraPosition = camera,
-        size = size,
-        visibleBounds = extents.bounds,
-        visibleRegion = extents.region,
-        metersPerDpAtCenter = metersPerDpAtLatitude(camera.center.latitude),
-      )
-      .withProjection(
-        map?.let { map -> snapshot?.view?.let { view -> MapViewProjection(map, view) } },
-      )
+    val camera = camera
+    val size = size
+    val frozen = map?.let { map -> snapshot?.view?.let { view -> MapViewProjection(map, view) } }
+    return Viewport(camera, size) {
+        frozen?.area(size, camera.center.latitude)
+          ?: MapViewportExtents(EmptyCorners).let {
+            ViewportArea(
+              it.bounds,
+              it.region,
+              metersPerDpAtLatitude(camera.zoom, camera.center.latitude),
+            )
+          }
+      }
+      .withProjection(frozen)
       .also { cachedViewport = it }
   }
 

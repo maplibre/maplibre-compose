@@ -167,7 +167,6 @@ class MapVisibleAreaTest {
         abs(groundScale - viewport.metersPerDpAtCenter) <= viewport.metersPerDpAtCenter * 1e-9,
         "the kept ground scale should be ${viewport.metersPerDpAtCenter}, was $groundScale",
       )
-      assertEquals(null, viewport.copy().positionFromScreenLocation(screenCenter))
     }
   }
 

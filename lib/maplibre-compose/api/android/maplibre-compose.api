@@ -354,11 +354,6 @@ public final class org/maplibre/compose/camera/LocalViewportKt {
 
 public final class org/maplibre/compose/camera/Viewport {
 	public static final field $stable I
-	public final fun component1 ()Lorg/maplibre/compose/camera/CameraPosition;
-	public final fun component2-MYxV2XQ ()J
-	public final fun component3 ()Lorg/maplibre/compose/camera/VisibleBounds;
-	public final fun component4 ()Lorg/maplibre/compose/camera/VisibleRegion;
-	public final fun component5 ()D
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCameraPosition ()Lorg/maplibre/compose/camera/CameraPosition;
 	public final fun getMetersPerDpAtCenter ()D
