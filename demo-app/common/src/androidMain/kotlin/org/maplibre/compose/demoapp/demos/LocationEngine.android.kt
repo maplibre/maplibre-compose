@@ -4,11 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import org.maplibre.compose.gms.GmsLocationBackend
-import org.maplibre.compose.hms.HmsLocationBackend
 import org.maplibre.compose.location.AndroidHeadingProvider
 import org.maplibre.compose.location.AndroidLocationProvider
+import org.maplibre.compose.location.GmsLocationBackend
 import org.maplibre.compose.location.HeadingProvider
+import org.maplibre.compose.location.HmsLocationBackend
 import org.maplibre.compose.location.LocationProvider
 
 /** The Google Play Services fused providers, regardless of backend discovery. */
