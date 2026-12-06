@@ -34,6 +34,11 @@ class UrlRedactionTest {
       "(see https://example.com/…)",
       "(see https://example.com/a/b?c=d)".withRedactedUrls(),
     )
+    assertEquals(
+      "Request https://example.com/… failed",
+      "Request https://user:sec'ret@example.com/14/8185/5448.pbf failed".withRedactedUrls(),
+    )
+    assertEquals("'https://example.com/…'", "'https://example.com/a?b=c'".withRedactedUrls())
     assertEquals("no URL: 14/8185/5448", "no URL: 14/8185/5448".withRedactedUrls())
   }
 }

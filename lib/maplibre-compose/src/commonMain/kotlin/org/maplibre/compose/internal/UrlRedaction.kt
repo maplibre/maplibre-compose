@@ -33,13 +33,17 @@ internal fun redactUrl(url: String): String {
  */
 internal fun String.withRedactedUrls(): String =
   UrlInText.replace(this) { match ->
-    // Punctuation that ends a sentence or closes a bracket after the URL stays in the text.
-    val url = match.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']')
+    // Punctuation that ends a sentence, or closes a quote or bracket, after the URL stays in the
+    // text.
+    val url = match.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '\'')
     redactUrl(url) + match.value.substring(url.length)
   }
 
-/** A scheme, `://`, and the characters up to whitespace, a quote, or an angle bracket. */
-private val UrlInText = Regex("""[A-Za-z][A-Za-z0-9+.\-]*://[^\s"'`<>]*""")
+/**
+ * A scheme, `://`, and the characters up to whitespace, a double quote, a backtick, or an angle
+ * bracket. A URL may hold an apostrophe, so a single quote doesn't end it.
+ */
+private val UrlInText = Regex("""[A-Za-z][A-Za-z0-9+.\-]*://[^\s"`<>]*""")
 
 /** A letter followed by letters, digits, `+`, `-`, or `.`, as RFC 3986 defines a scheme. */
 private fun String.isUrlScheme(): Boolean =
