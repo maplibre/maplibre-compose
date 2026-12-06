@@ -10,26 +10,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.AppleMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.appleRenderBackendDiagnostic
@@ -43,10 +37,10 @@ import platform.darwin.dispatch_get_main_queue
 /**
  * Presents [state] on a caller-owned `CAMetalLayer`, without a Compose UI hierarchy.
  *
- * Use [MaplibreMapView] to host this presentation in UIKit; it supplies the layer, size, and
- * display scale. Custom layer hosts use [attachLayer]. Rendering runs while [isActive] is true. The
- * host must update activation from its own scene lifecycle and [close] when it no longer needs the
- * map.
+ * On iOS, use `MaplibreMapView` to host this presentation in UIKit; it supplies the layer, size,
+ * and display scale. Custom layer hosts on iOS and macOS use [attachLayer]. Rendering runs while
+ * [isActive] is true. The host must update activation from its own scene lifecycle and [close] when
+ * it no longer needs the map.
  *
  * One presentation or [MaplibreMap] presents a state at a time. Closing the presentation disposes
  * style effects but keeps the state and its camera. Closing the state closes the presentation.
@@ -54,7 +48,7 @@ import platform.darwin.dispatch_get_main_queue
  * view-dependent composition locals are not available in standalone style content.
  *
  * Forward recognized gestures through [MapState], for example [MapState.panBy]. All methods and
- * property updates must run on the main thread. Currently available on iOS.
+ * property updates must run on the main thread.
  */
 public class AppleMapPresentation
 internal constructor(
@@ -92,13 +86,26 @@ internal constructor(
     startComposition()
   }
 
-  private var options by mutableStateOf(initialOptions)
-  private var binding: LayerBinding? by mutableStateOf(null)
-  private var controller: AppleMlnFfiSurfaceController? = null
-  private var composition: PresentationComposition? = null
-  private var scope: CoroutineScope? = null
-  internal var isClosed: Boolean by mutableStateOf(false)
+  private val standalone =
+    StandalonePresentationState(
+      mapState = state,
+      options = initialOptions,
+      platform = "Apple",
+      post = ::postAppleMain,
+      checkMainThread = ::checkAppleMainThread,
+      closePresentation = ::close,
+    )
+  private val options
+    get() = standalone.options
+
+  internal var binding: LayerBinding? by mutableStateOf(null)
     private set
+
+  private var controller: AppleMlnFfiSurfaceController? = null
+  // Only the public constructor composes standalone. Compose hosts call Content inline.
+  private var composition: StandaloneComposition? = null
+  private var closedInComposition by mutableStateOf(false)
+  internal val isClosed: Boolean by standalone::isClosed
 
   init {
     checkAppleMainThread()
@@ -106,7 +113,7 @@ internal constructor(
   }
 
   /** The error that ended this presentation, if any. Create a new presentation to retry. */
-  public var failure: Throwable? by mutableStateOf(null)
+  public var failure: Throwable? by standalone::failure
     private set
 
   private var active by mutableStateOf(true)
@@ -196,46 +203,37 @@ internal constructor(
    */
   override fun close() {
     checkAppleMainThread()
-    if (isClosed) return
-    isClosed = true
-    binding?.close()
-    try {
+    if (standalone.isClosed) return
+    val currentBinding = Snapshot.withoutReadObservation { binding }
+    val globalBinding = Snapshot.global { binding }
+    if (!Snapshot.current.readOnly && currentBinding !== globalBinding) {
+      binding = null
+    }
+    standalone.isClosed = true
+    Snapshot.global {
+      closedInComposition = true
+      currentBinding?.close()
+      if (globalBinding !== currentBinding) globalBinding?.close()
+      binding = null
       try {
-        controller?.close()
+        try {
+          controller?.close()
+        } finally {
+          controller = null
+          composition?.close()
+        }
+      } catch (error: Throwable) {
+        standalone.recordCleanupFailure(error)
       } finally {
-        controller = null
-        composition?.close()
+        composition = null
       }
-    } catch (error: Throwable) {
-      MapLog.e(error) { "Apple map presentation cleanup failed" }
-      if (failure == null) failure = error
-    } finally {
-      composition = null
-      scope?.cancel()
-      scope = null
     }
   }
 
   private fun startComposition() {
-    val scope =
-      CoroutineScope(
-        SupervisorJob() +
-          Dispatchers.Main.immediate +
-          CoroutineExceptionHandler { _, error -> postAppleMain { fail(error) } },
-      )
-    this.scope = scope
-    // Only the standalone recomposer uses this clock. A display-linked frame pacer paces the
-    // renderer.
-    lateinit var clock: BroadcastFrameClock
-    clock = BroadcastFrameClock {
-      scope.launch {
-        delay(16)
-        clock.sendFrame((NSProcessInfo.processInfo.systemUptime * 1_000_000_000).toLong())
-      }
-    }
     try {
       composition =
-        PresentationComposition(CoroutineScope(scope.coroutineContext + clock), ::postAppleMain) {
+        standalone.startComposition(::standaloneFrameClock) {
           val scale = binding?.extent?.scaleFactor?.toFloat() ?: density.density
           CompositionLocalProvider(
             LocalDensity provides Density(scale, density.fontScale),
@@ -248,10 +246,6 @@ internal constructor(
       close()
       throw error
     }
-    scope.launch {
-      snapshotFlow { state.isClosed }.first { it }
-      postAppleMain { close() }
-    }
   }
 
   /** The Compose host calls this inline, preserving its locals, effects, and frame clock. */
@@ -260,14 +254,14 @@ internal constructor(
     options: MapViewOptions = this.options,
     content: @Composable (MlnFfiMapSession, FeatureClickDispatcher, Boolean) -> T,
   ): T? {
-    if (isClosed || state.isClosed) return null
+    if (closedInComposition || isClosed || state.isClosed) return null
     val runtimeBackends = remember { loadRuntimeBackends() }
     val requestedBackend = options.renderOptions.renderBackend
     val unavailable =
       remember(requestedBackend) { appleRenderBackendDiagnostic(runtimeBackends, requestedBackend) }
     val available = unavailable == null
     DisposableEffect(unavailable) {
-      if (unavailable != null) postAppleMain { fail(IllegalStateException(unavailable)) }
+      if (unavailable != null) standalone.postFailure(IllegalStateException(unavailable))
       onDispose {}
     }
     return MlnFfiMapPresentation(MapRenderBackend.Metal, state, owner, options) {
@@ -276,9 +270,11 @@ internal constructor(
       canPresentFrames ->
       val controller =
         remember(session) {
-          AppleMlnFfiSurfaceController(session, options.renderOptions.maximumFps) { error ->
-            postAppleMain { fail(error) }
-          }
+          AppleMlnFfiSurfaceController(
+            session,
+            options.renderOptions.maximumFps,
+            standalone::postFailure,
+          )
         }
       DisposableEffect(controller) {
         this@AppleMapPresentation.controller = controller
@@ -306,22 +302,9 @@ internal constructor(
     }
   }
 
-  private fun update(change: MapViewOptions.() -> MapViewOptions) {
-    checkOpen()
-    options = options.change()
-  }
+  private fun update(change: MapViewOptions.() -> MapViewOptions) = standalone.updateOptions(change)
 
-  private fun fail(error: Throwable) {
-    if (isClosed || failure != null) return
-    failure = error
-    MapLog.e(error) { "Apple map presentation failed" }
-    close()
-  }
-
-  internal fun checkOpen() {
-    checkAppleMainThread()
-    check(!isClosed && !state.isClosed) { "The map presentation is closed" }
-  }
+  internal fun checkOpen(): Unit = standalone.checkOpen()
 
   /**
    * The presentation's use of one layer. Closed or replaced bindings ignore updates. The binding
@@ -387,22 +370,25 @@ internal constructor(
 }
 
 private fun layerExtent(width: Int, height: Int, density: Float): MapExtent {
-  require(width > 0 && height > 0) {
-    "Layer dimensions must be positive, was ${width}x$height"
-  }
-  require(density.isFinite() && density > 0f) {
-    "Density must be positive and finite, was $density"
-  }
+  requirePhysicalExtent("Layer", width, height, density)
   return MapExtent.fromPhysical(width, height, density.toDouble())
 }
 
 private fun validateDensity(density: Density) {
-  require(density.density.isFinite() && density.density > 0f) {
-    "Density must be positive and finite, was ${density.density}"
+  requirePositiveFinite("Density", density.density)
+  requirePositiveFinite("Font scale", density.fontScale)
+}
+
+/** Paces only the standalone recomposer. A display-linked frame pacer paces the renderer. */
+private fun standaloneFrameClock(scope: CoroutineScope): BroadcastFrameClock {
+  lateinit var clock: BroadcastFrameClock
+  clock = BroadcastFrameClock {
+    scope.launch {
+      delay(16)
+      clock.sendFrame((NSProcessInfo.processInfo.systemUptime * 1_000_000_000).toLong())
+    }
   }
-  require(density.fontScale.isFinite() && density.fontScale > 0f) {
-    "Font scale must be positive and finite, was ${density.fontScale}"
-  }
+  return clock
 }
 
 internal fun checkAppleMainThread() {

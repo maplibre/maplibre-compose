@@ -9,18 +9,17 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -41,14 +40,12 @@ import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
 import org.maplibre.compose.mlnffi.TestLatch
 import org.maplibre.compose.mlnffi.runPlainComposeUiTest
 import org.maplibre.compose.style.BaseStyle
-import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSDate
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
 import platform.QuartzCore.CAMetalLayer
-import platform.UIKit.UIWindow
 
 class AppleMapPresentationTest {
   @Test
@@ -225,70 +222,6 @@ class AppleMapPresentationTest {
     }
   }
 
-  @Test
-  fun uikit_layout_attaches_resizes_and_detaches_the_public_view() = withFixture { f ->
-    val presentation = f.present()
-    val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
-    val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
-    try {
-      window.addSubview(view)
-      view.layoutIfNeeded()
-      f.await { f.state.viewport?.size?.width == 160.dp }
-      assertEquals(120.dp, assertNotNull(f.state.viewport).size.height)
-      view.setFrame(CGRectMake(0.0, 0.0, 80.0, 60.0))
-      view.layoutIfNeeded()
-      f.await { f.state.viewport?.size?.width == 80.dp }
-      view.removeFromSuperview()
-      // A detached view leaves style composition alive, and can be reinserted.
-      f.color = Color.Green
-      f.await { f.composedColor == Color.Green }
-      window.addSubview(view)
-      view.layoutIfNeeded()
-      f.await { f.state.viewport?.size?.width == 80.dp }
-      presentation.close()
-      view.removeFromSuperview()
-      window.addSubview(view)
-      view.layoutIfNeeded()
-      assertNull(presentation.failure)
-    } finally {
-      view.removeFromSuperview()
-    }
-  }
-
-  @Test
-  fun inactivity_resizes_and_window_changes_keep_the_render_session() = withFixture { f ->
-    val presentation = f.present()
-    val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
-    val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
-    fun native() = (f.state.currentMapAttachment?.session)?.presentation as? NativePresentation
-    // Each step waits on the session's own bookkeeping, not on a drawn frame, which a window that
-    // isn't on screen may not get in time.
-    try {
-      window.addSubview(view)
-      view.layoutIfNeeded()
-      f.await("the first render session") { native()?.attachCount == 1 }
-      val native = assertNotNull(native())
-
-      presentation.isActive = false
-      f.await("the inactive map to let go of its layer") { native.releaseCount == 1 }
-      presentation.isActive = true
-      f.await("the reactivated map to take its layer back") { native.retargetCount == 1 }
-
-      view.setFrame(CGRectMake(0.0, 0.0, 80.0, 60.0))
-      view.layoutIfNeeded()
-      f.await("the session to resize its layer") { native.resizeCount == 1 }
-
-      view.removeFromSuperview()
-      f.await("the detached map to let go of its layer") { native.releaseCount == 2 }
-      window.addSubview(view)
-      view.layoutIfNeeded()
-      f.await("the reattached map to take its layer back") { native.retargetCount == 2 }
-      assertEquals(1, native.attachCount, "the map should have kept its one render session")
-    } finally {
-      view.removeFromSuperview()
-    }
-  }
-
   @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
   @Test
   fun compose_integration_inherits_locals_and_disposes_with_its_parent() {
@@ -333,9 +266,57 @@ class AppleMapPresentationTest {
       state.close()
     }
   }
+
+  @Test
+  fun closing_in_compose_snapshots_clears_bindings_on_discard_commit_and_read_only() =
+    withFixture { f ->
+      // 1. Replace an attached layer and close inside a discarded mutable snapshot.
+      val discarded = f.present().apply { isActive = false }
+      val firstDiscarded = discarded.attachLayer(CAMetalLayer(), 32, 32, 1f)
+      lateinit var secondDiscarded: AppleMapPresentation.LayerBinding
+      val mutableSnapshot = Snapshot.takeMutableSnapshot()
+      try {
+        mutableSnapshot.enter {
+          secondDiscarded = discarded.attachLayer(CAMetalLayer(), 64, 64, 2f)
+          discarded.close()
+        }
+      } finally {
+        mutableSnapshot.dispose()
+      }
+      assertTrue(discarded.isClosed)
+      assertNull(discarded.binding)
+      f.awaitClosed(firstDiscarded)
+      f.awaitClosed(secondDiscarded)
+
+      // 2. Replace an attached layer and close inside a committed mutable snapshot.
+      val committed = f.present().apply { isActive = false }
+      val firstCommitted = committed.attachLayer(CAMetalLayer(), 32, 32, 1f)
+      lateinit var secondCommitted: AppleMapPresentation.LayerBinding
+      Snapshot.withMutableSnapshot {
+        secondCommitted = committed.attachLayer(CAMetalLayer(), 64, 64, 2f)
+        committed.close()
+      }
+      assertTrue(committed.isClosed)
+      assertNull(committed.binding)
+      f.awaitClosed(firstCommitted)
+      f.awaitClosed(secondCommitted)
+
+      // 3. Close inside a read-only snapshot.
+      val readOnly = f.present().apply { isActive = false }
+      val readOnlyBinding = readOnly.attachLayer(CAMetalLayer(), 32, 32, 1f)
+      val snapshot = Snapshot.takeSnapshot()
+      try {
+        snapshot.enter { readOnly.close() }
+      } finally {
+        snapshot.dispose()
+      }
+      assertTrue(readOnly.isClosed)
+      assertNull(readOnly.binding)
+      f.awaitClosed(readOnlyBinding)
+    }
 }
 
-private class AppleFixture : AutoCloseable {
+internal class AppleFixture : AutoCloseable {
   private val cache = FfiTestPlatform.createCacheFile()
   val runtime = createMapRuntime { cacheFile = cache }
   var effects = 0
@@ -365,6 +346,18 @@ private class AppleFixture : AutoCloseable {
   private val presentations = mutableListOf<AppleMapPresentation>()
 
   fun present(): AppleMapPresentation = AppleMapPresentation(state).also { presentations += it }
+
+  fun awaitClosed(binding: AppleMapPresentation.LayerBinding) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    try {
+      var result: Result<Unit>? = null
+      scope.launch { result = runCatching { binding.awaitClosed() } }
+      await("layer binding close") { result != null }
+      result!!.getOrThrow()
+    } finally {
+      scope.cancel()
+    }
+  }
 
   /** Waits like [awaitApple], but throws an unexpected presentation failure right away. */
   fun await(what: String = "Apple map state", predicate: () -> Boolean) =
@@ -397,7 +390,7 @@ private class AppleFixture : AutoCloseable {
   }
 }
 
-private fun withFixture(block: (AppleFixture) -> Unit) {
+internal fun withFixture(block: (AppleFixture) -> Unit) {
   checkAppleMainThread()
   AppleFixture().use(block)
 }

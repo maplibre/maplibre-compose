@@ -1,6 +1,6 @@
 ---
 title: Present outside Compose UI
-description: Show a map in Android Auto, CarPlay, UIKit, SwiftUI, or an HTML page that Compose UI does not draw.
+description: Show a map in Android Auto, CarPlay, UIKit, SwiftUI, AppKit, or an HTML page that Compose UI does not draw.
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -12,8 +12,8 @@ import apple from "../../../../demo-app/common/src/iosMain/kotlin/org/maplibre/c
 import web from "../../../../demo-app/common/src/webMain/kotlin/org/maplibre/compose/docsnippets/WebPresentation.kt?raw";
 
 <Api of="MaplibreMap" /> draws a map inside Compose UI. Some screens are drawn
-by another UI framework: an Android Auto car screen, a CarPlay screen, a UIKit
-or SwiftUI view, or a web page built with Compose HTML, Kobweb, or React. To
+by another UI framework: an Android Auto car screen, a CarPlay screen, a UIKit,
+SwiftUI, or AppKit view, or a web page built with Compose HTML, Kobweb, or React. To
 show a map there, use a presentation. It draws the map into the surface, view,
 or HTML element that the other framework gives you.
 
@@ -48,9 +48,9 @@ The [Android Auto demo](https://github.com/maplibre/maplibre-compose/blob/main/d
 connects these calls to the car app library's `SurfaceCallback`, including
 scroll and zoom gestures.
 
-## iOS
+## iOS and macOS
 
-<Api of="AppleMapPresentation" /> draws the map, and
+<Api of="AppleMapPresentation" /> draws the map. On iOS,
 <Api of="MaplibreMapView" /> is a UIKit view that shows it:
 
 <Code code={region(apple, "apple-view")} lang="kotlin" title="UiKitMapHost.kt" />
@@ -62,8 +62,8 @@ background. A CarPlay screen has its own scene, separate from the phone's.
 
 The [CarPlay demo](https://github.com/maplibre/maplibre-compose/blob/main/demo-app/ios/iosApp/CarPlaySceneDelegate.swift)
 creates a [Kotlin host](https://github.com/maplibre/maplibre-compose/blob/main/demo-app/common/src/iosMain/kotlin/org/maplibre/compose/demoapp/car/CarPlayMapHost.kt)
-like this one from Swift. If you manage your own `CAMetalLayer`, use
-<Api of="AppleMapPresentation.attachLayer" /> instead of `MaplibreMapView`.
+like this one from Swift. On macOS, or if you manage your own `CAMetalLayer`,
+use <Api of="AppleMapPresentation.attachLayer" /> instead of `MaplibreMapView`.
 
 ## Web
 
