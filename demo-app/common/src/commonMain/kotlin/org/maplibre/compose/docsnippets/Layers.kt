@@ -69,6 +69,23 @@ fun Layers() {
   }
   MaplibreMap(state = expressionState)
 
+  val zoomWidthState = rememberMapState {
+    val trail = rememberGeoJsonSource(GeoJsonData.Uri(TrailUri))
+    // #region zoom-width
+    LineLayer(id = "trail", source = trail) {
+      color = const(Color.Blue)
+      width =
+        interpolate(
+          type = exponential(2f),
+          input = zoom(),
+          12 to const(1.dp),
+          20 to const(256.dp),
+        )
+    }
+    // #endregion zoom-width
+  }
+  MaplibreMap(state = zoomWidthState)
+
   val anchorState = rememberMapState {
     val trail = rememberGeoJsonSource(GeoJsonData.Uri(TrailUri))
     // #region anchors
