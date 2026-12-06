@@ -1,6 +1,8 @@
 package org.maplibre.compose.style
 
 import androidx.compose.runtime.Stable
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyNullableBoolean
 import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.layer.LayerHandle
 import org.maplibre.compose.source.CustomGeometrySource
@@ -201,6 +203,11 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
    *
    * The cross-fade is engine behavior outside the style spec.
    */
+  @IntentionallyNullableBoolean(
+    reason = ExemptionReason.API_DESIGN,
+    description =
+      "Null indicates that no style is ready yet, matching the other StyleTransition queries.",
+  )
   public suspend fun placementTransitions(): Boolean? = style.placementTransitions()
 
   /**

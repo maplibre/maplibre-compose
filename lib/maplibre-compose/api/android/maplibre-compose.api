@@ -681,10 +681,10 @@ public final class org/maplibre/compose/expression/dsl/TypesKt {
 	public static final fun asVector (Lorg/maplibre/compose/expression/Expression;Ljava/lang/Integer;)Lorg/maplibre/compose/expression/Expression;
 	public static synthetic fun asVector$default (Lorg/maplibre/compose/expression/Expression;Ljava/lang/Integer;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun collator ()Lorg/maplibre/compose/expression/Expression;
-	public static final fun collator (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun collator (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static synthetic fun collator$default (Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun collator (ZZLjava/lang/String;)Lorg/maplibre/compose/expression/Expression;
 	public static synthetic fun collator$default (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
+	public static synthetic fun collator$default (ZZLjava/lang/String;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun convertToBoolean (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun convertToColor (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun convertToNumber (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
