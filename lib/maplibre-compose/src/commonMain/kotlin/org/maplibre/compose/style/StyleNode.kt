@@ -2,7 +2,7 @@ package org.maplibre.compose.style
 
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.map.ResolvedStyleImage
-import org.maplibre.compose.sources.Source
+import org.maplibre.compose.source.Source
 
 /**
  * The committed declarations of one style composition. Engine objects live in the reconciler.

@@ -1,4 +1,4 @@
-@file:OptIn(org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class)
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
 
 package org.maplibre.compose.offline
 
@@ -21,11 +21,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
+import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.mlnffi.normalizeMlnFfiPath
 import org.maplibre.compose.resource.toCommon
-import org.maplibre.compose.util.formatToString
 import org.maplibre.nativeffi.CacheDatabaseOperation
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OfflineRegionDownloadState

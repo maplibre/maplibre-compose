@@ -1,7 +1,6 @@
 package org.maplibre.compose.camera
 
 import androidx.compose.runtime.Immutable
-import org.maplibre.compose.util.DpPadding
 
 /**
  * The camera orientation and padding used to fit bounds or positions in the viewport.

@@ -6,8 +6,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.BackgroundLayer
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.resource.MapRequestRules
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult

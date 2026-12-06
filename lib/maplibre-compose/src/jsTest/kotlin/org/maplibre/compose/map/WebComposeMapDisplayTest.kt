@@ -13,11 +13,11 @@ import kotlin.js.Date
 import kotlin.test.Test
 import kotlinx.browser.document
 import kotlinx.browser.window
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.BackgroundLayer
-import org.maplibre.compose.layers.FillLayer
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.layer.BackgroundLayer
+import org.maplibre.compose.layer.FillLayer
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest

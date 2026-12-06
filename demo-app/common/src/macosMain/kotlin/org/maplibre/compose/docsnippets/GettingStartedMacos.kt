@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
-import org.maplibre.compose.macos.ProvideMapPresentationHost
+import org.maplibre.compose.map.ProvideMacosMapPresentationHost
 
 // #region host
 fun openMapWindow() {
   Window("My app", DpSize(800.dp, 600.dp)) {
-    ProvideMapPresentationHost(window) { App() }
+    ProvideMacosMapPresentationHost(window) { App() }
   }
 }
 

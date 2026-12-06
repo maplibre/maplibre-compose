@@ -15,12 +15,12 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.supervisorScope
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.MaplibreComposable
 
 /** How a snapshotter orders, cancels, and closes captures, on a real offscreen runtime. */
 class SnapshotQueueTest {

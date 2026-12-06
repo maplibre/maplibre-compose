@@ -2,10 +2,10 @@
 
 package org.maplibre.compose.docsnippets
 
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.WebMapPresentation
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 import web.html.HTMLElement
 
 // #region web-container

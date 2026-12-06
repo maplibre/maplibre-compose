@@ -2,6 +2,11 @@
 
 Compose maps, camera controls, styles, and offline data.
 
+# Package org.maplibre.compose
+
+Annotations that mark experimental and delicate APIs, and composables that only
+work inside a map.
+
 # Package org.maplibre.compose.map
 
 Map composables and runtime configuration.
@@ -19,23 +24,23 @@ Camera controls and positioning utilities for the map view.
 
 Offline packs and ambient cache management on Android, iOS, and desktop.
 
-# Package org.maplibre.compose.layers
+# Package org.maplibre.compose.layer
 
 Composables and related utilities to add layers to the map.
 
-# Package org.maplibre.compose.sources
+# Package org.maplibre.compose.source
 
 Composables and related utilities to add sources to the map.
 
-# Package org.maplibre.compose.expressions.ast
+# Package org.maplibre.compose.expression.ast
 
 The abstract syntax tree (AST) for the expression language.
 
-# Package org.maplibre.compose.expressions.dsl
+# Package org.maplibre.compose.expression.dsl
 
 The Kotlin DSL for creating MapLibre expressions.
 
-# Package org.maplibre.compose.expressions.value
+# Package org.maplibre.compose.expression.value
 
 The interfaces and named value classes defining the type system for MapLibre
 expressions.

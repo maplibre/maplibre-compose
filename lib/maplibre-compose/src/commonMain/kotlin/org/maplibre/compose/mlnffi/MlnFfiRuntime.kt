@@ -1,5 +1,5 @@
 @file:OptIn(
-  org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class,
+  org.maplibre.compose.ExperimentalMaplibreComposeApi::class,
   kotlinx.coroutines.ExperimentalCoroutinesApi::class,
 )
 
@@ -22,11 +22,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.maplibre.compose.internal.throwCleanupFailures
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MlnFfiResourceProvider
 import org.maplibre.compose.resource.installRequestInterceptor
-import org.maplibre.compose.util.throwCleanupFailures
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.ResourceProvider

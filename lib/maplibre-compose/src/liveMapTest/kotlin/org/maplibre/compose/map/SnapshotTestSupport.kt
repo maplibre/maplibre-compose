@@ -10,6 +10,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.resource.MapResourceError
 import org.maplibre.compose.resource.MapResourceLoad
 import org.maplibre.compose.resource.MapResourceLoadRequest
@@ -17,7 +18,6 @@ import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.withTestMapRuntime
-import org.maplibre.compose.util.MaplibreComposable
 
 /**
  * Runs [block] with a snapshotter of [baseStyle] and [content] on a real runtime that loads

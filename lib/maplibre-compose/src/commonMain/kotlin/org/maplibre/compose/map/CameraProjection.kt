@@ -1,7 +1,7 @@
 package org.maplibre.compose.map
 
 import androidx.compose.runtime.Immutable
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 
 /**
  * The camera projection that MapLibre uses to render the map.

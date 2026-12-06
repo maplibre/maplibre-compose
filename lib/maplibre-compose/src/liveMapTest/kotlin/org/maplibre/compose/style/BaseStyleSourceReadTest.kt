@@ -3,7 +3,7 @@ package org.maplibre.compose.style
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import org.maplibre.compose.sources.GeoJsonSourceHandle
+import org.maplibre.compose.source.GeoJsonSourceHandle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest

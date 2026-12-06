@@ -13,8 +13,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.util.rethrowIfFatal
+import org.maplibre.compose.internal.rethrowIfFatal
+import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.spatialk.geojson.toJson
 
 /**

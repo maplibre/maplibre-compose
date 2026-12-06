@@ -1,12 +1,12 @@
 package org.maplibre.compose.demoapp
 
 import androidx.compose.runtime.Composable
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.demoapp.design.FpsCapRow
 import org.maplibre.compose.demoapp.design.SectionHeader
 import org.maplibre.compose.demoapp.design.SegmentedRow
 import org.maplibre.compose.map.CameraProjection
 import org.maplibre.compose.map.RenderOptions
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 @Composable
 @OptIn(ExperimentalMaplibreComposeApi::class)

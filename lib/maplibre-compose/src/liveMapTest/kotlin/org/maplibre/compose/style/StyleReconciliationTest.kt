@@ -11,18 +11,17 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.TestLayer
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.map.FakeImageBitmap
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.readLayerIds
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.compose.util.PreparedImage
 
 /** How the map applies successive style revisions to the loaded style. */
 class StyleReconciliationTest {

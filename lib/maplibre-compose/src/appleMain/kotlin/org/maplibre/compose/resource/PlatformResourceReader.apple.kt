@@ -6,7 +6,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
-import org.maplibre.compose.util.rethrowIfFatal
+import org.maplibre.compose.internal.rethrowIfFatal
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL

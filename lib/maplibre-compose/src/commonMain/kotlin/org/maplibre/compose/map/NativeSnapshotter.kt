@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.Viewport
+import org.maplibre.compose.map.internal.toCameraOptions
 import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.mlnffi.checkSnapshotterRuntimeAvailable
 import org.maplibre.compose.style.BaseStyle
@@ -16,9 +17,8 @@ import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.StyleReconciler
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.UnspecifiedBaseStyle
-import org.maplibre.compose.util.toCameraOptions
-import org.maplibre.compose.util.toImageBitmap
-import org.maplibre.compose.util.unpremultiplyChannel
+import org.maplibre.compose.style.internal.toImageBitmap
+import org.maplibre.compose.style.internal.unpremultiplyChannel
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.MapHandle

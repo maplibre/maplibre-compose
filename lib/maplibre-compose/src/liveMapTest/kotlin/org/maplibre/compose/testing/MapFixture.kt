@@ -9,6 +9,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
@@ -23,7 +24,6 @@ import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.MlnFfiStyleBinding
 import org.maplibre.compose.style.toBaseStyleContext
-import org.maplibre.compose.util.MaplibreComposable
 
 /**
  * A real MapLibre Native map session, driven frame by frame by the test. Every wait suspends: in

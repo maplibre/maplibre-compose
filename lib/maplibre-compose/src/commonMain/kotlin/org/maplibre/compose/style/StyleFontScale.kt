@@ -3,11 +3,11 @@ package org.maplibre.compose.style
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.asNumber
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.globalState
-import org.maplibre.compose.expressions.value.FloatValue
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.asNumber
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.globalState
+import org.maplibre.compose.expression.value.FloatValue
 
 internal const val InternalGlobalStatePrefix = "maplibre-compose:"
 internal const val FontScaleGlobalState = "${InternalGlobalStatePrefix}font-scale"

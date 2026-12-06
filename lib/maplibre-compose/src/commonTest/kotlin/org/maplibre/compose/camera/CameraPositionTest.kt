@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.Position
 
 class CameraPositionTest {

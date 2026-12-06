@@ -2,9 +2,9 @@ package org.maplibre.compose.style
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import org.maplibre.compose.layers.LayerSummary
-import org.maplibre.compose.sources.Source
-import org.maplibre.compose.sources.sourceKind
+import org.maplibre.compose.layer.LayerSummary
+import org.maplibre.compose.source.Source
+import org.maplibre.compose.source.sourceKind
 
 /**
  * The sources and layers of one loaded style, as main has submitted them.

@@ -6,7 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import org.maplibre.compose.desktop.LocalComposeMapPresentationHost
+import org.maplibre.compose.map.LocalDesktopMapPresentationHost
 import org.maplibre.nativeffi.RenderBackendFlag
 import org.maplibre.nativeffi.loadNativeLibrary
 import org.maplibre.nativeffi.supportedRenderBackendMask
@@ -28,7 +28,7 @@ actual fun PlatformRenderSettingsItems(settings: DemoSettings) {
       }
       .getOrDefault("unavailable")
   }
-  val host = LocalComposeMapPresentationHost.current
+  val host = LocalDesktopMapPresentationHost.current
   ListItem(
     supportingContent = {
       val backend = settings.renderOptions.renderBackend?.name ?: "default backend"

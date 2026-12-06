@@ -6,21 +6,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.BooleanValue
-import org.maplibre.compose.expressions.value.CirclePitchAlignment
-import org.maplibre.compose.expressions.value.CirclePitchScale
-import org.maplibre.compose.expressions.value.ColorValue
-import org.maplibre.compose.expressions.value.DpOffsetValue
-import org.maplibre.compose.expressions.value.DpValue
-import org.maplibre.compose.expressions.value.FloatValue
-import org.maplibre.compose.expressions.value.TranslateAnchor
-import org.maplibre.compose.layers.FeaturesClickHandler
-import org.maplibre.compose.layers.Layer
-import org.maplibre.compose.sources.Source
+import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.BooleanValue
+import org.maplibre.compose.expression.value.CirclePitchAlignment
+import org.maplibre.compose.expression.value.CirclePitchScale
+import org.maplibre.compose.expression.value.ColorValue
+import org.maplibre.compose.expression.value.DpOffsetValue
+import org.maplibre.compose.expression.value.DpValue
+import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.expression.value.TranslateAnchor
+import org.maplibre.compose.layer.FeaturesClickHandler
+import org.maplibre.compose.layer.Layer
+import org.maplibre.compose.source.Source
 import org.maplibre.compose.style.TransitionOptions
-import org.maplibre.compose.util.MaplibreComposable
 
 /**
  * Draws each point in [source] as a regular polygon with [corners] sides, rendered by MapLibre

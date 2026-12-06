@@ -7,9 +7,9 @@ import org.maplibre.compose.benchmark.*
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.generated.Res
 import org.maplibre.compose.map.ResolvedStyleImage
-import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.util.PreparedImage
+import org.maplibre.compose.style.PreparedImage
 import org.maplibre.spatialk.geojson.Position
 
 internal val BenchmarkOrigin = Position(BenchmarkLongitude, BenchmarkLatitude)

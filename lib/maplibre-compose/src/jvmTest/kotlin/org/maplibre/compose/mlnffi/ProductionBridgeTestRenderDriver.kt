@@ -67,17 +67,17 @@ import org.lwjgl.system.macosx.DynamicLinkLoader.RTLD_NOW
 import org.lwjgl.system.macosx.DynamicLinkLoader.dlclose
 import org.lwjgl.system.macosx.DynamicLinkLoader.dlopen
 import org.lwjgl.system.macosx.DynamicLinkLoader.dlsym
-import org.maplibre.compose.desktop.ComposeGpuContext
-import org.maplibre.compose.desktop.ComposeMapPresentationHost
-import org.maplibre.compose.desktop.DesktopComposeMapPresentationHost
-import org.maplibre.compose.desktop.Direct3D12PresentationHost
-import org.maplibre.compose.desktop.MetalComposeGpuContext
-import org.maplibre.compose.desktop.OpenGlComposeGpuContext
-import org.maplibre.compose.desktop.bridge.MapRendererThread
-import org.maplibre.compose.desktop.bridge.ObjectiveC
-import org.maplibre.compose.desktop.mapHostFactory
-import org.maplibre.compose.desktop.skiko.AwtComposeMapPresentationHost
+import org.maplibre.compose.map.DesktopGpuContext
+import org.maplibre.compose.map.DesktopMapPresentationHost
+import org.maplibre.compose.map.DesktopMapPresentationHostImpl
+import org.maplibre.compose.map.DesktopMetalGpuContext
+import org.maplibre.compose.map.DesktopOpenGlGpuContext
+import org.maplibre.compose.map.Direct3D12PresentationHost
 import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.internal.desktop.bridge.MapRendererThread
+import org.maplibre.compose.map.internal.desktop.bridge.ObjectiveC
+import org.maplibre.compose.map.internal.desktop.skiko.AwtMapPresentationHost
+import org.maplibre.compose.map.mapHostFactory
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.nativeffi.NativePointer
 
@@ -86,7 +86,7 @@ private constructor(
   private val environment: DesktopTestGpuEnvironment,
   private val bridge: MlnFfiMapHost,
 ) : FfiTestRenderDriver, MlnFfiMapHost by bridge {
-  fun <T> withComposeContext(action: (ComposeGpuContext) -> T): T = environment.withContext(action)
+  fun <T> withComposeContext(action: (DesktopGpuContext) -> T): T = environment.withContext(action)
 
   override fun acquireFrame(extent: MapExtent): MlnFfiMapFrameAcquisition =
     environment.withContext {
@@ -142,13 +142,13 @@ private constructor(
 }
 
 private abstract class DesktopTestGpuEnvironment : AutoCloseable {
-  abstract val presentationHost: DesktopComposeMapPresentationHost<*>
+  abstract val presentationHost: DesktopMapPresentationHostImpl<*>
 
   private var destination: Surface? = null
   private var destinationWidth = 0
   private var destinationHeight = 0
 
-  abstract fun <T> withContext(action: (ComposeGpuContext) -> T): T
+  abstract fun <T> withContext(action: (DesktopGpuContext) -> T): T
 
   fun present(bridge: MlnFfiMapHost, target: MlnFfiRenderTarget, slot: Int): Boolean =
     withContext { context ->
@@ -213,7 +213,7 @@ private abstract class DesktopTestGpuEnvironment : AutoCloseable {
     }
   }
 
-  private fun destination(context: ComposeGpuContext, width: Int, height: Int): Surface {
+  private fun destination(context: DesktopGpuContext, width: Int, height: Int): Surface {
     if (destination != null && destinationWidth == width && destinationHeight == height) {
       return checkNotNull(destination)
     }
@@ -254,18 +254,18 @@ private constructor(
   private val queue: Long,
   private val context: DirectContext,
 ) : DesktopTestGpuEnvironment() {
-  private val composeContext = MetalComposeGpuContext(context, NativePointer.ofAddress(device))
+  private val composeContext = DesktopMetalGpuContext(context, NativePointer.ofAddress(device))
 
   override val presentationHost =
-    ComposeMapPresentationHost.macosMetal(
+    DesktopMapPresentationHost.macosMetal(
       description = "the test Metal context",
       gpuContext = { composeContext },
       runOnGpuThread = { action ->
         gpuThread.run { ObjectiveC.runInAutoreleasePool { action.run() } }
       },
-    ) as DesktopComposeMapPresentationHost<*>
+    ) as DesktopMapPresentationHostImpl<*>
 
-  override fun <T> withContext(action: (ComposeGpuContext) -> T): T = gpuThread.run {
+  override fun <T> withContext(action: (DesktopGpuContext) -> T): T = gpuThread.run {
     ObjectiveC.runInAutoreleasePool { action(composeContext) }
   }
 
@@ -336,18 +336,18 @@ private class OpenGlTestGpuEnvironment
 private constructor(private val gpuThread: MapRendererThread, private val egl: EglTestContext) :
   DesktopTestGpuEnvironment() {
   private val composeContext =
-    OpenGlComposeGpuContext(egl.directContext) { action ->
+    DesktopOpenGlGpuContext(egl.directContext) { action ->
       egl.withCurrent { action.run() }
     }
 
   override val presentationHost =
-    ComposeMapPresentationHost.linuxOpenGl(
+    DesktopMapPresentationHost.linuxOpenGl(
       description = "the test EGL OpenGL context",
       gpuContext = { composeContext },
       runOnGpuThread = { action -> gpuThread.run { egl.withCurrent { action.run() } } },
-    ) as DesktopComposeMapPresentationHost<*>
+    ) as DesktopMapPresentationHostImpl<*>
 
-  override fun <T> withContext(action: (ComposeGpuContext) -> T): T =
+  override fun <T> withContext(action: (DesktopGpuContext) -> T): T =
     checkNotNull(presentationHost.withContext(action))
 
   override fun close() {
@@ -376,9 +376,9 @@ private constructor(private val gpuThread: MapRendererThread, private val egl: E
 private class Direct3D12TestGpuEnvironment private constructor(private val window: ComposeWindow) :
   DesktopTestGpuEnvironment() {
   override val presentationHost =
-    AwtComposeMapPresentationHost(window).presentationHost as Direct3D12PresentationHost
+    AwtMapPresentationHost(window).presentationHost as Direct3D12PresentationHost
 
-  override fun <T> withContext(action: (ComposeGpuContext) -> T): T = presentationHost.onGpuThread {
+  override fun <T> withContext(action: (DesktopGpuContext) -> T): T = presentationHost.onGpuThread {
     action(checkNotNull(presentationHost.currentContext()))
   }
 

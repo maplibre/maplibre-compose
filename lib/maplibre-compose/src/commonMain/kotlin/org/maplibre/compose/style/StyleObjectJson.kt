@@ -11,9 +11,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.ast.ExpressionContext
-import org.maplibre.compose.expressions.ast.compile
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.ast.ExpressionContext
+import org.maplibre.compose.expression.ast.compile
 
 /** The style spec's suffix for a property's own transition. */
 internal const val TransitionSuffix: String = "-transition"

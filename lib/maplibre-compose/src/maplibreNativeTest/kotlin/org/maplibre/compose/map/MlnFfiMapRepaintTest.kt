@@ -7,9 +7,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.TestLayer
-import org.maplibre.compose.layers.asLayerProperty
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.layer.TestLayer
+import org.maplibre.compose.layer.asLayerProperty
 import org.maplibre.compose.mlnffi.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.install

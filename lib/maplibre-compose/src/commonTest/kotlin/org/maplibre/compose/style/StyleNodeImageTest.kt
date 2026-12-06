@@ -24,20 +24,19 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.expressions.ast.BitmapLiteral
-import org.maplibre.compose.expressions.ast.PainterLiteral
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.ImageValue
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.LayerProperty
-import org.maplibre.compose.layers.TestLayer
-import org.maplibre.compose.layers.asLayerProperty
+import org.maplibre.compose.expression.ast.BitmapLiteral
+import org.maplibre.compose.expression.ast.PainterLiteral
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.ImageValue
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.LayerProperty
+import org.maplibre.compose.layer.TestLayer
+import org.maplibre.compose.layer.asLayerProperty
 import org.maplibre.compose.map.FakeImageBitmap
 import org.maplibre.compose.map.ResolvedStyleImage
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
-import org.maplibre.compose.sources.Source
-import org.maplibre.compose.util.PreparedImage
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.source.Source
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StyleNodeImageTest {

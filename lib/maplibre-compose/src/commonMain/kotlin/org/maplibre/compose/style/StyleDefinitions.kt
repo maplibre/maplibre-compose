@@ -4,15 +4,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import org.maplibre.compose.layers.LayerSummary
-import org.maplibre.compose.sources.CustomGeometrySourceOptions
-import org.maplibre.compose.sources.CustomVectorTileSourceOptions
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonOptions
-import org.maplibre.compose.sources.GeometryTileProvider
-import org.maplibre.compose.sources.VectorTileProvider
-import org.maplibre.compose.util.ImageStretch
-import org.maplibre.compose.util.PreparedImage
+import org.maplibre.compose.layer.LayerSummary
+import org.maplibre.compose.source.CustomGeometrySourceOptions
+import org.maplibre.compose.source.CustomVectorTileSourceOptions
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonOptions
+import org.maplibre.compose.source.GeometryTileProvider
+import org.maplibre.compose.source.VectorTileProvider
 import org.maplibre.spatialk.geojson.Position
 
 /** Defines an immutable source that can be installed in any loaded style. */

@@ -13,9 +13,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.layers.TestLayer
-import org.maplibre.compose.sources.CustomVectorTileSource
-import org.maplibre.compose.sources.CustomVectorTileSourceOptions
+import org.maplibre.compose.layer.TestLayer
+import org.maplibre.compose.source.CustomVectorTileSource
+import org.maplibre.compose.source.CustomVectorTileSourceOptions
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.install
 import org.maplibre.compose.style.systemAnimatorDurationScale

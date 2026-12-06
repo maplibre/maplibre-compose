@@ -10,7 +10,7 @@ import org.maplibre.compose.generated.kilometers_symbol
 import org.maplibre.compose.generated.meters_symbol
 import org.maplibre.compose.generated.miles_symbol
 import org.maplibre.compose.generated.yards_symbol
-import org.maplibre.compose.util.rememberNumberFormatter
+import org.maplibre.compose.overlay.internal.rememberNumberFormatter
 import org.maplibre.spatialk.units.Imperial.Feet
 import org.maplibre.spatialk.units.Imperial.Miles
 import org.maplibre.spatialk.units.Imperial.Yards

@@ -64,13 +64,14 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layers.BackgroundLayer
-import org.maplibre.compose.layers.Layer
-import org.maplibre.compose.layers.RasterLayer
+import org.maplibre.compose.layer.BackgroundLayer
+import org.maplibre.compose.layer.Layer
+import org.maplibre.compose.layer.RasterLayer
 import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.mlnffi.performMouseInputOnUiThread
 import org.maplibre.compose.mlnffi.performTouchInputOnUiThread
@@ -78,10 +79,9 @@ import org.maplibre.compose.mlnffi.runFfiComposeUiTest
 import org.maplibre.compose.mlnffi.setFfiTestMapContent
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.include
-import org.maplibre.compose.sources.RasterTileSource
+import org.maplibre.compose.source.RasterTileSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RecordingList
-import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.Position
 
 /** Composes real maps against the platform's real FFI runtime and rendering host. */

@@ -17,17 +17,16 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assume.assumeTrue
-import org.maplibre.compose.expressions.dsl.image
-import org.maplibre.compose.layers.SymbolLayer
+import org.maplibre.compose.expression.dsl.image
+import org.maplibre.compose.layer.SymbolLayer
 import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.map.evaluateStyleComposition
 import org.maplibre.compose.map.viewportFor
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.testing.composeStyle
 import org.maplibre.compose.testing.runGraphicsTest
-import org.maplibre.compose.util.PreparedImage
 import org.maplibre.spatialk.geojson.dsl.featureCollectionOf
 
 class RuntimeShaderPainterTest {

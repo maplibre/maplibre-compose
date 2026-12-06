@@ -2,7 +2,7 @@ package org.maplibre.compose.map
 
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.util.DpPadding
+import org.maplibre.compose.camera.DpPadding
 
 /** Engine padding in logical pixels, retaining the engine's double precision. */
 internal data class CameraPadding(

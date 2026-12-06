@@ -3,7 +3,7 @@ package org.maplibre.compose.interaction
 import androidx.compose.runtime.Immutable
 import org.maplibre.compose.interaction.internal.CameraConfiguration
 import org.maplibre.compose.interaction.internal.InteractionCallbacks
-import org.maplibre.compose.util.formatToString
+import org.maplibre.compose.internal.formatToString
 
 /** Keeps configuration blocks scoped to their current input or camera component. */
 @DslMarker

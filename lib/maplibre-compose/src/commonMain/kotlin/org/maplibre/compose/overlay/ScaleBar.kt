@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import org.maplibre.compose.util.drawPathsWithHalo
-import org.maplibre.compose.util.drawTextWithHalo
-import org.maplibre.compose.util.rememberNumberFormatter
+import org.maplibre.compose.overlay.internal.drawPathsWithHalo
+import org.maplibre.compose.overlay.internal.drawTextWithHalo
+import org.maplibre.compose.overlay.internal.rememberNumberFormatter
 import org.maplibre.spatialk.units.International.Meters
 import org.maplibre.spatialk.units.Length
 import org.maplibre.spatialk.units.extensions.meters

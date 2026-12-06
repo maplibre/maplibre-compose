@@ -295,7 +295,7 @@ def scan_layers(root: pathlib.Path) -> KotlinApi:
     shared: list[LayerWrites] = []
     typed: list[tuple[list[str], LayerWrites]] = []
 
-    for path in _kotlin_files(root, "layers"):
+    for path in _kotlin_files(root, "layer"):
         text = path.read_text()
         constants = dict(STRING_CONSTANT.findall(text))
         # A type is a string literal, or a string constant declared in the same file.
@@ -332,7 +332,7 @@ def scan_layers(root: pathlib.Path) -> KotlinApi:
 def scan_sources(root: pathlib.Path) -> set[str]:
     """Source types this API constructs across Main source sets."""
     found: set[str] = set()
-    for path in _kotlin_files(root, "sources"):
+    for path in _kotlin_files(root, "source"):
         text = path.read_text()
         found.update(SOURCE_TYPE_WRITE.findall(text))
     return found

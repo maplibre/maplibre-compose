@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.PI
 import kotlin.math.roundToInt
+import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.LocalMapState
-import org.maplibre.compose.util.formatToString
 import org.maplibre.spatialk.geojson.Position
 
 /**

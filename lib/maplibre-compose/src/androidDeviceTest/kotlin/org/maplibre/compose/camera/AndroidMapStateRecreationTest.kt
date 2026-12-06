@@ -23,7 +23,6 @@ import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.map.resetForTest
 import org.maplibre.compose.mlnffi.FfiTestPlatform
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.Position
 
 @OptIn(ExperimentalTestApi::class)

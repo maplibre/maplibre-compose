@@ -59,6 +59,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraFit
+import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.demoapp.generated.Res
 import org.maplibre.compose.demoapp.generated.brightness_auto_24px
 import org.maplibre.compose.demoapp.generated.dark_mode_24px
@@ -92,7 +93,6 @@ import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.overlay.PointerPinButton
 import org.maplibre.compose.overlay.ZoomButtons
 import org.maplibre.compose.overlay.ZoomButtonsDefaults
-import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.Position
 
 /** The camera flight to a newly selected demo. */

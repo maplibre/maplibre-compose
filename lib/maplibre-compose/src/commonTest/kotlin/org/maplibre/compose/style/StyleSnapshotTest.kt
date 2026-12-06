@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.maplibre.compose.layers.Anchor
+import org.maplibre.compose.layer.Anchor
 
 class StyleSnapshotTest {
   @Test

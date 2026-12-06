@@ -1,4 +1,4 @@
-@file:OptIn(org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class)
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
 
 package org.maplibre.compose.mlnffi
 

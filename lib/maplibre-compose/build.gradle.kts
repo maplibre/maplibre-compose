@@ -96,8 +96,8 @@ kotlin {
     matching { it.name.endsWith("Test") }
       .configureEach {
         languageSettings {
-          optIn("org.maplibre.compose.util.DelicateMaplibreComposeApi")
-          optIn("org.maplibre.compose.util.ExperimentalMaplibreComposeApi")
+          optIn("org.maplibre.compose.DelicateMaplibreComposeApi")
+          optIn("org.maplibre.compose.ExperimentalMaplibreComposeApi")
         }
       }
 

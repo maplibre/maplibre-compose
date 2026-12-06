@@ -12,8 +12,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import org.maplibre.compose.map.ResolvedStyleImage
-import org.maplibre.compose.util.EnginePixels
-import org.maplibre.compose.util.ImageStretch
+import org.maplibre.compose.style.internal.EnginePixels
 
 /** Shared image preparation, confined to the composition apply dispatcher. */
 internal class StyleImageRegistry(

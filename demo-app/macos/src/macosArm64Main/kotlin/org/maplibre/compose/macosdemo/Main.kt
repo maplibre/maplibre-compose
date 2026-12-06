@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import org.maplibre.compose.demoapp.DemoApp
 import org.maplibre.compose.demoapp.DemoLaunch
-import org.maplibre.compose.macos.ProvideMapPresentationHost
 import org.maplibre.compose.map.DefaultMapRuntime
+import org.maplibre.compose.map.ProvideMacosMapPresentationHost
 import platform.AppKit.NSApplication
 import platform.AppKit.NSApplicationActivationPolicy
 import platform.AppKit.NSWindowWillCloseNotification
@@ -41,7 +41,7 @@ fun main() {
       onDispose { NSNotificationCenter.defaultCenter.removeObserver(observer) }
     }
     if (open) {
-      ProvideMapPresentationHost(window) { DemoApp(launch) }
+      ProvideMacosMapPresentationHost(window) { DemoApp(launch) }
     } else {
       // Remove the map composition before terminating the stock experimental Window's event loop.
       LaunchedEffect(Unit) {

@@ -22,8 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assume.assumeTrue
 import org.maplibre.compose.map.ResolvedStyleImage
-import org.maplibre.compose.util.prepareInEngineContext
-import org.maplibre.compose.util.toImageBitmap
+import org.maplibre.compose.style.internal.toImageBitmap
 
 class ImageProcessingThreadTest {
   @Test

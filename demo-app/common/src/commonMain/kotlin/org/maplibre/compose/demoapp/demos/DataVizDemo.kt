@@ -12,20 +12,20 @@ import org.maplibre.compose.demoapp.DemoDestination
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.Protomaps
 import org.maplibre.compose.demoapp.design.DropdownRow
-import org.maplibre.compose.expressions.dsl.asNumber
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.convertToString
-import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.interpolate
-import org.maplibre.compose.expressions.dsl.linear
-import org.maplibre.compose.expressions.dsl.not
-import org.maplibre.compose.expressions.dsl.step
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.HeatmapLayer
-import org.maplibre.compose.layers.SymbolLayer
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.expression.dsl.asNumber
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.convertToString
+import org.maplibre.compose.expression.dsl.feature
+import org.maplibre.compose.expression.dsl.interpolate
+import org.maplibre.compose.expression.dsl.linear
+import org.maplibre.compose.expression.dsl.not
+import org.maplibre.compose.expression.dsl.step
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.CircleLayer
+import org.maplibre.compose.layer.HeatmapLayer
+import org.maplibre.compose.layer.SymbolLayer
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.BoundingBox
 
 object DataVizDemo : Demo {

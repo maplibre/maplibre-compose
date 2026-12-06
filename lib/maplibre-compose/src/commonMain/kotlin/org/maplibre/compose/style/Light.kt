@@ -4,16 +4,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.value.ColorValue
-import org.maplibre.compose.expressions.value.FloatValue
-import org.maplibre.compose.expressions.value.IlluminationAnchor
-import org.maplibre.compose.expressions.value.VectorValue
+import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.ColorValue
+import org.maplibre.compose.expression.value.FloatValue
+import org.maplibre.compose.expression.value.IlluminationAnchor
+import org.maplibre.compose.expression.value.VectorValue
 
 /**
  * The style's global light source, which shades extruded geometry such as a
- * [FillExtrusionLayer][org.maplibre.compose.layers.FillExtrusionLayer].
+ * [FillExtrusionLayer][org.maplibre.compose.layer.FillExtrusionLayer].
  *
  * The defaults match the style spec's `light` object. Each expression may use the zoom level.
  *

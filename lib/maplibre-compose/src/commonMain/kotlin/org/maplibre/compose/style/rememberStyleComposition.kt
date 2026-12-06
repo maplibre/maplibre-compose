@@ -18,7 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import org.maplibre.compose.util.MaplibreComposable
+import org.maplibre.compose.MaplibreComposable
 
 /**
  * Composes [content] against [maybeStyle], the loaded style, whose base resources and environment

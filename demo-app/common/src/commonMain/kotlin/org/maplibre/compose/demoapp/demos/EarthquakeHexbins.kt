@@ -1,7 +1,7 @@
 package org.maplibre.compose.demoapp.demos
 
 import androidx.compose.runtime.Composable
-import org.maplibre.compose.util.MaplibreComposable
+import org.maplibre.compose.MaplibreComposable
 
 /** [DataVizDemo]'s hexagonal bins, drawn by MapLibre Native's n-gon layer plugin. */
 internal interface EarthquakeHexbins {

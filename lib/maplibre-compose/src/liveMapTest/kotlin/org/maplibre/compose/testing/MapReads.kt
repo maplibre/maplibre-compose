@@ -7,9 +7,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import org.maplibre.compose.DelicateMaplibreComposeApi
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.withMapHandle
-import org.maplibre.compose.util.DelicateMaplibreComposeApi
-import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 internal suspend fun MapFixture.readLayerIds(): List<String> =
   state.withMapHandle { map.listStyleLayers() }.await().map { it.id }

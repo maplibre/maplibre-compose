@@ -33,7 +33,7 @@ def _spec(
     }
 
 
-_LAYERS_DIR = "lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/layers/"
+_LAYERS_DIR = "lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/layer/"
 
 
 def _write(root: pathlib.Path, relative: str, text: str) -> None:
@@ -51,7 +51,7 @@ def _layer_file(
 ) -> None:
     _write(
         root,
-        f"lib/maplibre-compose/src/{source_set}/kotlin/org/maplibre/compose/layers/{filename}",
+        f"lib/maplibre-compose/src/{source_set}/kotlin/org/maplibre/compose/layer/{filename}",
         f'@Composable fun Demo() {{ Layer(id = "test", type = "{layer_type}") {{\n'
         f"  {writes}\n"
         f"}} }}\n",
@@ -133,7 +133,7 @@ class AuditTest(unittest.TestCase):
             _write(
                 root,
                 "lib/maplibre-compose/src/commonMain/kotlin/org/maplibre/compose/"
-                "sources/GeoJsonSource.kt",
+                "source/GeoJsonSource.kt",
                 'internal class GeoJsonSource { init { put("type", "geojson") } }\n',
             )
             found = scan_sources(root)

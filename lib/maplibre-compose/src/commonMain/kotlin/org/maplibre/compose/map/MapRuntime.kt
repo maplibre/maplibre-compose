@@ -26,7 +26,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
 import org.maplibre.compose.mlnffi.createMlnFfiOfflineStorage
@@ -34,9 +37,6 @@ import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.util.DpPadding
-import org.maplibre.compose.util.MaplibreComposable
-import org.maplibre.compose.util.formatToString
 import org.maplibre.spatialk.geojson.Position
 
 /**

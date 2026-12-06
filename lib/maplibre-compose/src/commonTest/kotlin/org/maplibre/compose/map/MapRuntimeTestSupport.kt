@@ -11,8 +11,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.ViewportProjection
-import org.maplibre.compose.util.VisibleBounds
-import org.maplibre.compose.util.VisibleRegion
+import org.maplibre.compose.camera.VisibleBounds
+import org.maplibre.compose.camera.VisibleRegion
 import org.maplibre.spatialk.geojson.Position
 
 /**

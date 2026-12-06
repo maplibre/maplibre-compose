@@ -154,8 +154,8 @@ JVM must start with `--enable-native-access=ALL-UNNAMED`:
 
 A map draws with the graphics context of its window. Wrap the content of each
 window that shows a map in
-<Api of="org.maplibre.compose.desktop.ProvideMapPresentationHost" />, and pass it
-a host from <Api of="rememberAwtComposeMapPresentationHost" />:
+<Api of="ProvideDesktopMapPresentationHost" />, and pass it
+a host from <Api of="rememberDesktopAwtMapPresentationHost" />:
 
 <Code code={region(desktopGettingStarted, "main")} lang="kotlin" title="Main.kt" />
 
@@ -169,7 +169,7 @@ org.jetbrains.compose.experimental.macos.enabled=true
 ```
 
 Wrap the content of each `Window` that shows a map in
-<Api of="org.maplibre.compose.macos.ProvideMapPresentationHost" />:
+<Api of="ProvideMacosMapPresentationHost" />:
 
 <Code code={region(macosGettingStarted, "host")} lang="kotlin" />
 

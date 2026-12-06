@@ -1,0 +1,68 @@
+package org.maplibre.compose.map
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.NonSkippableComposable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.referentialEqualityPolicy
+import androidx.compose.runtime.remember
+import java.awt.Window
+import org.maplibre.compose.location.LocalXdgPortalWindow
+import org.maplibre.compose.map.internal.desktop.skiko.AwtMapPresentationHost
+
+/**
+ * The [DesktopMapPresentationHost] maps in this composition render against.
+ *
+ * Install one with [ProvideDesktopMapPresentationHost]. An AWT-backed Compose window can obtain its
+ * host from [rememberDesktopAwtMapPresentationHost]. Prefer [ProvideDesktopMapPresentationHost]
+ * over setting this directly.
+ *
+ * Replacing the host recreates the map's GPU resources, even when the two host objects compare
+ * equal.
+ */
+public val LocalDesktopMapPresentationHost: ProvidableCompositionLocal<DesktopMapPresentationHost> =
+  compositionLocalOf(referentialEqualityPolicy()) {
+    error(
+      "No DesktopMapPresentationHost is installed. Wrap this window's content in " +
+        "ProvideDesktopMapPresentationHost(...).",
+    )
+  }
+
+/**
+ * Remembers a [DesktopMapPresentationHost] for an AWT-backed Compose [window], such as the window
+ * of `singleWindowApplication` or `Window`.
+ *
+ * On Linux, the host also gives XDG portals the window as the parent of system dialogs, such as the
+ * location permission prompt.
+ *
+ * @param window The window whose content shows the maps: each AWT window has its own GPU context.
+ * @throws IllegalStateException if the current operating system isn't macOS, Windows, or Linux.
+ */
+@Composable
+public fun rememberDesktopAwtMapPresentationHost(window: Window): DesktopMapPresentationHost =
+  remember(window) { AwtMapPresentationHost(window).presentationHost }
+
+/**
+ * Renders maps in [content] against [host].
+ *
+ * ```kotlin
+ * ProvideDesktopMapPresentationHost(
+ *   host = rememberMyDesktopMapPresentationHost(),
+ * ) {
+ *   MaplibreMap()
+ * }
+ * ```
+ */
+@Composable
+@NonSkippableComposable
+public fun ProvideDesktopMapPresentationHost(
+  host: DesktopMapPresentationHost,
+  content: @Composable () -> Unit,
+) {
+  CompositionLocalProvider(
+    LocalDesktopMapPresentationHost provides host,
+    LocalXdgPortalWindow provides host.xdgPortalWindow,
+    content = content,
+  )
+}

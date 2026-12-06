@@ -13,10 +13,10 @@ import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.center
 import org.maplibre.compose.demoapp.design.SliderRow
 import org.maplibre.compose.demoapp.generated.Res
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.layers.RasterLayer
-import org.maplibre.compose.sources.rememberImageSource
-import org.maplibre.compose.util.PositionQuad
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.layer.RasterLayer
+import org.maplibre.compose.source.PositionQuad
+import org.maplibre.compose.source.rememberImageSource
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 

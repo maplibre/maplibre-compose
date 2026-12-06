@@ -12,12 +12,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.times
-import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.times
+import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.SnapshotStyleOwnership
-import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.GeoJsonSource
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.createMapFixture

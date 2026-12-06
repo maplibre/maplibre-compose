@@ -36,7 +36,7 @@ import org.maplibre.compose.interaction.CameraAction
 import org.maplibre.compose.interaction.FocusAction
 import org.maplibre.compose.interaction.KeyAction
 import org.maplibre.compose.interaction.PointerButton
-import org.maplibre.compose.util.toScreenPoint
+import org.maplibre.compose.map.internal.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis
 import org.maplibre.nativeffi.GestureDelta
 import org.maplibre.nativeffi.GestureDeltaEnd

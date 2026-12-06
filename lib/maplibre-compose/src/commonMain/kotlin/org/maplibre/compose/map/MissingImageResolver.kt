@@ -8,11 +8,11 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
+import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.style.ImageStretch
+import org.maplibre.compose.style.PreparedImage
+import org.maplibre.compose.style.prepareInEngineContext
 import org.maplibre.compose.style.renderPainter
-import org.maplibre.compose.util.ImageStretch
-import org.maplibre.compose.util.PreparedImage
-import org.maplibre.compose.util.formatToString
-import org.maplibre.compose.util.prepareInEngineContext
 
 /**
  * Supplies images that the loaded style uses but does not contain. Set one on

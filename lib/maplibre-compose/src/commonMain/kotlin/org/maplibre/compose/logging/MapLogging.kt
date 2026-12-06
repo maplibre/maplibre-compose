@@ -1,7 +1,7 @@
 package org.maplibre.compose.logging
 
 import kotlin.concurrent.Volatile
-import org.maplibre.compose.util.DelicateMaplibreComposeApi
+import org.maplibre.compose.DelicateMaplibreComposeApi
 
 /** Process-wide logging configuration for every map runtime. */
 public object MapLogging {

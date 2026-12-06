@@ -2,8 +2,8 @@ package org.maplibre.compose.style
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.maplibre.compose.layers.Anchor
-import org.maplibre.compose.layers.FeaturesClickHandler
+import org.maplibre.compose.layer.Anchor
+import org.maplibre.compose.layer.FeaturesClickHandler
 
 /** An immutable, engine-ready snapshot of committed style content. */
 internal data class StyleSnapshot(

@@ -12,13 +12,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import org.maplibre.compose.layers.LayerHandle
-import org.maplibre.compose.layers.LayerSummary
-import org.maplibre.compose.layers.layerHandle
+import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.layer.LayerHandle
+import org.maplibre.compose.layer.LayerSummary
+import org.maplibre.compose.layer.layerHandle
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.sources.SourceHandle
-import org.maplibre.compose.sources.sourceHandle
-import org.maplibre.compose.sources.sourceKind
+import org.maplibre.compose.source.SourceHandle
+import org.maplibre.compose.source.sourceHandle
+import org.maplibre.compose.source.sourceKind
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.Light
 import org.maplibre.compose.style.MlnFfiStyleBinding
@@ -33,7 +34,6 @@ import org.maplibre.compose.style.reportRejectedStyleWrite
 import org.maplibre.compose.style.scaledBy
 import org.maplibre.compose.style.summary
 import org.maplibre.compose.style.withScaledTransitions
-import org.maplibre.compose.util.formatToString
 
 /**
  * Reports the load state for the desired base style of one logical map.
