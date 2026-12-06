@@ -1337,6 +1337,7 @@ public final class org/maplibre/compose/interaction/ClickCallbackBuilder {
 
 public final class org/maplibre/compose/interaction/ClickEvent {
 	public static final field $stable I
+	public synthetic fun <init> (JJLorg/maplibre/spatialk/geojson/Position;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (JJLorg/maplibre/spatialk/geojson/Position;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getButtons ()Ljava/util/Set;
 	public final fun getModifierKeys ()Ljava/util/Set;

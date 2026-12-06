@@ -31,7 +31,6 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.FeatureHit
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
-import org.maplibre.compose.interaction.internal.GesturePointerSample
 import org.maplibre.compose.interaction.internal.TapFamily
 import org.maplibre.compose.interaction.internal.captureClickTarget
 import org.maplibre.compose.layer.BasicLocationPuckLayer
@@ -278,10 +277,7 @@ class MapQueryTest {
           mutableStateOf<State<StyleSnapshot?>>(mutableStateOf(null)),
           mutableStateOf(interactions),
         )
-      val event =
-        ClickEvent(
-          GesturePointerSample(10, Center, Position(0.0, 0.0), emptySet(), emptySet(), emptySet()),
-        )
+      val event = ClickEvent(10, Center, Position(0.0, 0.0), emptySet())
 
       assertTrue(assertNotNull(dispatcher.capture(TapFamily.Tap)).deliver(event).consumed)
       assertEquals(expected, delivered.map { hit -> hit.layerId to hit.feature })

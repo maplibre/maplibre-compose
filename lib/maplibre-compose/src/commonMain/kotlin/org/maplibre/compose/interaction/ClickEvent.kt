@@ -3,7 +3,6 @@ package org.maplibre.compose.interaction
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.DpOffset
-import org.maplibre.compose.interaction.internal.GesturePointerSample
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -20,20 +19,9 @@ public class ClickEvent(
   screenOffset: DpOffset,
   position: Position?,
   pointerTypes: Set<PointerType>,
-  buttons: Set<PointerButton>,
-  modifierKeys: Set<KeyModifier>,
+  buttons: Set<PointerButton> = emptySet(),
+  modifierKeys: Set<KeyModifier> = emptySet(),
 ) {
-  internal constructor(
-    sample: GesturePointerSample,
-  ) : this(
-    sample.uptimeMillis,
-    sample.screenOffset,
-    sample.position,
-    sample.pointerTypes,
-    sample.buttons,
-    sample.modifierKeys,
-  )
-
   public val uptimeMillis: Long = uptimeMillis
   public val screenOffset: DpOffset = screenOffset
   /** Geographic position in the pointed-to world copy; longitude may fall outside ±180°. */
