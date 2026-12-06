@@ -17,7 +17,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -27,15 +26,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.mlnffi.AndroidMlnFfiSurfaceController
 import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.selectAndroidRenderBackend
@@ -73,36 +64,36 @@ public class AndroidMapPresentation(
   interactions: MapInteractions = MapInteractions.Standard,
 ) : AutoCloseable {
   private val mainHandler = Handler(Looper.getMainLooper())
-  // The immediate dispatcher lets close() dispose style effects before it returns.
-  private val scope =
-    CoroutineScope(
-      SupervisorJob() +
-        Dispatchers.Main.immediate +
-        AndroidPresentationFrameClock(mainHandler) +
-        CoroutineExceptionHandler { _, error -> mainHandler.post { fail(error) } },
+  private val standalone =
+    StandalonePresentationState(
+      mapState = state,
+      options =
+        MapViewOptions(
+          viewportInsets = viewportInsets,
+          cameraConstraints = cameraConstraints,
+          renderOptions = renderOptions,
+          interactions = interactions,
+        ),
+      platform = "Android",
+      post = { mainHandler.post(it) },
+      checkMainThread = ::checkMainThread,
+      closePresentation = ::close,
     )
-  private var options by
-    mutableStateOf(
-      MapViewOptions(
-        viewportInsets = viewportInsets,
-        cameraConstraints = cameraConstraints,
-        renderOptions = renderOptions,
-        interactions = interactions,
-      ),
-    )
+  private val options
+    get() = standalone.options
+
   private var configuration by mutableStateOf(Configuration(configuration))
   private var binding: SurfaceBinding? by mutableStateOf(null)
   private var active by mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
   private var controller: AndroidMlnFfiSurfaceController? = null
-  private var composition: PresentationComposition? = null
-  private var closed = false
+  private var composition: StandaloneComposition? = null
   private val lifecycleObserver = LifecycleEventObserver { _, event ->
     if (event == Lifecycle.Event.ON_DESTROY) close()
     else active = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
   }
 
   /** The error that ended this presentation, if any. Create a new presentation to retry. */
-  public var failure: Throwable? by mutableStateOf(null)
+  public var failure: Throwable? by standalone::failure
     private set
 
   /** Insets added to camera padding for camera moves and fitting. See [MaplibreMap]. */
@@ -129,19 +120,11 @@ public class AndroidMapPresentation(
     check(!state.isClosed) { "The map state is closed" }
     val runtimeBackends = loadRuntimeBackends()
     val owner = MapPresentationOwnerToken()
-    try {
-      composition =
-        PresentationComposition(scope, { mainHandler.post(it) }) { Content(runtimeBackends, owner) }
-    } catch (error: Throwable) {
-      scope.cancel()
-      throw error
-    }
+    composition =
+      standalone.startComposition({ AndroidPresentationFrameClock(mainHandler) }) {
+        Content(runtimeBackends, owner)
+      }
     lifecycle.addObserver(lifecycleObserver)
-    scope.launch {
-      snapshotFlow { state.isClosed }.first { it }
-      // Apply notifications can resume this collector inside the map's lifecycle lock.
-      mainHandler.post { close() }
-    }
   }
 
   /**
@@ -171,7 +154,7 @@ public class AndroidMapPresentation(
   ): SurfaceBinding {
     checkOpen()
     require(surface.isValid) { "The surface is not valid" }
-    validateSurface(width, height, density)
+    requirePhysicalExtent("Surface", width, height, density)
     binding?.close()
     return SurfaceBinding(this, surface, width, height, density).also { binding = it }
   }
@@ -183,8 +166,8 @@ public class AndroidMapPresentation(
     density: Float,
   ) {
     checkMainThread()
-    if (closed || this.binding !== binding) return
-    validateSurface(width, height, density)
+    if (standalone.isClosed || this.binding !== binding) return
+    requirePhysicalExtent("Surface", width, height, density)
     binding.width = width
     binding.height = height
     binding.density = density
@@ -198,8 +181,8 @@ public class AndroidMapPresentation(
    */
   override fun close() {
     checkMainThread()
-    if (closed && controller == null && composition == null) return
-    closed = true
+    if (standalone.isClosed && controller == null && composition == null) return
+    standalone.isClosed = true
     lifecycle.removeObserver(lifecycleObserver)
     // Keep the binding and controller reachable until the borrowed Surface is released, even if
     // disposing the composition fails. A later close must not acknowledge unreleased ownership.
@@ -219,12 +202,9 @@ public class AndroidMapPresentation(
       val previous = cleanupFailure
       if (previous == null) cleanupFailure = error
       else if (previous !== error) previous.addSuppressed(error)
-    } finally {
-      scope.cancel()
     }
     cleanupFailure?.let { error ->
-      MapLog.e(error) { "Android map presentation cleanup failed" }
-      if (failure == null) failure = error
+      standalone.recordCleanupFailure(error)
       throw error
     }
   }
@@ -238,22 +218,9 @@ public class AndroidMapPresentation(
     this.binding = null
   }
 
-  internal fun checkOpen() {
-    checkMainThread()
-    check(!closed && !state.isClosed) { "The map presentation is closed" }
-  }
+  internal fun checkOpen(): Unit = standalone.checkOpen()
 
-  private fun update(change: MapViewOptions.() -> MapViewOptions) {
-    checkOpen()
-    options = options.change()
-  }
-
-  private fun fail(error: Throwable) {
-    if (closed || failure != null) return
-    failure = error
-    MapLog.e(error) { "Android map presentation failed" }
-    close()
-  }
+  private fun update(change: MapViewOptions.() -> MapViewOptions) = standalone.updateOptions(change)
 
   @Composable
   private fun Content(runtimeBackends: Set<MapRenderBackend>, owner: MapPresentationOwnerToken) {
@@ -263,7 +230,7 @@ public class AndroidMapPresentation(
     val unavailable = selection.diagnostic
     if (unavailable != null) {
       DisposableEffect(unavailable) {
-        mainHandler.post { fail(IllegalStateException(unavailable)) }
+        standalone.postFailure(IllegalStateException(unavailable))
         onDispose {}
       }
       return
@@ -304,9 +271,8 @@ public class AndroidMapPresentation(
           session,
           backend,
           maximumFps,
-        ) { error ->
-          mainHandler.post { fail(error) }
-        }
+          standalone::postFailure,
+        )
       }
     DisposableEffect(controller) {
       this@AndroidMapPresentation.controller = controller
@@ -361,15 +327,6 @@ public class AndroidMapPresentation(
      * Stops presenting to the Surface. The map keeps its renderer and tiles for the next binding.
      */
     override fun close(): Unit = presentation.detach(this)
-  }
-}
-
-private fun validateSurface(width: Int, height: Int, density: Float) {
-  require(width > 0 && height > 0) {
-    "Surface dimensions must be positive, was ${width}x$height"
-  }
-  require(density.isFinite() && density > 0f) {
-    "Density must be positive and finite, was $density"
   }
 }
 

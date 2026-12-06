@@ -4524,6 +4524,47 @@ sealed interface org.maplibre.compose.resource/ConnectivityMode { // org.maplibr
 }
 
 // Targets: [apple]
+final class org.maplibre.compose.map/AppleMapPresentation : kotlin/AutoCloseable { // org.maplibre.compose.map/AppleMapPresentation|null[0]
+    constructor <init>(org.maplibre.compose.map/MapState, androidx.compose.foundation.layout/PaddingValues = ..., org.maplibre.compose.map/CameraConstraints = ..., org.maplibre.compose.map/RenderOptions = ..., org.maplibre.compose.interaction/MapInteractions = ..., androidx.compose.ui.unit/Density = ..., androidx.compose.ui.unit/LayoutDirection = ..., kotlin/Boolean = ...) // org.maplibre.compose.map/AppleMapPresentation.<init>|<init>(org.maplibre.compose.map.MapState;androidx.compose.foundation.layout.PaddingValues;org.maplibre.compose.map.CameraConstraints;org.maplibre.compose.map.RenderOptions;org.maplibre.compose.interaction.MapInteractions;androidx.compose.ui.unit.Density;androidx.compose.ui.unit.LayoutDirection;kotlin.Boolean){}[0]
+
+    final val state // org.maplibre.compose.map/AppleMapPresentation.state|{}state[0]
+        final fun <get-state>(): org.maplibre.compose.map/MapState // org.maplibre.compose.map/AppleMapPresentation.state.<get-state>|<get-state>(){}[0]
+
+    final var cameraConstraints // org.maplibre.compose.map/AppleMapPresentation.cameraConstraints|{}cameraConstraints[0]
+        final fun <get-cameraConstraints>(): org.maplibre.compose.map/CameraConstraints // org.maplibre.compose.map/AppleMapPresentation.cameraConstraints.<get-cameraConstraints>|<get-cameraConstraints>(){}[0]
+        final fun <set-cameraConstraints>(org.maplibre.compose.map/CameraConstraints) // org.maplibre.compose.map/AppleMapPresentation.cameraConstraints.<set-cameraConstraints>|<set-cameraConstraints>(org.maplibre.compose.map.CameraConstraints){}[0]
+    final var density // org.maplibre.compose.map/AppleMapPresentation.density|{}density[0]
+        final fun <get-density>(): androidx.compose.ui.unit/Density // org.maplibre.compose.map/AppleMapPresentation.density.<get-density>|<get-density>(){}[0]
+        final fun <set-density>(androidx.compose.ui.unit/Density) // org.maplibre.compose.map/AppleMapPresentation.density.<set-density>|<set-density>(androidx.compose.ui.unit.Density){}[0]
+    final var failure // org.maplibre.compose.map/AppleMapPresentation.failure|{}failure[0]
+        final fun <get-failure>(): kotlin/Throwable? // org.maplibre.compose.map/AppleMapPresentation.failure.<get-failure>|<get-failure>(){}[0]
+    final var interactions // org.maplibre.compose.map/AppleMapPresentation.interactions|{}interactions[0]
+        final fun <get-interactions>(): org.maplibre.compose.interaction/MapInteractions // org.maplibre.compose.map/AppleMapPresentation.interactions.<get-interactions>|<get-interactions>(){}[0]
+        final fun <set-interactions>(org.maplibre.compose.interaction/MapInteractions) // org.maplibre.compose.map/AppleMapPresentation.interactions.<set-interactions>|<set-interactions>(org.maplibre.compose.interaction.MapInteractions){}[0]
+    final var isActive // org.maplibre.compose.map/AppleMapPresentation.isActive|{}isActive[0]
+        final fun <get-isActive>(): kotlin/Boolean // org.maplibre.compose.map/AppleMapPresentation.isActive.<get-isActive>|<get-isActive>(){}[0]
+        final fun <set-isActive>(kotlin/Boolean) // org.maplibre.compose.map/AppleMapPresentation.isActive.<set-isActive>|<set-isActive>(kotlin.Boolean){}[0]
+    final var layoutDirection // org.maplibre.compose.map/AppleMapPresentation.layoutDirection|{}layoutDirection[0]
+        final fun <get-layoutDirection>(): androidx.compose.ui.unit/LayoutDirection // org.maplibre.compose.map/AppleMapPresentation.layoutDirection.<get-layoutDirection>|<get-layoutDirection>(){}[0]
+        final fun <set-layoutDirection>(androidx.compose.ui.unit/LayoutDirection) // org.maplibre.compose.map/AppleMapPresentation.layoutDirection.<set-layoutDirection>|<set-layoutDirection>(androidx.compose.ui.unit.LayoutDirection){}[0]
+    final var renderOptions // org.maplibre.compose.map/AppleMapPresentation.renderOptions|{}renderOptions[0]
+        final fun <get-renderOptions>(): org.maplibre.compose.map/RenderOptions // org.maplibre.compose.map/AppleMapPresentation.renderOptions.<get-renderOptions>|<get-renderOptions>(){}[0]
+        final fun <set-renderOptions>(org.maplibre.compose.map/RenderOptions) // org.maplibre.compose.map/AppleMapPresentation.renderOptions.<set-renderOptions>|<set-renderOptions>(org.maplibre.compose.map.RenderOptions){}[0]
+    final var viewportInsets // org.maplibre.compose.map/AppleMapPresentation.viewportInsets|{}viewportInsets[0]
+        final fun <get-viewportInsets>(): androidx.compose.foundation.layout/PaddingValues // org.maplibre.compose.map/AppleMapPresentation.viewportInsets.<get-viewportInsets>|<get-viewportInsets>(){}[0]
+        final fun <set-viewportInsets>(androidx.compose.foundation.layout/PaddingValues) // org.maplibre.compose.map/AppleMapPresentation.viewportInsets.<set-viewportInsets>|<set-viewportInsets>(androidx.compose.foundation.layout.PaddingValues){}[0]
+
+    final fun attachLayer(platform.QuartzCore/CAMetalLayer, kotlin/Int, kotlin/Int, kotlin/Float): org.maplibre.compose.map/AppleMapPresentation.LayerBinding // org.maplibre.compose.map/AppleMapPresentation.attachLayer|attachLayer(platform.QuartzCore.CAMetalLayer;kotlin.Int;kotlin.Int;kotlin.Float){}[0]
+    final fun close() // org.maplibre.compose.map/AppleMapPresentation.close|close(){}[0]
+
+    final class LayerBinding : kotlin/AutoCloseable { // org.maplibre.compose.map/AppleMapPresentation.LayerBinding|null[0]
+        final fun close() // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.close|close(){}[0]
+        final fun update(kotlin/Int, kotlin/Int, kotlin/Float) // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.update|update(kotlin.Int;kotlin.Int;kotlin.Float){}[0]
+        final suspend fun awaitClosed() // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.awaitClosed|awaitClosed(){}[0]
+    }
+}
+
+// Targets: [apple]
 final class org.maplibre.compose.offline/OfflinePack { // org.maplibre.compose.offline/OfflinePack|null[0]
     final val definition // org.maplibre.compose.offline/OfflinePack.definition|{}definition[0]
         final fun <get-definition>(): org.maplibre.compose.offline/OfflinePackDefinition // org.maplibre.compose.offline/OfflinePack.definition.<get-definition>|<get-definition>(){}[0]
@@ -4547,6 +4588,12 @@ final object org.maplibre.compose.resource/MapConnectivity { // org.maplibre.com
         final fun <get-mode>(): org.maplibre.compose.resource/ConnectivityMode // org.maplibre.compose.resource/MapConnectivity.mode.<get-mode>|<get-mode>(){}[0]
         final fun <set-mode>(org.maplibre.compose.resource/ConnectivityMode) // org.maplibre.compose.resource/MapConnectivity.mode.<set-mode>|<set-mode>(org.maplibre.compose.resource.ConnectivityMode){}[0]
 }
+
+// Targets: [apple]
+final val org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop|#static{}org_maplibre_compose_map_AppleMapPresentation$stableprop[0]
+
+// Targets: [apple]
+final val org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop|#static{}org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop[0]
 
 // Targets: [apple]
 final val org.maplibre.compose.offline/offlineStorage // org.maplibre.compose.offline/offlineStorage|@org.maplibre.compose.map.MapRuntime{}offlineStorage[0]
@@ -4608,6 +4655,12 @@ final val org.maplibre.compose.resource/org_maplibre_compose_resource_MapConnect
 
 // Targets: [apple]
 final fun (org.maplibre.compose.sources/MutableSourceHandle).org.maplibre.compose.sources/setVolatile(kotlin/Boolean) // org.maplibre.compose.sources/setVolatile|setVolatile@org.maplibre.compose.sources.MutableSourceHandle(kotlin.Boolean){}[0]
+
+// Targets: [apple]
+final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(){}[0]
+
+// Targets: [apple]
+final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter(){}[0]
 
 // Targets: [apple]
 final fun org.maplibre.compose.offline/org_maplibre_compose_offline_DownloadProgress_Deleted$stableprop_getter(): kotlin/Int // org.maplibre.compose.offline/org_maplibre_compose_offline_DownloadProgress_Deleted$stableprop_getter|org_maplibre_compose_offline_DownloadProgress_Deleted$stableprop_getter(){}[0]
@@ -4676,47 +4729,6 @@ final suspend fun (org.maplibre.compose.sources/SourceHandle).org.maplibre.compo
 final suspend fun org.maplibre.compose.sources/mbtilesUrl(kotlin/String): kotlin/String // org.maplibre.compose.sources/mbtilesUrl|mbtilesUrl(kotlin.String){}[0]
 
 // Targets: [ios]
-final class org.maplibre.compose.map/AppleMapPresentation : kotlin/AutoCloseable { // org.maplibre.compose.map/AppleMapPresentation|null[0]
-    constructor <init>(org.maplibre.compose.map/MapState, androidx.compose.foundation.layout/PaddingValues = ..., org.maplibre.compose.map/CameraConstraints = ..., org.maplibre.compose.map/RenderOptions = ..., org.maplibre.compose.interaction/MapInteractions = ..., androidx.compose.ui.unit/Density = ..., androidx.compose.ui.unit/LayoutDirection = ..., kotlin/Boolean = ...) // org.maplibre.compose.map/AppleMapPresentation.<init>|<init>(org.maplibre.compose.map.MapState;androidx.compose.foundation.layout.PaddingValues;org.maplibre.compose.map.CameraConstraints;org.maplibre.compose.map.RenderOptions;org.maplibre.compose.interaction.MapInteractions;androidx.compose.ui.unit.Density;androidx.compose.ui.unit.LayoutDirection;kotlin.Boolean){}[0]
-
-    final val state // org.maplibre.compose.map/AppleMapPresentation.state|{}state[0]
-        final fun <get-state>(): org.maplibre.compose.map/MapState // org.maplibre.compose.map/AppleMapPresentation.state.<get-state>|<get-state>(){}[0]
-
-    final var cameraConstraints // org.maplibre.compose.map/AppleMapPresentation.cameraConstraints|{}cameraConstraints[0]
-        final fun <get-cameraConstraints>(): org.maplibre.compose.map/CameraConstraints // org.maplibre.compose.map/AppleMapPresentation.cameraConstraints.<get-cameraConstraints>|<get-cameraConstraints>(){}[0]
-        final fun <set-cameraConstraints>(org.maplibre.compose.map/CameraConstraints) // org.maplibre.compose.map/AppleMapPresentation.cameraConstraints.<set-cameraConstraints>|<set-cameraConstraints>(org.maplibre.compose.map.CameraConstraints){}[0]
-    final var density // org.maplibre.compose.map/AppleMapPresentation.density|{}density[0]
-        final fun <get-density>(): androidx.compose.ui.unit/Density // org.maplibre.compose.map/AppleMapPresentation.density.<get-density>|<get-density>(){}[0]
-        final fun <set-density>(androidx.compose.ui.unit/Density) // org.maplibre.compose.map/AppleMapPresentation.density.<set-density>|<set-density>(androidx.compose.ui.unit.Density){}[0]
-    final var failure // org.maplibre.compose.map/AppleMapPresentation.failure|{}failure[0]
-        final fun <get-failure>(): kotlin/Throwable? // org.maplibre.compose.map/AppleMapPresentation.failure.<get-failure>|<get-failure>(){}[0]
-    final var interactions // org.maplibre.compose.map/AppleMapPresentation.interactions|{}interactions[0]
-        final fun <get-interactions>(): org.maplibre.compose.interaction/MapInteractions // org.maplibre.compose.map/AppleMapPresentation.interactions.<get-interactions>|<get-interactions>(){}[0]
-        final fun <set-interactions>(org.maplibre.compose.interaction/MapInteractions) // org.maplibre.compose.map/AppleMapPresentation.interactions.<set-interactions>|<set-interactions>(org.maplibre.compose.interaction.MapInteractions){}[0]
-    final var isActive // org.maplibre.compose.map/AppleMapPresentation.isActive|{}isActive[0]
-        final fun <get-isActive>(): kotlin/Boolean // org.maplibre.compose.map/AppleMapPresentation.isActive.<get-isActive>|<get-isActive>(){}[0]
-        final fun <set-isActive>(kotlin/Boolean) // org.maplibre.compose.map/AppleMapPresentation.isActive.<set-isActive>|<set-isActive>(kotlin.Boolean){}[0]
-    final var layoutDirection // org.maplibre.compose.map/AppleMapPresentation.layoutDirection|{}layoutDirection[0]
-        final fun <get-layoutDirection>(): androidx.compose.ui.unit/LayoutDirection // org.maplibre.compose.map/AppleMapPresentation.layoutDirection.<get-layoutDirection>|<get-layoutDirection>(){}[0]
-        final fun <set-layoutDirection>(androidx.compose.ui.unit/LayoutDirection) // org.maplibre.compose.map/AppleMapPresentation.layoutDirection.<set-layoutDirection>|<set-layoutDirection>(androidx.compose.ui.unit.LayoutDirection){}[0]
-    final var renderOptions // org.maplibre.compose.map/AppleMapPresentation.renderOptions|{}renderOptions[0]
-        final fun <get-renderOptions>(): org.maplibre.compose.map/RenderOptions // org.maplibre.compose.map/AppleMapPresentation.renderOptions.<get-renderOptions>|<get-renderOptions>(){}[0]
-        final fun <set-renderOptions>(org.maplibre.compose.map/RenderOptions) // org.maplibre.compose.map/AppleMapPresentation.renderOptions.<set-renderOptions>|<set-renderOptions>(org.maplibre.compose.map.RenderOptions){}[0]
-    final var viewportInsets // org.maplibre.compose.map/AppleMapPresentation.viewportInsets|{}viewportInsets[0]
-        final fun <get-viewportInsets>(): androidx.compose.foundation.layout/PaddingValues // org.maplibre.compose.map/AppleMapPresentation.viewportInsets.<get-viewportInsets>|<get-viewportInsets>(){}[0]
-        final fun <set-viewportInsets>(androidx.compose.foundation.layout/PaddingValues) // org.maplibre.compose.map/AppleMapPresentation.viewportInsets.<set-viewportInsets>|<set-viewportInsets>(androidx.compose.foundation.layout.PaddingValues){}[0]
-
-    final fun attachLayer(platform.QuartzCore/CAMetalLayer, kotlin/Int, kotlin/Int, kotlin/Float): org.maplibre.compose.map/AppleMapPresentation.LayerBinding // org.maplibre.compose.map/AppleMapPresentation.attachLayer|attachLayer(platform.QuartzCore.CAMetalLayer;kotlin.Int;kotlin.Int;kotlin.Float){}[0]
-    final fun close() // org.maplibre.compose.map/AppleMapPresentation.close|close(){}[0]
-
-    final class LayerBinding : kotlin/AutoCloseable { // org.maplibre.compose.map/AppleMapPresentation.LayerBinding|null[0]
-        final fun close() // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.close|close(){}[0]
-        final fun update(kotlin/Int, kotlin/Int, kotlin/Float) // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.update|update(kotlin.Int;kotlin.Int;kotlin.Float){}[0]
-        final suspend fun awaitClosed() // org.maplibre.compose.map/AppleMapPresentation.LayerBinding.awaitClosed|awaitClosed(){}[0]
-    }
-}
-
-// Targets: [ios]
 final class org.maplibre.compose.map/MaplibreMapView : platform.UIKit/UIView { // org.maplibre.compose.map/MaplibreMapView|null[0]
     constructor <init>(org.maplibre.compose.map/AppleMapPresentation, kotlinx.cinterop/CValue<platform.CoreGraphics/CGRect> = ...) // org.maplibre.compose.map/MaplibreMapView.<init>|<init>(presentation:org.maplibre.compose.map.AppleMapPresentation;frame:kotlinx.cinterop.CValue<platform.CoreGraphics.CGRect>){}[0]
 
@@ -4732,19 +4744,7 @@ final class org.maplibre.compose.map/MaplibreMapView : platform.UIKit/UIView { /
 }
 
 // Targets: [ios]
-final val org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop|#static{}org_maplibre_compose_map_AppleMapPresentation$stableprop[0]
-
-// Targets: [ios]
-final val org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop|#static{}org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop[0]
-
-// Targets: [ios]
 final val org.maplibre.compose.map/org_maplibre_compose_map_MaplibreMapView$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MaplibreMapView$stableprop|#static{}org_maplibre_compose_map_MaplibreMapView$stableprop[0]
-
-// Targets: [ios]
-final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(){}[0]
-
-// Targets: [ios]
-final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter(){}[0]
 
 // Targets: [ios]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_MaplibreMapView$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MaplibreMapView$stableprop_getter|org_maplibre_compose_map_MaplibreMapView$stableprop_getter(){}[0]
