@@ -23,7 +23,7 @@ dependencies {
   implementation(libs.nucleus.application)
   implementation(libs.nucleus.windowRuntime)
 
-  runtimeOnly(compose.desktop.currentOs)
+  runtimeOnly(libs.jetbrains.compose.desktop)
   runtimeOnly(project(":lib:${desktopHostPlatform.runtimeArtifactId}"))
 }
 

@@ -84,7 +84,7 @@ kotlin {
     webTest.dependencies { implementation(npm("mocha", libs.versions.mocha.get())) }
     wasmJsTest { resources.srcDir(rootProject.file("ci/wasm-test-resources")) }
 
-    val jvmMain by getting
+    val jvmMain = getByName("jvmMain")
 
     listOf(appleMain, iosMain, iosArm64Main, iosSimulatorArm64Main, macosMain, macosArm64Main)
       .forEach {
@@ -152,7 +152,7 @@ kotlin {
 
     jvmMain.apply {
       dependencies {
-        implementation(compose.desktop.common)
+        implementation(libs.jetbrains.compose.desktop)
 
         // The Compose host needs direct Vulkan/OpenGL access; the natives come from the runtime
         // artifact the application picks.
@@ -215,14 +215,14 @@ kotlin {
 
     // Each test process renders with one backend; `maplibre.desktop.backend` selects which, and
     // `test:desktop:all` adds a process for each other backend of the platform.
-    val jvmTest by getting
+    val jvmTest = getByName("jvmTest")
     jvmTest.dependencies {
-      implementation(compose.desktop.currentOs)
+      implementation(libs.jetbrains.compose.desktop)
       // Real-runtime tests deliver engine callbacks on Dispatchers.Main, which Swing supplies.
       implementation(libs.kotlinx.coroutines.swing)
     }
 
-    androidHostTest.dependencies { implementation(compose.desktop.currentOs) }
+    androidHostTest.dependencies { implementation(libs.jetbrains.compose.desktop) }
 
     androidDeviceTest.dependencies {
       implementation(libs.androidx.activity.compose)

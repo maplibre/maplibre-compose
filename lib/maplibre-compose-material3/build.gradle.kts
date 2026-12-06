@@ -53,15 +53,14 @@ kotlin {
       api(project(":lib:maplibre-compose"))
     }
 
-    val nonWebMain by creating { dependsOn(commonMain.get()) }
+    val nonWebMain = create("nonWebMain") { dependsOn(commonMain.get()) }
 
     appleMain { dependsOn(nonWebMain) }
 
     androidMain { dependsOn(nonWebMain) }
 
     // Desktop has filesystem offline storage, so it gets the offline controls.
-    val jvmMain by getting
-    jvmMain.dependsOn(nonWebMain)
+    getByName("jvmMain").dependsOn(nonWebMain)
 
     listOf(webMain, jsMain, wasmJsMain, jsTest, wasmJsTest).forEach {
       it { languageSettings { optIn("kotlin.js.ExperimentalWasmJsInterop") } }
@@ -74,9 +73,9 @@ kotlin {
       implementation(libs.jetbrains.compose.ui.test)
     }
 
-    jvmTest.dependencies { implementation(compose.desktop.currentOs) }
+    jvmTest.dependencies { implementation(libs.jetbrains.compose.desktop) }
 
-    androidHostTest.dependencies { implementation(compose.desktop.currentOs) }
+    androidHostTest.dependencies { implementation(libs.jetbrains.compose.desktop) }
 
     androidDeviceTest.dependencies {
       implementation(libs.jetbrains.compose.ui.testJunit4)

@@ -17,7 +17,7 @@ kotlin {
 dependencies {
   implementation(project(":demo-app:common"))
   implementation(project(":lib:maplibre-compose"))
-  implementation(compose.desktop.currentOs)
+  implementation(libs.jetbrains.compose.desktop)
   implementation(libs.kotlinx.coroutines.swing)
 
   runtimeOnly(project(":lib:${desktopHostPlatform.runtimeArtifactId}"))
