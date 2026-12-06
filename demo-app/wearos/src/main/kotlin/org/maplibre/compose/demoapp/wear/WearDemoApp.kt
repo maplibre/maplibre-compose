@@ -27,7 +27,7 @@ import org.maplibre.compose.demoapp.Protomaps
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.overlay.AttributionLinks
+import org.maplibre.compose.overlay.BasicAttributionLinks
 import org.maplibre.compose.overlay.attributions
 import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
@@ -69,7 +69,7 @@ fun WearDemoApp(renderOptions: RenderOptions = RenderOptions.Standard) {
         onDismissRequest = { creditsOpen = false },
         title = { Text("Map credits") },
         text = {
-          AttributionLinks(
+          BasicAttributionLinks(
             attributions = state.style.attributions(),
             textStyle =
               MaterialTheme.typography.bodySmall.copy(

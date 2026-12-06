@@ -24,7 +24,7 @@ import org.maplibre.compose.expression.dsl.Feature
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
 import org.maplibre.compose.expression.value.StringValue
-import org.maplibre.compose.layer.LocationPuckLayer
+import org.maplibre.compose.layer.BasicLocationPuckLayer
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.MapTestResult
@@ -272,7 +272,7 @@ class MapQueryTest {
       fixture.loadStyle(BaseStyle.Json(OverlappingFillStyle))
       fixture.awaitMapReady()
       fixture.declare {
-        LocationPuckLayer(
+        BasicLocationPuckLayer(
           id = "indicator",
           location = Position(0.0, 0.0),
           bearing = Bearing.North,

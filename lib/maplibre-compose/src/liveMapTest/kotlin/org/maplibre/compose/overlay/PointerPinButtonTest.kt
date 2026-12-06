@@ -43,7 +43,7 @@ class PointerPinButtonTest {
       MapOverlayHost(
         mapState = map,
         overlay = {
-          PointerPinButton(
+          BasicPointerPinButton(
             targetPosition = Position(longitude = -1000.0, latitude = 150.0),
             modifier = modifier.testTag("pin"),
           ) {

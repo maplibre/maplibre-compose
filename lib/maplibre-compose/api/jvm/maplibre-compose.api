@@ -1721,8 +1721,8 @@ public final class org/maplibre/compose/layer/LineLayerKt {
 }
 
 public final class org/maplibre/compose/layer/LocationPuckLayerKt {
-	public static final fun LocationPuckLayer-2CZ--a4 (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;FFZLorg/maplibre/compose/layer/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
-	public static final fun LocationPuckLayer-6m4wxSo (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;FFZLorg/maplibre/compose/layer/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
+	public static final fun BasicLocationPuckLayer-2CZ--a4 (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;FFZLorg/maplibre/compose/layer/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
+	public static final fun BasicLocationPuckLayer-6m4wxSo (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;FFZLorg/maplibre/compose/layer/LocationPuckStyle;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lorg/maplibre/compose/style/TransitionOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;FLandroidx/compose/runtime/Composer;III)V
 }
 
 public final class org/maplibre/compose/layer/LocationPuckStyle {
@@ -3009,8 +3009,8 @@ public final class org/maplibre/compose/overlay/AttributionDefaults {
 }
 
 public final class org/maplibre/compose/overlay/AttributionKt {
-	public static final fun AttributionLinks-WH-ejsw (Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextLinkStyles;FZLandroidx/compose/runtime/Composer;II)V
-	public static final fun ExpandingAttributionButton (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lorg/maplibre/compose/overlay/AttributionStyle;Lorg/maplibre/compose/overlay/AttributionStyle;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicAttributionLinks-WH-ejsw (Ljava/util/List;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextLinkStyles;FZLandroidx/compose/runtime/Composer;II)V
+	public static final fun BasicExpandingAttributionButton (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function4;Lorg/maplibre/compose/overlay/AttributionStyle;Lorg/maplibre/compose/overlay/AttributionStyle;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun attributions (Lorg/maplibre/compose/style/MapStyleState;)Ljava/util/List;
 }
 
@@ -3038,8 +3038,8 @@ public final class org/maplibre/compose/overlay/AttributionStyle {
 }
 
 public final class org/maplibre/compose/overlay/CompassButtonKt {
-	public static final fun CompassButton-GHTll3U (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/CompassButtonStyle;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun DisappearingCompassButton-nWy2Q6g (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/CompassButtonStyle;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Lkotlin/jvm/functions/Function1;DLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun BasicCompassButton-GHTll3U (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/CompassButtonStyle;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicDisappearingCompassButton-nWy2Q6g (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/CompassButtonStyle;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Lkotlin/jvm/functions/Function1;DLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class org/maplibre/compose/overlay/CompassButtonStyle {
@@ -3074,7 +3074,7 @@ public final class org/maplibre/compose/overlay/CompassDefaults {
 }
 
 public final class org/maplibre/compose/overlay/DisappearingScaleBarKt {
-	public static final fun DisappearingScaleBar-MMyjPws (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lorg/maplibre/compose/overlay/ScaleBarMeasures;JJFFLandroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Alignment$Horizontal;JLandroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Landroidx/compose/runtime/Composer;III)V
+	public static final fun BasicDisappearingScaleBar-MMyjPws (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lorg/maplibre/compose/overlay/ScaleBarMeasures;JJFFLandroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Alignment$Horizontal;JLandroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class org/maplibre/compose/overlay/GeographicPlacementKt {
@@ -3136,7 +3136,7 @@ public final class org/maplibre/compose/overlay/PointerPinButtonDefaults {
 }
 
 public final class org/maplibre/compose/overlay/PointerPinButtonKt {
-	public static final fun PointerPinButton (Lorg/maplibre/compose/overlay/MapOverlayScope;Lorg/maplibre/spatialk/geojson/Position;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/PointerPinButtonStyle;Landroidx/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicPointerPinButton (Lorg/maplibre/compose/overlay/MapOverlayScope;Lorg/maplibre/spatialk/geojson/Position;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/PointerPinButtonStyle;Landroidx/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class org/maplibre/compose/overlay/PointerPinButtonStyle {
@@ -3169,7 +3169,7 @@ public final class org/maplibre/compose/overlay/ScaleBarDefaults {
 }
 
 public final class org/maplibre/compose/overlay/ScaleBarKt {
-	public static final fun ScaleBar-7aFWWLU (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lorg/maplibre/compose/overlay/ScaleBarMeasures;JJFFLandroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Alignment$Horizontal;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicScaleBar-7aFWWLU (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lorg/maplibre/compose/overlay/ScaleBarMeasures;JJFFLandroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/Alignment$Horizontal;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class org/maplibre/compose/overlay/ScaleBarMeasure {
@@ -3244,7 +3244,7 @@ public final class org/maplibre/compose/overlay/ZoomButtonsDefaults {
 }
 
 public final class org/maplibre/compose/overlay/ZoomButtonsKt {
-	public static final fun ZoomButtons-8u0NR3k (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/ZoomButtonsStyle;Ljava/lang/String;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun BasicZoomButtons-8u0NR3k (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/ZoomButtonsStyle;Ljava/lang/String;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class org/maplibre/compose/overlay/ZoomButtonsStyle {

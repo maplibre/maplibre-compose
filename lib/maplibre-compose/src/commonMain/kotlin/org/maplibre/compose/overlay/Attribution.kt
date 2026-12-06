@@ -94,7 +94,7 @@ import org.maplibre.compose.style.MapStyleState
  *   the given alignment
  */
 @Composable
-public fun ExpandingAttributionButton(
+public fun BasicExpandingAttributionButton(
   modifier: Modifier = Modifier,
   contentAlignment: Alignment = Alignment.BottomEnd,
   toggleButton: @Composable (onClick: () -> Unit) -> Unit = AttributionDefaults.button,
@@ -108,7 +108,7 @@ public fun ExpandingAttributionButton(
   var expanded by remember { mutableStateOf(true) }
   val currentMapState =
     checkNotNull(LocalMapState.current) {
-      "ExpandingAttributionButton must be inside a MaplibreMap overlay"
+      "BasicExpandingAttributionButton must be inside a MaplibreMap overlay"
     }
 
   // Dismiss when a gesture starts, not on every camera update: a tap to expand during a gesture
@@ -188,7 +188,7 @@ public fun ExpandingAttributionButton(
  *   this is `true`.
  */
 @Composable
-public fun AttributionLinks(
+public fun BasicAttributionLinks(
   attributions: List<String>,
   modifier: Modifier = Modifier,
   textStyle: TextStyle = AttributionDefaults.ContentTextStyle,
@@ -263,7 +263,7 @@ public object AttributionDefaults {
 
   public val content: @Composable (attributions: List<String>, textStyle: TextStyle) -> Unit =
     { attributions, textStyle ->
-      AttributionLinks(attributions, textStyle = textStyle)
+      BasicAttributionLinks(attributions, textStyle = textStyle)
     }
 
   public fun expandedStyle(): AttributionStyle =

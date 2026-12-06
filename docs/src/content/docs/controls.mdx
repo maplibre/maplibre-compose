@@ -40,7 +40,7 @@ the logo and the attribution button.
 An empty block draws nothing. Use it when your app shows the attribution
 somewhere else. Call <Api of="attributions" /> on `mapState.style` to get the
 attribution text of the style's sources, and draw it with
-<Api of="org.maplibre.compose.overlay.AttributionLinks" />.
+<Api of="BasicAttributionLinks" />.
 
 <Code code={region(controls, "disabled")} lang="kotlin" title="App.kt" />
 
@@ -53,8 +53,8 @@ clear of the system bars, and places each one with `Modifier.align`.
 <Code code={region(controls, "custom")} lang="kotlin" title="App.kt" />
 
 The library's controls, such as
-<Api of="org.maplibre.compose.overlay.ZoomButtons" /> and
-<Api of="org.maplibre.compose.overlay.CompassButton" />, are composables you can
+<Api of="BasicZoomButtons" /> and
+<Api of="BasicCompassButton" />, are composables you can
 place the same way.
 
 ## Use Material 3 colors
@@ -123,7 +123,7 @@ bottom padding lifts it a little above.
 
 ## Point to an off-screen location
 
-<Api of="org.maplibre.compose.overlay.PointerPinButton" /> shows a pin at the
+<Api of="BasicPointerPinButton" /> shows a pin at the
 edge of the map that points toward a position outside the view. The pin moves
 along an oval that fills its layout, and it hides while the position is inside
 that oval. In this example, a tap moves the camera to the position.

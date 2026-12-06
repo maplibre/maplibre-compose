@@ -54,7 +54,7 @@ import org.maplibre.spatialk.units.extensions.meters
  * @param alignment horizontal alignment of the scale bar and text
  */
 @Composable
-public fun ScaleBar(
+public fun BasicScaleBar(
   metersPerDp: () -> Double,
   modifier: Modifier = Modifier,
   measures: ScaleBarMeasures = ScaleBarDefaults.measures(),

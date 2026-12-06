@@ -69,7 +69,7 @@ import org.maplibre.compose.map.LocalMapState
  * @param getZoomOutUpdate The properties that the zoom-out button animates.
  */
 @Composable
-public fun ZoomButtons(
+public fun BasicZoomButtons(
   modifier: Modifier = Modifier,
   onZoomIn: () -> Unit = {},
   onZoomOut: () -> Unit = {},
@@ -84,7 +84,7 @@ public fun ZoomButtons(
   getZoomOutUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(zoom = it.zoom - 1) },
 ) {
   val currentMapState =
-    checkNotNull(LocalMapState.current) { "ZoomButtons must be inside a MaplibreMap overlay" }
+    checkNotNull(LocalMapState.current) { "BasicZoomButtons must be inside a MaplibreMap overlay" }
   val coroutineScope = rememberCoroutineScope()
   val zoomInInteractionSource = remember { MutableInteractionSource() }
   val zoomOutInteractionSource = remember { MutableInteractionSource() }

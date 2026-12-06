@@ -6,8 +6,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * How [LocationPuckLayer] draws a location. The puck draws every part as a shape, so it needs no
- * images and stays sharp at any density. Sizes of zero hide their part.
+ * How [BasicLocationPuckLayer] draws a location. The puck draws every part as a shape, so it needs
+ * no images and stays sharp at any density. Sizes of zero hide their part.
  *
  * The parts draw from the bottom up: the accuracy circle, the bearing's accuracy sector, the
  * shadow, the bearing arrow, and the puck. Every part lies on the ground, so pitch foreshortens it.

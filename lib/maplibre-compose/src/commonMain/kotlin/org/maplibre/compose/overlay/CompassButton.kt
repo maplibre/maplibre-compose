@@ -70,7 +70,7 @@ import org.maplibre.compose.overlay.internal.AngleMath
  * @param getHomeUpdate The properties that a click animates.
  */
 @Composable
-public fun CompassButton(
+public fun BasicCompassButton(
   modifier: Modifier = Modifier,
   onClick: () -> Unit = {},
   style: CompassButtonStyle = CompassDefaults.style(),
@@ -81,7 +81,9 @@ public fun CompassButton(
   getHomeUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(bearing = 0.0, pitch = 0.0) },
 ) {
   val currentMapState =
-    checkNotNull(LocalMapState.current) { "CompassButton must be inside a MaplibreMap overlay" }
+    checkNotNull(LocalMapState.current) {
+      "BasicCompassButton must be inside a MaplibreMap overlay"
+    }
   val coroutineScope = rememberCoroutineScope()
   val interactionSource = remember { MutableInteractionSource() }
   val hovered by interactionSource.collectIsHoveredAsState()
@@ -124,8 +126,8 @@ public fun CompassButton(
 }
 
 /**
- * A [CompassButton] that appears when the camera turns away from [getHomeUpdate] and fades out once
- * the camera returns to it.
+ * A [BasicCompassButton] that appears when the camera turns away from [getHomeUpdate] and fades out
+ * once the camera returns to it.
  *
  * This component draws with Compose Foundation alone. The Material 3 module provides a themed
  * version of it.
@@ -137,7 +139,7 @@ public fun CompassButton(
  *   degrees.
  */
 @Composable
-public fun DisappearingCompassButton(
+public fun BasicDisappearingCompassButton(
   modifier: Modifier = Modifier,
   onClick: () -> Unit = {},
   style: CompassButtonStyle = CompassDefaults.style(),
@@ -154,7 +156,7 @@ public fun DisappearingCompassButton(
 ) {
   val mapState =
     checkNotNull(LocalMapState.current) {
-      "DisappearingCompassButton must be inside a MaplibreMap overlay"
+      "BasicDisappearingCompassButton must be inside a MaplibreMap overlay"
     }
   val visible = remember { MutableTransitionState(false) }
 
@@ -194,7 +196,7 @@ public fun DisappearingCompassButton(
     enter = enterTransition,
     exit = exitTransition,
   ) {
-    CompassButton(
+    BasicCompassButton(
       modifier = contentModifier,
       onClick = onClick,
       style = style,
