@@ -7,6 +7,8 @@ import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.pow
 import kotlin.math.sinh
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyMutableCollection
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -97,6 +99,10 @@ public fun interface VectorTileProvider {
    * error with the exception message, shows lower-zoom data in place of the tile where available,
    * and requests the tile again when it is needed again.
    */
+  @IntentionallyMutableCollection(
+    reason = ExemptionReason.API_DESIGN,
+    description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+  )
   public suspend fun loadTile(tile: TileCoordinate): ByteArray
 }
 

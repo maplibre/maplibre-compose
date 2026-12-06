@@ -45,4 +45,6 @@ public class StyleGlobalState internal constructor(private val style: MapStyleSt
   public fun resetProperty(name: String) {
     setProperty(name, JsonNull)
   }
+
+  override fun toString(): String = "StyleGlobalState(style=$style)"
 }

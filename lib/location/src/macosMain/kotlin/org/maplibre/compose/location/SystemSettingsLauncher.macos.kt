@@ -23,4 +23,7 @@ public actual class SystemSettingsLauncher {
         "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices",
       )
       ?.let { NSWorkspace.sharedWorkspace.openURL(it) } ?: false
+
+  public actual override fun toString(): String =
+    "SystemSettingsLauncher(canOpenApplicationSettings=$canOpenApplicationSettings, canOpenLocationServicesSettings=$canOpenLocationServicesSettings)"
 }

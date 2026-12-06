@@ -9,4 +9,7 @@ public actual class SystemSettingsLauncher {
   public actual val canOpenLocationServicesSettings: Boolean = false
 
   public actual fun openLocationServicesSettings(): Boolean = false
+
+  public actual override fun toString(): String =
+    "SystemSettingsLauncher(canOpenApplicationSettings=$canOpenApplicationSettings, canOpenLocationServicesSettings=$canOpenLocationServicesSettings)"
 }

@@ -10,7 +10,9 @@ import org.maplibre.nativeffi.MapHandle
 @DelicateMaplibreComposeApi
 // Exposes maplibre-native-ffi bindings, which may change in minor releases.
 @ExperimentalMaplibreComposeApi
-public class MapHandleScope internal constructor(public val map: MapHandle)
+public class MapHandleScope internal constructor(public val map: MapHandle) {
+  override fun toString(): String = "MapHandleScope(map=$map)"
+}
 
 /**
  * Runs [block] with the maplibre-native-ffi [MapHandle] of the MapLibre map behind this state.

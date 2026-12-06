@@ -42,4 +42,7 @@ public actual class SystemSettingsLauncher {
       false
     }
   }
+
+  public actual override fun toString(): String =
+    "SystemSettingsLauncher(canOpenApplicationSettings=$canOpenApplicationSettings, canOpenLocationServicesSettings=$canOpenLocationServicesSettings)"
 }

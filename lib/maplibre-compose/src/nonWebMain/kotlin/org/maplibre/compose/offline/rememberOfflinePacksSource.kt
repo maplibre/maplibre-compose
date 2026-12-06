@@ -3,6 +3,8 @@ package org.maplibre.compose.offline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyMutableCollection
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -32,6 +34,10 @@ import org.maplibre.spatialk.geojson.dsl.buildFeatureCollection
 public fun rememberOfflinePacksSource(
   offlinePacks: Set<OfflinePack>,
   options: GeoJsonOptions = GeoJsonOptions.Standard,
+  @IntentionallyMutableCollection(
+    reason = ExemptionReason.API_DESIGN,
+    description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+  )
   putExtraProperties: JsonObjectBuilder.(pack: OfflinePack, metadata: ByteArray?) -> Unit =
     { _, _ ->
     },

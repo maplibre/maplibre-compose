@@ -29,6 +29,8 @@ public class LinuxPortalLocationBackend : DesktopLocationBackend {
 
   override fun createProvider(window: XdgPortalWindow?): LocationProvider =
     LinuxPortalLocationProvider(window)
+
+  override fun toString(): String = "LinuxPortalLocationBackend(id=$id)"
 }
 
 // TODO: Add a Linux heading backend when an independent heading API is available.
@@ -136,6 +138,9 @@ internal constructor(
   override fun close() {
     job.cancel()
   }
+
+  override fun toString(): String =
+    "LinuxPortalLocationProvider(backendAvailability=$backendAvailability, permission=${permission.value})"
 }
 
 /**
@@ -181,6 +186,10 @@ internal constructor(
 
   /** Current foreground location permission. */
   public val status: StateFlow<LocationPermission> = mutableStatus
+
+  override fun toString(): String =
+    "LinuxPortalLocationPermissionRequester(backendAvailability=$backendAvailability, status=${status.value})"
+
   private val requestPending = AtomicBoolean()
 
   init {

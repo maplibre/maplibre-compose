@@ -79,6 +79,9 @@ internal constructor(
   // persisted record could go stale forever.
   private var permanentlyDenied = false
 
+  override fun toString(): String =
+    "AndroidLocationPermissionRequester(status=${status.value}, closed=$closed)"
+
   private val mutableStatus = MutableStateFlow(readStatus())
 
   /**

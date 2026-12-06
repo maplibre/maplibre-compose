@@ -37,6 +37,8 @@ import org.maplibre.spatialk.units.extensions.radians
 public class AndroidHeadingProvider(context: Context) : HeadingProvider {
   private val sensorManager = context.getSystemService(SENSOR_SERVICE) as SensorManager
 
+  override fun toString(): String = "AndroidHeadingProvider()"
+
   override fun updates(request: HeadingRequest): Flow<HeadingEvent> = callbackFlow {
     val sensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
     if (sensor == null) {

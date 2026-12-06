@@ -50,6 +50,8 @@ public class FeatureClickEvent(click: ClickEvent, hits: List<FeatureHit>) {
   public val pointerTypes: Set<PointerType> = click.pointerTypes
   public val buttons: Set<PointerButton> = click.buttons
   public val modifierKeys: Set<KeyModifier> = click.modifierKeys
+
+  override fun toString(): String = "FeatureClickEvent(click=$click, hits=${hits.size})"
 }
 
 /**

@@ -16,4 +16,6 @@ public class MutableMapStyleState internal constructor(private val style: MapSty
       check(!style.baseStyleDeclared) { "The base style is declared by rememberMapState" }
       style.updateBaseStyle(value)
     }
+
+  override fun toString(): String = "MutableMapStyleState(style=$style)"
 }

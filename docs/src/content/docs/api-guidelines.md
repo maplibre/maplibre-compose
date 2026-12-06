@@ -180,8 +180,8 @@ class OfflineManager
   Using an object after the caller closed it is a programming error, and throws.
 - Make behavior unsurprising instead of documenting a surprise. When behavior is
   wrong, fix it instead of documenting it.
-- Give stateful types a `toString` that shows their contents in a consistent
-  format, without secrets such as access tokens.
+- Format stateful types' `toString` consistently and leave out secrets such as
+  access tokens.
   [[4]](https://kotlinlang.org/docs/api-guidelines-debuggability.html#provide-a-tostring-method-for-stateful-types)
 - Don't keep state in global variables or stateful top-level functions. Let
   callers pass the object in.
@@ -479,8 +479,7 @@ read by callers.
   [[4]](https://kotlinlang.org/docs/api-guidelines-predictability.html#prevent-unwanted-and-invalid-extensions)
 - Make scopes, such as `MapOverlayScope`, `sealed`.
   [[4]](https://kotlinlang.org/docs/api-guidelines-predictability.html#prevent-unwanted-and-invalid-extensions)
-- Accept and return read-only collections, and copy collections that are mutable
-  underneath.
+- Copy collections that are mutable underneath when accepting or returning them.
   [[4]](https://kotlinlang.org/docs/api-guidelines-predictability.html#avoid-exposing-mutable-state)
 
 ```kotlin

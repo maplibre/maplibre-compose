@@ -65,6 +65,9 @@ internal constructor(
   public var headingStatus: HeadingTrackingStatus by mutableStateOf(HeadingTrackingStatus.Stopped)
     internal set
 
+  override fun toString(): String =
+    "LocationState(availability=$availability, permission=$permission, status=$status, headingStatus=$headingStatus)"
+
   internal var requestPermissionAction: () -> Unit = {}
 
   internal var retryKey: Int by mutableIntStateOf(0)

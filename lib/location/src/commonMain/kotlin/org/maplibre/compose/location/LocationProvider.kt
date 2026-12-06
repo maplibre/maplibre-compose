@@ -161,6 +161,9 @@ internal constructor(
 
     /** See [LocationRequest.minimumDistance]. */
     public var minimumDistance: Length = from.minimumDistance
+
+    override fun toString(): String =
+      "LocationRequest.Builder(accuracy=$accuracy, minimumInterval=$minimumInterval, minimumDistance=$minimumDistance)"
   }
 
   public companion object {

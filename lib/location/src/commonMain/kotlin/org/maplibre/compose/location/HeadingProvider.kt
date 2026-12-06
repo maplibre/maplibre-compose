@@ -37,6 +37,8 @@ public data class HeadingRequest internal constructor(public val minimumInterval
   public class Builder internal constructor(from: HeadingRequest) {
     /** See [HeadingRequest.minimumInterval]. */
     public var minimumInterval: Duration = from.minimumInterval
+
+    override fun toString(): String = "HeadingRequest.Builder(minimumInterval=$minimumInterval)"
   }
 
   public companion object {

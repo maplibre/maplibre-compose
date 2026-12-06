@@ -24,7 +24,9 @@ public class DesktopMetalGpuContext(
   override val skiaContext: DirectContext,
   /** `id<MTLDevice>` Compose renders with. */
   public val device: NativePointer,
-) : DesktopGpuContext
+) : DesktopGpuContext {
+  override fun toString(): String = "DesktopMetalGpuContext(device=$device)"
+}
 
 /**
  * An OpenGL context, used by Linux OpenGL and Windows ANGLE Compose hosts.
@@ -47,7 +49,9 @@ public class DesktopOpenGlGpuContext(
    * throws. Called under the host's GPU access.
    */
   public val withContextCurrent: (Runnable) -> Unit,
-) : DesktopGpuContext
+) : DesktopGpuContext {
+  override fun toString(): String = "DesktopOpenGlGpuContext()"
+}
 
 /**
  * A Direct3D 12 context, used by Compose on Windows.
@@ -64,4 +68,6 @@ public class DesktopDirect3d12GpuContext(
   override val skiaContext: DirectContext,
   /** `ID3D12Device` Compose renders with. */
   public val device: NativePointer,
-) : DesktopGpuContext
+) : DesktopGpuContext {
+  override fun toString(): String = "DesktopDirect3d12GpuContext(device=$device)"
+}

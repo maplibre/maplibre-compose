@@ -336,7 +336,12 @@ public class AndroidMapPresentation(
      * Stops presenting to the Surface. The map keeps its renderer and tiles for the next binding.
      */
     override fun close(): Unit = presentation.detach(this)
+
+    override fun toString(): String =
+      "AndroidMapPresentation.SurfaceBinding(width=$width, height=$height, density=$density)"
   }
+
+  override fun toString(): String = "AndroidMapPresentation(state=$state)"
 }
 
 private fun checkMainThread() {

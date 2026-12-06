@@ -1,5 +1,7 @@
 package org.maplibre.compose.expression.dsl
 
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyPairOrTriple
 import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.expression.CallArgument
 import org.maplibre.compose.expression.Expression
@@ -39,5 +41,11 @@ public fun verbatim(json: JsonElement): CallArgument = Verbatim(json)
  * `null`. Use it where the operator reads an object whose values are expressions, such as the
  * options of `collator` or `number-format`.
  */
-public fun options(vararg entries: Pair<String, Expression<*>?>): CallArgument =
+public fun options(
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's mapOf-style `key to value` DSL syntax.",
+  )
+  vararg entries: Pair<String, Expression<*>?>,
+): CallArgument =
   Options(buildMap { for ((key, value) in entries) if (value != null) put(key, value) })

@@ -21,6 +21,8 @@ public class HmsLocationBackend : AndroidLocationBackend {
 
   override fun createLocationProvider(context: Context): LocationProvider =
     HmsLocationProvider(context)
+
+  override fun toString(): String = "HmsLocationBackend(id=$id)"
 }
 
 internal const val HmsLocationBackendId: String = "hms-fused"

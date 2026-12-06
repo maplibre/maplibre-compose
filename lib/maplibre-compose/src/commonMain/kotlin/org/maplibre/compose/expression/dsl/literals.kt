@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import kotlin.jvm.JvmName
 import kotlin.time.Duration
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyPairOrTriple
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.expression.Expression
@@ -125,6 +127,10 @@ public fun const(list: List<Number>): Expression<VectorValue<Number>> =
  * size. Anchors may repeat, and their order determines the placement preference.
  */
 public fun textVariableAnchorOffset(
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's `anchor to offset` DSL syntax.",
+  )
   vararg pairs: Pair<SymbolAnchor, Expression<TextUnitOffsetValue>>,
 ): Expression<TextVariableAnchorOffsetValue> =
   list(pairs.flatMap { (anchor, offset) -> listOf(const(anchor), offset) }).cast()

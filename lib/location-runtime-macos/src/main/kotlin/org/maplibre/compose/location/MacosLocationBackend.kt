@@ -37,6 +37,8 @@ public class MacosLocationBackend : DesktopLocationBackend {
     System.getProperty("os.name").lowercase(Locale.ROOT).startsWith("mac")
 
   override fun createProvider(window: XdgPortalWindow?): LocationProvider = MacosLocationProvider()
+
+  override fun toString(): String = "MacosLocationBackend(id=$id)"
 }
 
 /**
@@ -72,6 +74,9 @@ internal constructor(
 
   override val permission: StateFlow<LocationPermission>
     get() = requester.status
+
+  override fun toString(): String =
+    "MacosLocationProvider(backendAvailability=$backendAvailability, permission=${permission.value})"
 
   override fun requestPermission() {
     check(job.isActive) { "The macOS location provider is closed" }
@@ -242,6 +247,9 @@ internal constructor(private val client: CoreLocationClient) : AutoCloseable {
 
   /** Current foreground location permission, updated when Core Location reports a change. */
   public val status: StateFlow<LocationPermission> = mutableStatus
+
+  override fun toString(): String =
+    "MacosLocationPermissionRequester(backendAvailability=$backendAvailability, status=${status.value})"
 
   // Confined to the location thread. Core Location calls the delegate there too, so reads,
   // requests, callbacks, and close never interleave. Only reentrant calls can nest; `depth` defers

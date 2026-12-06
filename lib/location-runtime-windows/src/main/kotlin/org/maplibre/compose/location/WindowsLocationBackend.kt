@@ -19,6 +19,8 @@ public class WindowsLocationBackend : DesktopLocationBackend {
 
   override fun createProvider(window: XdgPortalWindow?): LocationProvider =
     WindowsLocationProvider()
+
+  override fun toString(): String = "WindowsLocationBackend(id=$id)"
 }
 
 /**
@@ -52,6 +54,9 @@ internal constructor(private val client: WindowsLocationClient) : LocationProvid
 
   override val permission: StateFlow<LocationPermission>
     get() = requester.status
+
+  override fun toString(): String =
+    "WindowsLocationProvider(backendAvailability=$backendAvailability, permission=${permission.value})"
 
   override fun requestPermission() {
     synchronized(lifecycleLock) {
@@ -217,6 +222,10 @@ internal constructor(
 
   /** Current Windows location access, including changes made outside the application. */
   public val status: StateFlow<LocationPermission> = mutableStatus
+
+  override fun toString(): String =
+    "WindowsLocationPermissionRequester(backendAvailability=$backendAvailability, status=${status.value})"
+
   private val requestPending = AtomicBoolean()
   private val closed = AtomicBoolean()
   private var accessObservation: AutoCloseable? = null

@@ -4,6 +4,8 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ObjCClass
 import kotlinx.cinterop.useContents
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyWithoutToString
 import platform.CoreGraphics.CGRect
 import platform.CoreGraphics.CGRectMake
 import platform.Metal.MTLPixelFormatBGRA8Unorm
@@ -24,6 +26,10 @@ import platform.UIKit.UIViewMeta
  * [AppleMapPresentation.state]. Compose's [MaplibreMap] supplies its own input handling. Create and
  * use this view on the main thread.
  */
+@IntentionallyWithoutToString(
+  reason = ExemptionReason.INTEROP,
+  description = "UIView inherits from NSObject, where Kotlin/Native forbids overriding toString().",
+)
 public class MaplibreMapView(
   public val presentation: AppleMapPresentation,
   frame: CValue<CGRect> = CGRectMake(0.0, 0.0, 0.0, 0.0),
@@ -49,6 +55,8 @@ public class MaplibreMapView(
     super.layoutSubviews()
     updateLayer()
   }
+
+  override fun description(): String = "MaplibreMapView(presentation=$presentation)"
 
   private fun updateLayer() {
     val screen = window?.screen

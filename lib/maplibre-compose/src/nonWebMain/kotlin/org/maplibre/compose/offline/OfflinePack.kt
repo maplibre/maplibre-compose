@@ -3,6 +3,8 @@ package org.maplibre.compose.offline
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyMutableCollection
 
 /** Represents a collection of resources necessary for viewing a region offline. */
 public class OfflinePack
@@ -18,6 +20,10 @@ internal constructor(
   internal val progressState = MutableStateFlow<DownloadProgress>(DownloadProgress.NotReported)
 
   /** Arbitrary data stored alongside the downloaded resources. */
+  @IntentionallyMutableCollection(
+    reason = ExemptionReason.API_DESIGN,
+    description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+  )
   public val metadata: StateFlow<ByteArray?> = metadataState.asStateFlow()
 
   /**
@@ -36,7 +42,13 @@ internal constructor(
    * @throws OfflineStorageException if the operation failed.
    * @throws Throwable the storage's [OfflineStorageState.Failed.cause] if its initialization fails.
    */
-  public suspend fun setMetadata(metadata: ByteArray) {
+  public suspend fun setMetadata(
+    @IntentionallyMutableCollection(
+      reason = ExemptionReason.API_DESIGN,
+      description = "ByteArray is the stable Kotlin Multiplatform binary payload type.",
+    )
+    metadata: ByteArray,
+  ) {
     owner.requireRuntimeOpen()
     owner.updateMetadata(this, metadata)
   }

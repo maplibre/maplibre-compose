@@ -25,6 +25,8 @@ public class GmsLocationBackend : AndroidLocationBackend {
 
   override fun createHeadingProvider(context: Context): HeadingProvider =
     GmsHeadingProvider(LocationServices.getFusedOrientationProviderClient(context))
+
+  override fun toString(): String = "GmsLocationBackend(id=$id)"
 }
 
 internal const val GmsLocationBackendId: String = "gms-fused"

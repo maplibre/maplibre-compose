@@ -1,5 +1,6 @@
 public final class org/maplibre/compose/location/AndroidHeadingProvider : org/maplibre/compose/location/HeadingProvider {
 	public fun <init> (Landroid/content/Context;)V
+	public fun toString ()Ljava/lang/String;
 	public fun updates (Lorg/maplibre/compose/location/HeadingRequest;)Lkotlinx/coroutines/flow/Flow;
 }
 
@@ -26,6 +27,7 @@ public final class org/maplibre/compose/location/AndroidLocationPermissionReques
 	public final fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun refresh ()Lorg/maplibre/compose/location/LocationPermission;
 	public final fun requestForegroundPermission ()V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/AndroidLocationProvider : org/maplibre/compose/location/LocationProvider {
@@ -35,6 +37,7 @@ public final class org/maplibre/compose/location/AndroidLocationProvider : org/m
 	public fun getBackendId ()Ljava/lang/String;
 	public fun getPermission ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun requestPermission ()V
+	public fun toString ()Ljava/lang/String;
 	public fun updates (Lorg/maplibre/compose/location/LocationRequest;)Lkotlinx/coroutines/flow/Flow;
 }
 
@@ -160,6 +163,7 @@ public final class org/maplibre/compose/location/HeadingRequest {
 public final class org/maplibre/compose/location/HeadingRequest$Builder {
 	public final fun getMinimumInterval-UwyO8pc ()J
 	public final fun setMinimumInterval-LRDsOJo (J)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/HeadingRequest$Companion {
@@ -394,6 +398,7 @@ public final class org/maplibre/compose/location/LocationRequest$Builder {
 	public final fun setAccuracy (Lorg/maplibre/compose/location/LocationAccuracy;)V
 	public final fun setMinimumDistance-z3ishhw (D)V
 	public final fun setMinimumInterval-LRDsOJo (J)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/LocationRequest$Companion {
@@ -437,6 +442,7 @@ public final class org/maplibre/compose/location/SystemSettingsLauncher {
 	public final fun getCanOpenLocationServicesSettings ()Z
 	public final fun openApplicationSettings ()Z
 	public final fun openLocationServicesSettings ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/UnsupportedLocationProvider : org/maplibre/compose/location/LocationProvider {

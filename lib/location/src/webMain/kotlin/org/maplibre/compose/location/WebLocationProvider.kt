@@ -70,6 +70,9 @@ internal constructor(
 
   override fun requestPermission(): Unit = requester.requestForegroundPermission()
 
+  override fun toString(): String =
+    "WebLocationProvider(backendAvailability=$backendAvailability, permission=${permission.value})"
+
   override fun updates(request: LocationRequest): Flow<LocationEvent> = callbackFlow {
     if (backendAvailability == LocationBackendAvailability.Unsupported) {
       send(LocationEvent.Unavailable(LocationUnavailableReason.Unsupported))
@@ -176,6 +179,9 @@ internal constructor(
 
   /** Current foreground location permission. */
   public val status: StateFlow<LocationPermission> = mutableStatus
+
+  override fun toString(): String =
+    "WebLocationPermissionRequester(backendAvailability=$backendAvailability, status=${status.value})"
 
   internal fun acceptDenial() {
     if (mutableStatus.value !is LocationPermission.NotGranted) {

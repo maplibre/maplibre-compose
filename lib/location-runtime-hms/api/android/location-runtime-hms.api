@@ -5,6 +5,7 @@ public final class org/maplibre/compose/location/HmsLocationBackend : org/maplib
 	public fun getId ()Ljava/lang/String;
 	public fun getPriority ()I
 	public fun isAvailable (Landroid/content/Context;)Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/location/HmsLocationProvider : org/maplibre/compose/location/LocationProvider {
@@ -15,6 +16,7 @@ public final class org/maplibre/compose/location/HmsLocationProvider : org/mapli
 	public fun getBackendId ()Ljava/lang/String;
 	public fun getPermission ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun requestPermission ()V
+	public fun toString ()Ljava/lang/String;
 	public fun updates (Lorg/maplibre/compose/location/LocationRequest;)Lkotlinx/coroutines/flow/Flow;
 }
 
