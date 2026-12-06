@@ -97,8 +97,8 @@ naming:
     active: true
     excludes: ["**/internal/**"]
     forbiddenName:
-      - "Manager"
-      - "Wrapper"
+      - "*Manager*"
+      - "*Wrapper*"
   FunctionNaming:
     active: true
     excludes: ["**/internal/**"]
