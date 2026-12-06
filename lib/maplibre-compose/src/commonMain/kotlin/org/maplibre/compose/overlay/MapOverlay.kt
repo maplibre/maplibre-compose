@@ -141,8 +141,8 @@ public class MapOverlay(
 internal fun MapOverlayHost(
   overlay: @Composable @UiComposable MapOverlayScope.() -> Unit,
   mapState: MapState,
-  viewportInsets: PaddingValues = PaddingValues(0.dp),
   modifier: Modifier = Modifier,
+  viewportInsets: PaddingValues = PaddingValues(0.dp),
 ) {
   val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
   CompositionLocalProvider(

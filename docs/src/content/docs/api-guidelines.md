@@ -327,9 +327,6 @@ val options =
 
 ### Parameters
 
-- Order parameters: required, then `modifier: Modifier = Modifier`, then
-  optional, then an optional trailing lambda.
-  [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#Parameters-order)
 - Add your own modifiers after the caller's `modifier`, never before.
   [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#elements-accept-and-respect-a-modifier-parameter)
 - Don't add a parameter for something a `Modifier` can do, unless it's core to

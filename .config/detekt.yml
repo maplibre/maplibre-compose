@@ -10,9 +10,8 @@ Compose:
     active: true
   ComposableNaming:
     active: true
-  # Enabled in follow-up PR (#2017).
   ComposableParamOrder:
-    active: false
+    active: true
   CompositionLocalAllowlist:
     active: false
   CompositionLocalNaming:
