@@ -44,7 +44,8 @@ import org.maplibre.compose.expression.value.ExpressionValue
  * - [nil][org.maplibre.compose.expression.dsl.nil] - literal `null` expression
  *
  * ### Decision
- * - [case][org.maplibre.compose.expression.dsl.case] - conditional branches
+ * - [case][org.maplibre.compose.expression.dsl.case] - conditional
+ *   [branch][org.maplibre.compose.expression.dsl.branch]es
  * - [match][org.maplibre.compose.expression.dsl.match] - match an input value against
  *   [branch][org.maplibre.compose.expression.dsl.branch] labels
  * - [coalesce][org.maplibre.compose.expression.dsl.coalesce] - get first non-null value

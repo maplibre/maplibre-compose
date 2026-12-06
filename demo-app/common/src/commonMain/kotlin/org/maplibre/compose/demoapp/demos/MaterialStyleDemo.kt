@@ -32,6 +32,7 @@ import org.maplibre.compose.expression.dsl.all
 import org.maplibre.compose.expression.dsl.any
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.asString
+import org.maplibre.compose.expression.dsl.branch
 import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.contains
@@ -459,7 +460,7 @@ object MaterialStyleDemo : Demo {
       textField = label
       textFont =
         case(
-          (feature["min_zoom"].asNumber() lte const(5f)) to medium,
+          branch(feature["min_zoom"].asNumber() lte const(5f), medium),
           fallback = regular,
         )
       textSize =

@@ -421,6 +421,13 @@ public final class org/maplibre/compose/expression/dsl/CallKt {
 	public static final fun verbatim (Lkotlinx/serialization/json/JsonElement;)Lorg/maplibre/compose/expression/CallArgument;
 }
 
+public final class org/maplibre/compose/expression/dsl/CaseBranch {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class org/maplibre/compose/expression/dsl/CollectionsKt {
 	public static final fun containsList (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun get (Lorg/maplibre/compose/expression/Expression;Ljava/lang/String;)Lorg/maplibre/compose/expression/Expression;
@@ -456,9 +463,10 @@ public final class org/maplibre/compose/expression/dsl/DecisionKt {
 	public static final fun any ([Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun branch (Ljava/lang/Number;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
 	public static final fun branch (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
+	public static final fun branch (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/CaseBranch;
 	public static final fun branch (Lorg/maplibre/compose/expression/value/EnumValue;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
 	public static final fun case (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun case ([Lkotlin/Pair;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun case ([Lorg/maplibre/compose/expression/dsl/CaseBranch;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun coalesce ([Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun coalesce ([Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun enumsBranch (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;

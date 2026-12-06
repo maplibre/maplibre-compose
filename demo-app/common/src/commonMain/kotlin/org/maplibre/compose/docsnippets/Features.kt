@@ -21,6 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.asBoolean
+import org.maplibre.compose.expression.dsl.branch
 import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
@@ -122,7 +123,7 @@ fun SelectableStops() {
         radius = const(10.dp)
         color =
           case(
-            feature.state("selected").asBoolean(const(false)) to const(Color.Red),
+            branch(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
             fallback = const(Color.Blue),
           )
         interactions {

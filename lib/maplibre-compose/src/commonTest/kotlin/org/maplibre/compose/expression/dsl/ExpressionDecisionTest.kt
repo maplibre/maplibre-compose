@@ -24,7 +24,7 @@ class ExpressionDecisionTest {
   fun case_with_one_branch_is_a_single_case() {
     assertEquals(
       """["case",true,"yes","no"]""",
-      json(compiled(case(const(true) to const("yes"), fallback = const("no")))),
+      json(compiled(case(branch(const(true), const("yes")), fallback = const("no")))),
     )
   }
 
@@ -68,9 +68,9 @@ class ExpressionDecisionTest {
 
   private fun iconCase() =
     case(
-      (feature["icon"].asString() eq const("1")) to image("one"),
-      (feature["icon"].asString() eq const("2")) to image("two"),
-      (feature["icon"].asString() eq const("3")) to image("three"),
+      branch(feature["icon"].asString() eq const("1"), image("one")),
+      branch(feature["icon"].asString() eq const("2"), image("two")),
+      branch(feature["icon"].asString() eq const("3"), image("three")),
       fallback = image("fallback"),
     )
 }

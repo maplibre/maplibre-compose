@@ -19,7 +19,7 @@ import org.maplibre.compose.expression.value.StringValue
  * declared types are the contract; the compiler checks them.
  *
  * The compiler rejects each of these, and MapLibre would reject the style or abort the expression:
- * - `case(test to const("a"), fallback = nil())` as a layer property: a `null` literal is a
+ * - `case(branch(test, const("a")), fallback = nil())` as a layer property: a `null` literal is a
  *   [NullValue], not a nullable string.
  * - `feature["name"].cast<StringValue?>().uppercase()`: `upcase` needs a string.
  * - `feature["rank"].cast<FloatValue?>() gt const(1f)`: ordering needs a value.
@@ -126,13 +126,13 @@ class NullabilityTest {
   fun decision_outputs_are_nullable_when_any_branch_is() {
     val maybe: Expression<StringValue?> =
       case(
-        feature.has("a") to feature["a"].cast<StringValue?>(),
+        branch(feature.has("a"), feature["a"].cast<StringValue?>()),
         fallback = const("none"),
       )
     assertEquals("""["case",["has","a"],["get","a"],"none"]""", styleJson(maybe))
 
     val certain: Expression<StringValue> =
-      case(feature.has("a") to feature["a"].asString(), fallback = const("none"))
+      case(branch(feature.has("a"), feature["a"].asString()), fallback = const("none"))
     assertEquals("""["case",["has","a"],["string",["get","a"]],"none"]""", styleJson(certain))
 
     val stepped: Expression<AnyValue?> = step(zoom(), feature["low"], 10 to feature["high"])

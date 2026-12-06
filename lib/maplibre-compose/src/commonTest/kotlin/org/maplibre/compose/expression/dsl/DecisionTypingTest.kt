@@ -25,9 +25,11 @@ class DecisionTypingTest {
   fun nested_cases_share_one_output_type() {
     val color: Expression<ColorValue> =
       case(
-        feature.has("colour") to feature["colour"].convertToColor(),
-        (feature["kind"] eq const("park")) to
-          case((zoom() gt const(12f)) to const(Color.Green), fallback = const(Color.Gray)),
+        branch(feature.has("colour"), feature["colour"].convertToColor()),
+        branch(
+          feature["kind"] eq const("park"),
+          case(branch(zoom() gt const(12f), const(Color.Green)), fallback = const(Color.Gray)),
+        ),
         fallback = const(Color.Black),
       )
     assertEquals(
@@ -111,9 +113,11 @@ class DecisionTypingTest {
   fun a_case_can_choose_between_whole_ramps() {
     val width: Expression<DpValue> =
       case(
-        (feature["class"] eq const("motorway")) to
+        branch(
+          feature["class"] eq const("motorway"),
           interpolate(exponential(1.5f), zoom(), 5 to const(1.dp), 18 to const(32.dp)),
-        (feature["class"] eq const("path")) to const(1.dp),
+        ),
+        branch(feature["class"] eq const("path"), const(1.dp)),
         fallback = interpolate(linear(), zoom(), 5 to const(0.5.dp), 18 to const(12.dp)),
       )
     assertEquals(

@@ -117,7 +117,7 @@ public fun <T : EnumValue> Expression<*>.asEnum(
 ): Expression<T> {
   val entries = const(type.entries)
   val branches =
-    (listOf(this) + fallbacks).map { candidate -> entries.contains(candidate) to candidate }
+    (listOf(this) + fallbacks).map { candidate -> branch(entries.contains(candidate), candidate) }
   return case(branches, fallback = nil()).asString().cast()
 }
 

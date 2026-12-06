@@ -20,6 +20,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.all
 import org.maplibre.compose.expression.dsl.asBoolean
+import org.maplibre.compose.expression.dsl.branch
 import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.feature
@@ -181,10 +182,13 @@ class SurfaceLossTest {
         layer.paint(
           "circle-color",
           case(
-              all(
-                feature.state("before-surface").asBoolean(const(false)),
-                feature.state("without-surface").asBoolean(const(false)),
-              ) to const(Color.Red),
+              branch(
+                all(
+                  feature.state("before-surface").asBoolean(const(false)),
+                  feature.state("without-surface").asBoolean(const(false)),
+                ),
+                const(Color.Red),
+              ),
               fallback = const(Color.Blue),
             )
             .asLayerProperty(),

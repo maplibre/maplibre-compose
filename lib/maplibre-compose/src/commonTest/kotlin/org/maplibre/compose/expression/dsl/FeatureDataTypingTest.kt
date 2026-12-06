@@ -59,7 +59,7 @@ class FeatureDataTypingTest {
   fun feature_state_drives_paint() {
     val opacity: Expression<FloatValue> =
       case(
-        feature.state("hover").asBoolean(const(false)) to const(1f),
+        branch(feature.state("hover").asBoolean(const(false)), const(1f)),
         fallback = const(0.5f),
       )
     assertEquals(
@@ -97,7 +97,7 @@ class FeatureDataTypingTest {
     val label: Expression<StringValue> =
       let("n", feature["name"].asString()) { n ->
         case(
-          (n.length() gt const(10)) to (n.substring(0, 10) + const("…")),
+          branch(n.length() gt const(10), n.substring(0, 10) + const("…")),
           fallback = n,
         )
       }
@@ -135,7 +135,7 @@ class FeatureDataTypingTest {
     )
     val none: Expression<ImageValue?> =
       case(
-        feature.has("icon") to image(feature["icon"].asString()),
+        branch(feature.has("icon"), image(feature["icon"].asString())),
         fallback = image(""),
       )
     assertEquals(
@@ -166,7 +166,7 @@ class FeatureDataTypingTest {
   fun cluster_labels_fall_back_to_the_feature_name() {
     val text: Expression<StringValue> =
       case(
-        feature.has("point_count") to feature["point_count_abbreviated"].convertToString(),
+        branch(feature.has("point_count"), feature["point_count_abbreviated"].convertToString()),
         fallback = feature["name"].asString(),
       )
     assertEquals(

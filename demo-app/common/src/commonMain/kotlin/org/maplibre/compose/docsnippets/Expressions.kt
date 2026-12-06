@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.expression.dsl.asNumber
+import org.maplibre.compose.expression.dsl.branch
 import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
@@ -52,7 +53,7 @@ fun Expressions() {
       // Blue where the "tsunami" property is 1, red everywhere else.
       color =
         case(
-          (feature["tsunami"] eq const(1)) to const(Color.Blue),
+          branch(test = feature["tsunami"] eq const(1), output = const(Color.Blue)),
           fallback = const(Color.Red),
         )
     }
@@ -99,7 +100,7 @@ fun Expressions() {
       // The map chooses a fill color for each earthquake while it draws.
       color =
         case(
-          (feature["mag"].asNumber() gte const(5f)) to const(Color.Red),
+          branch(test = feature["mag"].asNumber() gte const(5f), output = const(Color.Red)),
           fallback = const(Color.Yellow),
         )
     }

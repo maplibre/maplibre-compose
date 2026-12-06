@@ -23,14 +23,19 @@ import org.maplibre.compose.expression.value.StringValue
  * Example:
  * ```kt
  * case(
- *   (feature.has("color1") and feature.has("color2")) to
- *     interpolate(
+ *   branch(
+ *     test = feature.has("color1") and feature.has("color2"),
+ *     output = interpolate(
  *       linear(),
  *       zoom(),
  *       1 to feature["color1"].convertToColor(),
  *       20 to feature["color2"].convertToColor(),
  *     ),
- *   feature.has("color") to feature["color"].convertToColor(),
+ *   ),
+ *   branch(
+ *     test = feature.has("color"),
+ *     output = feature["color"].convertToColor(),
+ *   ),
  *   fallback = const(Color.Red),
  * )
  * ```
@@ -40,11 +45,11 @@ import org.maplibre.compose.expression.value.StringValue
  * color is returned. If the feature has none of the three, the color red is returned.
  */
 public fun <T : ExpressionValue?> case(
-  branches: List<Pair<Expression<BooleanValue>, Expression<T>>>,
+  branches: List<CaseBranch<T>>,
   fallback: Expression<T>,
 ): Expression<T> =
   if (branches.isEmpty()) fallback
-  else call("case", branches.flatMap { (test, output) -> listOf(test, output) } + fallback)
+  else call("case", branches.flatMap { listOf(it.test, it.output) } + fallback)
 
 /**
  * Selects the first output from the given [branches] whose condition evaluates to `true`, or the
@@ -53,14 +58,19 @@ public fun <T : ExpressionValue?> case(
  * Example:
  * ```kt
  * case(
- *   (feature.has("color1") and feature.has("color2")) to
- *     interpolate(
+ *   branch(
+ *     test = feature.has("color1") and feature.has("color2"),
+ *     output = interpolate(
  *       linear(),
  *       zoom(),
  *       1 to feature["color1"].convertToColor(),
  *       20 to feature["color2"].convertToColor(),
  *     ),
- *   feature.has("color") to feature["color"].convertToColor(),
+ *   ),
+ *   branch(
+ *     test = feature.has("color"),
+ *     output = feature["color"].convertToColor(),
+ *   ),
  *   fallback = const(Color.Red),
  * )
  * ```
@@ -70,9 +80,22 @@ public fun <T : ExpressionValue?> case(
  * color is returned. If the feature has none of the three, the color red is returned.
  */
 public fun <T : ExpressionValue?> case(
-  vararg branches: Pair<Expression<BooleanValue>, Expression<T>>,
+  vararg branches: CaseBranch<T>,
   fallback: Expression<T>,
 ): Expression<T> = case(branches.asList(), fallback)
+
+/** A condition-output branch for [case]. Create one with [branch]. */
+public data class CaseBranch<out T : ExpressionValue?>
+internal constructor(
+  internal val test: Expression<BooleanValue>,
+  internal val output: Expression<T>,
+)
+
+/** Create a [CaseBranch], see [case]. */
+public fun <T : ExpressionValue?> branch(
+  test: Expression<BooleanValue>,
+  output: Expression<T>,
+): CaseBranch<T> = CaseBranch(test, output)
 
 /**
  * Selects the output from the given [branches] whose label value matches the [input], or the

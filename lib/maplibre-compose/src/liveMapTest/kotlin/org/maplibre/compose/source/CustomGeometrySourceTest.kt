@@ -13,6 +13,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.maplibre.compose.expression.dsl.branch
 import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
@@ -126,7 +127,7 @@ class CustomGeometrySourceTest {
           CustomGeometrySource(SourceId, options) { tile -> cover(tile.bounds, SecondName) }
         val layerColor =
           case(
-            (feature["name"] eq const(SecondName)) to const(Color.Red),
+            branch(test = feature["name"] eq const(SecondName), output = const(Color.Red)),
             fallback = const(Color.Blue),
           )
         fixture.declare {
@@ -173,7 +174,7 @@ class CustomGeometrySourceTest {
     layer.paint(
       "fill-color",
       case(
-          (feature["name"] eq const(SecondName)) to const(Color.Red),
+          branch(test = feature["name"] eq const(SecondName), output = const(Color.Red)),
           fallback = const(Color.Blue),
         )
         .asLayerProperty(),
