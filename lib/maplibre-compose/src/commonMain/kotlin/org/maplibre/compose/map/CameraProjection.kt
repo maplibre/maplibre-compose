@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 /**
- * The camera projection that MapLibre Native uses to render the map.
+ * The camera projection that MapLibre uses to render the map.
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
@@ -16,9 +16,9 @@ public sealed interface CameraProjection {
   /**
    * Renders the map with axonometric projection.
    *
-   * MapLibre Native does not apply camera padding to the axonometric projection matrix. With
-   * asymmetric padding, the camera center renders at the geometric viewport center, while some
-   * camera operations still calculate from the padded center. See
+   * MapLibre does not apply camera padding to the axonometric projection matrix. With asymmetric
+   * padding, the camera center renders at the geometric viewport center, while some camera
+   * operations still calculate from the padded center. See
    * [MapLibre Native issue #4545](https://github.com/maplibre/maplibre-native/issues/4545).
    *
    * @property xSkew How much to skew the projection on the x-axis.

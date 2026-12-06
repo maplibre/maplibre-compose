@@ -215,7 +215,7 @@ class MlnFfiViewportTest {
 
       // A projection mode change moves the viewport's corners without a camera event.
       state
-        .withPlatformMap {
+        .withMapHandle {
           map.setProjectionMode(ProjectionModeOptions(axonometric = true, xSkew = 0.5, ySkew = 0.5))
         }
         .await()

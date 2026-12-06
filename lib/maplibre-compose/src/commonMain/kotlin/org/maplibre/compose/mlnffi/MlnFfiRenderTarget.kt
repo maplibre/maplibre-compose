@@ -1,21 +1,6 @@
 package org.maplibre.compose.mlnffi
 
-import androidx.compose.runtime.Immutable
-import kotlin.jvm.JvmInline
 import org.maplibre.compose.map.MapExtent
-
-/**
- * A borrowed pointer address or 64-bit Vulkan handle. The host owns the resource; MapLibre Compose
- * never frees, retains, or dereferences it.
- */
-@Immutable
-@JvmInline
-public value class NativeHandle(public val address: Long) {
-  public val isNull: Boolean
-    get() = address == 0L
-
-  override fun toString(): String = "NativeHandle(0x${address.toString(16)})"
-}
 
 /**
  * A render target the host has allocated for MapLibre Native to render into. These are *borrowed*:

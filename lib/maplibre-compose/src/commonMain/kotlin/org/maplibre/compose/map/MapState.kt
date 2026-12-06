@@ -329,7 +329,7 @@ internal constructor(
    * Reports [MapEvent]s that occur after collection starts. Past events are not replayed, and slow
    * collectors may miss events.
    *
-   * Style and idle events can continue while a native map has no attached surface. Camera and frame
+   * Style and idle events can continue while the map has no attached surface. Camera and frame
    * events require an attached surface.
    *
    * Events are emitted on the main thread after the state they describe has been updated, so a

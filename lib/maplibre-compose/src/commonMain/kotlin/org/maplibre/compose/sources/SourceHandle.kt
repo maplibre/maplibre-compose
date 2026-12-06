@@ -17,9 +17,9 @@ import org.maplibre.spatialk.geojson.Geometry
  * available when composition owns the source definition. Handles expire on removal, replacement, or
  * a base-style reload, and while the style is not ready. An expired handle reads null or an empty
  * result, and its writes do nothing and log a warning. Using a handle after its own
- * [MutableSourceHandle.remove] has removed the source throws [IllegalStateException]. Native
- * feature-state writes and invalidations return without waiting for the engine. Rejected writes are
- * logged and retain the previous state.
+ * [MutableSourceHandle.remove] has removed the source throws [IllegalStateException]. Feature-state
+ * writes and invalidations return without waiting for the engine. Rejected writes are logged and
+ * retain the previous state.
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
@@ -142,7 +142,7 @@ public sealed interface MutableGeoJsonSourceHandle : GeoJsonSourceHandle, Mutabl
    * Preparation or installation failures after submission emit
    * [org.maplibre.compose.map.MapEvent.SourceDataFailed] and retain the previous source data.
    *
-   * [GeoJsonOptions.synchronousTiling] controls native tile generation and does not make this
+   * [GeoJsonOptions.synchronousTiling] controls the engine's tile generation and does not make this
    * function wait for preparation, installation, or rendering.
    *
    * @param data Submitted [GeoJsonData.Features] and all nested collections and properties must

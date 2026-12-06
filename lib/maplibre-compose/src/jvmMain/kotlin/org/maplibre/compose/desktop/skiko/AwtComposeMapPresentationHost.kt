@@ -11,7 +11,7 @@ import org.maplibre.compose.desktop.OpenGlComposeGpuContext
 import org.maplibre.compose.desktop.skiko.SkikoReflection.getField
 import org.maplibre.compose.desktop.skiko.SkikoReflection.staticInvoke
 import org.maplibre.compose.location.XdgPortalWindow
-import org.maplibre.compose.mlnffi.NativeHandle
+import org.maplibre.nativeffi.NativePointer
 
 /** Operating systems the desktop hosts distinguish between. */
 internal enum class HostOperatingSystem(val displayName: String) {
@@ -106,14 +106,20 @@ internal class AwtComposeMapPresentationHost(private val window: Window) {
     val renderer = SkikoReflection.requireRenderer(layer, SkikoReflection.MetalRendererClass)
     val skiaContext = renderer.getField("context") as? DirectContext ?: return null
     val device = SkikoReflection.findMetalDevice(renderer) ?: return null
-    return MetalComposeGpuContext(skiaContext = skiaContext, device = NativeHandle(device))
+    return MetalComposeGpuContext(
+      skiaContext = skiaContext,
+      device = NativePointer.ofAddress(device),
+    )
   }
 
   private fun direct3D12Context(layer: Any): Direct3D12ComposeGpuContext? {
     val renderer = SkikoReflection.requireRenderer(layer, SkikoReflection.Direct3dRendererClass)
     val skiaContext = renderer.getField("context") as? DirectContext ?: return null
     val device = SkikoReflection.findDirect3DDevice(renderer) ?: return null
-    return Direct3D12ComposeGpuContext(skiaContext = skiaContext, device = NativeHandle(device))
+    return Direct3D12ComposeGpuContext(
+      skiaContext = skiaContext,
+      device = NativePointer.ofAddress(device),
+    )
   }
 
   private fun openGlContext(layer: Any): OpenGlComposeGpuContext? {

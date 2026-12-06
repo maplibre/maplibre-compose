@@ -20,7 +20,7 @@ internal const val ClusterIdProperty = "cluster_id"
 /**
  * Defines a map data source that contains GeoJSON data.
  *
- * Native engines add an empty source before preparing inline data in the background. Preparation or
+ * The engine adds an empty source before preparing inline data in the background. Preparation or
  * installation failures emit [org.maplibre.compose.map.MapEvent.SourceDataFailed]. Failed updates
  * retain the previously installed data; the source remains empty if its initial data fails.
  */
@@ -117,12 +117,12 @@ public sealed interface GeoJsonData {
  * Controls how MapLibre creates tiles and clusters from GeoJSON data.
  *
  * @property minZoom Minimum zoom level at which to create vector tiles (lower means more field of
- *   view detail at low zoom levels). Defaults to 0. Web ignores it.
+ *   view detail at low zoom levels). Defaults to 0.
  * @property maxZoom Maximum zoom level at which to create vector tiles. Higher values preserve more
- *   detail at high zoom levels. Native accepts values from 0 to 24. Defaults to 18.
- * @property buffer Size of the tile buffer on each side. Native accepts values from 0 to 512. Zero
- *   produces no buffer; 512 produces a buffer as wide as the tile. Larger buffers reduce artifacts
- *   near tile edges at the cost of slower performance.
+ *   detail at high zoom levels. MapLibre accepts values from 0 to 24. Defaults to 18.
+ * @property buffer Size of the tile buffer on each side. MapLibre accepts values from 0 to 512.
+ *   Zero produces no buffer; 512 produces a buffer as wide as the tile. Larger buffers reduce
+ *   artifacts near tile edges at the cost of slower performance.
  * @property tolerance Douglas-Peucker simplification tolerance (higher means simpler geometries and
  *   faster performance).
  * @property cluster If the data is a collection of point features, setting this to `true` clusters
@@ -133,7 +133,7 @@ public sealed interface GeoJsonData {
  *   details.
  *
  * @property clusterRadius Radius of each cluster in 1/512ths of a tile; 512 equals one tile width.
- *   Native accepts values from 0 to 4095.
+ *   MapLibre accepts values from 0 to 4095.
  * @property clusterMinPoints Minimum number of points necessary to form a cluster if clustering is
  *   enabled.
  * @property clusterMaxZoom Max zoom to cluster points on. Clusters are re-evaluated at integer zoom

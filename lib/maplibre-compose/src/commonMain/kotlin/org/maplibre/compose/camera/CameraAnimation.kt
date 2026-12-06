@@ -10,8 +10,8 @@ import org.maplibre.compose.map.MapOptionsDsl
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  *
- * [Ease] travels directly. [Fly] zooms out, travels, and zooms back in. Their paths and timing are
- * engine-dependent.
+ * [Ease] travels directly. [Fly] zooms out, travels, and zooms back in. MapLibre computes their
+ * paths and timing.
  */
 @Immutable
 public sealed interface CameraAnimation {
@@ -65,9 +65,9 @@ public sealed interface CameraAnimation {
    * @property speed The average speed in screenfuls per second, where a screenful is the visible
    *   span of the map. Defaults to [DefaultSpeed]. Must be positive. Ignored when [duration] is
    *   set.
-   * @property minZoom Approximate lowest zoom used to shape the path. Native fits the flight toward
-   *   this value, even if the natural path stays above it. This is not a hard limit. Null uses the
-   *   engine's path.
+   * @property minZoom Approximate lowest zoom used to shape the path. MapLibre fits the flight
+   *   toward this value, even if the natural path stays above it. This is not a hard limit. Null
+   *   uses the engine's path.
    * @throws IllegalArgumentException if [speed] is not positive.
    */
   @Immutable

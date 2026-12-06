@@ -19,9 +19,8 @@ import org.maplibre.compose.expressions.ast.compile
 internal const val TransitionSuffix: String = "-transition"
 
 /**
- * Clears a `<property>-transition` key. MapLibre Native rejects a null transition and keeps the
- * previous one; an empty object returns the property to the style's global transition on both
- * engines.
+ * Clears a `<property>-transition` key. MapLibre rejects a null transition and keeps the previous
+ * one; an empty object returns the property to the style's global transition.
  */
 internal val ClearedTransition: JsonObject = JsonObject(emptyMap())
 
@@ -48,10 +47,10 @@ internal fun TransitionOptions.toTransitionJson(): JsonObject = buildJsonObject 
 }
 
 /**
- * Reads a transition object that an engine reported. Returns null unless the object states both a
+ * Reads a transition object that the engine reported. Returns null unless the object states both a
  * usable duration and a usable delay.
  *
- * An engine times a field that a transition object omits with the style's global transition, and
+ * The engine times a field that a transition object omits with the style's global transition, and
  * [TransitionOptions] states no such partial timing.
  */
 internal fun JsonElement.toTransitionOptions(): TransitionOptions? {

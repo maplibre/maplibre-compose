@@ -14,7 +14,6 @@ import org.maplibre.compose.mlnffi.MlnFfiHostException
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureRingTarget
 import org.maplibre.nativeffi.NativePointer
@@ -32,8 +31,10 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
   /** `MTLTexture`s from [release], waiting for the GPU thread to drop their Skia wrappers. */
   private val pendingMetalDisposals = ConcurrentLinkedQueue<Long>()
   private val deviceChange =
-    DeviceChangeRecovery<NativeHandle>("Compose changed Metal devices; recreating the map renderer")
-  private var device = NativeHandle(0)
+    DeviceChangeRecovery<NativePointer>(
+      "Compose changed Metal devices; recreating the map renderer",
+    )
+  private var device = NativePointer.NULL_POINTER
 
   override fun acquireFrame(extent: MapExtent): MlnFfiMapFrameAcquisition =
     withPreparedContext { context ->
@@ -51,11 +52,11 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     } ?: MlnFfiMapFrameAcquisition.NotReady
 
   private fun allocate(extent: MapExtent, generation: Long): TextureRingTarget {
-    val textures = ArrayList<NativeHandle>(SharedTextureRingSize)
+    val textures = ArrayList<NativePointer>(SharedTextureRingSize)
     try {
       repeat(SharedTextureRingSize) {
         textures +=
-          NativeHandle(
+          NativePointer.ofAddress(
             MetalTexture.create(device.address, 0, extent.physicalWidth, extent.physicalHeight),
           )
       }
@@ -66,8 +67,8 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     return TextureRingTarget(
       textures.map { texture ->
         MetalTextureTarget(
-          NativePointer.ofAddress(device.address),
-          NativePointer.ofAddress(texture.address),
+          device,
+          texture,
           extent,
           generation,
         )

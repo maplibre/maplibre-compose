@@ -12,8 +12,8 @@ import org.maplibre.compose.sources.sourceKind
  * It starts from the base style and follows each structural write when it is submitted. The engine
  * runs writes in submission order, so this matches the engine unless the engine rejects a write;
  * whoever submitted that write then restores what the engine kept. Sources and layers that a caller
- * adds through [MapState.withPlatformMap][org.maplibre.compose.map.withPlatformMap] are not
- * reflected. Main only.
+ * adds through [MapState.withMapHandle][org.maplibre.compose.map.withMapHandle] are not reflected.
+ * Main only.
  */
 internal class StyleContents(baseSources: Map<String, Source>, baseLayers: List<LayerSummary>) {
   /** What a source handle publishes: the source's style-spec type and its attribution. */

@@ -12,8 +12,8 @@ public sealed interface MapLogSource {
   /** MapLibre Compose itself. */
   public data object Library : MapLogSource
 
-  /** MapLibre Native. */
-  public data object NativeEngine : MapLogSource
+  /** The MapLibre engine that renders the map. */
+  public data object Engine : MapLogSource
 }
 
 /**

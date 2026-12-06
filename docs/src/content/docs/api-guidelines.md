@@ -414,7 +414,7 @@ public fun MapButton(
 - Don't give callbacks a receiver. Inside a callback with a receiver, `this`
   refers to the receiver instead of the enclosing class. This covers callbacks
   that the library calls later. DSL builder blocks and blocks that run before
-  the function returns, such as `withPlatformMap { }`, may use a receiver.
+  the function returns, such as `withMapHandle { }`, may use a receiver.
 - Name the callback parameters of composables `onX`.
 - Declare every named callback type as a `fun interface`, not a typealias, so
   that they're consistent and each has its own KDoc.

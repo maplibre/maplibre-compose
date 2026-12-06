@@ -42,14 +42,6 @@ public sealed interface DownloadProgress {
   internal constructor(public val reason: MapResourceError, public val message: String) :
     DownloadProgress
 
-  /**
-   * The download exceeded the maximum number of offline tiles.
-   *
-   * @property limit The tile limit that the download reached.
-   */
-  public data class TileLimitExceeded internal constructor(public val limit: Long) :
-    DownloadProgress
-
   /** [OfflineStorage.delete] deleted the pack. Its progress does not change again. */
   public data object Deleted : DownloadProgress
 }

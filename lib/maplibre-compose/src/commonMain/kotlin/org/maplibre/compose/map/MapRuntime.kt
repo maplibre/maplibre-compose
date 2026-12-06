@@ -43,8 +43,8 @@ import org.maplibre.spatialk.geojson.Position
  * Configuration for one [MapRuntime].
  *
  * Every platform accepts a request interceptor and a resource provider, fixed for the lifetime of
- * the runtime. They apply to its maps, snapshotters, and, on MapLibre Native platforms, offline
- * operations. The MapLibre Native platforms also accept a cache file and a cache size limit.
+ * the runtime. They apply to its maps, snapshotters, and, outside the browser, offline operations.
+ * Outside the browser, the options also include a cache file, a cache size limit, and a user agent.
  */
 @Immutable
 public expect class MapRuntimeOptions {
@@ -83,7 +83,7 @@ public expect class MapRuntimeOptions {
   }
 
   public companion object {
-    /** No request hooks and the platform main dispatcher, with the Native default cache. */
+    /** No request hooks and the platform main dispatcher, with the default cache. */
     public val Standard: MapRuntimeOptions
   }
 }

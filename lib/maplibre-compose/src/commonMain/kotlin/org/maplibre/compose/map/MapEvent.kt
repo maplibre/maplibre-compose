@@ -27,7 +27,7 @@ public sealed interface MapEvent {
   public data class StyleLoadFailed internal constructor(val reason: String) : MapEvent
 
   /**
-   * Native could not asynchronously install GeoJSON data on [sourceId].
+   * The engine could not asynchronously install GeoJSON data on [sourceId].
    *
    * The source retains its previously installed data, or remains empty if its initial data failed.
    * Superseded submissions and removed sources do not report failures. This event belongs to the
@@ -59,9 +59,9 @@ public sealed interface MapEvent {
   /**
    * The engine finished rendering one frame.
    *
-   * @property stats The engine's measurements for the frame, when reported.
+   * @property stats The engine's measurements for the frame.
    */
-  public data class FrameRendered internal constructor(val stats: RenderStats?) : MapEvent
+  public data class FrameRendered internal constructor(val stats: RenderStats) : MapEvent
 }
 
 /** Keeps [MapEvent] open: callers' `when` needs an `else` branch. The library never emits it. */
@@ -91,8 +91,8 @@ internal constructor(
    *
    * Values may be added in minor releases; use an `else` branch when matching.
    *
-   * @property value MapLibre Native's name for the mode, such as `Full`. A mode that has no name
-   *   here holds the number that MapLibre Native reports, as decimal text.
+   * @property value The engine's name for the mode, such as `Full`. A mode that has no name here
+   *   holds the number that the engine reports, as decimal text.
    */
   @Immutable
   @JvmInline

@@ -69,7 +69,7 @@ internal object NativeProcessExitProbe {
     MapLogging.logger = MapLogger { record ->
       System.err.println(record)
       if (
-        record.source == MapLogSource.NativeEngine &&
+        record.source == MapLogSource.Engine &&
           record.category == "ParseStyle" &&
           record.level == MapLogLevel.Warning
       ) {

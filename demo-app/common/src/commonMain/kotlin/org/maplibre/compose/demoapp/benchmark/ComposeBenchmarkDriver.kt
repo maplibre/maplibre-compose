@@ -22,6 +22,8 @@ import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.sources.GeoJsonSourceHandle
 import org.maplibre.compose.sources.getBaseSource
 import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.util.DelicateMaplibreComposeApi
+import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.compose.util.PreparedImage
 
@@ -141,7 +143,7 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
       scope.async(start = CoroutineStart.UNDISPATCHED) {
         state.events.first { event ->
           event is MapEvent.FrameRendered &&
-            event.stats?.mode == RenderStats.Mode.Full &&
+            event.stats.mode == RenderStats.Mode.Full &&
             state.style.loadState is StyleLoadState.Ready
         }
         sinceCreation()
@@ -308,11 +310,11 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
           .filterIsInstance<MapEvent.FrameRendered>()
           .map { event ->
             FrameSample(
-              encodingMs = event.stats?.encodingTime?.inWholeMicroseconds?.div(1e3),
-              renderingMs = event.stats?.renderingTime?.inWholeMicroseconds?.div(1e3),
-              drawCalls = event.stats?.drawCallCount,
-              frameCount = event.stats?.frameCount,
-              mode = event.stats?.mode?.value?.lowercase(),
+              encodingMs = event.stats.encodingTime.inWholeMicroseconds.div(1e3),
+              renderingMs = event.stats.renderingTime.inWholeMicroseconds.div(1e3),
+              drawCalls = event.stats.drawCallCount,
+              frameCount = event.stats.frameCount,
+              mode = event.stats.mode.value.lowercase(),
             )
           }
           .collect(recorder::record)
@@ -340,7 +342,8 @@ internal suspend fun awaitSettled(state: MapState) {
             is MapEvent.SourceDataFailed -> throw event.cause
             MapEvent.Idle -> state.style.loadState is StyleLoadState.Ready
             is MapEvent.FrameRendered ->
-              event.stats?.let { it.mode == RenderStats.Mode.Full && !it.needsRepaint } == true &&
+              event.stats.mode == RenderStats.Mode.Full &&
+                !event.stats.needsRepaint &&
                 state.style.loadState is StyleLoadState.Ready
             else -> false
           }
@@ -353,4 +356,8 @@ internal suspend fun awaitSettled(state: MapState) {
   }
 }
 
-internal expect suspend fun benchmarkRequestRepaint(state: MapState)
+@OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
+private suspend fun benchmarkRequestRepaint(state: MapState) {
+  // The command is ordered with the map's other work; wait for it outside the borrowed access.
+  state.withMapHandle { map.requestRepaint() }.await()
+}

@@ -9,9 +9,8 @@ import kotlin.time.Instant
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  *
- * @property value The engine's name for the kind, such as `SpriteJSON`. MapLibre Native reports a
- *   kind as a number, so a kind that has no name here holds that number as decimal text, such as
- *   `8`.
+ * @property value The engine's name for the kind, such as `SpriteJSON`. MapLibre reports a kind as
+ *   a number, so a kind that has no name here holds that number as decimal text, such as `8`.
  */
 @Immutable
 @JvmInline
@@ -64,8 +63,9 @@ public interface MapRequestInterceptor {
    * Returns the URL to fetch instead of [MapResourceRequest.url].
    *
    * The [MapResourceProvider] loads a rewrite that it accepts. Otherwise the engine HTTP client
-   * fetches an HTTP or HTTPS URL, including a rewrite of a custom-scheme URL, and MapLibre Native
-   * reads a `file:` URL as a packaged resource.
+   * fetches an HTTP or HTTPS URL, including a rewrite of a custom-scheme URL. On desktop and
+   * mobile, MapLibre also reads a `file:` URL as a local or packaged resource; in the browser,
+   * rewritten URLs must be fetchable by the page.
    *
    * @return the URL to fetch. A null or blank result keeps [MapResourceRequest.url].
    */
@@ -127,8 +127,8 @@ internal constructor(
    *
    * Values may be added in minor releases; use an `else` branch when matching.
    *
-   * @property value MapLibre Native's name for the method, such as `CacheOnly`. A method that has
-   *   no name here holds the number that MapLibre Native reports, as decimal text.
+   * @property value MapLibre's name for the method, such as `CacheOnly`. A method that has no name
+   *   here holds the number that MapLibre reports, as decimal text.
    */
   @Immutable
   @JvmInline
@@ -145,8 +145,8 @@ internal constructor(
    *
    * Values may be added in minor releases; use an `else` branch when matching.
    *
-   * @property value MapLibre Native's name for the priority, such as `Low`. A priority that has no
-   *   name here holds the number that MapLibre Native reports, as decimal text.
+   * @property value MapLibre's name for the priority, such as `Low`. A priority that has no name
+   *   here holds the number that MapLibre reports, as decimal text.
    */
   @Immutable
   @JvmInline
@@ -162,8 +162,8 @@ internal constructor(
    *
    * Values may be added in minor releases; use an `else` branch when matching.
    *
-   * @property value MapLibre Native's name for the usage, such as `Offline`. A usage that has no
-   *   name here holds the number that MapLibre Native reports, as decimal text.
+   * @property value MapLibre's name for the usage, such as `Offline`. A usage that has no name here
+   *   holds the number that MapLibre reports, as decimal text.
    */
   @Immutable
   @JvmInline
@@ -179,8 +179,8 @@ internal constructor(
    *
    * Values may be added in minor releases; use an `else` branch when matching.
    *
-   * @property value MapLibre Native's name for the policy, such as `Volatile`. A policy that has no
-   *   name here holds the number that MapLibre Native reports, as decimal text.
+   * @property value MapLibre's name for the policy, such as `Volatile`. A policy that has no name
+   *   here holds the number that MapLibre reports, as decimal text.
    */
   @Immutable
   @JvmInline
@@ -199,9 +199,8 @@ internal constructor(
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  *
- * @property value MapLibre Native's name for the reason, such as `NotFound`. MapLibre Native
- *   reports a reason as a number, so a reason that has no name here holds that number as decimal
- *   text, such as `6`.
+ * @property value MapLibre's name for the reason, such as `NotFound`. MapLibre reports a reason as
+ *   a number, so a reason that has no name here holds that number as decimal text, such as `6`.
  */
 @Immutable
 @JvmInline
@@ -291,9 +290,10 @@ public sealed interface MapResourceLoad {
 /**
  * Loads resources for the requests that the application accepts.
  *
- * A true [accepts] result replaces the engine HTTP client for that request. MapLibre Native stores
- * the result in its ambient cache. After the cached entry expires, the engine requests the resource
- * again with the prior validators set on the request.
+ * A true [accepts] result replaces the engine HTTP client for that request. On desktop and mobile,
+ * MapLibre stores the result in its ambient cache and, after the cached entry expires, requests the
+ * resource again with the prior validators set on the request. The browser does not maintain an
+ * ambient cache.
  */
 public interface MapResourceProvider {
   /**

@@ -20,7 +20,7 @@ class MapLogTest {
       error("logger exploded")
     }
     MapLog.w { "first" }
-    MapLog.log(MapLogLevel.Error, null, { "engine" }, MapLogSource.NativeEngine, "Style")
+    MapLog.log(MapLogLevel.Error, null, { "engine" }, MapLogSource.Engine, "Style")
     assertEquals(2, calls)
   }
 

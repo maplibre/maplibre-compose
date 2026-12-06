@@ -1824,17 +1824,17 @@ public final class org/maplibre/compose/logging/MapLogRecord {
 public abstract interface class org/maplibre/compose/logging/MapLogSource {
 }
 
-public final class org/maplibre/compose/logging/MapLogSource$Library : org/maplibre/compose/logging/MapLogSource {
+public final class org/maplibre/compose/logging/MapLogSource$Engine : org/maplibre/compose/logging/MapLogSource {
 	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/logging/MapLogSource$Library;
+	public static final field INSTANCE Lorg/maplibre/compose/logging/MapLogSource$Engine;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class org/maplibre/compose/logging/MapLogSource$NativeEngine : org/maplibre/compose/logging/MapLogSource {
+public final class org/maplibre/compose/logging/MapLogSource$Library : org/maplibre/compose/logging/MapLogSource {
 	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/logging/MapLogSource$NativeEngine;
+	public static final field INSTANCE Lorg/maplibre/compose/logging/MapLogSource$Library;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2040,6 +2040,15 @@ public final class org/maplibre/compose/map/MapEvent$StyleLoaded : org/maplibre/
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/map/MapHandleAccessKt {
+	public static final fun withMapHandle (Lorg/maplibre/compose/map/MapState;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class org/maplibre/compose/map/MapHandleScope {
+	public static final field $stable I
+	public final fun getMap ()Lorg/maplibre/nativeffi/MapHandle;
 }
 
 public final class org/maplibre/compose/map/MapLocalsKt {
@@ -2267,15 +2276,6 @@ public final class org/maplibre/compose/map/MutableMapStyleState {
 
 public abstract interface class org/maplibre/compose/map/MutableStyleImageHandle : org/maplibre/compose/map/StyleImageHandle {
 	public abstract fun remove ()V
-}
-
-public final class org/maplibre/compose/map/PlatformMapAccessKt {
-	public static final fun withPlatformMap (Lorg/maplibre/compose/map/MapState;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class org/maplibre/compose/map/PlatformMapScope {
-	public static final field $stable I
-	public final fun getMap ()Lorg/maplibre/nativeffi/MapHandle;
 }
 
 public final class org/maplibre/compose/map/RenderBackend : java/lang/Enum {
@@ -2585,21 +2585,6 @@ public final class org/maplibre/compose/map/TileLodOptions$Companion {
 	public final fun getStandard ()Lorg/maplibre/compose/map/TileLodOptions;
 }
 
-public final class org/maplibre/compose/mlnffi/NativeHandle {
-	public static final synthetic fun box-impl (J)Lorg/maplibre/compose/mlnffi/NativeHandle;
-	public static fun constructor-impl (J)J
-	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (JLjava/lang/Object;)Z
-	public static final fun equals-impl0 (JJ)Z
-	public final fun getAddress ()J
-	public fun hashCode ()I
-	public static fun hashCode-impl (J)I
-	public static final fun isNull-impl (J)Z
-	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (J)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()J
-}
-
 public abstract interface class org/maplibre/compose/offline/DownloadProgress {
 }
 
@@ -2647,15 +2632,6 @@ public final class org/maplibre/compose/offline/DownloadProgress$NotReported : o
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/offline/DownloadProgress$NotReported;
 	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/offline/DownloadProgress$TileLimitExceeded : org/maplibre/compose/offline/DownloadProgress {
-	public static final field $stable I
-	public final fun component1 ()J
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getLimit ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -4117,10 +4093,6 @@ public final class org/maplibre/compose/util/PreparedImage {
 
 public final class org/maplibre/compose/util/PreparedImage$Companion {
 	public final fun fromBitmap (Landroidx/compose/ui/graphics/ImageBitmap;)Lorg/maplibre/compose/util/PreparedImage;
-}
-
-public final class org/maplibre/compose/util/UriHandlerKt {
-	public static final fun tryOpenUri (Landroidx/compose/ui/platform/UriHandler;Ljava/lang/String;)Z
 }
 
 public final class org/maplibre/compose/util/VisibleBounds {

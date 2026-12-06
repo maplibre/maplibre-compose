@@ -6,14 +6,14 @@ import org.maplibre.compose.util.DelicateMaplibreComposeApi
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 import org.maplibre.nativeffi.MapHandle
 
-/** Provides the borrowed MapLibre Native map for one [MapState.withPlatformMap] callback. */
+/** Provides the borrowed MapLibre map handle for one [MapState.withMapHandle] callback. */
 @DelicateMaplibreComposeApi
 // Exposes maplibre-native-ffi bindings, which may change in minor releases.
 @ExperimentalMaplibreComposeApi
-public class PlatformMapScope internal constructor(public val map: MapHandle)
+public class MapHandleScope internal constructor(public val map: MapHandle)
 
 /**
- * Runs [block] with this logical map's maplibre-native-ffi [MapHandle].
+ * Runs [block] with the maplibre-native-ffi [MapHandle] of the MapLibre map behind this state.
  *
  * Suspends until a map is presented, then runs [block] synchronously on the runtime's main
  * dispatcher. The map is borrowed for [block]: use the handle only during [block], and don't close
@@ -36,13 +36,13 @@ public class PlatformMapScope internal constructor(public val map: MapHandle)
 @DelicateMaplibreComposeApi
 // Exposes maplibre-native-ffi bindings, which may change in minor releases.
 @ExperimentalMaplibreComposeApi
-public suspend fun <T> MapState.withPlatformMap(block: PlatformMapScope.() -> T): T {
+public suspend fun <T> MapState.withMapHandle(block: MapHandleScope.() -> T): T {
   return withContext(runtime.mainDispatcher) {
     val attachment = attachmentAuthority.awaitAttachment()
     val session = attachment.session
     if (!attachment.isLive) throw CancellationException("The presentation ended")
     session.attachPresentation()
     if (!attachment.isLive) throw CancellationException("The presentation ended")
-    session.withPlatformMap(block)
+    session.withMapHandle(block)
   }
 }

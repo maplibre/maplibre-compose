@@ -76,10 +76,6 @@ private fun JsonObjectBuilder.putDownloadProgressProperties(progress: DownloadPr
       put("error_reason", progress.reason.value)
       put("error_message", progress.message)
     }
-    is DownloadProgress.TileLimitExceeded -> {
-      put("status", "TileLimitExceeded")
-      put("tile_limit", progress.limit)
-    }
     DownloadProgress.Deleted -> put("status", "Deleted")
     DownloadProgress.NotReported,
     UnspecifiedDownloadProgress -> put("status", "Unknown")
