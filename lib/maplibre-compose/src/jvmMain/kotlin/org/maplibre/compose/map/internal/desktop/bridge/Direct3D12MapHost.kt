@@ -5,9 +5,7 @@ package org.maplibre.compose.map.internal.desktop.bridge
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
-import java.lang.foreign.Linker
 import java.lang.foreign.MemorySegment
-import java.lang.foreign.SymbolLookup
 import java.lang.foreign.ValueLayout
 import org.jetbrains.skia.SurfaceColorFormat
 import org.lwjgl.system.MemoryStack
@@ -31,6 +29,12 @@ import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderTarget
 import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.TextureRingTarget
+import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.GENERIC_ALL
+import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.address
+import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.comMethod
+import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.iid
+import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.invokeHResult
+import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.releaseCom
 import org.maplibre.nativeffi.NativePointer
 
 internal const val DXGI_FORMAT_B8G8R8A8_UNORM: Int = 87
@@ -120,8 +124,11 @@ internal class Direct3D12MapHost(
       // first.
       runCatching {
           slots.closeEach {
-            it.closeImported()
-            WindowsDirect3DInterop.release(it.presentation.texture)
+            try {
+              it.closeImported()
+            } finally {
+              WindowsDirect3DInterop.release(it.presentation.texture)
+            }
           }
         }
         .exceptionOrNull()
@@ -174,7 +181,7 @@ internal class Direct3D12MapHost(
       }
     } finally {
       // The import duplicates the handle rather than taking ownership, so this copy is always ours.
-      WindowsDirect3DInterop.closeSharedHandle(sharedHandle)
+      WindowsComInterop.closeWin32Handle(sharedHandle)
     }
   }
 
@@ -321,7 +328,6 @@ private object WindowsDirect3DInterop {
   private const val ID3d12ResourceIidData1 = 0x696442BE
   private const val ID3d12ResourceIidData2 = 0xA72E
   private const val ID3d12ResourceIidData3 = 0x4059
-  private const val GENERIC_ALL = 0x10000000
 
   private const val D3D12_HEAP_TYPE_DEFAULT = 1
   private const val D3D12_HEAP_FLAG_SHARED = 0x1
@@ -333,21 +339,12 @@ private object WindowsDirect3DInterop {
   private const val ID3d12DeviceCreateCommittedResourceIndex = 27
   private const val ID3d12DeviceCreateSharedHandleIndex = 31
   private const val ID3d12DeviceGetAdapterLuidIndex = 43
-  private const val IUnknownReleaseIndex = 2
-
-  private val linker = Linker.nativeLinker()
-  private val kernel32 = SymbolLookup.libraryLookup("kernel32", Arena.global())
-  private val closeHandle =
-    linker.downcallHandle(
-      kernel32.findOrThrow("CloseHandle"),
-      FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
-    )
 
   fun adapterLuidOf(device: NativePointer): Long =
     Arena.ofConfined().use { arena ->
       val luid = arena.allocate(ValueLayout.JAVA_LONG)
       // The Windows C ABI returns LUID through an explicit output pointer (d3d12.h).
-      linker
+      WindowsComInterop.linker
         .downcallHandle(
           comMethod(device.address, ID3d12DeviceGetAdapterLuidIndex),
           FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
@@ -368,19 +365,17 @@ private object WindowsDirect3DInterop {
     Arena.ofConfined().use { arena ->
       val rawDevice = device.address
       val resourceOut = arena.allocate(ValueLayout.ADDRESS)
-      checkHResult(
-        invokeHResult(
-          comMethod(rawDevice, ID3d12DeviceCreateCommittedResourceIndex),
-          address(rawDevice),
-          heapProperties(arena),
-          D3D12_HEAP_FLAG_SHARED,
-          textureDesc(arena, extent, dxgiFormat),
-          D3D12_RESOURCE_STATE_COMMON,
-          MemorySegment.NULL,
-          iidId3D12Resource(arena),
-          resourceOut,
-        ),
+      invokeHResult(
         "ID3D12Device::CreateCommittedResource",
+        comMethod(rawDevice, ID3d12DeviceCreateCommittedResourceIndex),
+        address(rawDevice),
+        heapProperties(arena),
+        D3D12_HEAP_FLAG_SHARED,
+        textureDesc(arena, extent, dxgiFormat),
+        D3D12_RESOURCE_STATE_COMMON,
+        MemorySegment.NULL,
+        iidId3D12Resource(arena),
+        resourceOut,
       )
       val resource = resourceOut.get(ValueLayout.ADDRESS, 0).address()
       check(resource != NULL) { "ID3D12Device::CreateCommittedResource returned null" }
@@ -396,48 +391,38 @@ private object WindowsDirect3DInterop {
     check(resource.address != 0L) { "Cannot share a null D3D12 resource" }
     Arena.ofConfined().use { arena ->
       val deviceOut = arena.allocate(ValueLayout.ADDRESS)
-      checkHResult(
-        invokeHResult(
-          comMethod(resource.address, ID3d12DeviceChildGetDeviceIndex),
-          address(resource.address),
-          iidId3D12Device(arena),
-          deviceOut,
-        ),
+      invokeHResult(
         "ID3D12Resource::GetDevice",
+        comMethod(resource.address, ID3d12DeviceChildGetDeviceIndex),
+        address(resource.address),
+        iidId3D12Device(arena),
+        deviceOut,
       )
       val device = deviceOut.get(ValueLayout.ADDRESS, 0).address()
       try {
         val handleOut = arena.allocate(ValueLayout.ADDRESS)
-        checkHResult(
-          invokeHResult(
-            comMethod(device, ID3d12DeviceCreateSharedHandleIndex),
-            address(device),
-            address(resource.address),
-            MemorySegment.NULL,
-            GENERIC_ALL,
-            MemorySegment.NULL,
-            handleOut,
-          ),
+        invokeHResult(
           "ID3D12Device::CreateSharedHandle",
+          comMethod(device, ID3d12DeviceCreateSharedHandleIndex),
+          address(device),
+          address(resource.address),
+          MemorySegment.NULL,
+          GENERIC_ALL,
+          MemorySegment.NULL,
+          handleOut,
         )
         val handle = handleOut.get(ValueLayout.ADDRESS, 0).address()
         check(handle != NULL) { "ID3D12Device::CreateSharedHandle returned a null handle" }
         return handle
       } finally {
         // GetDevice addrefs its result, so this releases our reference, not Compose's device.
-        release(device)
+        releaseCom(device)
       }
     }
   }
 
   fun release(resource: NativePointer) {
-    release(resource.address)
-  }
-
-  fun closeSharedHandle(handle: Long) {
-    if (handle != NULL) {
-      closeHandle.invokeWithArguments(address(handle))
-    }
+    releaseCom(resource.address)
   }
 
   /** `D3D12_HEAP_PROPERTIES` for a default (device-local) heap on the single-adapter node. */
@@ -470,7 +455,7 @@ private object WindowsDirect3DInterop {
 
   /** `IID_ID3D12Device`, `{189819F1-1DB6-4B57-BE54-1821339B85F7}`. */
   private fun iidId3D12Device(arena: Arena): MemorySegment =
-    guid(
+    iid(
       arena,
       ID3d12DeviceIidData1,
       ID3d12DeviceIidData2,
@@ -487,7 +472,7 @@ private object WindowsDirect3DInterop {
 
   /** `IID_ID3D12Resource`, `{696442BE-A72E-4059-BC79-5B5C98040FAD}`. */
   private fun iidId3D12Resource(arena: Arena): MemorySegment =
-    guid(
+    iid(
       arena,
       ID3d12ResourceIidData1,
       ID3d12ResourceIidData2,
@@ -501,96 +486,4 @@ private object WindowsDirect3DInterop {
       0x0F,
       0xAD,
     )
-
-  private fun guid(
-    arena: Arena,
-    data1: Int,
-    data2: Int,
-    data3: Int,
-    vararg data4: Int,
-  ): MemorySegment {
-    val iid = arena.allocate(16)
-    iid.set(ValueLayout.JAVA_INT, 0, data1)
-    iid.set(ValueLayout.JAVA_SHORT, 4, data2.toShort())
-    iid.set(ValueLayout.JAVA_SHORT, 6, data3.toShort())
-    data4.forEachIndexed { index, value ->
-      iid.set(ValueLayout.JAVA_BYTE, 8L + index, value.toByte())
-    }
-    return iid
-  }
-
-  /** The [index]th entry of [instance]'s COM vtable. */
-  private fun comMethod(instance: Long, index: Int): MemorySegment {
-    val vtable = address(instance).reinterpret(Long.SIZE_BYTES.toLong()).get(ValueLayout.ADDRESS, 0)
-    return vtable
-      .reinterpret((index + 1L) * Long.SIZE_BYTES)
-      .get(ValueLayout.ADDRESS, index * Long.SIZE_BYTES.toLong())
-  }
-
-  private fun release(instance: Long) {
-    if (instance != NULL) {
-      invokeInt(
-        comMethod(instance, IUnknownReleaseIndex),
-        FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
-        address(instance),
-      )
-    }
-  }
-
-  private fun invokeHResult(function: MemorySegment, vararg args: Any): Int =
-    invokeInt(function, hresultDescriptor(args.size), *args)
-
-  private fun invokeInt(
-    function: MemorySegment,
-    descriptor: FunctionDescriptor,
-    vararg args: Any,
-  ): Int = linker.downcallHandle(function, descriptor).invokeWithArguments(*args) as Int
-
-  /**
-   * The descriptor for an `HRESULT`-returning COM method of [argumentCount] arguments. A wrong
-   * branch is a stack mismatch, not an exception.
-   */
-  private fun hresultDescriptor(argumentCount: Int): FunctionDescriptor =
-    when (argumentCount) {
-      // ID3D12DeviceChild::GetDevice(this, riid, ppvDevice)
-      3 ->
-        FunctionDescriptor.of(
-          ValueLayout.JAVA_INT,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-        )
-      // ID3D12Device::CreateSharedHandle(this, pObject, pAttributes, Access, Name, pHandle)
-      6 ->
-        FunctionDescriptor.of(
-          ValueLayout.JAVA_INT,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-          ValueLayout.JAVA_INT,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-        )
-      // ID3D12Device::CreateCommittedResource(this, pHeapProperties, HeapFlags, pDesc,
-      // InitialResourceState, pOptimizedClearValue, riidResource, ppvResource)
-      8 ->
-        FunctionDescriptor.of(
-          ValueLayout.JAVA_INT,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-          ValueLayout.JAVA_INT,
-          ValueLayout.ADDRESS,
-          ValueLayout.JAVA_INT,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-          ValueLayout.ADDRESS,
-        )
-      else -> error("Unsupported HRESULT function arity: $argumentCount")
-    }
-
-  private fun address(value: Long): MemorySegment = MemorySegment.ofAddress(value)
-
-  private fun checkHResult(hr: Int, operation: String) {
-    check(hr >= 0) { "$operation failed with HRESULT 0x${hr.toUInt().toString(16)}" }
-  }
 }
