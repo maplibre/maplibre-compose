@@ -23,12 +23,12 @@ import org.maplibre.compose.expression.dsl.image
 import org.maplibre.compose.layer.RasterLayer
 import org.maplibre.compose.layer.SymbolLayer
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.PositionQuad
 import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.source.rememberImageSource
+import org.maplibre.compose.style.ResolvedStyleImage
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position

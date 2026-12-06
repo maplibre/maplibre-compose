@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.ColorValue

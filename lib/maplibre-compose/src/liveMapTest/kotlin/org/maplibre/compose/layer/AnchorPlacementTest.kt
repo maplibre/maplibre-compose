@@ -2,8 +2,8 @@ package org.maplibre.compose.layer
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.declare

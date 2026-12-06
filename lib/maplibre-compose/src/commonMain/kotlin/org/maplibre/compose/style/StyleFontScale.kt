@@ -3,7 +3,7 @@ package org.maplibre.compose.style
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.globalState

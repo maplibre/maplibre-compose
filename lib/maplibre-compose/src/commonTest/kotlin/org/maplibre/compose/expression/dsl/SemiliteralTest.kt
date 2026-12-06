@@ -6,11 +6,11 @@ import androidx.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.ExpressionContext
-import org.maplibre.compose.expression.ast.visit
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.internal.ExpressionContext
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.SymbolAnchor
+import org.maplibre.compose.expression.visit
 
 class SemiliteralTest {
   @Test

@@ -18,6 +18,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.ImageStretch
+import org.maplibre.compose.style.ResolvedStyleImage
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
 

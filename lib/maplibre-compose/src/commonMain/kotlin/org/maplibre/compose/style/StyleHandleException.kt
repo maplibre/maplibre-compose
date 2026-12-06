@@ -2,7 +2,7 @@ package org.maplibre.compose.style
 
 /**
  * The engine rejected a style command that the caller waited for, such as a source definition in
- * [org.maplibre.compose.map.StyleSources.add], or failed a query.
+ * [org.maplibre.compose.style.StyleSources.add], or failed a query.
  *
  * Calls that correct code never makes throw [IllegalArgumentException] or [IllegalStateException]
  * instead: for example, writing a resource that the style content declares, or using a closed map

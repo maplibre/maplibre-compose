@@ -1,7 +1,7 @@
 package org.maplibre.compose.layer
 
 import androidx.compose.ui.graphics.Color
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.elevation
 import org.maplibre.compose.expression.dsl.heatmapDensity

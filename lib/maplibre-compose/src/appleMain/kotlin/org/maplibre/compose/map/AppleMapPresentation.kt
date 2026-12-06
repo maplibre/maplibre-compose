@@ -22,6 +22,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
 import org.maplibre.compose.internal.throwCleanupFailures

@@ -1,11 +1,11 @@
 package org.maplibre.compose.expression.dsl
 
 import kotlinx.serialization.json.JsonElement
-import org.maplibre.compose.expression.ast.CallArgument
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.FunctionCall
-import org.maplibre.compose.expression.ast.Options
-import org.maplibre.compose.expression.ast.Verbatim
+import org.maplibre.compose.expression.CallArgument
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.Options
+import org.maplibre.compose.expression.Verbatim
+import org.maplibre.compose.expression.internal.FunctionCall
 import org.maplibre.compose.expression.value.ExpressionValue
 
 /**

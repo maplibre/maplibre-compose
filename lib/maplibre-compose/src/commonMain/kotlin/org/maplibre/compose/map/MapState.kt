@@ -26,10 +26,11 @@ import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraCommandGuard
 import org.maplibre.compose.camera.internal.CameraInputAuthority
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.interaction.internal.MapInputAttachment
@@ -38,6 +39,8 @@ import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.internal.positions
 import org.maplibre.compose.source.toFilterJson
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.MapStyleState
+import org.maplibre.compose.style.MissingImageResolver
 import org.maplibre.compose.style.scaledBy
 import org.maplibre.compose.style.systemAnimatorDurationScale
 import org.maplibre.spatialk.geojson.BoundingBox
@@ -333,7 +336,7 @@ internal constructor(
    * events require an attached surface.
    *
    * Events are emitted on the main thread after the state they describe has been updated, so a
-   * collector may call map commands such as [StyleImages.set].
+   * collector may call map commands such as [org.maplibre.compose.style.StyleImages.set].
    */
   public val events: Flow<MapEvent> = attachmentAuthority.events
 

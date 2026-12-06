@@ -2,7 +2,7 @@ package org.maplibre.compose.expression.dsl
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.TextUnit
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.FormattableValue
 import org.maplibre.compose.expression.value.FormattedValue

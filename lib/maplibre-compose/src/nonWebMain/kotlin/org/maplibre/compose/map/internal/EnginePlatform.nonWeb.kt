@@ -10,8 +10,8 @@ import kotlinx.io.files.SystemFileSystem
 import org.maplibre.compose.logging.EngineLogBridge
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.map.tryLoadRuntimeBackends
+import org.maplibre.compose.network.MapConnectivity
 import org.maplibre.compose.offline.EngineOfflineStorage
-import org.maplibre.compose.resource.MapConnectivity
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.Status

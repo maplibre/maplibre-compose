@@ -3,8 +3,8 @@ package org.maplibre.compose.expression.dsl
 import androidx.compose.ui.unit.em
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.expression.ast.ExpressionContext
-import org.maplibre.compose.expression.ast.UnitConversion
+import org.maplibre.compose.expression.internal.ExpressionContext
+import org.maplibre.compose.expression.internal.UnitConversion
 
 class UnitConversionTest {
   @Test

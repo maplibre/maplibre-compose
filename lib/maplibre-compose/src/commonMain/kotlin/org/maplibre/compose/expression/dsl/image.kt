@@ -5,9 +5,9 @@ import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
-import org.maplibre.compose.expression.ast.BitmapLiteral
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.PainterLiteral
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.internal.BitmapLiteral
+import org.maplibre.compose.expression.internal.PainterLiteral
 import org.maplibre.compose.expression.value.ImageValue
 import org.maplibre.compose.expression.value.StringValue
 import org.maplibre.compose.style.ImageStretch

@@ -9,10 +9,9 @@ import kotlin.time.Duration
 import org.maplibre.compose.camera.DpPadding
 
 /**
- * Represents a value that an [Expression][org.maplibre.compose.expression.ast.Expression] can
- * resolve to. Many of these types are never actually instantiated at runtime; they're only used as
- * type parameters to hint at the type of an
- * [Expression][org.maplibre.compose.expression.ast.Expression].
+ * Represents a value that an [Expression][org.maplibre.compose.expression.Expression] can resolve
+ * to. Many of these types are never actually instantiated at runtime; they're only used as type
+ * parameters to hint at the type of an [Expression][org.maplibre.compose.expression.Expression].
  */
 public sealed interface ExpressionValue
 
@@ -23,7 +22,7 @@ public sealed interface ExpressionValue
  * in the style spec.
  *
  * A source that may also produce no value, such as a missing property, has the type `AnyValue?`.
- * See [Expression][org.maplibre.compose.expression.ast.Expression] for what a nullable type means.
+ * See [Expression][org.maplibre.compose.expression.Expression] for what a nullable type means.
  *
  * MapLibre compares a value of unknown type for equality at evaluation time, so this is an
  * [EquatableValue] and works directly with [eq][org.maplibre.compose.expression.dsl.eq],
@@ -32,7 +31,7 @@ public sealed interface ExpressionValue
  * equal. Other uses need a known type: assert one with a function such as
  * [asString][org.maplibre.compose.expression.dsl.asString], convert it with a function such as
  * [convertToNumber][org.maplibre.compose.expression.dsl.convertToNumber], or assume one with
- * [cast][org.maplibre.compose.expression.ast.Expression.cast].
+ * [cast][org.maplibre.compose.expression.Expression.cast].
  */
 public sealed interface AnyValue : ExpressionValue, EquatableValue
 
@@ -122,8 +121,8 @@ public sealed interface StringValue :
  *
  * Use [asEnum][org.maplibre.compose.expression.dsl.asEnum] with the style type's companion to
  * assert that dynamic input is one of its named values. Use
- * [cast][org.maplibre.compose.expression.ast.Expression.cast] when the input is already known to
- * belong to the style type; a cast does not check the value at runtime.
+ * [cast][org.maplibre.compose.expression.Expression.cast] when the input is already known to belong
+ * to the style type; a cast does not check the value at runtime.
  */
 public sealed interface EnumValue : StringValue {
   /** The string used in the MapLibre style specification. */

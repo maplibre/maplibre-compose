@@ -15,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.PreparedImage
+import org.maplibre.compose.style.ResolvedStyleImage
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.MissingIconId
 import org.maplibre.compose.testing.RecordingList

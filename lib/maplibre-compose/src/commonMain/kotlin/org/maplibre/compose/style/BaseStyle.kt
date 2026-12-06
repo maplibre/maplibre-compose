@@ -22,9 +22,9 @@ public sealed interface BaseStyle {
    * @property uri MapLibre fetches `http:` and `https:` URIs over the network and reads other URIs,
    *   such as `file:` URIs and the URIs that Compose Multiplatform's `Res.getUri` returns, as
    *   packaged resources (or fetches them in the browser). A runtime's
-   *   [MapRequestInterceptor][org.maplibre.compose.resource.MapRequestInterceptor] and
-   *   [MapResourceProvider][org.maplibre.compose.resource.MapResourceProvider] apply to this
-   *   request as to any other.
+   *   [MapRequestInterceptor][org.maplibre.compose.network.MapRequestInterceptor] and
+   *   [MapResourceProvider][org.maplibre.compose.network.MapResourceProvider] apply to this request
+   *   as to any other.
    */
   @Immutable public data class Uri(public val uri: String) : BaseStyle
 

@@ -3,7 +3,7 @@ package org.maplibre.compose.source
 import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.PreparedImage

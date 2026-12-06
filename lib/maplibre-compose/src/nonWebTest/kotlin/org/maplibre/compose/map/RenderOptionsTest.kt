@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest

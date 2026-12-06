@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.internal.formatToString
-import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.source.ImageSource
 import org.maplibre.compose.source.MutableImageSourceHandle
 import org.maplibre.compose.style.internal.EnginePixels

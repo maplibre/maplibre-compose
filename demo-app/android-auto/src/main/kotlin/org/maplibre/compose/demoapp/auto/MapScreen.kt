@@ -17,8 +17,8 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.demoapp.car.CarMapDemo
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.overlay.attributions
+import org.maplibre.compose.style.StyleLoadState
 
 /** Native Android Auto templates for the shared car map demo. */
 @RequiresCarApi(7)

@@ -21,8 +21,8 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.layer.CircleLayer
-import org.maplibre.compose.resource.MapResourceError
-import org.maplibre.compose.resource.MapResourceLoad
+import org.maplibre.compose.network.MapResourceError
+import org.maplibre.compose.network.MapResourceLoad
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.GeoJsonSourceHandle
@@ -30,6 +30,8 @@ import org.maplibre.compose.source.VectorTileSource
 import org.maplibre.compose.source.VectorTileSourceHandle
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.PreparedImage
+import org.maplibre.compose.style.ResolvedStyleImage
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest

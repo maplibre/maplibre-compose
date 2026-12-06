@@ -65,11 +65,11 @@ import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.attribution
 import org.maplibre.compose.generated.info
 import org.maplibre.compose.map.LocalMapState
-import org.maplibre.compose.map.MapStyleState
 import org.maplibre.compose.overlay.internal.horizontal
 import org.maplibre.compose.overlay.internal.reverse
 import org.maplibre.compose.overlay.internal.toArrangement
 import org.maplibre.compose.overlay.internal.vertical
+import org.maplibre.compose.style.MapStyleState
 
 /**
  * Info button from which an attribution popup text is expanded. This version retracts when the user

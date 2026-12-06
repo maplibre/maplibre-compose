@@ -2,7 +2,7 @@ package org.maplibre.compose.expression.dsl
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.ListValue
 import org.maplibre.compose.expression.value.ProjectionType

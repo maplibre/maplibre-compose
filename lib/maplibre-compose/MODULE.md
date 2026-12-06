@@ -32,9 +32,9 @@ Composables and related utilities to add layers to the map.
 
 Composables and related utilities to add sources to the map.
 
-# Package org.maplibre.compose.expression.ast
+# Package org.maplibre.compose.expression
 
-The abstract syntax tree (AST) for the expression language.
+Core expression interfaces for data-driven styling.
 
 # Package org.maplibre.compose.expression.dsl
 
@@ -44,3 +44,11 @@ The Kotlin DSL for creating MapLibre expressions.
 
 The interfaces and named value classes defining the type system for MapLibre
 expressions.
+
+# Package org.maplibre.compose.style
+
+Style definitions, runtime handles, and image resolution.
+
+# Package org.maplibre.compose.network
+
+Network connectivity, request interception, and custom resource loading.

@@ -4,7 +4,7 @@ import kotlin.jvm.JvmName
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.AnyValue
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.CollatorValue
@@ -254,7 +254,7 @@ public fun <O : ExpressionValue?> case(
  *
  * An assertion such as [asString] inside [values] aborts on a null input instead of moving on to
  * the next value. Pass the untyped source, or
- * [cast][org.maplibre.compose.expression.ast.Expression.cast] it to a nullable type, and assert or
+ * [cast][org.maplibre.compose.expression.Expression.cast] it to a nullable type, and assert or
  * convert the result.
  */
 public fun <T : ExpressionValue> coalesce(vararg values: Expression<T?>): Expression<T?> =
@@ -267,7 +267,7 @@ public fun <T : ExpressionValue> coalesce(vararg values: Expression<T?>): Expres
  *
  * An assertion such as [asString] inside [values] aborts on a null input instead of moving on to
  * the next value. Pass the untyped source, or
- * [cast][org.maplibre.compose.expression.ast.Expression.cast] it to a nullable type, and assert or
+ * [cast][org.maplibre.compose.expression.Expression.cast] it to a nullable type, and assert or
  * convert the result.
  */
 public fun <T : ExpressionValue> coalesce(

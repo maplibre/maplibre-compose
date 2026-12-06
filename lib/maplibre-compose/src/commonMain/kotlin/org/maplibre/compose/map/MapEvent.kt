@@ -3,6 +3,8 @@ package org.maplibre.compose.map
 import androidx.compose.runtime.Immutable
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration
+import org.maplibre.compose.style.MapStyleState
+import org.maplibre.compose.style.StyleLoadState
 
 /**
  * One fact reported by the MapLibre engine behind a map.

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.MillisecondsValue

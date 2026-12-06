@@ -11,7 +11,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import org.maplibre.compose.map.ResolvedStyleImage
 import org.maplibre.compose.style.internal.EnginePixels
 
 /** Shared image preparation, confined to the composition apply dispatcher. */

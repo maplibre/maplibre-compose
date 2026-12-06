@@ -4,8 +4,8 @@ import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
-import org.maplibre.compose.resource.MapRequestInterceptor
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapRequestInterceptor
+import org.maplibre.compose.network.MapResourceProvider
 
 @Immutable
 public actual data class MapRuntimeOptions

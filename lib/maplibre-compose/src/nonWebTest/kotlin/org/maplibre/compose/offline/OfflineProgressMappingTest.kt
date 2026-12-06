@@ -2,9 +2,9 @@ package org.maplibre.compose.offline
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.maplibre.compose.resource.MapResourceError
-import org.maplibre.compose.resource.toCommon
-import org.maplibre.compose.resource.toFfi
+import org.maplibre.compose.network.MapResourceError
+import org.maplibre.compose.network.toCommon
+import org.maplibre.compose.network.toFfi
 import org.maplibre.nativeffi.OfflineRegionDownloadState
 import org.maplibre.nativeffi.OfflineRegionStatus
 import org.maplibre.nativeffi.ResourceErrorReason

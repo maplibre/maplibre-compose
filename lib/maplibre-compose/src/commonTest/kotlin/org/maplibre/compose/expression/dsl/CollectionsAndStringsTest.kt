@@ -7,9 +7,9 @@ import androidx.compose.ui.unit.em
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.FloatLiteral
-import org.maplibre.compose.expression.ast.ListLiteral
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.internal.FloatLiteral
+import org.maplibre.compose.expression.internal.ListLiteral
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.ExpressionType
 import org.maplibre.compose.expression.value.FormattedValue

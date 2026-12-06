@@ -14,6 +14,7 @@ import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.WebMapFixture
 import org.maplibre.compose.testing.declare

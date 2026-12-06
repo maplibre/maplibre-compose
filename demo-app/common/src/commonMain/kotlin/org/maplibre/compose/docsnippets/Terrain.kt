@@ -20,7 +20,6 @@ import org.maplibre.compose.layer.ColorReliefLayer
 import org.maplibre.compose.layer.FillExtrusionLayer
 import org.maplibre.compose.layer.HillshadeLayer
 import org.maplibre.compose.map.MaplibreMap
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.VectorTileSource
 import org.maplibre.compose.source.getBaseSource
@@ -28,6 +27,7 @@ import org.maplibre.compose.source.rememberRasterDemTileSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.Light
 import org.maplibre.compose.style.Projection
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
 
 @Composable

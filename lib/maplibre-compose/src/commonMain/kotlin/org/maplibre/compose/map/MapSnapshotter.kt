@@ -41,6 +41,7 @@ import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.source.GeometryTileProvider
@@ -49,8 +50,11 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.BaseStyleContext
 import org.maplibre.compose.style.GroundScaleGlobalState
 import org.maplibre.compose.style.MapNodeApplier
+import org.maplibre.compose.style.MapStyleState
+import org.maplibre.compose.style.MapStyleStateOwner
 import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleContent
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.compose.style.StyleNode
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.groundScale

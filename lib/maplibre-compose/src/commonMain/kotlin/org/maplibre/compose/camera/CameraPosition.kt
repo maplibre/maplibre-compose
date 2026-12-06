@@ -13,7 +13,8 @@ import org.maplibre.spatialk.geojson.Position
  * @property zoom Zoom level at center. A value in the range of `[0 .. 25.5]`
  * @property bearing Direction that the camera is pointing in, in degrees clockwise from north.
  * @property pitch The camera angle, in degrees, from the nadir (directly down). The map keeps it
- *   within the pitch limits of its [CameraConstraints][org.maplibre.compose.map.CameraConstraints].
+ *   within the pitch limits of its
+ *   [CameraConstraints][org.maplibre.compose.camera.CameraConstraints].
  * @property padding Physical edge insets in dp, added to the presentation's viewport insets. The
  *   center appears at the center of the remaining area.
  */

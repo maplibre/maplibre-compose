@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.internal.CameraInputAuthority
+import org.maplibre.compose.style.StyleLoadState
 
 /** Reserves one presentation and aggregates cleanup for one map state's MapLibre session. */
 internal class MapLifecycleAuthority(

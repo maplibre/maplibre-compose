@@ -3,10 +3,10 @@ package org.maplibre.compose.layer
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import org.maplibre.compose.expression.ast.BitmapLiteral
-import org.maplibre.compose.expression.ast.Expression
-import org.maplibre.compose.expression.ast.PainterLiteral
-import org.maplibre.compose.expression.ast.visit
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.internal.BitmapLiteral
+import org.maplibre.compose.expression.internal.PainterLiteral
+import org.maplibre.compose.expression.visit
 import org.maplibre.compose.style.StyleImageRequest
 
 internal data class LayerPropertyImages(

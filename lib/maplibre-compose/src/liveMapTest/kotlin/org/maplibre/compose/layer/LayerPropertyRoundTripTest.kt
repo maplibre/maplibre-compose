@@ -19,8 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import org.maplibre.compose.camera.DpPadding
-import org.maplibre.compose.expression.ast.ExpressionContext
-import org.maplibre.compose.expression.ast.compile
+import org.maplibre.compose.expression.compile
 import org.maplibre.compose.expression.dsl.Feature
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.format
@@ -33,6 +32,7 @@ import org.maplibre.compose.expression.dsl.span
 import org.maplibre.compose.expression.dsl.textOffset
 import org.maplibre.compose.expression.dsl.textVariableAnchorOffset
 import org.maplibre.compose.expression.dsl.zoom
+import org.maplibre.compose.expression.internal.ExpressionContext
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.SymbolAnchor
 import org.maplibre.compose.source.GeoJsonData

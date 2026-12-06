@@ -1,6 +1,6 @@
 package org.maplibre.compose.expression.dsl
 
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.AnyValue
 import org.maplibre.compose.expression.value.FloatValue
 
@@ -30,7 +30,7 @@ public fun elevation(): Expression<FloatValue> = call("elevation")
  *
  * Use assertions such as [asBoolean], [asNumber], or [asString], or a conversion such as
  * [convertToColor], to give the runtime value a type and fallback. Set values through
- * [org.maplibre.compose.map.MapStyleState.globalState]. The base style's root `state` object
+ * [org.maplibre.compose.style.MapStyleState.globalState]. The base style's root `state` object
  * supplies defaults; replacing the base style resets all runtime values.
  */
 public fun globalState(key: String): Expression<AnyValue?> = call("global-state", const(key))

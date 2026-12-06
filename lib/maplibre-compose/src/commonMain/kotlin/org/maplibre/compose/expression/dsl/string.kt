@@ -1,7 +1,7 @@
 package org.maplibre.compose.expression.dsl
 
 import kotlin.jvm.JvmName
-import org.maplibre.compose.expression.ast.Expression
+import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.CollatorValue
 import org.maplibre.compose.expression.value.IntValue

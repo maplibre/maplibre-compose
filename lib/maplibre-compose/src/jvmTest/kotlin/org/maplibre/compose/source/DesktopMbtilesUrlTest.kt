@@ -13,7 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import org.maplibre.compose.resource.PackagedResourceFixture
+import org.maplibre.compose.network.PackagedResourceFixture
 
 class DesktopMbtilesUrlTest {
 

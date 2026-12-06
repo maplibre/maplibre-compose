@@ -29,6 +29,7 @@ import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.runFfiComposeUiTest
 import org.maplibre.compose.map.internal.setFfiTestMapContent
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleLoadState
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopDensityPresentationTest {

@@ -9,7 +9,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.MissingImageResolver
 import org.maplibre.compose.style.PreparedImage
+import org.maplibre.compose.style.ResolvedStyleImage
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest

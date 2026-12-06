@@ -8,9 +8,9 @@ import kotlin.test.assertTrue
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.map.FakeImageBitmap
 import org.maplibre.compose.map.internal.BridgeMapFixture
-import org.maplibre.compose.resource.MapResourceConfig
-import org.maplibre.compose.resource.MapResourceLoad
-import org.maplibre.compose.resource.MapResourceProvider
+import org.maplibre.compose.network.MapResourceConfig
+import org.maplibre.compose.network.MapResourceLoad
+import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.ImageSource

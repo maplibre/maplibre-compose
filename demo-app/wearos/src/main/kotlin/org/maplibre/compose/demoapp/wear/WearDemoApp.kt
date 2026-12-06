@@ -26,10 +26,10 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.Protomaps
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.RenderOptions
-import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.AttributionLinks
 import org.maplibre.compose.overlay.attributions
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
 
 private val InitialCamera = CameraPosition(center = Position(-74.006, 40.7128), zoom = 12.0)

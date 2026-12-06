@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import androidx.compose.runtime.Immutable
+import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.map.internal.validate
 
 @Immutable
