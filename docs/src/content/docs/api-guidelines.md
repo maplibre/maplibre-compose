@@ -503,8 +503,11 @@ public sealed interface MapSnapshotter
 - Put a platform-specific declaration in its feature's package, with a platform
   prefix.
 - Use one prefix per platform: `Android`, `Apple` (iOS and macOS), `Ios`,
-  `Macos`, `Desktop` (JVM), `Linux`, `Windows`, or `Web`. A backend or toolkit
-  name follows the platform prefix: `DesktopMetalGpuContext`.
+  `Macos`, `Desktop` (JVM), `Linux`, `Windows`, or `Web`. When a backend spans
+  multiple platforms, put its name after the platform prefix:
+  `DesktopMetalGpuContext`. When an SDK or toolkit implies a single platform,
+  omit the platform prefix: `GmsLocationProvider`,
+  `rememberNucleusMapPresentationHost`.
 - Declarations in a source set shared by several platforms, such as the non-web
   one, take no prefix.
 - Leave a feature out of the source set of a platform that doesn't support it.

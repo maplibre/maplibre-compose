@@ -50,6 +50,7 @@ include(
   ":lib",
   ":lib:maplibre-compose",
   ":lib:maplibre-compose-material3",
+  ":lib:maplibre-compose-nucleus",
   ":lib:maplibre-compose-runtime-android",
   ":lib:location",
   ":lib:location-runtime-gms",
