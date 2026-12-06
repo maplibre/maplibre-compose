@@ -6,6 +6,7 @@ description: Choose the map controls, add your own, and place Compose UI on map 
 import { Aside, Code } from "@astrojs/starlight/components";
 import Api from "../../components/Api.astro";
 import OverlayPresets from "../../components/OverlayPresets.astro";
+import PinnedUi from "../../components/PinnedUi.astro";
 import { region } from "../../snippets";
 
 import controls from "../../../../demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Controls.kt?raw";
@@ -115,10 +116,12 @@ position. The composable moves with the map when the user pans or zooms. Use it
 for a label or a button that belongs to a place. Apply it to a direct child of
 the overlay block.
 
+<PinnedUi />
+
 <Code code={region(controls, "placedAt")} lang="kotlin" title="App.kt" />
 
 The `alignment` chooses which point of the composable sits on the position.
-`Alignment.BottomCenter` puts the bottom of the label on the position, and the
+`Alignment.BottomCenter` puts the bottom of the card on the position, and the
 bottom padding lifts it a little above.
 
 ## Point to an off-screen location
