@@ -582,13 +582,27 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
       imports += "androidx.compose.ui.unit.em"
       imports += "org.maplibre.compose.expression.dsl.const"
       imports += "org.maplibre.compose.expression.value.TextUnitValue"
+      val textSizeDoc =
+        """
+        Font size in SP or EM relative to 16sp. The expression may use feature properties.
+
+        Ignored if [textField] is not specified.
+
+        **Important:** If [textSize] depends on [zoom][org.maplibre.compose.expression.dsl.zoom],
+        define the other text-unit properties ([textLetterSpacing], [textOffset], and so on) in EM
+        units, not SP or DP. SP and DP values depend on the text size, and MapLibre accepts
+        [zoom][org.maplibre.compose.expression.dsl.zoom] only as the input of a top-level
+        [step][org.maplibre.compose.expression.dsl.step] or
+        [interpolate][org.maplibre.compose.expression.dsl.interpolate].
+        """
+          .trimIndent()
       return MappedProperty(
         section = kind,
         specName = specName,
         kotlinName = kotlinName,
         kotlinType = "Expression<TextUnitValue>",
         defaultExpr = "const(1.em)",
-        doc = doc,
+        doc = textSizeDoc,
         hasTransition = hasTransition,
         unitsArg = "contextWithDpTextSize",
         imports = imports,

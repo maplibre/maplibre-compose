@@ -41,7 +41,7 @@ internal class MapStyleAuthority(
   private val lifecycle: MapLifecycleAuthority,
   private val runtime: MapRuntime,
   baseStyle: BaseStyle,
-  styleOptions: StyleOptions = StyleOptions.Standard,
+  styleOptions: StyleOptions = StyleOptions(),
 ) : MapStyleStateOwner {
   val style: MapStyleState = MapStyleState(baseStyle, styleOptions).also { it.attach(this) }
 

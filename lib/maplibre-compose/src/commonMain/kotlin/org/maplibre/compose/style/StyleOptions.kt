@@ -69,9 +69,12 @@ private constructor(
     globalState = builder.globalState.toMap(),
   )
 
+  /** Creates a [StyleOptions] with no overrides: everything inherits from the base style. */
+  public constructor() : this(Builder(from = null))
+
   /** Builds a [StyleOptions] starting from [from] and applying [block]. */
   public constructor(
-    from: StyleOptions = Standard,
+    from: StyleOptions = StyleOptions(),
     block: Builder.() -> Unit,
   ) : this(Builder(from).apply(block))
 
@@ -114,10 +117,5 @@ private constructor(
 
     /** See [StyleOptions.globalState]. */
     public var globalState: Map<String, JsonElement> = from?.globalState.orEmpty()
-  }
-
-  public companion object {
-    /** No style-root overrides: everything inherits from the base style. */
-    public val Standard: StyleOptions = StyleOptions(Builder(from = null))
   }
 }

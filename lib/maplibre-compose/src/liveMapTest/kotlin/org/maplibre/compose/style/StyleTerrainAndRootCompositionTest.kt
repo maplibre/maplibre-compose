@@ -165,8 +165,8 @@ class StyleTerrainAndRootCompositionTest {
           fixture.state.style.globalState.get()?.get("imperativeKey"),
         )
 
-        // Clearing back to StyleOptions.Standard restores every base-style value.
-        apply(StyleOptions.Standard)
+        // Clearing back to StyleOptions() restores every base-style value.
+        apply(StyleOptions())
         assertNull(fixture.state.style.terrain.getProperty("source"))
         assertEquals(JsonPrimitive(0.5), fixture.state.style.sky.getProperty("atmosphere-blend"))
         assertEquals(JsonPrimitive("light"), fixture.state.style.globalState.get()?.get("theme"))
@@ -184,7 +184,7 @@ class StyleTerrainAndRootCompositionTest {
       fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, cleared.revision)
       assertNull(fixture.state.style.terrain.getProperty("source"))
 
-      val restored = composeStyle(styleOptions = { StyleOptions.Standard })
+      val restored = composeStyle(styleOptions = { StyleOptions() })
       fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, restored.revision)
       assertEquals(JsonPrimitive("dem"), fixture.state.style.terrain.getProperty("source"))
     }
@@ -204,7 +204,7 @@ class StyleTerrainAndRootCompositionTest {
       fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, cleared.revision)
       assertNull(fixture.state.style.sky.getProperty("sky-color"))
 
-      val restored = composeStyle(styleOptions = { StyleOptions.Standard })
+      val restored = composeStyle(styleOptions = { StyleOptions() })
       fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, restored.revision)
       assertEquals(emptyList(), fixture.errors)
 
@@ -223,7 +223,7 @@ class StyleTerrainAndRootCompositionTest {
         validOverride.revision,
       )
       assertEquals(JsonPrimitive(0.25), fixture.state.style.sky.getProperty("atmosphere-blend"))
-      val clearInvalid = composeStyle(styleOptions = { StyleOptions.Standard })
+      val clearInvalid = composeStyle(styleOptions = { StyleOptions() })
       fixture.state.styleAuthority.applyStyleRevision(
         fixture.session,
         invalidStyle,
@@ -264,7 +264,7 @@ class StyleTerrainAndRootCompositionTest {
     runMapTest {
       createMapFixture().use { fixture ->
         val mutable = assertNotNull(fixture.state.style.asMutable)
-        assertEquals(StyleOptions.Standard, mutable.styleOptions)
+        assertEquals(StyleOptions(), mutable.styleOptions)
         val next = StyleOptions { projection = Projection(ProjectionType.Globe) }
         mutable.styleOptions = next
         assertEquals(next, fixture.state.style.styleOptions)

@@ -59,7 +59,7 @@ internal class ComposedStyle(val revision: StyleSnapshot) {
  */
 internal suspend fun composeStyle(
   style: BaseStyleContext = BaseStyleContext(),
-  styleOptions: () -> StyleOptions = { StyleOptions.Standard },
+  styleOptions: () -> StyleOptions = { StyleOptions() },
   thenChange: ((ComposedStyle) -> Unit)? = null,
   graphicsContext: GraphicsContext? = null,
   density: () -> Density = { Density(1f) },

@@ -4797,7 +4797,7 @@ public final class org/maplibre/compose/style/StyleLoadState$Ready : org/maplibr
 
 public final class org/maplibre/compose/style/StyleOptions {
 	public static final field $stable I
-	public static final field Companion Lorg/maplibre/compose/style/StyleOptions$Companion;
+	public fun <init> ()V
 	public fun <init> (Lorg/maplibre/compose/style/StyleOptions;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/style/StyleOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lorg/maplibre/compose/style/Projection;
@@ -4835,10 +4835,6 @@ public final class org/maplibre/compose/style/StyleOptions$Builder {
 	public final fun setSky (Lorg/maplibre/compose/style/Sky;)V
 	public final fun setTerrain (Lorg/maplibre/compose/style/Terrain;)V
 	public final fun setTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
-}
-
-public final class org/maplibre/compose/style/StyleOptions$Companion {
-	public final fun getStandard ()Lorg/maplibre/compose/style/StyleOptions;
 }
 
 public final class org/maplibre/compose/style/StyleProjection {

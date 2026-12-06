@@ -3686,6 +3686,7 @@ final class org.maplibre.compose.style/StyleLight { // org.maplibre.compose.styl
 }
 
 final class org.maplibre.compose.style/StyleOptions { // org.maplibre.compose.style/StyleOptions|null[0]
+    constructor <init>() // org.maplibre.compose.style/StyleOptions.<init>|<init>(){}[0]
     constructor <init>(org.maplibre.compose.style/StyleOptions = ..., kotlin/Function1<org.maplibre.compose.style/StyleOptions.Builder, kotlin/Unit>) // org.maplibre.compose.style/StyleOptions.<init>|<init>(org.maplibre.compose.style.StyleOptions;kotlin.Function1<org.maplibre.compose.style.StyleOptions.Builder,kotlin.Unit>){}[0]
 
     final val globalState // org.maplibre.compose.style/StyleOptions.globalState|{}globalState[0]
@@ -3736,11 +3737,6 @@ final class org.maplibre.compose.style/StyleOptions { // org.maplibre.compose.st
         final var transition // org.maplibre.compose.style/StyleOptions.Builder.transition|{}transition[0]
             final fun <get-transition>(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/StyleOptions.Builder.transition.<get-transition>|<get-transition>(){}[0]
             final fun <set-transition>(org.maplibre.compose.style/TransitionOptions?) // org.maplibre.compose.style/StyleOptions.Builder.transition.<set-transition>|<set-transition>(org.maplibre.compose.style.TransitionOptions?){}[0]
-    }
-
-    final object Companion { // org.maplibre.compose.style/StyleOptions.Companion|null[0]
-        final val Standard // org.maplibre.compose.style/StyleOptions.Companion.Standard|{}Standard[0]
-            final fun <get-Standard>(): org.maplibre.compose.style/StyleOptions // org.maplibre.compose.style/StyleOptions.Companion.Standard.<get-Standard>|<get-Standard>(){}[0]
     }
 }
 

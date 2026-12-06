@@ -29,7 +29,7 @@ internal class StyleNode(
   private var previous: StyleSnapshot? = null
   private var committedLayers = emptyList<LayerNode>()
   private var committedSources = emptyList<SourceDefinition>()
-  private var committedOptions: StyleOptions = StyleOptions.Standard
+  private var committedOptions: StyleOptions = StyleOptions()
   private var animatorDurationScale = 1f
   private var fontScale: Float? = null
   private val images = StyleImageRegistry(imageScope, prepareImage, ::invalidate)
@@ -49,7 +49,7 @@ internal class StyleNode(
   fun commit() {
     if (closed || !style.isLoaded) return
     val environment = children.filterIsInstance<StyleEnvironmentNode>().singleOrNull()
-    val options = environment?.styleOptions ?: StyleOptions.Standard
+    val options = environment?.styleOptions ?: StyleOptions()
     val layerNodes = children.filterIsInstance<LayerNode>()
     val sources =
       (layerNodes.mapNotNull { it.source } + listOfNotNull(options.terrain?.source))
@@ -122,5 +122,5 @@ internal class StyleNode(
 internal class StyleEnvironmentNode : MapNode {
   var animatorDurationScale: Float = 1f
   var fontScale: Float? = null
-  var styleOptions: StyleOptions = StyleOptions.Standard
+  var styleOptions: StyleOptions = StyleOptions()
 }

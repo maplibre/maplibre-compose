@@ -102,7 +102,7 @@ internal interface MapStyleStateOwner {
 public class MapStyleState
 internal constructor(
   baseStyle: BaseStyle,
-  styleOptions: StyleOptions = StyleOptions.Standard,
+  styleOptions: StyleOptions = StyleOptions(),
 ) {
   /** The map or snapshotter that owns this state, attached right after construction. */
   internal lateinit var owner: MapStyleStateOwner

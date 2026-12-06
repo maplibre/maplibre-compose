@@ -200,7 +200,7 @@ internal constructor(
    */
   public fun createMapState(
     baseStyle: BaseStyle,
-    styleOptions: StyleOptions = StyleOptions.Standard,
+    styleOptions: StyleOptions = StyleOptions(),
     cameraPosition: CameraPosition = CameraPosition(),
     content: @Composable @MaplibreComposable () -> Unit = {},
   ): MapState = lock.withLock {
@@ -222,7 +222,7 @@ internal constructor(
    */
   public fun createSnapshotter(
     baseStyle: BaseStyle,
-    styleOptions: StyleOptions = StyleOptions.Standard,
+    styleOptions: StyleOptions = StyleOptions(),
     content: @Composable @MaplibreComposable () -> Unit = {},
   ): MapSnapshotter = lock.withLock {
     requireOpenLocked()
@@ -318,7 +318,7 @@ internal constructor(
 public fun rememberMapState(
   runtime: MapRuntime = defaultMapRuntime(),
   baseStyle: BaseStyle = BaseStyle.Demo,
-  styleOptions: StyleOptions = StyleOptions.Standard,
+  styleOptions: StyleOptions = StyleOptions(),
   initialCameraPosition: CameraPosition = CameraPosition(),
   content: @Composable @MaplibreComposable () -> Unit = {},
 ): MapState {

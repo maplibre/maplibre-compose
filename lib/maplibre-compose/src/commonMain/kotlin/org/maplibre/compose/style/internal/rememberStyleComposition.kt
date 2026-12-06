@@ -31,7 +31,7 @@ import org.maplibre.compose.style.StyleOptions
 internal fun <S : Any> rememberStyleComposition(
   maybeStyle: S?,
   baseStyle: (S) -> BaseStyleContext,
-  styleOptions: () -> StyleOptions = { StyleOptions.Standard },
+  styleOptions: () -> StyleOptions = { StyleOptions() },
   replaceableSourceIds: Set<String> = emptySet(),
   replaceableLayerIds: Set<String> = emptySet(),
   compositionLocals: CompositionLocalContext = currentCompositionLocalContext,
@@ -104,7 +104,7 @@ internal fun <S : Any> rememberStyleComposition(
 @Composable
 internal fun StyleContent(
   rootNode: StyleNode,
-  styleOptions: () -> StyleOptions = { StyleOptions.Standard },
+  styleOptions: () -> StyleOptions = { StyleOptions() },
   content: @Composable @MaplibreComposable () -> Unit,
 ) {
   // Lint false positive (AGP 9.5): on non-Android targets FontScaling is a typealias for the

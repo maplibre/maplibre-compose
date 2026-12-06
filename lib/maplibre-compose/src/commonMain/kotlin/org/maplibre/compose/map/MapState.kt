@@ -253,7 +253,7 @@ internal constructor(
   internal val runtime: MapRuntime,
   cameraPosition: CameraPosition,
   baseStyle: BaseStyle,
-  styleOptions: StyleOptions = StyleOptions.Standard,
+  styleOptions: StyleOptions = StyleOptions(),
   content: @Composable @MaplibreComposable () -> Unit,
 ) {
   internal val styleContent: @Composable @MaplibreComposable () -> Unit = {

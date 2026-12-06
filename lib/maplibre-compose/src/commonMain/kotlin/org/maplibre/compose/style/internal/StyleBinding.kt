@@ -109,14 +109,18 @@ internal class LoadedStyleContents(
       val sky = map.getStyleRootProperty("sky")
       val projection = map.getStyleRootProperty("projection")
       val terrain = map.getStyleRootProperty("terrain")
+      // Submit up front alongside the other queries so closing the map while suspended cannot fail
+      // a late submission with INVALID_STATE.
+      val loadedStyleJson = map.getLoadedStyleJson()
       val parsedSky = sky.await()?.toJsonElement() as? JsonObject
+      val loadedJson = loadedStyleJson.await()
       // The engine's root-property getter omits an empty `"sky": {}` object even though it enables
       // the default sky; fall back to the loaded style JSON so clearing Sky.None restores it.
       val effectiveSky =
         parsedSky
-          ?: ((map.getLoadedStyleJson().await().toJsonElement() as? JsonObject)?.get("sky")
-              as? JsonObject)
-            ?.takeIf { it.isEmpty() }
+          ?: ((loadedJson.toJsonElement() as? JsonObject)?.get("sky") as? JsonObject)?.takeIf {
+            it.isEmpty()
+          }
       return LoadedStyleContents(
         layers =
           layers.await().map {

@@ -246,7 +246,7 @@ class EngineSnapshotterTest {
           assertNotEquals(baselineMercatorOffset, globeOffset)
 
           // Clearing styleOptions back to Standard composes against base Mercator.
-          snapshotter.style.asMutable!!.styleOptions = StyleOptions.Standard
+          snapshotter.style.asMutable!!.styleOptions = StyleOptions()
           snapshotter.capture(DpSize(Size.dp, Size.dp)) { cameraPosition = captureCamera }
           val restoredMercatorOffset = seenViewports.last().screenLocationFromPosition(sample)
           assertEquals(baselineMercatorOffset, restoredMercatorOffset)
@@ -291,7 +291,7 @@ class EngineSnapshotterTest {
 
         // Clearing styleOptions keeps blocking imperative writes until capture clears the engine
         // override, after which imperative writes succeed again.
-        snapshotter.style.asMutable!!.styleOptions = StyleOptions.Standard
+        snapshotter.style.asMutable!!.styleOptions = StyleOptions()
         assertFailsWith<IllegalStateException> {
           snapshotter.style.projection.set(Projection(ProjectionType.Globe))
         }

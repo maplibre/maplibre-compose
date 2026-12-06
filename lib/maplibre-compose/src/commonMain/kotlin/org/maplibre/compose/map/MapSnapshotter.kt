@@ -183,7 +183,7 @@ internal suspend fun evaluateStyleComposition(
   density: Density,
   layoutDirection: LayoutDirection,
   ownership: SnapshotStyleOwnership = SnapshotStyleOwnership.Empty,
-  styleOptions: StyleOptions = StyleOptions.Standard,
+  styleOptions: StyleOptions = StyleOptions(),
 ): StyleSnapshot {
   val frameClock = BroadcastFrameClock()
   return withImageGraphicsContext { graphicsContext ->
@@ -296,7 +296,7 @@ public sealed interface MapSnapshotter {
 internal class MapSnapshotterImplementation(
   private val runtime: MapRuntime,
   baseStyle: BaseStyle,
-  styleOptions: StyleOptions = StyleOptions.Standard,
+  styleOptions: StyleOptions = StyleOptions(),
   private val styleContent: @Composable @MaplibreComposable () -> Unit,
 ) : MapSnapshotter, MapStyleStateOwner {
   private val mutex = Mutex()
