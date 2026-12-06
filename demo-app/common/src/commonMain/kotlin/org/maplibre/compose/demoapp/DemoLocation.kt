@@ -143,29 +143,29 @@ internal fun DemoLocationMapContent(
     locationState = locationState,
     enabled = location.isFollowing,
     trackBearing = location.followMode == DemoFollowMode.Heading,
-  ) {
+  ) { change ->
     val bearingUpdate =
       when (location.followMode) {
         DemoFollowMode.Off -> return@LocationTrackingEffect
         DemoFollowMode.Location -> BearingUpdate.Ignore
         DemoFollowMode.Heading -> BearingUpdate.TrackAutomatic
       }
-    if (previousLocation == null) {
+    if (change.previousLocation == null) {
       val followBearing =
         if (bearingUpdate == BearingUpdate.Ignore) null
         else
-          currentHeading?.bearing?.let { (it - Bearing.North).inDegrees }
-            ?: currentLocation.course?.let { (it - Bearing.North).inDegrees }
+          change.currentHeading?.bearing?.let { (it - Bearing.North).inDegrees }
+            ?: change.currentLocation.course?.let { (it - Bearing.North).inDegrees }
       mapState.animateCamera(
         CameraUpdate(
-          center = currentLocation.position,
+          center = change.currentLocation.position,
           zoom = 16.0,
           bearing = followBearing,
         ),
         animation = flight,
       )
     } else {
-      updateCamera(mapState, updateBearing = bearingUpdate)
+      change.updateCamera(mapState, updateBearing = bearingUpdate)
     }
   }
 

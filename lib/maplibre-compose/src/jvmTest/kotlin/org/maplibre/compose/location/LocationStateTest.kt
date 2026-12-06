@@ -427,8 +427,8 @@ class LocationStateTest {
     val observed = mutableListOf<LocationMeasurement>()
 
     setContent {
-      LocationTrackingEffect(trackedState) {
-        observed += currentLocation
+      LocationTrackingEffect(trackedState) { change ->
+        observed += change.currentLocation
       }
     }
     val firstLocation = location(13.0)
