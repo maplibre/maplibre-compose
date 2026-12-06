@@ -112,11 +112,12 @@ internal class NucleusWaylandPortalWindow(
   private val exportHandle: () -> ForeignHandleExport?,
 ) : XdgPortalWindow.Wayland {
   override suspend fun <T> withXdgForeignHandle(action: suspend (String?) -> T): T {
-    val export = withContext(Dispatchers.IO) { exportHandle() } ?: return action(null)
+    var export: ForeignHandleExport? = null
     return try {
-      action(export.handle)
+      withContext(Dispatchers.IO) { export = exportHandle() }
+      action(export?.handle)
     } finally {
-      withContext(NonCancellable + Dispatchers.IO) { export.close() }
+      export?.let { active -> withContext(NonCancellable + Dispatchers.IO) { active.close() } }
     }
   }
 

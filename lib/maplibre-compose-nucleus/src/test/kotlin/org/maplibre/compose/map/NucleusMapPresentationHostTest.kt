@@ -2,6 +2,8 @@ package org.maplibre.compose.map
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,6 +11,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.location.XdgPortalWindow
@@ -77,6 +81,37 @@ class NucleusMapPresentationHostTest {
     assertFailsWith<IllegalStateException> {
       window.withXdgForeignHandle { error("portal failed") }
     }
+    assertTrue(closed)
+  }
+
+  @Test
+  fun wayland_portal_window_closes_export_when_cancelled_during_acquisition() = runTest {
+    val started = CompletableDeferred<Unit>()
+    val release = CountDownLatch(1)
+    var closed = false
+    var actionRan = false
+    val window =
+      assertIs<XdgPortalWindow.Wayland>(
+        resolveXdgPortalWindow(Any(), isWayland = true, x11WindowId = { null }) {
+          started.complete(Unit)
+          assertTrue(release.await(5, TimeUnit.SECONDS))
+          object : ForeignHandleExport {
+            override val handle: String = "abc123"
+
+            override fun close() {
+              closed = true
+            }
+          }
+        },
+      )
+
+    val job = launch { window.withXdgForeignHandle { actionRan = true } }
+    started.await()
+    job.cancel()
+    release.countDown()
+    job.join()
+
+    assertTrue(!actionRan)
     assertTrue(closed)
   }
 
