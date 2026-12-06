@@ -38,7 +38,6 @@ apiWatchdog {
   // Deferred for follow-up API review (#2017).
   openApiWithoutSubclassOptIn.set(WatchdogSeverity.NONE)
   booleanParameterPublicApi.set(WatchdogSeverity.NONE)
-  nullableBooleanPublicApi.set(WatchdogSeverity.NONE)
 
   // Mutable DSL builders are transient configuration scopes, not inspectable state holders.
   ignore(
@@ -56,6 +55,7 @@ apiWatchdog {
   pairOrTriplePublicApi.set(WatchdogSeverity.ERROR)
   inconsistentParameterOrderInOverloads.set(WatchdogSeverity.ERROR)
   requiredParameterAfterOptional.set(WatchdogSeverity.ERROR)
+  nullableBooleanPublicApi.set(WatchdogSeverity.ERROR)
   undocumentedPublicApi.set(WatchdogSeverity.ERROR)
   inlineFunctionWithLogic.set(WatchdogSeverity.ERROR)
   functionTypeAliasPublicApi.set(WatchdogSeverity.ERROR)

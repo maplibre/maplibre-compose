@@ -173,17 +173,17 @@ class DecisionTypingTest {
     assertEquals("""["!=",1,2]""", styleJson(const(1) neq const(2)))
     assertEquals(
       """[">=",["string",["get","a"]],["string",["get","b"]],""" +
-        """["collator",{"case-sensitive":false,"locale":"de"}]]""",
+        """["collator",{"case-sensitive":true,"locale":"de"}]]""",
       styleJson(
         gte(
           feature["a"].asString(),
           feature["b"].asString(),
-          collator(caseSensitive = false, locale = "de"),
+          collator(caseSensitive = true, locale = "de"),
         ),
       ),
     )
     assertEquals(
-      """["==","straße","STRASSE",["collator",{"case-sensitive":false,"diacritic-sensitive":false}]]""",
+      """["==","straße","STRASSE",["collator",{}]]""",
       styleJson(
         eq(
           const("straße"),

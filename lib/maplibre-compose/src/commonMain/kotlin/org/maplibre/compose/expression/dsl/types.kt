@@ -193,14 +193,14 @@ public fun collator(): Expression<CollatorValue> = call("collator", options())
  *   fallback locale. Use [resolvedLocale] to test the results of locale fallback behavior.
  */
 public fun collator(
-  caseSensitive: Boolean? = null,
-  diacriticSensitive: Boolean? = null,
+  caseSensitive: Boolean = false,
+  diacriticSensitive: Boolean = false,
   locale: String? = null,
 ): Expression<CollatorValue> =
   collator(
-    caseSensitive?.let { const(it) },
-    diacriticSensitive?.let { const(it) },
-    locale?.let { const(it) },
+    caseSensitive = if (caseSensitive) const(true) else null,
+    diacriticSensitive = if (diacriticSensitive) const(true) else null,
+    locale = locale?.let { const(it) },
   )
 
 /**

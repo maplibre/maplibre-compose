@@ -1,5 +1,8 @@
 package org.maplibre.compose.source
 
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyNullableBoolean
+
 /**
  * Reads whether subsequent tile requests omit persistent storage writes for this source.
  *
@@ -10,6 +13,10 @@ package org.maplibre.compose.source
  *
  * @return the value, or null if this handle has expired.
  */
+@IntentionallyNullableBoolean(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Null indicates that the source handle has expired, matching other handle queries.",
+)
 public suspend fun SourceHandle.isVolatile(): Boolean? {
   val binding = implementation.style
   return implementation.read { binding.sourceVolatile(id) }

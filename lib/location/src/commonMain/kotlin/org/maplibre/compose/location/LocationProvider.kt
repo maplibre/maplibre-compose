@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyNullableBoolean
 import org.maplibre.spatialk.units.Length
 import org.maplibre.spatialk.units.extensions.inMeters
 import org.maplibre.spatialk.units.extensions.meters
@@ -344,6 +346,11 @@ public sealed interface LocationPermission {
    *   every other platform reports `false`.
    */
   public data class NotGranted(
+    @IntentionallyNullableBoolean(
+      reason = ExemptionReason.API_DESIGN,
+      description =
+        "Null represents a platform that does not report whether permission can be requested.",
+    )
     val canRequest: Boolean?,
     val shouldShowRationale: Boolean = false,
   ) : LocationPermission
