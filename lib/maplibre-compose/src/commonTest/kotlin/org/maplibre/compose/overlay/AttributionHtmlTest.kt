@@ -120,6 +120,13 @@ class AttributionHtmlTest {
     assertSpan(result, "sm", SpanStyle(fontSize = 0.8.em))
     assertSpan(result, "2", SpanStyle(baselineShift = BaselineShift.Superscript, fontSize = 0.8.em))
     assertSpan(result, "1", SpanStyle(baselineShift = BaselineShift.Subscript, fontSize = 0.8.em))
+
+    val nested = parseAttributionHtml("<sup>x<sub>y</sub></sup>")
+    assertEquals("xy", nested.text)
+    assertEquals(
+      listOf(BaselineShift.Superscript, BaselineShift.Subscript),
+      nested.spanStyles.map { it.item.baselineShift },
+    )
   }
 
   @Test
@@ -144,6 +151,14 @@ class AttributionHtmlTest {
       result.text,
     )
     assertEquals(listOf("https://example.com/a"), result.urlLinks().map { it.url })
+
+    val repeatedUnclosed = parseAttributionHtml("<a ".repeat(20_000))
+    assertEquals("<a ".repeat(20_000).trimEnd(), repeatedUnclosed.text)
+
+    val unclosedQuote =
+      parseAttributionHtml("""<a title="broken <a href='https://example.com'>Credit</a>""")
+    assertEquals("""<a title="broken Credit""", unclosedQuote.text)
+    assertEquals(listOf("https://example.com"), unclosedQuote.urlLinks().map { it.url })
   }
 
   private data class ParsedLink(

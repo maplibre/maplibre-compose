@@ -43,6 +43,7 @@ private class AttributionHtmlParser(
 ) {
   private val builder = AnnotatedString.Builder()
   private val openTags = mutableListOf<OpenTag>()
+  private val recordedStyles = mutableListOf<RecordedStyle>()
   private var skipDepth = 0
   private var hasContent = false
   private var pendingSpace = false
@@ -65,6 +66,11 @@ private class AttributionHtmlParser(
     }
 
     closeTagsDownTo(0)
+    for (recorded in recordedStyles) {
+      if (recorded.start in 0..<recorded.end) {
+        builder.addStyle(recorded.style, recorded.start, recorded.end)
+      }
+    }
     return builder.toAnnotatedString()
   }
 
@@ -105,8 +111,7 @@ private class AttributionHtmlParser(
     val len = html.length
     val nameStart = start + 2
     if (nameStart >= len || !html[nameStart].isAsciiLetter()) {
-      if (skipDepth == 0) writeLiteralChar('<')
-      return start + 1
+      return writeLiteralSlice(start, minOf(nameStart, len))
     }
 
     var pos = nameStart
@@ -115,8 +120,7 @@ private class AttributionHtmlParser(
 
     while (pos < len && html[pos].isHtmlWhitespace()) pos++
     if (pos >= len || html[pos] != '>') {
-      if (skipDepth == 0) writeLiteralChar('<')
-      return start + 1
+      return writeLiteralSlice(start, pos)
     }
 
     onCloseTag(html.substring(nameStart, nameEnd).lowercase())
@@ -132,8 +136,7 @@ private class AttributionHtmlParser(
 
     // Reject constructs like `<info@example.com>` that are not followed by tag syntax.
     if (pos >= len || (!html[pos].isHtmlWhitespace() && html[pos] != '>' && html[pos] != '/')) {
-      if (skipDepth == 0) writeLiteralChar('<')
-      return start + 1
+      return writeLiteralSlice(start, pos)
     }
 
     val tagName = html.substring(nameStart, nameEnd).lowercase()
@@ -143,14 +146,16 @@ private class AttributionHtmlParser(
     while (pos < len) {
       while (pos < len && html[pos].isHtmlWhitespace()) pos++
       if (pos >= len) {
-        if (skipDepth == 0) writeLiteralChar('<')
-        return start + 1
+        return writeLiteralSlice(start, len)
       }
 
       val c = html[pos]
       if (c == '>') {
         pos++
         break
+      }
+      if (c == '<') {
+        return writeLiteralSlice(start, pos)
       }
       if (c == '/') {
         if (pos + 1 < len && html[pos + 1] == '>') {
@@ -168,11 +173,16 @@ private class AttributionHtmlParser(
           !html[pos].isHtmlWhitespace() &&
           html[pos] != '=' &&
           html[pos] != '>' &&
-          html[pos] != '/'
+          html[pos] != '/' &&
+          html[pos] != '<'
       ) {
         pos++
       }
       val attrNameEnd = pos
+      if (attrNameEnd == attrNameStart) {
+        pos++
+        continue
+      }
       while (pos < len && html[pos].isHtmlWhitespace()) pos++
 
       var attrValue: String? = null
@@ -180,8 +190,7 @@ private class AttributionHtmlParser(
         pos++
         while (pos < len && html[pos].isHtmlWhitespace()) pos++
         if (pos >= len) {
-          if (skipDepth == 0) writeLiteralChar('<')
-          return start + 1
+          return writeLiteralSlice(start, len)
         }
         val quote = html[pos]
         if (quote == '"' || quote == '\'') {
@@ -189,8 +198,8 @@ private class AttributionHtmlParser(
           val valStart = pos
           val valEnd = html.indexOf(quote, valStart)
           if (valEnd == -1) {
-            if (skipDepth == 0) writeLiteralChar('<')
-            return start + 1
+            val nextLt = html.indexOf('<', valStart)
+            return writeLiteralSlice(start, if (nextLt == -1) len else nextLt)
           }
           if (tagName == "a" && href == null) {
             attrValue = html.substring(valStart, valEnd)
@@ -198,7 +207,11 @@ private class AttributionHtmlParser(
           pos = valEnd + 1
         } else {
           val valStart = pos
-          while (pos < len && !html[pos].isHtmlWhitespace() && html[pos] != '>') pos++
+          while (
+            pos < len && !html[pos].isHtmlWhitespace() && html[pos] != '>' && html[pos] != '<'
+          ) {
+            pos++
+          }
           if (tagName == "a" && href == null) {
             attrValue = html.substring(valStart, pos)
           }
@@ -221,6 +234,13 @@ private class AttributionHtmlParser(
 
     onOpenTag(tagName, href, selfClosing)
     return pos
+  }
+
+  private fun writeLiteralSlice(start: Int, end: Int): Int {
+    if (skipDepth == 0 && end > start) {
+      writeText(decodeHtmlEntities(html.substring(start, end)))
+    }
+    return end
   }
 
   private fun findRawCloseTag(from: Int, tagName: String): Int {
@@ -281,7 +301,8 @@ private class AttributionHtmlParser(
       return
     }
 
-    openTags.add(OpenTag(name = name, spanStyle = inlineSpanStyle(name)))
+    val recordedStyle = inlineSpanStyle(name)?.let { RecordedStyle(it).also(recordedStyles::add) }
+    openTags.add(OpenTag(name = name, recordedStyle = recordedStyle))
   }
 
   private fun onCloseTag(name: String) {
@@ -307,7 +328,7 @@ private class AttributionHtmlParser(
       if (tag.skipContent) {
         skipDepth--
       } else if (tag.start in 0..<end) {
-        tag.spanStyle?.let { builder.addStyle(it, tag.start, end) }
+        tag.recordedStyle?.end = end
         tag.linkUrl?.let { builder.addLink(LinkAnnotation.Url(it, linkStyles), tag.start, end) }
       }
     }
@@ -369,13 +390,18 @@ private class AttributionHtmlParser(
     val currentLength = builder.length
     for (i in openTags.indices) {
       val tag = openTags[i]
-      if (tag.start == -1) tag.start = currentLength
+      if (tag.start == -1) {
+        tag.start = currentLength
+        tag.recordedStyle?.start = currentLength
+      }
     }
   }
 
+  private class RecordedStyle(val style: SpanStyle, var start: Int = -1, var end: Int = -1)
+
   private class OpenTag(
     val name: String,
-    val spanStyle: SpanStyle? = null,
+    val recordedStyle: RecordedStyle? = null,
     val linkUrl: String? = null,
     val skipContent: Boolean = false,
     var start: Int = -1,
