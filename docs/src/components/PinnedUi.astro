@@ -1,10 +1,7 @@
 ---
-import info from "../../../lib/maplibre-compose/src/commonMain/composeResources/drawable/info.xml?raw";
-import logo from "../../../lib/maplibre-compose/src/commonMain/composeResources/drawable/maplibre_logo.xml?raw";
 import CameraMotion from "./CameraMotion.astro";
 import MapDiagram from "./MapDiagram.astro";
 import MapTerrain from "./MapTerrain.astro";
-import { vectorPaths } from "./vector-paths";
 
 // A ferry dock where the horizontal street meets the river's west bank.
 const dock = [178, 121] as const;
@@ -70,19 +67,16 @@ const pinFrames = stops.map(({ offset, view }) => {
 });
 
 const [startX, startY] = dockPosition(start);
-
-const logoPaths = vectorPaths(logo);
-const infoPaths = vectorPaths(info, "#000");
 ---
 
 <CameraMotion
-  label="Panning and zooming the map while a Compose card stays pinned above a riverbank location and corner controls stay fixed"
+  label="Panning and zooming the map while a Compose card stays pinned above a riverbank location"
   duration={duration}
   easing="linear"
 >
   <figure class="pinned-ui fit-diagram">
     <MapDiagram
-      label="A Compose card showing Next sailing 12:40 and a Schedule button stays anchored above a dot on the riverbank as the map pans and zooms, while the MapLibre logo and info button stay in the bottom corners."
+      label="A Compose card showing Next sailing 12:40 and a Schedule button stays anchored above a dot on the riverbank as the map pans and zooms."
     >
       <g
         slot="map"
@@ -91,13 +85,6 @@ const infoPaths = vectorPaths(info, "#000");
       >
         <MapTerrain />
       </g>
-
-      <g transform="translate(8 209)" set:html={logoPaths} />
-      <g
-        transform="translate(280 200) scale(.025)"
-        opacity=".75"
-        set:html={infoPaths}
-      />
 
       <g
         style={`transform: translate(${startX}px, ${startY}px)`}
@@ -136,10 +123,7 @@ const infoPaths = vectorPaths(info, "#000");
         </g>
       </g>
     </MapDiagram>
-    <figcaption>
-      The card moves with its location at a fixed size while the corner controls
-      stay put.
-    </figcaption>
+    <figcaption>The card moves with its location at a fixed size.</figcaption>
   </figure>
 </CameraMotion>
 

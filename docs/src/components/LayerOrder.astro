@@ -48,8 +48,7 @@ const trail = "M26 216L46 163L117 150L144 104L135 42L167 13";
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-  max-width: 40rem;
-  margin: 1.5rem auto;
+  margin-block: 1.5rem;
 }
 
 .example {
@@ -97,6 +96,7 @@ const trail = "M26 216L46 163L117 150L144 104L135 42L167 13";
   .layer-order {
     grid-template-columns: minmax(0, 1fr);
     max-width: 20rem;
+    margin-inline: auto;
   }
 }
 </style>
