@@ -17,9 +17,10 @@ import org.maplibre.spatialk.geojson.BoundingBox
  * @property maxPitch Maximum camera pitch in degrees, up to 180. Defaults to 60.
  * @property boundingBox Geographic bounds for the camera, or `null` for no bounds. The map keeps
  *   the whole view inside the bounds: it moves the camera away from their edges, and zooms in when
- *   the bounds are smaller than the view. With a bearing or pitch, the corners of the view can
- *   still show area outside the bounds. A box that crosses the antimeridian may use either GeoJSON
- *   form: an east longitude less than the west, or an east longitude past 180°.
+ *   the bounds are smaller than the view. The view can still show area outside the bounds when
+ *   [maxZoom] is below the zoom at which the bounds fill the view, and at its corners with a
+ *   bearing or pitch. A box that crosses the antimeridian may use either GeoJSON form: an east
+ *   longitude less than the west, or an east longitude past 180°.
  */
 @Immutable
 public data class CameraConstraints
