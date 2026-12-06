@@ -57,7 +57,7 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
       repeat(SharedTextureRingSize) {
         textures +=
           NativePointer.ofAddress(
-            MetalTexture.create(device.address, 0, extent.physicalWidth, extent.physicalHeight),
+            MetalTexture.create(device.address, extent.physicalWidth, extent.physicalHeight),
           )
       }
     } catch (error: Throwable) {
@@ -158,19 +158,11 @@ internal object MetalTexture {
   private const val MTLStorageModePrivate = 2L
 
   /**
-   * Allocates a texture of [width] by [height] physical pixels, reusing [oldTexture] if it already
-   * has that size. The returned address is owned by the caller unless it is [oldTexture].
+   * Allocates a texture of [width] by [height] physical pixels on [device]. The returned address is
+   * owned by the caller.
    */
-  fun create(device: Long, oldTexture: Long, width: Int, height: Int): Long =
+  fun create(device: Long, width: Int, height: Int): Long =
     ObjectiveC.autoreleasePool().use {
-      if (oldTexture != 0L) {
-        val oldWidth = ObjectiveC.sendLong(oldTexture, "width")
-        val oldHeight = ObjectiveC.sendLong(oldTexture, "height")
-        if (oldWidth == width.toLong() && oldHeight == height.toLong()) {
-          return oldTexture
-        }
-      }
-
       val descriptor = ObjectiveC.allocInit("MTLTextureDescriptor")
       try {
         ObjectiveC.sendVoid(descriptor, "setTextureType:", MTLTextureType2D)

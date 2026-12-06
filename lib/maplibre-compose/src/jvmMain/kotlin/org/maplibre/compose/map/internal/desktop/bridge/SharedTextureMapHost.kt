@@ -17,6 +17,11 @@ import org.maplibre.compose.map.internal.RenderBackendPair
  */
 internal const val SharedTextureRingSize = 2
 
+/** A producer's view of a shared texture. Access and disposal run on the renderer thread. */
+internal interface ImportedMapTexture : AutoCloseable {
+  fun target(generation: Long): MapRenderTarget
+}
+
 /**
  * Runs [close] on every element, even after one throws, then rethrows the first failure with the
  * rest suppressed.

@@ -3,34 +3,15 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import org.lwjgl.opengl.EXTMemoryObject.GL_DEDICATED_MEMORY_OBJECT_EXT
 import org.lwjgl.opengl.EXTMemoryObject.GL_DEVICE_UUID_EXT
 import org.lwjgl.opengl.EXTMemoryObject.GL_NUM_DEVICE_UUIDS_EXT
-import org.lwjgl.opengl.EXTMemoryObject.GL_OPTIMAL_TILING_EXT
-import org.lwjgl.opengl.EXTMemoryObject.GL_TEXTURE_TILING_EXT
 import org.lwjgl.opengl.EXTMemoryObject.GL_UUID_SIZE_EXT
-import org.lwjgl.opengl.EXTMemoryObject.glCreateMemoryObjectsEXT
-import org.lwjgl.opengl.EXTMemoryObject.glDeleteMemoryObjectsEXT
 import org.lwjgl.opengl.EXTMemoryObject.glGetUnsignedBytei_vEXT
-import org.lwjgl.opengl.EXTMemoryObject.glMemoryObjectParameteriEXT
-import org.lwjgl.opengl.EXTMemoryObject.glTexStorageMem2DEXT
 import org.lwjgl.opengl.EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT
 import org.lwjgl.opengl.EXTMemoryObjectFD.glImportMemoryFdEXT
-import org.lwjgl.opengl.GL11.GL_LINEAR
-import org.lwjgl.opengl.GL11.GL_RGBA8
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
-import org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER
-import org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER
-import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S
-import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T
-import org.lwjgl.opengl.GL11.GL_TRUE
-import org.lwjgl.opengl.GL11.glBindTexture
-import org.lwjgl.opengl.GL11.glDeleteTextures
 import org.lwjgl.opengl.GL11.glFinish
-import org.lwjgl.opengl.GL11.glGenTextures
 import org.lwjgl.opengl.GL11.glGetInteger
-import org.lwjgl.opengl.GL11.glTexParameteri
-import org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.linux.UNISTD
 import org.lwjgl.vulkan.KHRExternalMemoryFd.VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME
@@ -318,11 +299,11 @@ private constructor(
   private val memorySize: Long,
   private val extent: MapExtent,
 ) : AutoCloseable {
-  private var memoryObject = 0
+  private val texture = ExternalMemoryGlTexture()
 
   /** The GL name of the imported texture. */
-  var textureName: Int = 0
-    private set
+  val textureName: Int
+    get() = texture.textureName
 
   /**
    * For presenting only: the context handles are zero and the make-current hook is a no-op, since
@@ -350,35 +331,12 @@ private constructor(
         "Compose's OpenGL context does not expose GL_EXT_memory_object_fd, which is required to " +
           "import MapLibre's Vulkan image"
       }
-
-      // Compose and the bridge share this context, whose error flag is sticky. Establish ownership
-      // of every error reported below before checking any of our own calls.
-      clearGlErrors()
-      memoryObject = glCreateMemoryObjectsEXT()
-      glMemoryObjectParameteriEXT(memoryObject, GL_DEDICATED_MEMORY_OBJECT_EXT, GL_TRUE)
-      glImportMemoryFdEXT(memoryObject, memorySize, GL_HANDLE_TYPE_OPAQUE_FD_EXT, fd)
-      checkGl("glImportMemoryFdEXT")
-      // The import took ownership of the descriptor; closing it now would be a double close.
-      importedFd = true
-
-      textureName = glGenTextures()
-      glBindTexture(GL_TEXTURE_2D, textureName)
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_TILING_EXT, GL_OPTIMAL_TILING_EXT)
-      glTexStorageMem2DEXT(
-        GL_TEXTURE_2D,
-        1,
-        GL_RGBA8,
-        extent.physicalWidth,
-        extent.physicalHeight,
-        memoryObject,
-        0,
-      )
-      glBindTexture(GL_TEXTURE_2D, 0)
-      checkGl("glTexStorageMem2DEXT")
+      texture.import(extent) { memoryObject ->
+        glImportMemoryFdEXT(memoryObject, memorySize, GL_HANDLE_TYPE_OPAQUE_FD_EXT, fd)
+        checkGl("glImportMemoryFdEXT")
+        // The import took ownership of the descriptor; closing it now would be a double close.
+        importedFd = true
+      }
     } catch (error: RuntimeException) {
       if (!importedFd) closeFd(fd)
       throw error
@@ -386,38 +344,20 @@ private constructor(
   }
 
   override fun close() {
-    if (textureName == 0 && memoryObject == 0) return
+    if (texture.isEmpty) return
     runCatching {
       ensureCapabilities()
-      glFinish()
-      if (textureName != 0) {
-        glDeleteTextures(textureName)
-        textureName = 0
-      }
-      if (memoryObject != 0) {
-        glDeleteMemoryObjectsEXT(memoryObject)
-        memoryObject = 0
-      }
+      texture.delete()
     }
   }
 
   /** Forgets names allocated by a lost context, which the replacement context must not delete. */
-  fun abandon() {
-    textureName = 0
-    memoryObject = 0
-  }
+  fun abandon() = texture.abandon()
 
   companion object {
-    fun create(fd: Int, memorySize: Long, extent: MapExtent): LinuxOpenGlImportedTexture {
-      val imported = LinuxOpenGlImportedTexture(fd, memorySize, extent)
-      try {
-        imported.create()
-        return imported
-      } catch (error: RuntimeException) {
-        imported.close()
-        throw error
-      }
-    }
+    /** Imports [fd], which this takes ownership of even when the import fails. */
+    fun create(fd: Int, memorySize: Long, extent: MapExtent): LinuxOpenGlImportedTexture =
+      LinuxOpenGlImportedTexture(fd, memorySize, extent).apply { create() }
   }
 }
 

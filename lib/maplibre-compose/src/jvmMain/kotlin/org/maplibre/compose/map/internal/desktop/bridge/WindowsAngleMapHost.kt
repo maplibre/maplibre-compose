@@ -3,6 +3,7 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.maplibre.compose.map.AngleD3D11PresentationHost
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.MapExtent
@@ -12,6 +13,7 @@ import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderTarget
+import org.maplibre.compose.map.internal.OpenGlTextureTarget
 import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.TextureRingTarget
 
@@ -219,6 +221,41 @@ internal class WindowsAngleMapHost(
       } finally {
         d3d11.close()
       }
+    }
+  }
+}
+
+/** Compose's GL texture: ANGLE's pbuffer wrapping the same D3D11 allocation. */
+internal class WindowsOpenGlImportedTexture
+private constructor(private val extent: MapExtent, private var binding: AngleBoundD3dTexture?) :
+  AutoCloseable {
+  val textureName: Int
+    get() = binding?.textureName ?: 0
+
+  fun target(generation: Long): OpenGlTextureTarget =
+    OpenGlTextureTarget(
+      context = ComposeOpenGlContext,
+      textureName = textureName,
+      textureTarget = GL_TEXTURE_2D,
+      makeContextCurrent = {},
+      extent = extent,
+      generation = generation,
+    )
+
+  override fun close() {
+    val closing = binding ?: return
+    binding = null
+    closing.close()
+  }
+
+  fun abandon() {
+    binding = null
+  }
+
+  companion object {
+    fun bindAngle(d3dTexture: Long, extent: MapExtent): WindowsOpenGlImportedTexture {
+      check(AngleGl.isUsable()) { "Compose's ANGLE context has no usable GLES entry points" }
+      return WindowsOpenGlImportedTexture(extent, AngleEgl.bindD3dTexture(d3dTexture))
     }
   }
 }

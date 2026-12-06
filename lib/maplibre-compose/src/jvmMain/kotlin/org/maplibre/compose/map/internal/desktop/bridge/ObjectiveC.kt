@@ -57,9 +57,6 @@ internal object ObjectiveC {
   fun sendClassPointer(className: String, selectorName: String): Long =
     sendPointer(cls(className), selectorName)
 
-  /** Sends a message returning `NSUInteger`, which comes back through the pointer register. */
-  fun sendLong(receiver: Long, selectorName: String): Long = sendPointer(receiver, selectorName)
-
   fun sendVoid(receiver: Long, selectorName: String) {
     val selector = selector(selectorName)
     JNI.invokePPV(receiver, selector, implementation(receiver, selector))
