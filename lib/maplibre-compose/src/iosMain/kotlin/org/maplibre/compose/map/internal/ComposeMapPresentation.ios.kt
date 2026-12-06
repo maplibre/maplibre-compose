@@ -27,7 +27,7 @@ internal actual fun rememberComposeMapPresentation(
   ObserveLifecycleStarted(presentation) { started ->
     if (!state.isClosed && !presentation.isClosed) presentation.isActive = started
   }
-  return presentation.Content(options) { session, clicks, canPresentFrames ->
+  return presentation.content(options) { session, clicks, canPresentFrames ->
     ComposeMapPresentation(
       session,
       clicks,

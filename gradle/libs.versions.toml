@@ -56,6 +56,8 @@ robolectric = "4.18.1"
 mocha = "11.7.6"
 
 # Regular tools: keep as up to date as possible
+composeRules = "0.6.10"
+gradle-detekt = "2.0.0-alpha.7"
 gradle-dokka = "2.2.0"
 gradle-libraryApiWatchdog = "0.3.0"
 gradle-mavenPublish = "0.37.0"
@@ -74,9 +76,9 @@ androidx-wear-compose = "1.6.2"
 # Also note the Gradle and XCode versions in the matrix!
 # https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html
 gradle-kotlin = "2.4.21"
-# Complexity metrics for tools/code-metrics. Its kotlin-compiler dependency must
-# parse the same syntax the build compiles, so it is built against gradle-kotlin.
-detekt = "2.0.0-alpha.6"
+# Complexity metrics for tools/code-metrics. 2.0.0-alpha.7 removed the LOC/SLOC
+# processors API that tools/code-metrics reads.
+detekt-metrics = "2.0.0-alpha.6"
 gradle-android = "9.5.3"
 # Renders @Preview with the Android Studio renderer; tied to the AGP version.
 gradle-composeScreenshot = "0.0.1-alpha16"
@@ -97,7 +99,8 @@ androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navi
 androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "androidx-wear-compose" }
 androidx-wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "androidx-wear-compose" }
 bytesize = { module = "me.saket.bytesize:bytesize", version.ref = "bytesize" }
-detekt-metrics = { module = "dev.detekt:detekt-metrics", version.ref = "detekt" }
+composeRules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRules" }
+detekt-metrics = { module = "dev.detekt:detekt-metrics", version.ref = "detekt-metrics" }
 dbus-java-core = { module = "com.github.hypfvieh:dbus-java-core", version.ref = "dbusJava" }
 dbus-java-transport-native-unixsocket = { module = "com.github.hypfvieh:dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
 htmlConverterCompose = { module = "be.digitalia.compose.htmlconverter:htmlconverter", version.ref = "htmlConverterCompose" }
@@ -159,6 +162,7 @@ android-classicLibrary = { id = "com.android.library", version.ref = "gradle-and
 android-lint = { id = "com.android.lint", version.ref = "gradle-android" }
 android-composeScreenshot = { id = "com.android.compose.screenshot", version.ref = "gradle-composeScreenshot" }
 compose = { id = "org.jetbrains.compose", version.ref = "gradle-compose" }
+detekt = { id = "dev.detekt", version.ref = "gradle-detekt" }
 nucleus = { id = "dev.nucleusframework", version.ref = "nucleus" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "gradle-dokka" }
 kotlin-composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "gradle-kotlin" }

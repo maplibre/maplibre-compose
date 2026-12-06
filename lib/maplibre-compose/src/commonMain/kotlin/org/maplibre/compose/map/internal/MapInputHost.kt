@@ -13,7 +13,7 @@ import org.maplibre.compose.map.MapState
 /** Owns input and focus outside the replaceable renderer's lifetime. */
 @Composable
 internal fun MapInputHost(
-  modifier: Modifier,
+  modifier: Modifier = Modifier,
   state: MapState,
   options: MapViewOptions,
   presentation: ComposeMapPresentation?,

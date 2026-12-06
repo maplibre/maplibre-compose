@@ -255,7 +255,7 @@ class AppleMapPresentationTest {
                   AppleMapPresentation(state, MapPresentationOwnerToken(), MapViewOptions())
                 }
               DisposableEffect(presentation) { onDispose { presentation.close() } }
-              presentation.Content { _, _, _ -> }
+              presentation.content { _, _, _ -> }
             }
           }
         }

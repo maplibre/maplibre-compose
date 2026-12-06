@@ -1,0 +1,150 @@
+config:
+  validation: true
+  warningsAsErrors: true
+
+# Explicit opt-in configuration (buildUponDefaultConfig = false) enforcing API guidelines
+# across published library modules.
+Compose:
+  active: true
+  ComposableAnnotationNaming:
+    active: true
+  ComposableNaming:
+    active: true
+  # Enabled in follow-up PR (#2017).
+  ComposableParamOrder:
+    active: false
+  CompositionLocalAllowlist:
+    active: false
+  CompositionLocalNaming:
+    active: true
+  ComputedStateNeverEqualPolicy:
+    active: true
+  ComputedStateWrite:
+    active: true
+  ConditionHoist:
+    active: true
+  ContentEmitterReturningValues:
+    active: true
+  ContentSlotReused:
+    active: true
+  ContentTrailingLambda:
+    active: true
+  DefaultsVisibility:
+    active: true
+  InvalidReadOnlyComposable:
+    active: true
+  LambdaParameterEventTrailing:
+    active: true
+  LambdaParameterInRestartableEffect:
+    active: true
+  MissingReadOnlyComposable:
+    active: true
+  ModifierClickableOrder:
+    active: true
+  ModifierComposed:
+    active: true
+  # Enabled in follow-up PR (#2017).
+  ModifierMissing:
+    active: false
+  ModifierNaming:
+    active: true
+  ModifierNotUsedAtRoot:
+    active: true
+  ModifierReused:
+    active: true
+  ModifierShouldBeForwardedToEveryBranch:
+    active: true
+  ModifierWithoutDefault:
+    active: true
+  MultipleEmitters:
+    active: true
+  MutableParams:
+    active: true
+  MutableStateAutoboxing:
+    active: true
+  MutableStateParam:
+    active: true
+  ParameterNaming:
+    active: true
+  PreviewAnnotationNaming:
+    active: true
+  PreviewPublic:
+    active: true
+  RememberContentMissing:
+    active: true
+  RememberMissing:
+    active: true
+  StaleRememberUpdatedStateInRemember:
+    active: true
+  StateParam:
+    active: true
+  UnnecessaryComposable:
+    active: true
+  VarsWithoutStateBacking:
+    active: true
+
+# Naming rules enforce API guidelines §2 on public packages. Internal packages hold native
+# FFI, Win32, COM, EGL, D3D11, and CoreLocation bindings that preserve external C spellings.
+naming:
+  active: true
+  ClassNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    classPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Z][a-zA-Z0-9]*"
+  EnumNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    enumEntryPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Z][a-zA-Z0-9]*"
+  FunctionNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    ignoreAnnotated: ["Composable"]
+    functionPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[a-z][a-zA-Z0-9]*"
+  FunctionParameterNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    parameterPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[a-z][a-zA-Z0-9]*"
+  ConstructorParameterNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    parameterPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[a-z][a-zA-Z0-9]*"
+    privateParameterPattern: "^_?(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[a-z][a-zA-Z0-9]*"
+  ObjectPropertyNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    constantPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Z][a-zA-Z0-9]*"
+    propertyPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Za-z][a-zA-Z0-9]*"
+    privatePropertyPattern: "^_?(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Za-z][a-zA-Z0-9]*"
+  TopLevelPropertyNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    constantPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Z][a-zA-Z0-9]*"
+    propertyPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Za-z][a-zA-Z0-9]*"
+    privatePropertyPattern: "^_?(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Za-z][a-zA-Z0-9]*"
+  VariableNaming:
+    active: true
+    excludes: ["**/internal/**"]
+    variablePattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[a-z][a-zA-Z0-9]*"
+    privateVariablePattern: "^_?(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[a-z][a-zA-Z0-9]*"
+  PackageNaming:
+    active: true
+    packagePattern: '[a-z]+(\.[a-z][a-z0-9]*)*'
+
+style:
+  active: true
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason:
+          "Pass a lazy message describing the problem and rejected value (API
+          guidelines §3)."
+        value: "kotlin.require(kotlin.Boolean)"
+      - reason:
+          "Pass a lazy message describing the problem (API guidelines §3)."
+        value: "kotlin.check(kotlin.Boolean)"
+      - reason:
+          "Pass a lazy message describing the problem (API guidelines §3)."
+        value: "kotlin.requireNotNull(kotlin.Any?)"
+      - reason:
+          "Pass a lazy message describing the problem (API guidelines §3)."
+        value: "kotlin.checkNotNull(kotlin.Any?)"

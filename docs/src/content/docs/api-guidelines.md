@@ -51,22 +51,11 @@ this guide.
 - Name classes with nouns and functions with verbs. Avoid filler words such as
   `Manager` and `Wrapper`.
   [[3]](https://kotlinlang.org/docs/coding-conventions.html#choose-good-names)
-- Name composables that return `Unit` with PascalCase nouns. Name composables
-  that return a value like other functions.
-  [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#naming-unit-composable-functions-as-entities)
 - Start the name of a composable that remembers and returns a mutable object
   with `remember`.
   [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#naming-composable-functions-that-remember-the-objects-they-return)
-- Treat acronyms and initialisms as words in code, including two-letter ones and
-  ones with digits: `Maplibre`, `GeoJson`, `D3d11`. In prose and KDoc, use the
-  usual spelling: MapLibre, GeoJSON, UI. Departs from
-  [[3]](https://kotlinlang.org/docs/coding-conventions.html#naming-rules).
-- Use PascalCase for constants, singleton objects, and enum entries.
-  [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#singletons-constants-sealed-class-and-enum-class-values)
-  Departs from
-  [[3]](https://kotlinlang.org/docs/coding-conventions.html#property-names).
-- Start `CompositionLocal` names with `Local`.
-  [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#naming-compositionlocals)
+- In prose and KDoc, use the usual spelling for acronyms and initialisms:
+  MapLibre, GeoJSON, UI.
 - When the MapLibre style spec has a term for something, use it, in camel case.
 - In the expression DSL, use Kotlin idioms where an idiom exists (`+`, `[]`,
   `uppercase`, `asString`, `const`/`nil`), and fall back to MapLibre style-spec
@@ -341,22 +330,19 @@ val options =
 - Order parameters: required, then `modifier: Modifier = Modifier`, then
   optional, then an optional trailing lambda.
   [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#Parameters-order)
-- Apply `modifier` once, as the first modifier on the root layout. Add your own
-  modifiers after it, never before.
+- Add your own modifiers after the caller's `modifier`, never before.
   [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#elements-accept-and-respect-a-modifier-parameter)
 - Don't add a parameter for something a `Modifier` can do, unless it's core to
   the component.
   [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#Parameters-vs_Modifier-on-the-component)
-- Emit content or return a value, never both.
-  [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#emit-xor-return-a-value)
 - Write each default value inline or on the `XDefaults` object, and never call
   internal code from it.
   [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#Default-expressions)
 - Make a parameter nullable only when absence means something, never to mean
   "use the default".
   [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#Nullable-parameter)
-- Don't take `State<T>` or `MutableState<T>`. Take a value, or a `() -> T`
-  lambda for values that change often.
+- Take a value, or a `() -> T` lambda for values that change often, rather than
+  `State<T>` or `MutableState<T>`.
   [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#State_T_as-a-parameter)
 - For a value callers might want to set, such as a theme color, read the
   `CompositionLocal` in a parameter's default value, not in the implementation.
@@ -418,7 +404,6 @@ public fun MapButton(
   refers to the receiver instead of the enclosing class. This covers callbacks
   that the library calls later. DSL builder blocks and blocks that run before
   the function returns, such as `withMapHandle { }`, may use a receiver.
-- Name the callback parameters of composables `onX`.
 - Name a builder function that sets a handler `onX`, as Compose does with
   `onDispose`. Calling it again replaces the handler.
 - Make a callback that may wait on I/O a `suspend` function.

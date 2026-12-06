@@ -71,6 +71,7 @@ jobs:
           git diff --exit-code
           git diff --cached --exit-code
       - run: mise run lint:android
+      - run: mise run lint:detekt
       - run: mise run ci:test-scripts
       - run: mise run benchmark:test
       - run: mise run style-spec:parity -- --check

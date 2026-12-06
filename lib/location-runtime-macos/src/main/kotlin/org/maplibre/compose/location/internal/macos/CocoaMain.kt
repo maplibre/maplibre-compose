@@ -68,7 +68,9 @@ internal object CocoaMain {
   }
 
   private fun performOnMainThread(work: Runnable) {
-    check(jobClass != NULL)
+    check(jobClass != NULL) {
+      "Failed to register Objective-C main-thread helper class $JobClassName"
+    }
     val performer = ObjectiveC.allocInit(JobClassName)
     jobs[performer] = work
     try {

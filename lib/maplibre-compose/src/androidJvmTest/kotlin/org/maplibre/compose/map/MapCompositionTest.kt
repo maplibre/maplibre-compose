@@ -75,8 +75,8 @@ import org.maplibre.compose.layer.Layer
 import org.maplibre.compose.layer.RasterLayer
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.MapLoadPlaceholderTag
-import org.maplibre.compose.map.internal.MapPresentation
 import org.maplibre.compose.map.internal.MapViewOptions
+import org.maplibre.compose.map.internal.mapPresentation
 import org.maplibre.compose.map.internal.performMouseInputOnUiThread
 import org.maplibre.compose.map.internal.performTouchInputOnUiThread
 import org.maplibre.compose.map.internal.runFfiComposeUiTest
@@ -651,7 +651,7 @@ class MapCompositionTest {
           CompositionLocalProvider(LocalDensity provides Density(scale)) {
             key(generation) {
               val owner = remember { MapPresentationOwnerToken() }
-              MapPresentation(backend, state, owner, MapViewOptions()) { _, _, canPresentFrames ->
+              mapPresentation(backend, state, owner, MapViewOptions()) { _, _, canPresentFrames ->
                 val firstReveal = remember { canPresentFrames }
                 DisposableEffect(Unit) {
                   firstReveals += firstReveal
