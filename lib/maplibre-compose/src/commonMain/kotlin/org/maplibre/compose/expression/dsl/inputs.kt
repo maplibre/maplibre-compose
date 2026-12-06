@@ -14,16 +14,14 @@ public fun zoom(): Expression<FloatValue> = call("zoom")
 /**
  * Gets the current pitch of the map in degrees.
  *
- * Can be used only in the filter of a [SymbolLayer][org.maplibre.compose.layer.SymbolLayer], where
- * it is evaluated each time symbols are placed.
+ * Supported in feature-constant paint expressions (not in layout properties or layer filters).
  */
 public fun pitch(): Expression<FloatValue> = call("pitch")
 
 /**
  * Gets the current bearing of the map in degrees.
  *
- * Can be used only in the filter of a [SymbolLayer][org.maplibre.compose.layer.SymbolLayer], where
- * it is evaluated each time symbols are placed.
+ * Supported in feature-constant paint expressions (not in layout properties or layer filters).
  */
 public fun bearing(): Expression<FloatValue> = call("bearing")
 

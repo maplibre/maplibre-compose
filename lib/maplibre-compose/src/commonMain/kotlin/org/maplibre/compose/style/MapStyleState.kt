@@ -134,27 +134,40 @@ internal constructor(
   internal fun requireImageWritable(id: String) = requireWritable("Image", id, isImageWritable(id))
 
   internal fun requireLightWritable() =
-    check(declarations.revision.light == null) { "Light is declared by StyleOptions" }
+    check(styleOptions.light == null && declarations.revision.light == null) {
+      "Light is declared by StyleOptions"
+    }
 
   internal fun requireSkyWritable() =
-    check(declarations.revision.sky == null) { "Sky is declared by StyleOptions" }
+    check(styleOptions.sky == null && declarations.revision.sky == null) {
+      "Sky is declared by StyleOptions"
+    }
 
   internal fun requireProjectionWritable() =
-    check(declarations.revision.projection == null) { "Projection is declared by StyleOptions" }
+    check(styleOptions.projection == null && declarations.revision.projection == null) {
+      "Projection is declared by StyleOptions"
+    }
 
   internal fun requireTerrainWritable() =
-    check(declarations.revision.terrain == null) { "Terrain is declared by StyleOptions" }
+    check(styleOptions.terrain == null && declarations.revision.terrain == null) {
+      "Terrain is declared by StyleOptions"
+    }
 
   internal fun requireTransitionWritable() =
-    check(declarations.revision.transition == null) { "Transition is declared by StyleOptions" }
+    check(styleOptions.transition == null && declarations.revision.transition == null) {
+      "Transition is declared by StyleOptions"
+    }
 
   internal fun requirePlacementTransitionsWritable() =
-    check(declarations.revision.placementTransitions == null) {
+    check(
+      styleOptions.placementTransitions == null &&
+        declarations.revision.placementTransitions == null,
+    ) {
       "Placement transitions are declared by StyleOptions"
     }
 
   internal fun requireGlobalStateWritable(name: String) =
-    check(name !in declarations.revision.globalState) {
+    check(name !in styleOptions.globalState && name !in declarations.revision.globalState) {
       "Global-state property '$name' is declared by StyleOptions"
     }
 
@@ -174,8 +187,7 @@ internal constructor(
   private var styleOptionsState: StyleOptions by
     mutableStateOf(styleOptions, structuralEqualityPolicy())
 
-  internal var baseStyleDeclared: Boolean = false
-  internal var styleOptionsDeclared: Boolean = false
+  internal var styleDeclared: Boolean = false
 
   /** The desired base style. A change replaces generation-bound resources. */
   public val baseStyle: BaseStyle
@@ -187,7 +199,7 @@ internal constructor(
 
   /** Style-level commands, or null when [rememberMapState] owns the base style and options. */
   public val asMutable: MutableMapStyleState?
-    get() = if (baseStyleDeclared || styleOptionsDeclared) null else MutableMapStyleState(this)
+    get() = if (styleDeclared) null else MutableMapStyleState(this)
 
   internal fun updateBaseStyle(value: BaseStyle) {
     owner.setBaseStyle(value)

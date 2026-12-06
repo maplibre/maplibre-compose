@@ -3,7 +3,6 @@ package org.maplibre.compose.expression.dsl
 import androidx.compose.ui.graphics.Color
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ColorOrListValue
 import org.maplibre.compose.expression.value.LayerBlend
@@ -61,9 +60,6 @@ class EnumValueTest {
     val projection: Expression<ProjectionValue> = const(ProjectionType.VerticalPerspective)
     assertEquals("\"vertical-perspective\"", styleJson(projection))
     assertEquals("\"identity\"", styleJson(const(ProjectionType.Identity)))
-    assertEquals("\"EPSG:3413\"", styleJson(const(ProjectionType.custom("EPSG:3413"))))
-    assertFailsWith<IllegalArgumentException> { ProjectionType.custom("custom") }
-    assertFailsWith<IllegalArgumentException> { ProjectionType.custom("") }
     assertEquals(
       """["vertical-perspective","mercator",0.5]""",
       styleJson(

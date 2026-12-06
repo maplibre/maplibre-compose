@@ -336,10 +336,7 @@ public fun rememberMapState(
           cameraPosition = initialCameraPosition,
           content = stableContent,
         )
-        .also {
-          it.style.baseStyleDeclared = true
-          it.style.styleOptionsDeclared = true
-        }
+        .also { it.style.styleDeclared = true }
     }
   SideEffect {
     state.style.updateBaseStyle(baseStyle)
@@ -408,9 +405,6 @@ private fun mapStateSaver(
             ),
           content = content,
         )
-        .also {
-          it.style.baseStyleDeclared = true
-          it.style.styleOptionsDeclared = true
-        }
+        .also { it.style.styleDeclared = true }
     },
   )

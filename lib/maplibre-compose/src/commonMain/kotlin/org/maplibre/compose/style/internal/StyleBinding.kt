@@ -109,6 +109,14 @@ internal class LoadedStyleContents(
       val sky = map.getStyleRootProperty("sky")
       val projection = map.getStyleRootProperty("projection")
       val terrain = map.getStyleRootProperty("terrain")
+      val parsedSky = sky.await()?.toJsonElement() as? JsonObject
+      // The engine's root-property getter omits an empty `"sky": {}` object even though it enables
+      // the default sky; fall back to the loaded style JSON so clearing Sky.None restores it.
+      val effectiveSky =
+        parsedSky
+          ?: ((map.getLoadedStyleJson().await().toJsonElement() as? JsonObject)?.get("sky")
+              as? JsonObject)
+            ?.takeIf { it.isEmpty() }
       return LoadedStyleContents(
         layers =
           layers.await().map {
@@ -122,7 +130,7 @@ internal class LoadedStyleContents(
         sources = sources.await(),
         transitionOptions = transitionOptions.await(),
         light = light.await()?.toJsonElement() as? JsonObject,
-        sky = sky.await()?.toJsonElement() as? JsonObject,
+        sky = effectiveSky,
         projection = projection.await()?.toJsonElement() as? JsonObject,
         terrain = terrain.await()?.toJsonElement() as? JsonObject,
       )

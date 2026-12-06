@@ -13,7 +13,7 @@ public class MutableMapStyleState internal constructor(private val style: MapSty
     get() = style.baseStyle
     set(value) {
       // The message leaves out the value: a style URL or JSON can contain an access token.
-      check(!style.baseStyleDeclared) { "The base style is declared by rememberMapState" }
+      check(!style.styleDeclared) { "The base style is declared by rememberMapState" }
       style.updateBaseStyle(value)
     }
 
@@ -25,7 +25,7 @@ public class MutableMapStyleState internal constructor(private val style: MapSty
   public var styleOptions: StyleOptions
     get() = style.styleOptions
     set(value) {
-      check(!style.styleOptionsDeclared) { "StyleOptions are declared by rememberMapState" }
+      check(!style.styleDeclared) { "StyleOptions are declared by rememberMapState" }
       style.updateStyleOptions(value)
     }
 

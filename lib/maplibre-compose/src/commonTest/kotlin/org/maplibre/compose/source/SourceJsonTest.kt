@@ -175,11 +175,16 @@ class SourceJsonTest {
       VectorTileSource(
           id = "basemap",
           uri = "https://example.invalid/tiles.json",
+          sparse = false,
           promoteId = PromoteId.BySourceLayer(mapOf("roads" to "road_id", "places" to "place_id")),
           volatile = true,
         )
         .toJson()
 
+    assertEquals(JsonPrimitive(false), byLayer["sparse"])
+    assertNull(
+      VectorTileSource("inherit-sparse", uri = "https://example.invalid/t.json").toJson()["sparse"],
+    )
     assertEquals(
       kotlinx.serialization.json.JsonObject(
         mapOf("roads" to JsonPrimitive("road_id"), "places" to JsonPrimitive("place_id")),
@@ -190,13 +195,41 @@ class SourceJsonTest {
   }
 
   @Test
-  fun raster_and_dem_sources_write_volatile_only_when_enabled() {
+  fun raster_and_dem_sources_write_volatile_and_uri_dem_encoding() {
     val defaultRaster = RasterTileSource("r1", uri = "https://example.invalid/r.json").toJson()
     assertNull(defaultRaster["volatile"])
 
     val volatileRaster =
       RasterTileSource("r2", uri = "https://example.invalid/r.json", volatile = true).toJson()
     assertEquals(JsonPrimitive(true), volatileRaster["volatile"])
+
+    val inheritedDem =
+      RasterDemTileSource("dem-default", uri = "https://example.invalid/d.json").toJson()
+    assertNull(inheritedDem["encoding"])
+
+    val terrariumDem =
+      RasterDemTileSource(
+          id = "dem-terrarium",
+          uri = "https://example.invalid/d.json",
+          encoding = RasterDemEncoding.Terrarium,
+        )
+        .toJson()
+    assertEquals(JsonPrimitive("terrarium"), terrariumDem["encoding"])
+
+    val customDem =
+      RasterDemTileSource(
+          id = "dem-custom",
+          uri = "https://example.invalid/d.json",
+          encoding = RasterDemEncoding.Custom,
+          redFactor = 2f,
+          greenFactor = 3f,
+          blueFactor = 4f,
+          baseShift = 10f,
+        )
+        .toJson()
+    assertEquals(JsonPrimitive("custom"), customDem["encoding"])
+    assertEquals(2.0, customDem["redFactor"]!!.jsonPrimitive.content.toDouble())
+    assertEquals(10.0, customDem["baseShift"]!!.jsonPrimitive.content.toDouble())
 
     val volatileDem =
       RasterDemTileSource(

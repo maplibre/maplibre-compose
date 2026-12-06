@@ -400,6 +400,12 @@ internal class MapSnapshotterImplementation(
     try {
       val currentBinding = platform.prepare(claim.baseStyle, claim.revision, request)
       binding = currentBinding
+      val styleOptions = style.styleOptions
+      val desiredProjection = styleOptions.projection?.toJson()
+      platform.applyProjection(desiredProjection)
+      if (style.isCurrentLoadedStyle(currentBinding)) {
+        style.declaredRevision = style.declaredRevision.copy(projection = desiredProjection)
+      }
       val viewport = platform.viewport(request)
       markReloaded(currentBinding)
       val revision =
@@ -410,7 +416,7 @@ internal class MapSnapshotterImplementation(
           request.density,
           request.layoutDirection,
           styleEvaluationOwnership(currentBinding, claim.ownership),
-          styleOptions = style.styleOptions,
+          styleOptions = styleOptions,
         )
       val groundScale = JsonPrimitive(groundScale(viewport.cameraPosition.center.latitude))
       declareRevision(currentBinding, revision)

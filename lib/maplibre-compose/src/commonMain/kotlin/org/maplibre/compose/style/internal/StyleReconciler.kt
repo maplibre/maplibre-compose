@@ -99,6 +99,16 @@ internal class StyleReconciler {
   }
 
   /**
+   * Applies or clears only the projection root override for [style]. Used by snapshotters before
+   * reading the viewport so `LocalViewport` reflects the effective projection.
+   */
+  fun applyProjection(style: StyleBinding, projection: JsonObject?) {
+    style.requireCurrent()
+    if (binding !== style) reset(style)
+    syncProjection(style, projection)
+  }
+
+  /**
    * Waits for the outcome of every structural write applied so far, and handles each rejection.
    *
    * @return true if the engine rejected a source, layer, or move. The layer order is then read back
@@ -270,18 +280,7 @@ internal class StyleReconciler {
       skyDeclared = false
     }
 
-    val desiredProjection = revision.projection
-    if (desiredProjection != null) {
-      if (!projectionDeclared || appliedProjection != desiredProjection) {
-        style.setProjection(desiredProjection)
-        appliedProjection = desiredProjection
-        projectionDeclared = true
-      }
-    } else if (projectionDeclared) {
-      style.setProjection(style.baseProjection)
-      appliedProjection = null
-      projectionDeclared = false
-    }
+    syncProjection(style, revision.projection)
 
     val terrainOverride = revision.terrain
     if (terrainOverride != null) {
@@ -344,6 +343,20 @@ internal class StyleReconciler {
         style.setGlobalStateProperty(key, value)
         appliedGlobalState[key] = value
       }
+    }
+  }
+
+  private fun syncProjection(style: StyleBinding, desiredProjection: JsonObject?) {
+    if (desiredProjection != null) {
+      if (!projectionDeclared || appliedProjection != desiredProjection) {
+        style.setProjection(desiredProjection)
+        appliedProjection = desiredProjection
+        projectionDeclared = true
+      }
+    } else if (projectionDeclared) {
+      style.setProjection(style.baseProjection)
+      appliedProjection = null
+      projectionDeclared = false
     }
   }
 

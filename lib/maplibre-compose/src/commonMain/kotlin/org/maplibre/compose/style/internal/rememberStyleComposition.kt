@@ -125,7 +125,7 @@ internal fun StyleContent(
 
 /**
  * Isolated composable scope so reading [styleOptions] or animatorDurationScale only recomposes this
- * environment node, never the user's layer [content] tree.
+ * environment node, never the user's layer `content` tree.
  */
 @Composable
 private fun StyleEnvironmentObserver(

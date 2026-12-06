@@ -215,6 +215,7 @@ class LayerPropertyRoundTripTest {
           roundedCornerDistance = const(4f)
           color =
             interpolateOklab(linear(), zoom(), 0f to const(Color.Red), 10f to const(Color.Blue))
+          opacity = interpolate(linear(), bearing(), 0f to const(1f), 180f to const(0.5f))
         }
         LineLayer("line-blend", geoJson) {
           layerBlend = const(LayerBlend.Screen)
@@ -226,9 +227,6 @@ class LayerPropertyRoundTripTest {
         HillshadeLayer("hillshade-multi", dem) {
           shadowColor = const(listOf(Color.Black, Color.DarkGray))
           highlightColor = const(listOf(Color.White, Color.LightGray))
-        }
-        SymbolLayer("symbol-bearing", geoJson) {
-          iconRotate = bearing()
         }
       }
 

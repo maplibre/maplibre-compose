@@ -1079,7 +1079,6 @@ public final class org/maplibre/compose/expression/value/ProjectionType : org/ma
 }
 
 public final class org/maplibre/compose/expression/value/ProjectionType$Companion : org/maplibre/compose/expression/value/EnumType {
-	public final fun custom-aZP56Q0 (Ljava/lang/String;)Ljava/lang/String;
 	public fun getEntries ()Ljava/util/List;
 	public final fun getGlobe-52MmLQM ()Ljava/lang/String;
 	public final fun getIdentity-52MmLQM ()Ljava/lang/String;
@@ -4259,8 +4258,8 @@ public final class org/maplibre/compose/source/RasterDemEncoding$Companion {
 
 public final class org/maplibre/compose/source/RasterDemTileSource : org/maplibre/compose/source/Source {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;IZ)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;FFFFZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;FFFFZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILjava/lang/String;FFFFLorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILjava/lang/String;FFFFLorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
@@ -4271,9 +4270,9 @@ public abstract interface class org/maplibre/compose/source/RasterDemTileSourceH
 }
 
 public final class org/maplibre/compose/source/RasterDemTileSourceKt {
-	public static final fun rememberRasterDemTileSource (Ljava/lang/String;IZLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/RasterDemTileSource;
 	public static final fun rememberRasterDemTileSource-hMpUIdo (Ljava/util/List;ILjava/lang/String;FFFFLorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/RasterDemTileSource;
 	public static final synthetic fun rememberRasterDemTileSource-qLeU-Ms (Ljava/util/List;ILjava/lang/String;FFFFLorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/RasterDemTileSource;
+	public static final fun rememberRasterDemTileSource-zjU4irk (Ljava/lang/String;ILjava/lang/String;FFFFZLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/RasterDemTileSource;
 }
 
 public abstract class org/maplibre/compose/source/RasterSource : org/maplibre/compose/source/Source {
@@ -4430,8 +4429,8 @@ public abstract interface class org/maplibre/compose/source/VectorTileProvider {
 
 public final class org/maplibre/compose/source/VectorTileSource : org/maplibre/compose/source/VectorSource {
 	public static final field $stable I
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLorg/maplibre/compose/source/PromoteId;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLorg/maplibre/compose/source/PromoteId;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lorg/maplibre/compose/source/PromoteId;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lorg/maplibre/compose/source/PromoteId;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLorg/maplibre/compose/source/PromoteId;Lorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLorg/maplibre/compose/source/PromoteId;Lorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
@@ -4455,7 +4454,7 @@ public final class org/maplibre/compose/source/VectorTileSourceHandle$DefaultImp
 
 public final class org/maplibre/compose/source/VectorTileSourceKt {
 	public static final synthetic fun rememberVectorTileSource-3JwpHBY (Ljava/util/List;Ljava/lang/String;ZLorg/maplibre/compose/source/PromoteId;Lorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/VectorTileSource;
-	public static final fun rememberVectorTileSource-ZF5-jMI (Ljava/lang/String;Ljava/lang/String;ZLorg/maplibre/compose/source/PromoteId;ZLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/VectorTileSource;
+	public static final fun rememberVectorTileSource-ZF5-jMI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lorg/maplibre/compose/source/PromoteId;ZLandroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/VectorTileSource;
 	public static final fun rememberVectorTileSource-n-KPRTk (Ljava/util/List;Ljava/lang/String;ZLorg/maplibre/compose/source/PromoteId;Lorg/maplibre/compose/source/TileSetOptions;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/source/VectorTileSource;
 }
 

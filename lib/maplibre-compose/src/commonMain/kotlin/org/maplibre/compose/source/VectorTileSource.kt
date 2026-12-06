@@ -2,6 +2,8 @@ package org.maplibre.compose.source
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyNullableBoolean
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -22,8 +24,8 @@ public class VectorTileSource : VectorSource {
    * @param uri URI pointing to a JSON file that conforms to the
    *   [TileJSON specification](https://github.com/mapbox/tilejson-spec/).
    * @param encoding Overrides the vector tile encoding, or null to use the TileJSON default.
-   * @param sparse Whether the tileset is sparse, allowing empty tiles to fall back to lower zoom
-   *   levels.
+   * @param sparse Overrides whether the tileset is sparse (allowing empty tiles to fall back to
+   *   lower zoom levels), or null to inherit from TileJSON.
    * @param promoteId Property promoted to each feature's ID, or null for none.
    * @param volatile Whether tiles from this source should not be stored in persistent cache.
    */
@@ -31,7 +33,11 @@ public class VectorTileSource : VectorSource {
     id: String,
     uri: String,
     encoding: VectorTileEncoding? = null,
-    sparse: Boolean = false,
+    @IntentionallyNullableBoolean(
+      reason = ExemptionReason.API_DESIGN,
+      description = "Null inherits the TileJSON sparse flag; false explicitly overrides it.",
+    )
+    sparse: Boolean? = null,
     promoteId: PromoteId? = null,
     volatile: Boolean = false,
   ) : super(id) {
@@ -39,7 +45,7 @@ public class VectorTileSource : VectorSource {
       put("type", "vector")
       put("url", uri)
       encoding?.let { put("encoding", it.value) }
-      if (sparse) put("sparse", true)
+      sparse?.let { put("sparse", it) }
       promoteId?.let { putPromoteId(it) }
       if (volatile) put("volatile", true)
     }
@@ -92,7 +98,11 @@ public class VectorTileSource : VectorSource {
 public fun rememberVectorTileSource(
   uri: String,
   encoding: VectorTileEncoding? = null,
-  sparse: Boolean = false,
+  @IntentionallyNullableBoolean(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Null inherits the TileJSON sparse flag; false explicitly overrides it.",
+  )
+  sparse: Boolean? = null,
   promoteId: PromoteId? = null,
   volatile: Boolean = false,
 ): VectorTileSource =

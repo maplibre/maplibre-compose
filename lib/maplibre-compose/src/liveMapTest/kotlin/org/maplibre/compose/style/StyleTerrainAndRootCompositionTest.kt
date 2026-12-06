@@ -8,6 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
@@ -16,6 +17,7 @@ import org.maplibre.compose.expression.value.IlluminationAnchor
 import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.source.RasterDemTileSource
 import org.maplibre.compose.style.internal.systemAnimatorDurationScale
+import org.maplibre.compose.style.internal.toBaseStyleContext
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.composeStyle
 import org.maplibre.compose.testing.createMapFixture
@@ -68,7 +70,8 @@ class StyleTerrainAndRootCompositionTest {
           )
 
         suspend fun apply(options: StyleOptions) {
-          val composed = composeStyle(styleOptions = { options })
+          val composed =
+            composeStyle(style = style.toBaseStyleContext(), styleOptions = { options })
           fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, composed.revision)
         }
 
@@ -188,6 +191,49 @@ class StyleTerrainAndRootCompositionTest {
   }
 
   @Test
+  fun empty_base_sky_object_is_preserved_after_sky_none_and_restore(): MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(DemStyle)
+      assertNull(assertNotNull(fixture.style).baseSky)
+
+      fixture.loadStyle(BaseWithEmptySky)
+      val style = assertNotNull(fixture.style)
+      assertEquals(JsonObject(emptyMap()), style.baseSky)
+
+      val cleared = composeStyle(styleOptions = { StyleOptions { sky = Sky.None } })
+      fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, cleared.revision)
+      assertNull(fixture.state.style.sky.getProperty("sky-color"))
+
+      val restored = composeStyle(styleOptions = { StyleOptions.Standard })
+      fixture.state.styleAuthority.applyStyleRevision(fixture.session, style, restored.revision)
+      assertEquals(emptyList(), fixture.errors)
+
+      // An invalid base sky rejected on load must not be cached as baseSky; clearing a valid
+      // override over it must clear the sky rather than resubmitting the invalid object.
+      fixture.loadStyle(BaseWithInvalidSky)
+      val invalidStyle = assertNotNull(fixture.style)
+      assertNull(invalidStyle.baseSky)
+      val validOverride =
+        composeStyle(
+          styleOptions = { StyleOptions { sky = Sky { atmosphereBlend = const(0.25f) } } },
+        )
+      fixture.state.styleAuthority.applyStyleRevision(
+        fixture.session,
+        invalidStyle,
+        validOverride.revision,
+      )
+      assertEquals(JsonPrimitive(0.25), fixture.state.style.sky.getProperty("atmosphere-blend"))
+      val clearInvalid = composeStyle(styleOptions = { StyleOptions.Standard })
+      fixture.state.styleAuthority.applyStyleRevision(
+        fixture.session,
+        invalidStyle,
+        clearInvalid.revision,
+      )
+      assertNull(fixture.state.style.sky.getProperty("atmosphere-blend"))
+    }
+  }
+
+  @Test
   fun changing_style_options_does_not_recompose_layer_content(): MapTestResult = runMapTest {
     val optionsState =
       mutableStateOf(StyleOptions { projection = Projection(ProjectionType.Mercator) })
@@ -235,6 +281,9 @@ class StyleTerrainAndRootCompositionTest {
       BaseStyle.Json(
         """{"version":8,"terrain":{"source":"dem","exaggeration":1.5},"sources":{"dem":{"type":"raster-dem","tiles":["https://example.invalid/{z}/{x}/{y}.png"]}},"layers":[]}""",
       )
+    val BaseWithEmptySky = BaseStyle.Json("""{"version":8,"sky":{},"sources":{},"layers":[]}""")
+    val BaseWithInvalidSky =
+      BaseStyle.Json("""{"version":8,"sky":{"sky-color":5},"sources":{},"layers":[]}""")
     val BaseStyled =
       BaseStyle.Json(
         """{"version":8,"state":{"theme":{"default":"light"}},"light":{"anchor":"viewport"},"sky":{"atmosphere-blend":0.5},"projection":{"type":"mercator"},"sources":{},"layers":[]}""",

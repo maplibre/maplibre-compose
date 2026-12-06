@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.map.MapSnapshotException
 import org.maplibre.compose.map.MapSnapshotRequest
@@ -99,12 +100,19 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
     return checkNotNull(styleBinding) { "MapLibre reported a loaded style without a binding" }
   }
 
-  /**
-   * The viewport that [prepare] applied for [request], read after the style loaded so that it
-   * includes the style's projection.
-   */
-  suspend fun viewport(request: MapSnapshotRequest): Viewport =
-    readViewport(checkNotNull(engine) { "The snapshotter engine map is closed" }, request)
+  /** Applies [projection] (or restores the base style's projection when null) to the style. */
+  fun applyProjection(projection: JsonObject?) {
+    val binding = checkNotNull(styleBinding) { "A snapshot style has not loaded" }
+    reconciler.applyProjection(binding, projection)
+  }
+
+  /** Re-applies [request]'s camera and reads the resulting viewport. */
+  suspend fun viewport(request: MapSnapshotRequest): Viewport {
+    val current = checkNotNull(engine) { "The snapshotter engine map is closed" }
+    checkNotNull(styleBinding) { "A snapshot style has not loaded" }
+    configureRequest(current, request)
+    return readViewport(current, request)
+  }
 
   /**
    * Applies [revision] to the loaded style and waits for the outcome of its writes. Resource
