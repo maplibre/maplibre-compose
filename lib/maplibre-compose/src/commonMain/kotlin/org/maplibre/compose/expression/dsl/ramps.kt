@@ -120,8 +120,44 @@ public fun interpolateLab(
   call("interpolate-lab", listOf(verbatim(type.json), input) + stopArguments(stops))
 
 /**
- * How [interpolate], [interpolateHcl], and [interpolateLab] compute values between stops. Create
- * one with [linear], [exponential], or [cubicBezier].
+ * Produces continuous, smooth results by interpolating between pairs of input and output values
+ * ([stops]), given the [input] value. Works like [interpolate], but the interpolation is performed
+ * in the Oklab color space.
+ *
+ * @param type The type of interpolation to use. Use [linear], [exponential], or [cubicBezier].
+ */
+public fun interpolateOklab(
+  type: Interpolation,
+  input: Expression<FloatValue>,
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's `input to output` stop DSL syntax.",
+  )
+  vararg stops: Pair<Number, Expression<ColorValue>>,
+): Expression<ColorValue> =
+  call("interpolate-oklab", listOf(verbatim(type.json), input) + stopArguments(stops))
+
+/**
+ * Produces continuous, smooth results by interpolating between pairs of input and output values
+ * ([stops]), given the [input] value. Works like [interpolate], but the interpolation is performed
+ * in the Oklch color space.
+ *
+ * @param type The type of interpolation to use. Use [linear], [exponential], or [cubicBezier].
+ */
+public fun interpolateOklch(
+  type: Interpolation,
+  input: Expression<FloatValue>,
+  @IntentionallyPairOrTriple(
+    reason = ExemptionReason.API_DESIGN,
+    description = "Matches Kotlin's `input to output` stop DSL syntax.",
+  )
+  vararg stops: Pair<Number, Expression<ColorValue>>,
+): Expression<ColorValue> =
+  call("interpolate-oklch", listOf(verbatim(type.json), input) + stopArguments(stops))
+
+/**
+ * How [interpolate], [interpolateHcl], [interpolateLab], [interpolateOklab], and [interpolateOklch]
+ * compute values between stops. Create one with [linear], [exponential], or [cubicBezier].
  */
 public data class Interpolation internal constructor(internal val json: JsonArray)
 

@@ -3,10 +3,14 @@ package org.maplibre.compose.style.internal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.compose.style.TransitionOptions
 
 /**
  * Reconciles complete desired revisions into one loaded base-style generation.
@@ -23,6 +27,19 @@ internal class StyleReconciler {
   private var binding: StyleBinding? = null
   private val sources = linkedMapOf<String, SourceInstallation>()
   private val layers = linkedMapOf<String, AppliedLayer>()
+  private var appliedLight: JsonObject? = null
+  private var lightDeclared = false
+  private var appliedSky: JsonObject? = null
+  private var skyDeclared = false
+  private var appliedProjection: JsonObject? = null
+  private var projectionDeclared = false
+  private var appliedTerrain: TerrainDefinition? = null
+  private var terrainDeclared = false
+  private var appliedTransition: TransitionOptions? = null
+  private var transitionDeclared = false
+  private var appliedPlacementTransitions: Boolean? = null
+  private var placementTransitionsDeclared = false
+  private val appliedGlobalState = linkedMapOf<String, JsonElement>()
 
   /**
    * The image this reconciler wrote for each ID it may have installed, or null after the engine
@@ -154,6 +171,25 @@ internal class StyleReconciler {
       }
     }
 
+    val desiredTerrainDef = revision.terrain?.definition
+    if (
+      terrainDeclared &&
+        appliedTerrain != null &&
+        (revision.terrain == null ||
+          desiredTerrainDef == null ||
+          desiredTerrainDef.sourceId != appliedTerrain?.sourceId ||
+          desiredTerrainDef.sourceId in replacedSourceIds)
+    ) {
+      if (revision.terrain == null) {
+        style.setTerrain(style.baseTerrain)
+        appliedTerrain = null
+        terrainDeclared = false
+      } else {
+        style.setTerrain(null)
+        appliedTerrain = null
+      }
+    }
+
     sources.values.toList().forEach { applied ->
       val desired = desiredSources[applied.definition.id]
       when {
@@ -170,6 +206,8 @@ internal class StyleReconciler {
         addSource(style, definition)
       }
     }
+
+    syncRootObjects(style, revision)
 
     syncImages(style, revision.images)
 
@@ -204,12 +242,130 @@ internal class StyleReconciler {
       }
   }
 
+  private fun syncRootObjects(style: StyleBinding, revision: StyleSnapshot) {
+    val desiredLight = revision.light?.withScaledTransitions(revision.animatorDurationScale)
+    if (desiredLight != null) {
+      if (!lightDeclared || appliedLight != desiredLight) {
+        style.setLight(desiredLight)
+        appliedLight = desiredLight
+        lightDeclared = true
+      }
+    } else if (lightDeclared) {
+      style.setLight(style.baseLight)
+      appliedLight = null
+      lightDeclared = false
+    }
+
+    val skyOverride = revision.sky
+    if (skyOverride != null) {
+      val desiredSky = skyOverride.value?.withScaledTransitions(revision.animatorDurationScale)
+      if (!skyDeclared || appliedSky != desiredSky) {
+        style.setSky(desiredSky)
+        appliedSky = desiredSky
+        skyDeclared = true
+      }
+    } else if (skyDeclared) {
+      style.setSky(style.baseSky)
+      appliedSky = null
+      skyDeclared = false
+    }
+
+    val desiredProjection = revision.projection
+    if (desiredProjection != null) {
+      if (!projectionDeclared || appliedProjection != desiredProjection) {
+        style.setProjection(desiredProjection)
+        appliedProjection = desiredProjection
+        projectionDeclared = true
+      }
+    } else if (projectionDeclared) {
+      style.setProjection(style.baseProjection)
+      appliedProjection = null
+      projectionDeclared = false
+    }
+
+    val terrainOverride = revision.terrain
+    if (terrainOverride != null) {
+      val desiredTerrain = terrainOverride.definition
+      if (desiredTerrain == null) {
+        if (!terrainDeclared || appliedTerrain != null) {
+          style.setTerrain(null)
+          appliedTerrain = null
+          terrainDeclared = true
+        }
+      } else if (
+        desiredTerrain.sourceId !in rejectedSources &&
+          (!terrainDeclared || appliedTerrain != desiredTerrain)
+      ) {
+        style.setTerrain(desiredTerrain.value)
+        appliedTerrain = desiredTerrain
+        terrainDeclared = true
+      }
+    } else if (terrainDeclared) {
+      style.setTerrain(style.baseTerrain)
+      appliedTerrain = null
+      terrainDeclared = false
+    }
+
+    val desiredTransition = revision.transition?.scaledBy(revision.animatorDurationScale)
+    if (desiredTransition != null) {
+      if (!transitionDeclared || appliedTransition != desiredTransition) {
+        style.setTransition(desiredTransition)
+        appliedTransition = desiredTransition
+        transitionDeclared = true
+      }
+    } else if (transitionDeclared) {
+      style.setTransition(style.baseTransition)
+      appliedTransition = null
+      transitionDeclared = false
+    }
+
+    val desiredPlacement = revision.placementTransitions
+    if (desiredPlacement != null) {
+      if (!placementTransitionsDeclared || appliedPlacementTransitions != desiredPlacement) {
+        style.setPlacementTransitions(desiredPlacement)
+        appliedPlacementTransitions = desiredPlacement
+        placementTransitionsDeclared = true
+      }
+    } else if (placementTransitionsDeclared) {
+      style.setPlacementTransitions(style.basePlacementTransitions)
+      appliedPlacementTransitions = null
+      placementTransitionsDeclared = false
+    }
+
+    val desiredGlobalState = revision.globalState
+    for (key in appliedGlobalState.keys.toList()) {
+      if (key !in desiredGlobalState) {
+        style.setGlobalStateProperty(key, JsonNull)
+        appliedGlobalState.remove(key)
+      }
+    }
+    for ((key, value) in desiredGlobalState) {
+      if (key !in appliedGlobalState || appliedGlobalState[key] != value) {
+        style.setGlobalStateProperty(key, value)
+        appliedGlobalState[key] = value
+      }
+    }
+  }
+
   private fun reset(style: StyleBinding) {
     binding = style
     fontScale = null
     sources.clear()
     layers.clear()
     images.clear()
+    appliedLight = null
+    lightDeclared = false
+    appliedSky = null
+    skyDeclared = false
+    appliedProjection = null
+    projectionDeclared = false
+    appliedTerrain = null
+    terrainDeclared = false
+    appliedTransition = null
+    transitionDeclared = false
+    appliedPlacementTransitions = null
+    placementTransitionsDeclared = false
+    appliedGlobalState.clear()
     rejectedSources.clear()
     retainedSources.clear()
     rejectedLayers.clear()

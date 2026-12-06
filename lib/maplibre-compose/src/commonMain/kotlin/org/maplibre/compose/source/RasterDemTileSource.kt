@@ -22,17 +22,20 @@ public class RasterDemTileSource : Source {
    *   [TileJSON specification](https://github.com/mapbox/tilejson-spec/)
    * @param tileSize width and height (measured in points) of each tiled image in the raster tile
    *   source. Defaults to 512, the style spec default.
+   * @param volatile Whether tiles from this source should not be stored in persistent cache.
    */
   public constructor(
     id: String,
     uri: String,
     tileSize: Int = 512,
+    volatile: Boolean = false,
   ) : super(id) {
     json = buildJsonObject {
       put("type", "raster-dem")
       put("url", uri)
       // "tileSize" is one of the few camelCase names in the style spec; "tilesize" is ignored.
       put("tileSize", tileSize)
+      if (volatile) put("volatile", true)
     }
   }
 
@@ -100,9 +103,12 @@ public class RasterDemTileSource : Source {
 public fun rememberRasterDemTileSource(
   uri: String,
   tileSize: Int = 512,
+  volatile: Boolean = false,
 ): RasterDemTileSource =
-  key(uri, tileSize) {
-    rememberUserSource { RasterDemTileSource(id = it, uri = uri, tileSize = tileSize) }
+  key(uri, tileSize, volatile) {
+    rememberUserSource {
+      RasterDemTileSource(id = it, uri = uri, tileSize = tileSize, volatile = volatile)
+    }
   }
 
 /**

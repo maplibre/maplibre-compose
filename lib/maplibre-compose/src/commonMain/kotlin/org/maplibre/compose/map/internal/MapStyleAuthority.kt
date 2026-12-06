@@ -25,6 +25,7 @@ import org.maplibre.compose.style.MissingImageRequest
 import org.maplibre.compose.style.MissingImageResolution
 import org.maplibre.compose.style.MissingImageResolver
 import org.maplibre.compose.style.StyleLoadState
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.compose.style.internal.GroundScaleGlobalState
 import org.maplibre.compose.style.internal.GroundScaleTolerance
 import org.maplibre.compose.style.internal.StyleBinding
@@ -40,8 +41,9 @@ internal class MapStyleAuthority(
   private val lifecycle: MapLifecycleAuthority,
   private val runtime: MapRuntime,
   baseStyle: BaseStyle,
+  styleOptions: StyleOptions = StyleOptions.Standard,
 ) : MapStyleStateOwner {
-  val style: MapStyleState = MapStyleState(baseStyle).also { it.attach(this) }
+  val style: MapStyleState = MapStyleState(baseStyle, styleOptions).also { it.attach(this) }
 
   override val resourceCommands = StyleResourceCommands(style)
 
@@ -231,6 +233,13 @@ internal class MapStyleAuthority(
     }
     style.loadState = StyleLoadState.Loading
     session.setBaseStyle(value)
+  }
+
+  override fun setStyleOptions(value: StyleOptions) {
+    lifecycle.requireMain()
+    requireOpen()
+    if (style.styleOptions == value) return
+    style.setStyleOptionsState(value)
   }
 
   /**

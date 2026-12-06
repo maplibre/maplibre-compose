@@ -45,9 +45,10 @@ materialKolor = "5.0.1"
 maplibre-android = "13.7.1"
 maplibre-ios = "6.31.0"
 maplibre-nativeFfi = "0.202612.2"
-# The style-spec release the parity catalog reads; ci/style_spec_parity.py
-# fetches v8.json at this tag.
-maplibre-styleSpec = "26.4.4"
+# The style-spec commit pinned by the mln-rs revision inside maplibre-native-ffi
+# (tools/style-codegen/v8.json). Gradle fetches v8.json from GitHub at this revision
+# to generate enums, layer builders, and root-object builders.
+maplibre-styleSpec = "979879f16c894270eb26bf913ab5711914dc28a1"
 mobilityData = "0.7.2"
 playServices-location = "21.4.0"
 spatialk = "0.8.0"
@@ -144,6 +145,7 @@ maplibre-androidVulkan = { module = "org.maplibre.gl:android-sdk", version.ref =
 maplibre-nativeFfi = { module = "org.maplibre.nativeffi:maplibre-native-ffi", version.ref = "maplibre-nativeFfi" }
 maplibre-nativeFfi-runtime = { module = "org.maplibre.nativeffi:maplibre-native-ffi-runtime", version.ref = "maplibre-nativeFfi" }
 maplibre-nativeFfi-runtimeWebGl = { module = "org.maplibre.nativeffi:maplibre-native-ffi-runtime-webgl", version.ref = "maplibre-nativeFfi" }
+maplibre-styleSpec = { module = "maplibre:maplibre-style-spec", version.ref = "maplibre-styleSpec" }
 lwjgl-core = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl" }
 lwjgl-egl = { module = "org.lwjgl:lwjgl-egl", version.ref = "lwjgl" }
 lwjgl-opengl = { module = "org.lwjgl:lwjgl-opengl", version.ref = "lwjgl" }

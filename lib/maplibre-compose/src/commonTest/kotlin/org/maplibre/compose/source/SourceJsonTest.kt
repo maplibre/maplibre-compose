@@ -151,4 +151,89 @@ class SourceJsonTest {
     )
     assertEquals(JsonPrimitive(true), json["cluster"])
   }
+
+  @Test
+  fun vector_source_writes_encoding_sparse_promote_id_and_volatile() {
+    val byProperty =
+      VectorTileSource(
+          id = "roads",
+          tiles = listOf("https://example.invalid/{z}/{x}/{y}.mlt"),
+          encoding = VectorTileEncoding.Mlt,
+          sparse = true,
+          promoteId = PromoteId.Property("osm_id"),
+        ) {
+          volatile = true
+        }
+        .toJson()
+
+    assertEquals(JsonPrimitive("mlt"), byProperty["encoding"])
+    assertEquals(JsonPrimitive(true), byProperty["sparse"])
+    assertEquals(JsonPrimitive("osm_id"), byProperty["promoteId"])
+    assertEquals(JsonPrimitive(true), byProperty["volatile"])
+
+    val byLayer =
+      VectorTileSource(
+          id = "basemap",
+          uri = "https://example.invalid/tiles.json",
+          promoteId = PromoteId.BySourceLayer(mapOf("roads" to "road_id", "places" to "place_id")),
+          volatile = true,
+        )
+        .toJson()
+
+    assertEquals(
+      kotlinx.serialization.json.JsonObject(
+        mapOf("roads" to JsonPrimitive("road_id"), "places" to JsonPrimitive("place_id")),
+      ),
+      byLayer["promoteId"],
+    )
+    assertEquals(JsonPrimitive(true), byLayer["volatile"])
+  }
+
+  @Test
+  fun raster_and_dem_sources_write_volatile_only_when_enabled() {
+    val defaultRaster = RasterTileSource("r1", uri = "https://example.invalid/r.json").toJson()
+    assertNull(defaultRaster["volatile"])
+
+    val volatileRaster =
+      RasterTileSource("r2", uri = "https://example.invalid/r.json", volatile = true).toJson()
+    assertEquals(JsonPrimitive(true), volatileRaster["volatile"])
+
+    val volatileDem =
+      RasterDemTileSource(
+          id = "dem",
+          tiles = listOf("https://example.invalid/{z}/{x}/{y}.png"),
+        ) {
+          volatile = true
+        }
+        .toJson()
+    assertEquals(JsonPrimitive(true), volatileDem["volatile"])
+  }
+
+  @Test
+  fun geojson_options_write_filter_generate_id_and_promote_id() {
+    val json = buildJsonObject {
+      putGeoJsonOptions(
+        GeoJsonOptions {
+          filter =
+            org.maplibre.compose.expression.dsl.Feature["active"].cast<
+              org.maplibre.compose.expression.value.BooleanValue,
+            >()
+          generateId = true
+          promoteId = "external_id"
+        },
+      )
+    }
+
+    assertEquals(
+      kotlinx.serialization.json.Json.parseToJsonElement("""["get","active"]"""),
+      json["filter"],
+    )
+    assertEquals(JsonPrimitive(true), json["generateId"])
+    assertEquals(JsonPrimitive("external_id"), json["promoteId"])
+
+    val omitted = buildJsonObject {
+      putGeoJsonOptions(GeoJsonOptions { filter = org.maplibre.compose.expression.dsl.const(true) })
+    }
+    assertNull(omitted["filter"])
+  }
 }

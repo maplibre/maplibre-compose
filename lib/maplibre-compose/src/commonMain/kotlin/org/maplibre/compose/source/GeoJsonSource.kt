@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.ExpressionValue
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.MapOptionsDsl
@@ -161,6 +162,11 @@ public sealed interface GeoJsonData {
  *   shows once it is ready and doesn't delay other changes. Small, frequently updated sources can
  *   appear sooner with it. Source updates still return without waiting.
  * @property attributionHtml Attribution shown for this source, as HTML, or null for none.
+ * @property filter Expression that filters features before tiling or clustering, or null to include
+ *   every feature.
+ * @property generateId Whether to automatically generate a numeric ID for each feature. Defaults to
+ *   `false`.
+ * @property promoteId Property name whose value becomes each feature's ID, or null for none.
  */
 @Immutable
 public data class GeoJsonOptions
@@ -178,6 +184,9 @@ private constructor(
   public val synchronousTiling: Boolean,
   private val clusterMaxZoomOverride: Int?,
   public val attributionHtml: String?,
+  public val filter: Expression<BooleanValue>? = null,
+  public val generateId: Boolean = false,
+  public val promoteId: String? = null,
 ) {
   private constructor(
     builder: Builder,
@@ -195,6 +204,9 @@ private constructor(
     builder.synchronousTiling,
     builder.clusterMaxZoomOverride,
     builder.attributionHtml,
+    builder.filter,
+    builder.generateId,
+    builder.promoteId,
   )
 
   /** Edits [from]; omitted settings inherit. */
@@ -218,6 +230,9 @@ private constructor(
       "lineMetrics" to lineMetrics,
       "synchronousTiling" to synchronousTiling,
       "attributionHtml" to attributionHtml,
+      "filter" to filter,
+      "generateId" to generateId,
+      "promoteId" to promoteId,
     )
 
   /** Mutable builder for [GeoJsonOptions]. */
@@ -253,6 +268,12 @@ private constructor(
     public var synchronousTiling: Boolean = from?.synchronousTiling ?: false
     /** See [GeoJsonOptions.attributionHtml]. */
     public var attributionHtml: String? = from?.attributionHtml
+    /** See [GeoJsonOptions.filter]. */
+    public var filter: Expression<BooleanValue>? = from?.filter
+    /** See [GeoJsonOptions.generateId]. */
+    public var generateId: Boolean = from?.generateId ?: false
+    /** See [GeoJsonOptions.promoteId]. */
+    public var promoteId: String? = from?.promoteId
 
     internal var clusterMaxZoomOverride: Int? = from?.clusterMaxZoomOverride
   }

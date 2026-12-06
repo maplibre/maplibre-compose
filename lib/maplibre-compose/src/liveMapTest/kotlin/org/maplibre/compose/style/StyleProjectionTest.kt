@@ -22,12 +22,15 @@ class StyleProjectionTest {
       val projection = fixture.state.style.projection
       assertNull(projection.getProperty("type"))
 
-      projection.set(Projection(type = const(ProjectionType.Globe)))
+      projection.set(const(ProjectionType.Globe))
       assertEquals(JsonPrimitive("globe"), projection.getProperty("type"))
+
+      projection.set(const(ProjectionType.Identity))
+      assertEquals(JsonPrimitive("identity"), projection.getProperty("type"))
 
       val transition =
         ProjectionTransition(ProjectionType.VerticalPerspective, ProjectionType.Mercator, 0.5f)
-      projection.set(Projection(type = const(transition)))
+      projection.set(const(transition))
       assertEquals(
         JsonArray(
           listOf(
@@ -55,7 +58,7 @@ class StyleProjectionTest {
         (projection.getProperty("type") as JsonArray).first(),
       )
 
-      projection.set(Projection())
+      projection.set(ProjectionType.Mercator)
       assertEquals(JsonPrimitive("mercator"), projection.getProperty("type"))
     }
   }

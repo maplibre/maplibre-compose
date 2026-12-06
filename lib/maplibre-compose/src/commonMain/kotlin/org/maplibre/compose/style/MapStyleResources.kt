@@ -4,6 +4,9 @@ import androidx.compose.runtime.Stable
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyNullableBoolean
 import kotlinx.serialization.json.JsonElement
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.value.ProjectionType
+import org.maplibre.compose.expression.value.ProjectionValue
 import org.maplibre.compose.layer.LayerHandle
 import org.maplibre.compose.source.CustomGeometrySource
 import org.maplibre.compose.source.CustomGeometrySourceHandle
@@ -174,8 +177,9 @@ public class StyleImages internal constructor(private val style: MapStyleState) 
 /**
  * Provides the global transition of the current loaded-style generation.
  *
- * A base-style reload replaces the transition with the one that the new style declares. A still
- * snapshot ignores the duration and delay.
+ * A base-style reload replaces the transition with the one that the new style declares unless
+ * [StyleOptions.transition] or [StyleOptions.placementTransitions] overrides it. A still snapshot
+ * ignores the duration and delay.
  *
  * On Android, the system animator duration scale multiplies the transition that [set] writes. A
  * transition that the style JSON declares keeps its timing.
@@ -193,6 +197,9 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
   /**
    * Replaces the loaded style's transition. Does nothing and logs a warning while no style is
    * ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.transition] declares the transition or the map
+   *   state is closed.
    */
   public fun set(options: TransitionOptions) {
     style.setTransitionOptions(options)
@@ -215,6 +222,9 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
    * changes to the next rendered frame, which suits features that move at pointer frequency.
    *
    * Does nothing and logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.placementTransitions] declares this setting or
+   *   the map state is closed.
    */
   public fun setPlacementTransitions(enabled: Boolean) {
     style.setPlacementTransitions(enabled)
@@ -226,10 +236,12 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
 /**
  * Provides the light of the current loaded-style generation.
  *
- * A base-style reload replaces the light with the one that the new style declares.
+ * A base-style reload replaces the light with the one that the new style declares unless
+ * [StyleOptions.light] overrides it.
  *
  * [set] does not wait for the engine to apply the light. A light the engine rejects is logged, and
- * the style keeps its previous light.
+ * the style keeps its previous light. Writes throw [IllegalStateException] if [StyleOptions.light]
+ * is set.
  */
 @Stable
 public class StyleLight internal constructor(private val style: MapStyleState) {
@@ -239,9 +251,27 @@ public class StyleLight internal constructor(private val style: MapStyleState) {
    */
   public suspend fun getProperty(name: String): JsonElement? = style.lightProperty(name)
 
-  /** Replaces the loaded style's light. Does nothing and logs a warning while no style is ready. */
+  /**
+   * Replaces the loaded style's light with [light]. Does nothing and logs a warning while no style
+   * is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.light] is set or the map state is closed.
+   */
   public fun set(light: Light) {
     style.setLight(light)
+  }
+
+  /**
+   * Replaces the loaded style's light starting from [from] and applying [block]. Does nothing and
+   * logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.light] is set or the map state is closed.
+   */
+  public fun set(
+    from: Light = Light.Standard,
+    block: Light.Builder.() -> Unit,
+  ) {
+    style.setLight(Light(from, block))
   }
 
   override fun toString(): String = "StyleLight(style=$style)"
@@ -250,10 +280,12 @@ public class StyleLight internal constructor(private val style: MapStyleState) {
 /**
  * Provides the sky of the current loaded-style generation.
  *
- * A base-style reload replaces the sky with the one that the new style declares.
+ * A base-style reload replaces the sky with the one that the new style declares unless
+ * [StyleOptions.sky] overrides it.
  *
- * [set] does not wait for the engine to apply the sky. A sky the engine rejects is logged, and the
- * style keeps its previous sky.
+ * [set] and [clear] do not wait for the engine to apply the sky. A sky the engine rejects is
+ * logged, and the style keeps its previous sky. Writes throw [IllegalStateException] if
+ * [StyleOptions.sky] is set.
  */
 @Stable
 public class StyleSky internal constructor(private val style: MapStyleState) {
@@ -264,11 +296,35 @@ public class StyleSky internal constructor(private val style: MapStyleState) {
   public suspend fun getProperty(name: String): JsonElement? = style.skyProperty(name)
 
   /**
-   * Replaces the loaded style's sky, or removes it when [sky] is null. Does nothing and logs a
-   * warning while no style is ready.
+   * Replaces the loaded style's sky with [sky], or removes it when [sky] is [Sky.None]. Does
+   * nothing and logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.sky] is set or the map state is closed.
    */
-  public fun set(sky: Sky?) {
+  public fun set(sky: Sky) {
     style.setSky(sky)
+  }
+
+  /**
+   * Replaces the loaded style's sky starting from [from] and applying [block]. Does nothing and
+   * logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.sky] is set or the map state is closed.
+   */
+  public fun set(
+    from: Sky = Sky.Standard,
+    block: Sky.Builder.() -> Unit,
+  ) {
+    style.setSky(Sky(from, block))
+  }
+
+  /**
+   * Removes the loaded style's sky. Does nothing and logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.sky] is set or the map state is closed.
+   */
+  public fun clear() {
+    style.setSky(Sky.None)
   }
 
   override fun toString(): String = "StyleSky(style=$style)"
@@ -277,10 +333,12 @@ public class StyleSky internal constructor(private val style: MapStyleState) {
 /**
  * Provides the projection of the current loaded-style generation.
  *
- * A base-style reload replaces the projection with the one that the new style declares.
+ * A base-style reload replaces the projection with the one that the new style declares unless
+ * [StyleOptions.projection] overrides it.
  *
  * [set] does not wait for the engine to apply the projection. A projection the engine rejects is
- * logged, and the style keeps its previous projection.
+ * logged, and the style keeps its previous projection. Writes throw [IllegalStateException] if
+ * [StyleOptions.projection] is set.
  */
 @Stable
 public class StyleProjection internal constructor(private val style: MapStyleState) {
@@ -291,12 +349,88 @@ public class StyleProjection internal constructor(private val style: MapStyleSta
   public suspend fun getProperty(name: String): JsonElement? = style.projectionProperty(name)
 
   /**
-   * Replaces the loaded style's projection. Does nothing and logs a warning while no style is
-   * ready.
+   * Replaces the loaded style's projection with [projection]. Does nothing and logs a warning while
+   * no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.projection] is set or the map state is closed.
    */
   public fun set(projection: Projection) {
     style.setProjection(projection)
   }
 
+  /**
+   * Replaces the loaded style's projection with [type]. Does nothing and logs a warning while no
+   * style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.projection] is set or the map state is closed.
+   */
+  public fun set(type: Expression<ProjectionValue>) {
+    style.setProjection(Projection(type))
+  }
+
+  /**
+   * Replaces the loaded style's projection with [type]. Does nothing and logs a warning while no
+   * style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.projection] is set or the map state is closed.
+   */
+  public fun set(type: ProjectionType) {
+    style.setProjection(Projection(type))
+  }
+
   override fun toString(): String = "StyleProjection(style=$style)"
+}
+
+/**
+ * Provides the 3D terrain of the current loaded-style generation.
+ *
+ * A base-style reload replaces the terrain with the one that the new style declares unless
+ * [StyleOptions.terrain] overrides it.
+ *
+ * [set] and [clear] do not wait for the engine to apply the terrain. A terrain the engine rejects
+ * is logged, and the style keeps its previous terrain. Writes throw [IllegalStateException] if
+ * [StyleOptions.terrain] is set.
+ */
+@Stable
+public class StyleTerrain internal constructor(private val style: MapStyleState) {
+  /**
+   * Returns the value of the style spec's terrain property [name], such as `source` or
+   * `exaggeration`, or null when the style sets no value or no style is ready.
+   */
+  public suspend fun getProperty(name: String): JsonElement? = style.terrainProperty(name)
+
+  /**
+   * Replaces the loaded style's 3D terrain with [terrain], or removes it when [terrain] is
+   * [Terrain.None]. The referenced DEM source must already exist in the loaded style. Does nothing
+   * and logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.terrain] is set or the map state is closed.
+   */
+  public fun set(terrain: Terrain) {
+    style.setTerrain(terrain)
+  }
+
+  /**
+   * Enables 3D terrain using the raster DEM source [sourceId] and the settings in [block]. Does
+   * nothing and logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.terrain] is set or the map state is closed.
+   */
+  public fun set(
+    sourceId: String,
+    block: Terrain.Builder.() -> Unit = {},
+  ) {
+    style.setTerrain(Terrain(sourceId, block))
+  }
+
+  /**
+   * Removes the loaded style's 3D terrain. Does nothing and logs a warning while no style is ready.
+   *
+   * @throws IllegalStateException if [StyleOptions.terrain] is set or the map state is closed.
+   */
+  public fun clear() {
+    style.clearTerrain()
+  }
+
+  override fun toString(): String = "StyleTerrain(style=$style)"
 }

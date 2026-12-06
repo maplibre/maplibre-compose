@@ -61,6 +61,7 @@ internal fun <T> mapPresentation(
           content = state.styleContent,
           maybeStyle = rememberedStyle,
           baseStyle = StyleBinding::toBaseStyleContext,
+          styleOptions = { state.style.styleOptions },
           replaceableSourceIds =
             state.style.declaredRevision.sources.mapTo(mutableSetOf()) { it.id },
           replaceableLayerIds =

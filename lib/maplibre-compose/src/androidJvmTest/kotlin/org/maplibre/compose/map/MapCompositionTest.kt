@@ -558,7 +558,7 @@ class MapCompositionTest {
             state.style.loadState == StyleLoadState.Ready &&
             evaluatorIdentities.size == 1
         }
-        val snapshotter = runtime.createSnapshotter(BaseStyle.Empty, content)
+        val snapshotter = runtime.createSnapshotter(BaseStyle.Empty, content = content)
         val image = snapshotter.capture(DpSize(16.dp, 16.dp))
 
         assertEquals(16, image.width)

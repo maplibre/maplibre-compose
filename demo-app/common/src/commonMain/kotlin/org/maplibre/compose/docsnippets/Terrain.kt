@@ -3,7 +3,6 @@
 package org.maplibre.compose.docsnippets
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraPosition
@@ -27,15 +26,29 @@ import org.maplibre.compose.source.rememberRasterDemTileSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.Light
 import org.maplibre.compose.style.Projection
-import org.maplibre.compose.style.StyleLoadState
+import org.maplibre.compose.style.Sky
+import org.maplibre.compose.style.StyleOptions
+import org.maplibre.compose.style.Terrain
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
-fun Terrain() {
+fun TerrainBuildings() {
   // #region buildings
   val mapState =
     rememberMapState(
       baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/bright"),
+      styleOptions =
+        // #region light
+        StyleOptions {
+          light = Light {
+            // Light from the west, whichever way the map is rotated
+            anchor = const(IlluminationAnchor.Map)
+            position = const(listOf(1.5f, 270f, 60f))
+            color = const(Color(0xFFFFE0B2))
+            intensity = const(0.6f)
+          }
+        },
+      // #endregion light
       initialCameraPosition =
         CameraPosition(
           center = Position(latitude = 40.7135, longitude = -74.0066),
@@ -58,22 +71,36 @@ fun Terrain() {
     }
   MaplibreMap(state = mapState)
   // #endregion buildings
+}
 
-  // #region light
-  LaunchedEffect(mapState, mapState.style.loadState) {
-    if (mapState.style.loadState == StyleLoadState.Ready) {
-      mapState.style.light.set(
-        Light {
-          // Light from the west, whichever way the map is rotated
-          anchor = const(IlluminationAnchor.Map)
-          position = const(listOf(1.5f, 270f, 60f))
-          color = const(Color(0xFFFFE0B2))
-          intensity = const(0.6f)
+@Composable
+fun Terrain3dMap() {
+  // #region terrain-3d
+  val dem =
+    rememberRasterDemTileSource(
+      uri = "https://demotiles.maplibre.org/terrain-tiles/tiles.json",
+      tileSize = 256,
+    )
+  val mapState =
+    rememberMapState(
+      baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/positron"),
+      styleOptions =
+        StyleOptions {
+          terrain = Terrain(dem) { exaggeration = 1.5f }
+          sky = Sky {
+            fogColor = const(Color.White)
+            fogGroundBlend = const(0.5f)
+          }
         },
-      )
-    }
-  }
-  // #endregion light
+      initialCameraPosition =
+        CameraPosition(
+          center = Position(latitude = 47.27, longitude = 11.39),
+          zoom = 11.0,
+          pitch = 60.0,
+        ),
+    )
+  MaplibreMap(state = mapState)
+  // #endregion terrain-3d
 }
 
 @Composable
@@ -130,12 +157,11 @@ fun ColorReliefMap() {
 @OptIn(ExperimentalMaplibreComposeApi::class)
 @Composable
 fun GlobeMap() {
-  val mapState = rememberMapState(initialCameraPosition = CameraPosition(zoom = 1.5))
-  LaunchedEffect(mapState, mapState.style.loadState) {
-    if (mapState.style.loadState == StyleLoadState.Ready) {
-      mapState.style.projection.set(Projection(type = const(ProjectionType.Globe)))
-    }
-  }
+  val mapState =
+    rememberMapState(
+      styleOptions = StyleOptions { projection = Projection(ProjectionType.Globe) },
+      initialCameraPosition = CameraPosition(zoom = 1.5),
+    )
   MaplibreMap(state = mapState)
 }
 // #endregion globe

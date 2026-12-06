@@ -31,6 +31,7 @@ import org.maplibre.compose.expression.internal.StringLiteral
 import org.maplibre.compose.expression.internal.TextUnitCalculation
 import org.maplibre.compose.expression.internal.TextUnitOffsetCalculation
 import org.maplibre.compose.expression.value.BooleanValue
+import org.maplibre.compose.expression.value.ColorListValue
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.DpOffsetValue
 import org.maplibre.compose.expression.value.DpPaddingValue
@@ -118,6 +119,11 @@ public fun <T : EnumValue> const(list: List<T>): Expression<ListValue<T>> =
 @JvmName("constNumberList")
 public fun const(list: List<Number>): Expression<VectorValue<Number>> =
   const(list.map { FloatLiteral.of(it.toFloat()) }).cast()
+
+/** Creates a literal expression for a list of colors. */
+@JvmName("constColorList")
+public fun const(list: List<Color>): Expression<ColorListValue> =
+  const(list.map { ColorLiteral.of(it) }).cast()
 
 /**
  * Creates an expression for [TextVariableAnchorOffsetValue], used by

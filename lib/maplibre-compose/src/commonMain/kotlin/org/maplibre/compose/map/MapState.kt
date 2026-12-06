@@ -47,6 +47,7 @@ import org.maplibre.compose.source.internal.toFilterJson
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.MapStyleState
 import org.maplibre.compose.style.MissingImageResolver
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.compose.style.internal.scaledBy
 import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.spatialk.geojson.BoundingBox
@@ -252,6 +253,7 @@ internal constructor(
   internal val runtime: MapRuntime,
   cameraPosition: CameraPosition,
   baseStyle: BaseStyle,
+  styleOptions: StyleOptions = StyleOptions.Standard,
   content: @Composable @MaplibreComposable () -> Unit,
 ) {
   internal val styleContent: @Composable @MaplibreComposable () -> Unit = {
@@ -264,7 +266,7 @@ internal constructor(
   }
   internal val lifecycle =
     MapLifecycleAuthority(this, runtime.physicalScope, runtime.mainDispatcher, runtime.mainThread)
-  internal val styleAuthority = MapStyleAuthority(lifecycle, runtime, baseStyle)
+  internal val styleAuthority = MapStyleAuthority(lifecycle, runtime, baseStyle, styleOptions)
   public val style: MapStyleState = styleAuthority.style
   internal val gestureAuthority = CameraInputAuthority(this)
   internal val attachmentAuthority =

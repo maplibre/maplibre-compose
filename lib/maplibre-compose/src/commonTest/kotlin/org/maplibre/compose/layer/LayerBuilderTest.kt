@@ -3,11 +3,17 @@ package org.maplibre.compose.layer
 import androidx.compose.ui.graphics.Color
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.LayerBlend
+import org.maplibre.compose.expression.value.SymbolOverlap
 import org.maplibre.compose.style.Light
 import org.maplibre.compose.style.Sky
+import org.maplibre.compose.style.StyleOptions
+import org.maplibre.compose.style.Terrain
 import org.maplibre.compose.style.TransitionOptions
 
 class LayerBuilderTest {
@@ -34,6 +40,34 @@ class LayerBuilderTest {
   }
 
   @Test
+  fun generated_layer_builders_expose_blend_modes_rounded_corners_and_typed_enums() {
+    val fill =
+      FillLayerBuilder().apply {
+        layerBlend = const(LayerBlend.Multiply)
+        roundedCornerDistance = const(4f)
+      }
+    assertEquals(const(LayerBlend.Multiply), fill.layerBlend)
+    assertEquals(const(4f), fill.roundedCornerDistance)
+
+    val line = LineLayerBuilder().apply { layerBlend = const(LayerBlend.Screen) }
+    assertEquals(const(LayerBlend.Screen), line.layerBlend)
+
+    val raster = RasterLayerBuilder().apply { layerBlend = const(LayerBlend.SoftLight) }
+    assertEquals(const(LayerBlend.SoftLight), raster.layerBlend)
+
+    val symbol = SymbolLayerBuilder().apply { iconOverlap = const(SymbolOverlap.Cooperative) }
+    assertEquals(const(SymbolOverlap.Cooperative), symbol.iconOverlap)
+
+    val hillshade =
+      HillshadeLayerBuilder().apply {
+        shadowColor = const(listOf(Color.Black, Color.DarkGray))
+        highlightColor = const(listOf(Color.White, Color.LightGray))
+      }
+    assertEquals(const(335f), hillshade.illuminationDirection)
+    assertEquals(const(listOf(Color.Black, Color.DarkGray)), hillshade.shadowColor)
+  }
+
+  @Test
   fun location_puck_builder_cascades_transitions() {
     val loc = TransitionOptions(duration = 300.milliseconds)
     val bear = TransitionOptions(duration = 150.milliseconds)
@@ -54,7 +88,7 @@ class LayerBuilderTest {
   }
 
   @Test
-  fun light_and_sky_builders_preserve_standard_and_from_values() {
+  fun light_sky_terrain_and_style_options_builders_preserve_standard_none_and_from_values() {
     val baseLight = Light {
       color = const(Color.Red)
       intensity = const(0.25f)
@@ -72,5 +106,31 @@ class LayerBuilderTest {
     assertNull(derivedSky.skyColor)
     assertEquals(const(0.4f), derivedSky.atmosphereBlend)
     assertEquals(const(Color.Black), derivedSky.fogColor)
+    assertEquals(Sky.None, Sky.None)
+    assertEquals(Sky.Standard.skyColor, Sky(from = Sky.None) {}.skyColor)
+
+    val defaultTerrain = Terrain("dem")
+    assertEquals("dem", defaultTerrain.sourceId)
+    assertEquals(1f, defaultTerrain.exaggeration)
+    val tallTerrain = Terrain("dem") { exaggeration = 2.5f }
+    assertEquals(2.5f, tallTerrain.exaggeration)
+    assertNull(Terrain.None.sourceId)
+    assertFailsWith<IllegalArgumentException> { Terrain("") }
+    assertFailsWith<IllegalArgumentException> { Terrain("dem") { exaggeration = -0.1f } }
+    assertFailsWith<IllegalArgumentException> { Terrain("dem") { exaggeration = Float.NaN } }
+
+    val options = StyleOptions {
+      light = derivedLight
+      sky = Sky.None
+      terrain = Terrain.None
+      globalState = mapOf("theme" to JsonPrimitive("dark"))
+    }
+    assertEquals(derivedLight, options.light)
+    assertEquals(Sky.None, options.sky)
+    assertEquals(Terrain.None, options.terrain)
+    assertEquals(mapOf("theme" to JsonPrimitive("dark")), options.globalState)
+    assertFailsWith<IllegalArgumentException> {
+      StyleOptions { globalState = mapOf("maplibre-compose:reserved" to JsonPrimitive(1)) }
+    }
   }
 }

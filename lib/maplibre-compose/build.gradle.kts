@@ -21,6 +21,22 @@ mavenPublishing {
   }
 }
 
+val styleSpec =
+  configurations.create("styleSpec") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+  }
+
+dependencies {
+  styleSpec(libs.maplibre.styleSpec) { artifact { extension = "json" } }
+}
+
+val generateStyleSpec =
+  tasks.register<GenerateStyleSpecTask>("generateStyleSpec") {
+    specFiles.from(styleSpec)
+    outputDirectory.set(layout.buildDirectory.dir("generated/styleSpec/commonMain/kotlin"))
+  }
+
 kotlin {
   android { namespace = "org.maplibre.compose" }
 
@@ -100,6 +116,10 @@ kotlin {
           optIn("org.maplibre.compose.ExperimentalMaplibreComposeApi")
         }
       }
+
+    commonMain {
+      kotlin.srcDir(generateStyleSpec)
+    }
 
     commonMain.dependencies {
       api(project(":lib:location"))

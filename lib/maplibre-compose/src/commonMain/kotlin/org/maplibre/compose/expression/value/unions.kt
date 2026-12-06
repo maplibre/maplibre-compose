@@ -47,3 +47,9 @@ public sealed interface InterpolatableValue<T> : ExpressionValue
  * @param U the unit type of the numbers. For dimensionless quantities, use `Number`.
  */
 public sealed interface FloatOrVectorValue<@Suppress("unused") out U> : ExpressionValue
+
+/**
+ * Union type for an [Expression] that resolves to either a single color or a list of colors. The
+ * style spec names this type `colorArray`. See [const].
+ */
+public sealed interface ColorOrListValue : ExpressionValue

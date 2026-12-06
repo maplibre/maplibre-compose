@@ -33,6 +33,8 @@ public class StyleGlobalState internal constructor(private val style: MapStyleSt
    *
    * @param value Arrays and objects are stored as data, not evaluated as style expressions.
    *   [JsonNull] restores the style's default for [name], or null when no default exists.
+   * @throws IllegalStateException if [name] is declared by [StyleOptions.globalState] or the map
+   *   state is closed.
    */
   public fun setProperty(name: String, value: JsonElement) {
     require(!name.startsWith(InternalGlobalStatePrefix)) {
@@ -41,7 +43,12 @@ public class StyleGlobalState internal constructor(private val style: MapStyleSt
     style.setGlobalStateProperty(name, value)
   }
 
-  /** Restores [name] to its style default, or null when no default exists. */
+  /**
+   * Restores [name] to its style default, or null when no default exists.
+   *
+   * @throws IllegalStateException if [name] is declared by [StyleOptions.globalState] or the map
+   *   state is closed.
+   */
   public fun resetProperty(name: String) {
     setProperty(name, JsonNull)
   }

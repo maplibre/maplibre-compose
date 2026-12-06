@@ -11,7 +11,7 @@ import org.maplibre.compose.ExperimentalMaplibreComposeApi
  */
 @Immutable
 @JvmInline
-public value class ProjectionType private constructor(override val value: String) :
+public value class ProjectionType internal constructor(override val value: String) :
   EnumValue, ProjectionValue {
   public companion object : EnumType<ProjectionType> {
     /** The Web Mercator projection. */
@@ -24,7 +24,25 @@ public value class ProjectionType private constructor(override val value: String
     /** [VerticalPerspective] below zoom 11, interpolating to [Mercator] by zoom 12. */
     @ExperimentalMaplibreComposeApi public val Globe: ProjectionType = ProjectionType("globe")
 
+    /** The built-in identity projection, passing longitude and latitude through unchanged. */
+    @ExperimentalMaplibreComposeApi public val Identity: ProjectionType = ProjectionType("identity")
+
+    /**
+     * Creates a reference to a registered custom projection by its namespaced [name], such as
+     * `"EPSG:3413"` or `"org.maplibre.planar"`.
+     *
+     * @throws IllegalArgumentException if [name] is blank or does not contain `:` or `.`.
+     */
+    @ExperimentalMaplibreComposeApi
+    public fun custom(name: String): ProjectionType {
+      require(name.isNotBlank() && (':' in name || '.' in name)) {
+        "Custom projection name must be namespaced with ':' or '.', was '$name'"
+      }
+      return ProjectionType(name)
+    }
+
     @OptIn(ExperimentalMaplibreComposeApi::class)
-    public override val entries: List<ProjectionType> = listOf(Mercator, VerticalPerspective, Globe)
+    public override val entries: List<ProjectionType> =
+      listOf(Mercator, VerticalPerspective, Globe, Identity)
   }
 }
