@@ -48,8 +48,7 @@ this guide.
 
 ## 2. Naming
 
-- Name classes with nouns and functions with verbs. Avoid filler words such as
-  `Manager` and `Wrapper`.
+- Name classes with nouns and functions with verbs, avoiding filler words.
   [[3]](https://kotlinlang.org/docs/coding-conventions.html#choose-good-names)
 - Start the name of a composable that remembers and returns a mutable object
   with `remember`.
@@ -70,10 +69,10 @@ this guide.
   [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#BasicComponent-vs-Component)
 - End receiver scope interface names with `Scope`.
 - Name opt-in annotations `<Adjective>MaplibreComposeApi`.
-- Use lowercase, singular package names.
+- Use singular package names.
   [[3]](https://kotlinlang.org/docs/coding-conventions.html#naming-rules)
 - Put internal code in an `.internal` subpackage of the package it supports.
-- Name packages after features. Don't add catch-all packages such as `util`.
+- Name packages after features rather than catch-all buckets.
 
 ```kotlin
 // Do
@@ -499,7 +498,6 @@ public sealed interface MapSnapshotter
   property such as `canOpenLocationServicesSettings`. Otherwise, when a feature
   must stay in common code, reads return an empty result, and writes throw
   `UnsupportedOperationException` or do nothing, as documented.
-- Don't name public packages after platforms or engine bindings.
 - For extra platform arguments, add an overload of a common factory function.
 - In artifacts that only provide a runtime, put public declarations in the
   package of the feature they implement.

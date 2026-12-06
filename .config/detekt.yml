@@ -93,6 +93,12 @@ naming:
     active: true
     excludes: ["**/internal/**"]
     enumEntryPattern: "^(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[A-Z][a-zA-Z0-9]*"
+  ForbiddenClassName:
+    active: true
+    excludes: ["**/internal/**"]
+    forbiddenName:
+      - "Manager"
+      - "Wrapper"
   FunctionNaming:
     active: true
     excludes: ["**/internal/**"]
@@ -126,7 +132,8 @@ naming:
     privateVariablePattern: "^_?(?!^[A-Z]{2})(?!.*[A-Z]{3})(?!.*[A-Z]{2}$)[a-z][a-zA-Z0-9]*"
   PackageNaming:
     active: true
-    packagePattern: '[a-z]+(\.[a-z][a-z0-9]*)*'
+    # Lowercase everywhere; forbid catch-all util and platform/engine names outside .internal (§2, §9).
+    packagePattern: '(?!^(?:(?!\.internal\b).)*\.(?:util|utils|android|apple|ios|macos|desktop|linux|windows|jvm|web|browser|js|wasm|native|ffi)\b)[a-z]+(\.[a-z][a-z0-9]*)*'
 
 style:
   active: true

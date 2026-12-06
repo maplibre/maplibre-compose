@@ -1,6 +1,7 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import org.maplibre.compose.map.LocalDesktopMapPresentationHost
 import org.maplibre.compose.map.MapPresentationOwnerToken
 import org.maplibre.compose.map.MapState
@@ -16,6 +17,7 @@ internal class ReferenceIdentityKey(private val value: Any) {
 private object NoDesktopMapPresentationHost
 
 @Composable
+@ReadOnlyComposable
 internal actual fun mapPresentationHostIdentity(): Any =
   (LocalMapHostFactory.current ?: LocalDesktopMapPresentationHost.current)?.let(
     ::ReferenceIdentityKey,

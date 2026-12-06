@@ -3,6 +3,7 @@ package org.maplibre.compose.map.internal
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
@@ -11,7 +12,7 @@ import org.maplibre.compose.map.MapPresentationOwnerToken
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMapView
 
-@Composable internal actual fun mapPresentationHostIdentity(): Any = Unit
+@Composable @ReadOnlyComposable internal actual fun mapPresentationHostIdentity(): Any = Unit
 
 @Composable
 internal actual fun rememberComposeMapPresentation(
