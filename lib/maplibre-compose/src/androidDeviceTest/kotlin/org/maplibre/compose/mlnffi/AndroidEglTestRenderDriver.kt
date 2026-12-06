@@ -13,6 +13,9 @@ import java.nio.ByteOrder
 import kotlin.coroutines.EmptyCoroutineContext
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.testing.RgbaPixel
+import org.maplibre.nativeffi.EglContextDescriptor
+import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.OpenGlContextDescriptor
 
 /** Deterministic offscreen GLES host for the shared real-map test corpus. */
 internal class AndroidEglTestRenderDriver
@@ -69,13 +72,15 @@ private constructor(
         target =
           OpenGlSurfaceTarget(
             context =
-              EglContextHandles(
-                display = NativeHandle(display.nativeHandle),
-                config = NativeHandle(config.nativeHandle),
-                shareContext = NativeHandle(context.nativeHandle),
-                getProcAddress = NativeHandle(0L),
+              OpenGlContextDescriptor.Egl(
+                EglContextDescriptor(
+                  display = NativePointer.ofAddress(display.nativeHandle),
+                  config = NativePointer.ofAddress(config.nativeHandle),
+                  shareContext = NativePointer.ofAddress(context.nativeHandle),
+                  getProcAddress = NativePointer.NULL_POINTER,
+                ),
               ),
-            surface = NativeHandle(surface.nativeHandle),
+            surface = NativePointer.ofAddress(surface.nativeHandle),
             extent = extent,
             generation = generation,
           ),

@@ -26,7 +26,6 @@ import org.lwjgl.opengl.GL11.glTexParameteri
 import org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
-import org.maplibre.compose.mlnffi.TextureOrigin
 
 internal class WindowsWglImportedTexture
 private constructor(
@@ -40,11 +39,9 @@ private constructor(
 
   override fun target(generation: Long): OpenGlTextureTarget =
     OpenGlTextureTarget(
-      context = context.handles,
+      context = context.descriptor,
       textureName = textureName,
       textureTarget = GL_TEXTURE_2D,
-      format = GL_RGBA8,
-      origin = TextureOrigin.BottomLeft,
       makeContextCurrent = { context.makeCurrent() },
       extent = extent,
       generation = generation,

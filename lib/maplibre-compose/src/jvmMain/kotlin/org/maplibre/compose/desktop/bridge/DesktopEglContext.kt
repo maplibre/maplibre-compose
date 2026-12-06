@@ -38,9 +38,10 @@ import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GLCapabilities
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.NULL
-import org.maplibre.compose.mlnffi.EglContextHandles
 import org.maplibre.compose.mlnffi.MlnFfiHostException
-import org.maplibre.compose.mlnffi.NativeHandle
+import org.maplibre.nativeffi.EglContextDescriptor
+import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.OpenGlContextDescriptor
 
 /**
  * Owns a Linux EGL pbuffer and desktop OpenGL share context. Displays are shared with other maps
@@ -55,13 +56,15 @@ internal class DesktopEglContext private constructor(private val requiredDeviceU
   private var glCapabilities: GLCapabilities? = null
   private var eglGetProcAddress = NULL
 
-  val handles: EglContextHandles
+  val descriptor: OpenGlContextDescriptor
     get() =
-      EglContextHandles(
-        display = NativeHandle(display),
-        config = NativeHandle(config),
-        shareContext = NativeHandle(shareContext),
-        getProcAddress = NativeHandle(eglGetProcAddress),
+      OpenGlContextDescriptor.Egl(
+        EglContextDescriptor(
+          display = NativePointer.ofAddress(display),
+          config = NativePointer.ofAddress(config),
+          shareContext = NativePointer.ofAddress(shareContext),
+          getProcAddress = NativePointer.ofAddress(eglGetProcAddress),
+        ),
       )
 
   fun makeCurrent() {

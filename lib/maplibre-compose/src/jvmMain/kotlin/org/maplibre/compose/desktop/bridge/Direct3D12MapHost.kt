@@ -31,7 +31,6 @@ import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
 import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureOrigin
 import org.maplibre.compose.mlnffi.TextureRingTarget
 
 internal const val DXGI_FORMAT_B8G8R8A8_UNORM: Int = 87
@@ -45,8 +44,6 @@ internal data class Direct3DTextureTarget(
   val format: Int = DXGI_FORMAT_B8G8R8A8_UNORM,
   /** How Skia should interpret [format]. */
   val colorFormat: SurfaceColorFormat = SurfaceColorFormat.BGRA_8888,
-  /** Row order of [texture]. */
-  val origin: TextureOrigin = TextureOrigin.TopLeft,
   /** The size [texture] was allocated at. */
   val extent: MapExtent,
   /**
@@ -70,7 +67,7 @@ internal class Direct3D12MapHost(
     RenderBackendPair(producer, ComposeRenderBackend.Direct3D12),
     "maplibre-windows-map-renderer",
   ) {
-  private val presenter = SkiaTexturePresenter(Direct3DTextureWrapper)
+  private val presenter = SkiaTexturePresenter(Direct3DTextureWrapper, producer.surfaceOrigin)
   private val deviceChange =
     DeviceChangeRecovery<NativeHandle>(
       "Compose changed Direct3D devices; recreating the map renderer",
@@ -188,9 +185,6 @@ internal class Direct3D12MapHost(
       colorFormat =
         if (producer == MapRenderBackend.OpenGl) SurfaceColorFormat.RGBA_8888
         else SurfaceColorFormat.BGRA_8888,
-      origin =
-        if (producer == MapRenderBackend.OpenGl) TextureOrigin.BottomLeft
-        else TextureOrigin.TopLeft,
       extent = extent,
       generation = generation,
     )

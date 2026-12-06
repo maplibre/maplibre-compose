@@ -3,6 +3,9 @@ package org.maplibre.compose.mlnffi
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.roundToInt
 import org.maplibre.compose.map.MapExtent
+import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.VulkanBorrowedTexture
+import org.maplibre.nativeffi.VulkanContextDescriptor
 
 /**
  * An in-memory [MlnFfiMapHost] that produces frames without a GPU, recording every call it
@@ -123,19 +126,22 @@ internal class FakeMlnFfiMapHost(
         target =
           VulkanImageTarget(
             context =
-              VulkanContextHandles(
-                instance = NativeHandle(1),
-                physicalDevice = NativeHandle(2),
-                device = NativeHandle(3),
-                graphicsQueue = NativeHandle(4),
-                graphicsQueueFamilyIndex = 0,
-                getInstanceProcAddr = NativeHandle(5),
-                getDeviceProcAddr = NativeHandle(6),
+              VulkanContextDescriptor(
+                instance = NativePointer.ofAddress(1),
+                physicalDevice = NativePointer.ofAddress(2),
+                device = NativePointer.ofAddress(3),
+                graphicsQueue = NativePointer.ofAddress(4),
+                graphicsQueueFamilyIndex = 0u,
+                getInstanceProcAddr = NativePointer.ofAddress(5),
+                getDeviceProcAddr = NativePointer.ofAddress(6),
               ),
-            image = NativeHandle(100 + generation),
-            imageView = NativeHandle(200 + generation),
-            format = 37,
-            finalLayout = 1,
+            texture =
+              VulkanBorrowedTexture(
+                image = (100 + generation).toULong(),
+                imageView = (200 + generation).toULong(),
+              ),
+            format = 37u,
+            finalLayout = 1u,
             extent = extent,
             generation = generation,
           ),

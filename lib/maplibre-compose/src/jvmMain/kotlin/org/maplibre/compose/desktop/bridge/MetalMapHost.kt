@@ -16,8 +16,8 @@ import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
 import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureOrigin
 import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.nativeffi.NativePointer
 
 /** MapLibre renders with Metal into a ring of textures that Compose draws with Metal. */
 internal class MetalMapHost(presentationHost: MetalPresentationHost) :
@@ -26,7 +26,8 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal),
     "maplibre-metal-host-renderer",
   ) {
-  private val presenter = SkiaTexturePresenter(MetalTextureWrapper)
+  private val presenter =
+    SkiaTexturePresenter(MetalTextureWrapper, MapRenderBackend.Metal.surfaceOrigin)
 
   /** `MTLTexture`s from [release], waiting for the GPU thread to drop their Skia wrappers. */
   private val pendingMetalDisposals = ConcurrentLinkedQueue<Long>()
@@ -65,10 +66,8 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     return TextureRingTarget(
       textures.map { texture ->
         MetalTextureTarget(
-          device,
-          texture,
-          MetalTexture.pixelFormat(texture.address),
-          TextureOrigin.TopLeft,
+          NativePointer.ofAddress(device.address),
+          NativePointer.ofAddress(texture.address),
           extent,
           generation,
         )
@@ -86,7 +85,7 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     generation: Long,
     destination: MlnFfiMapDestination,
   ): Boolean {
-    disposePendingMetalTextures(keepAlive = texture.metalTextures().mapTo(HashSet()) { it.address })
+    disposePendingMetalTextures(keepAlive = texture.metalTextures().toHashSet())
     return presenter.draw(
       scope,
       context.skiaContext,
@@ -99,11 +98,14 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
   /** Hands a ring back once nothing will render into it again. Safe from any thread. */
   override fun release(texture: TextureRingTarget) {
     for (metalTexture in texture.metalTextures()) {
-      if (!metalTexture.isNull) pendingMetalDisposals.add(metalTexture.address)
+      if (metalTexture != 0L) pendingMetalDisposals.add(metalTexture)
     }
   }
 
-  private fun TextureRingTarget.metalTextures() = slots.map { (it as MetalTextureTarget).texture }
+  /** The `MTLTexture` address of each slot. */
+  private fun TextureRingTarget.metalTextures() = slots.map {
+    (it as MetalTextureTarget).texture.address
+  }
 
   /**
    * Frees pending textures, except those of the ring the caller is about to draw: a ring handed
@@ -193,9 +195,4 @@ internal object MetalTexture {
   fun dispose(texture: Long) {
     ObjectiveC.autoreleasePool().use { ObjectiveC.release(texture) }
   }
-
-  fun pixelFormat(texture: Long): Long =
-    ObjectiveC.autoreleasePool().use {
-      if (texture == 0L) 0L else ObjectiveC.sendLong(texture, "pixelFormat")
-    }
 }

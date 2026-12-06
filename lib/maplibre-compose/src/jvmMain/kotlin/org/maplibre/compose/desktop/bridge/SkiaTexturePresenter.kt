@@ -12,11 +12,12 @@ import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Surface
 import org.jetbrains.skia.SurfaceColorFormat
+import org.jetbrains.skia.SurfaceOrigin
 import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MetalTextureTarget
 import org.maplibre.compose.mlnffi.MlnFfiHostException
 import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.TextureOrigin
 
 /**
  * Draws the textures MapLibre renders into the Compose scene. Each texture is wrapped once as a
@@ -25,7 +26,11 @@ import org.maplibre.compose.mlnffi.TextureOrigin
  * Every call must hold the host's exclusive access to Compose's Skia context, freeing included.
  * With OpenGL, that context must also be current.
  */
-internal class SkiaTexturePresenter<T>(private val wrapper: SkiaTextureWrapper<T>) {
+internal class SkiaTexturePresenter<T>(
+  private val wrapper: SkiaTextureWrapper<T>,
+  /** Row order of every texture this presenter draws. */
+  private val origin: SurfaceOrigin,
+) {
   private val presenters = mutableMapOf<Long, TexturePresenter>()
 
   fun draw(
@@ -126,7 +131,7 @@ internal class SkiaTexturePresenter<T>(private val wrapper: SkiaTextureWrapper<T
       return Surface.makeFromBackendRenderTarget(
           context = context,
           rt = nextRenderTarget.renderTarget,
-          origin = nextLayout.origin.toSkiaOrigin(),
+          origin = origin,
           colorFormat = nextLayout.colorFormat,
           colorSpace = null,
           surfaceProps = null,
@@ -179,15 +184,20 @@ internal data class SkiaTextureLayout(
   val height: Int,
   /** Must match the texture's pixel format; a mismatch silently swaps channels. */
   val colorFormat: SurfaceColorFormat,
-  val origin: TextureOrigin,
 ) {
   /** A texture allocated at [extent]'s physical size. */
   constructor(
     extent: MapExtent,
     colorFormat: SurfaceColorFormat,
-    origin: TextureOrigin,
-  ) : this(extent.physicalWidth, extent.physicalHeight, colorFormat, origin)
+  ) : this(extent.physicalWidth, extent.physicalHeight, colorFormat)
 }
+
+/**
+ * The row order of textures that MapLibre renders with this backend: OpenGL writes the bottom row
+ * first.
+ */
+internal val MapRenderBackend.surfaceOrigin: SurfaceOrigin
+  get() = if (this == MapRenderBackend.OpenGl) SurfaceOrigin.BOTTOM_LEFT else SurfaceOrigin.TOP_LEFT
 
 /**
  * A Skia render target over a texture, plus whatever the wrapper made to create it.
@@ -217,7 +227,7 @@ internal object MetalTextureWrapper : SkiaTextureWrapper<MetalTextureTarget> {
 
   // The host allocates BGRA8Unorm; anything else here silently swaps channels rather than erroring.
   override fun layout(target: MetalTextureTarget) =
-    SkiaTextureLayout(target.extent, SurfaceColorFormat.BGRA_8888, target.origin)
+    SkiaTextureLayout(target.extent, SurfaceColorFormat.BGRA_8888)
 
   override fun wrap(target: MetalTextureTarget, layout: SkiaTextureLayout) =
     WrappedRenderTarget(
@@ -235,7 +245,7 @@ internal object Direct3DTextureWrapper : SkiaTextureWrapper<Direct3DTextureTarge
   override fun key(target: Direct3DTextureTarget): Long = target.texture.address
 
   override fun layout(target: Direct3DTextureTarget) =
-    SkiaTextureLayout(target.extent, target.colorFormat, target.origin)
+    SkiaTextureLayout(target.extent, target.colorFormat)
 
   override fun wrap(target: Direct3DTextureTarget, layout: SkiaTextureLayout) =
     WrappedRenderTarget(

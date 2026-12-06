@@ -18,6 +18,9 @@ import org.lwjgl.opengl.GL30.glFramebufferTexture2D
 import org.lwjgl.opengl.GL30.glGenFramebuffers
 import org.lwjgl.opengl.GL30.glGetInteger
 import org.maplibre.compose.mlnffi.OpenGlTextureTarget
+import org.maplibre.nativeffi.EglContextDescriptor
+import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.OpenGlContextDescriptor
 
 /**
  * Wraps an OpenGL texture for [SkiaTexturePresenter] by attaching it to a framebuffer Skia renders
@@ -27,7 +30,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
   override fun key(target: OpenGlTextureTarget): Long = target.textureName.toLong()
 
   override fun layout(target: OpenGlTextureTarget) =
-    SkiaTextureLayout(target.extent, SurfaceColorFormat.RGBA_8888, target.origin)
+    SkiaTextureLayout(target.extent, SurfaceColorFormat.RGBA_8888)
 
   override fun wrap(target: OpenGlTextureTarget, layout: SkiaTextureLayout): WrappedRenderTarget {
     val framebuffer = createFramebuffer(target)
@@ -143,6 +146,20 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
     }
   }
 }
+
+/**
+ * The context of a texture that only Compose draws from. Its handles are zero since Compose's own
+ * context is already current.
+ */
+internal val ComposeOpenGlContext: OpenGlContextDescriptor =
+  OpenGlContextDescriptor.Egl(
+    EglContextDescriptor(
+      NativePointer.NULL_POINTER,
+      NativePointer.NULL_POINTER,
+      NativePointer.NULL_POINTER,
+      NativePointer.NULL_POINTER,
+    ),
+  )
 
 internal fun ensureCapabilities() =
   runCatching { GL.getCapabilities() }.getOrNull() ?: GL.createCapabilities()
