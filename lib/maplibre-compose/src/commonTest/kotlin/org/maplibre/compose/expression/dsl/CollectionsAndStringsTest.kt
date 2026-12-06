@@ -70,7 +70,7 @@ class CollectionsAndStringsTest {
     assertEquals("""["at",0,["split",$nameJson,";"]]""", styleJson(firstPart))
     val rejoined: Expression<StringValue> = name.split(const(";")).slice(0, 2).join(" / ")
     assertEquals("""["join",["slice",["split",$nameJson,";"],0,2]," / "]""", styleJson(rejoined))
-    assertEquals("""["is-supported-script",$nameJson]""", styleJson(name.isScriptSupported()))
+    assertEquals("""["is-supported-script",$nameJson]""", styleJson(name.isSupportedScript()))
     assertEquals(
       """["resolved-locale",["collator",{"locale":"fr"}]]""",
       styleJson(resolvedLocale(collator(locale = "fr"))),
@@ -114,7 +114,7 @@ class CollectionsAndStringsTest {
         span(name, textSize = const(1.25.em), textColor = const(Color.Red)),
         span(" ", textFont = listOf("Noto Sans Bold")),
         span(image("star")),
-        span(feature["rank"].asNumber().formatToString(locale = "en", maxFractionDigits = 0)),
+        span(feature["rank"].asNumber().numberFormat(locale = "en", maxFractionDigits = 0)),
       )
     assertEquals(
       """["format",$nameJson,{"text-color":"rgba(255, 0, 0, 1)","font-scale":20},""" +
@@ -129,7 +129,7 @@ class CollectionsAndStringsTest {
     val price: Expression<StringValue> =
       feature["price"]
         .asNumber()
-        .formatToString(
+        .numberFormat(
           locale = feature["lang"].asString(),
           currency = const("EUR"),
           minFractionDigits = const(2),
@@ -143,9 +143,9 @@ class CollectionsAndStringsTest {
     )
     assertEquals(
       """["number-format",["zoom"],{"locale":"en"}]""",
-      styleJson(zoom().formatToString(locale = "en")),
+      styleJson(zoom().numberFormat(locale = "en")),
     )
-    assertEquals("""["number-format",["zoom"],{}]""", styleJson(zoom().formatToString()))
+    assertEquals("""["number-format",["zoom"],{}]""", styleJson(zoom().numberFormat()))
     assertEquals("""["resolved-locale",["collator",{}]]""", styleJson(resolvedLocale(collator())))
   }
 
@@ -173,12 +173,12 @@ class CollectionsAndStringsTest {
 
   @Test
   fun colours_are_built_from_and_broken_into_components() {
-    val opaque: Expression<ColorValue> = rgbColor(const(255), const(0), const(0))
+    val opaque: Expression<ColorValue> = rgb(const(255), const(0), const(0))
     assertEquals("""["rgb",255,0,0]""", styleJson(opaque))
     val fading: Expression<ColorValue> =
-      rgbColor(const(255), const(0), const(0), alpha = zoom() / const(22f))
+      rgba(const(255), const(0), const(0), alpha = zoom() / const(22f))
     assertEquals("""["rgba",255,0,0,["/",["zoom"],22]]""", styleJson(fading))
-    val components: Expression<VectorValue<Number>> = const(Color.Red).toRgbaComponents()
+    val components: Expression<VectorValue<Number>> = const(Color.Red).toRgba()
     assertEquals(
       """["<",["at",3,["to-rgba","rgba(255, 0, 0, 1)"]],0.5]""",
       styleJson(components[3] lt const(0.5f)),

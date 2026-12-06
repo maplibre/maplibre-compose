@@ -12,10 +12,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.asBoolean
-import org.maplibre.compose.expression.dsl.condition
+import org.maplibre.compose.expression.dsl.branch
+import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.feature
-import org.maplibre.compose.expression.dsl.switch
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.layer.asLayerProperty
 import org.maplibre.compose.style.BaseStyle
@@ -53,11 +53,8 @@ class FeatureStateTest {
       layer.paint("circle-radius", const(48.dp).asLayerProperty())
       layer.paint(
         "circle-color",
-        switch(
-            condition(
-              feature.state("selected").asBoolean(const(false)),
-              const(Color.Red),
-            ),
+        case(
+            branch(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
             fallback = const(Color.Blue),
           )
           .asLayerProperty(),

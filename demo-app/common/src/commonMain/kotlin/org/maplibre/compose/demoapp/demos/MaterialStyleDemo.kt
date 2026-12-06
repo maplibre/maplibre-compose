@@ -32,7 +32,8 @@ import org.maplibre.compose.expression.dsl.all
 import org.maplibre.compose.expression.dsl.any
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.asString
-import org.maplibre.compose.expression.dsl.condition
+import org.maplibre.compose.expression.dsl.branch
+import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.contains
 import org.maplibre.compose.expression.dsl.eq
@@ -42,7 +43,6 @@ import org.maplibre.compose.expression.dsl.interpolate
 import org.maplibre.compose.expression.dsl.linear
 import org.maplibre.compose.expression.dsl.lte
 import org.maplibre.compose.expression.dsl.not
-import org.maplibre.compose.expression.dsl.switch
 import org.maplibre.compose.expression.dsl.zoom
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.DpValue
@@ -459,8 +459,8 @@ object MaterialStyleDemo : Demo {
       sortKey = feature["min_zoom"].asNumber()
       textField = label
       textFont =
-        switch(
-          condition(feature["min_zoom"].asNumber() lte const(5f), medium),
+        case(
+          branch(feature["min_zoom"].asNumber() lte const(5f), medium),
           fallback = regular,
         )
       textSize =

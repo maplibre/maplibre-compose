@@ -425,7 +425,7 @@ public final class org/maplibre/compose/expression/dsl/CallKt {
 	public static final fun verbatim (Lkotlinx/serialization/json/JsonElement;)Lorg/maplibre/compose/expression/CallArgument;
 }
 
-public final class org/maplibre/compose/expression/dsl/Case {
+public final class org/maplibre/compose/expression/dsl/CaseBranch {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -456,29 +456,24 @@ public final class org/maplibre/compose/expression/dsl/CollectionsKt {
 }
 
 public final class org/maplibre/compose/expression/dsl/ColorKt {
-	public static final fun rgbColor (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static synthetic fun rgbColor$default (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun toRgbaComponents (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-}
-
-public final class org/maplibre/compose/expression/dsl/Condition {
-	public static final field $stable I
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+	public static final fun rgb (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun rgba (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun toRgba (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 }
 
 public final class org/maplibre/compose/expression/dsl/DecisionKt {
 	public static final fun all ([Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun and (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun any ([Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun case (Ljava/lang/Number;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/Case;
-	public static final fun case (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/Case;
-	public static final fun case (Lorg/maplibre/compose/expression/value/EnumValue;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/Case;
+	public static final fun branch (Ljava/lang/Number;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
+	public static final fun branch (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
+	public static final fun branch (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/CaseBranch;
+	public static final fun branch (Lorg/maplibre/compose/expression/value/EnumValue;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
+	public static final fun case (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun case ([Lorg/maplibre/compose/expression/dsl/CaseBranch;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun coalesce ([Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun coalesce ([Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun condition (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/Condition;
-	public static final fun enumsCase (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/Case;
+	public static final fun enumsBranch (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
 	public static final fun eq (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun eq (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun gt (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
@@ -489,18 +484,16 @@ public final class org/maplibre/compose/expression/dsl/DecisionKt {
 	public static final fun lt (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun lte (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun lte (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun match (Lorg/maplibre/compose/expression/Expression;Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun match (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/dsl/MatchBranch;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun matchAny (Lorg/maplibre/compose/expression/Expression;Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun matchAny (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/dsl/MatchBranch;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun neq (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun neq (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun notOperator (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun numbersCase (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/Case;
+	public static final fun numbersBranch (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
 	public static final fun or (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun stringsCase (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/Case;
-	public static final fun switch (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun switch (Lorg/maplibre/compose/expression/Expression;Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun switch (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/dsl/Case;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun switch ([Lorg/maplibre/compose/expression/dsl/Condition;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun switchAny (Lorg/maplibre/compose/expression/Expression;Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun switchAny (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/dsl/Case;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun stringsBranch (Ljava/util/List;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/dsl/MatchBranch;
 }
 
 public final class org/maplibre/compose/expression/dsl/Feature {
@@ -598,6 +591,13 @@ public final class org/maplibre/compose/expression/dsl/LiteralsKt {
 	public static final fun textVariableAnchorOffset ([Lkotlin/Pair;)Lorg/maplibre/compose/expression/Expression;
 }
 
+public final class org/maplibre/compose/expression/dsl/MatchBranch {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class org/maplibre/compose/expression/dsl/MathKt {
 	public static final fun abs (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun acos (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
@@ -653,7 +653,7 @@ public final class org/maplibre/compose/expression/dsl/StringKt {
 	public static synthetic fun indexOfString$default (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
 	public static synthetic fun indexOfString$default (Lorg/maplibre/compose/expression/Expression;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
 	public static synthetic fun indexOfString$default (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun isScriptSupported (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun isSupportedScript (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun lengthOfString (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun lowercase (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun resolvedLocale (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
@@ -689,36 +689,22 @@ public final class org/maplibre/compose/expression/dsl/TypesKt {
 	public static final fun convertToColor (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun convertToNumber (Lorg/maplibre/compose/expression/Expression;[Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun convertToString (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun formatToString (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun formatToString (Lorg/maplibre/compose/expression/Expression;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun formatToString (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
-	public static synthetic fun formatToString$default (Lorg/maplibre/compose/expression/Expression;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
-	public static synthetic fun formatToString$default (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun getDp (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun getEm (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun getMeters (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun getMilliseconds (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun getSeconds (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun getSp (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun numberFormat (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun numberFormat (Lorg/maplibre/compose/expression/Expression;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun numberFormat (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static synthetic fun numberFormat$default (Lorg/maplibre/compose/expression/Expression;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
+	public static synthetic fun numberFormat$default (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;ILjava/lang/Object;)Lorg/maplibre/compose/expression/Expression;
 	public static final fun type (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
 }
 
-public final class org/maplibre/compose/expression/dsl/Variable {
-	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/expression/dsl/Variable;
-	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
-	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
-	public final fun getName ()Ljava/lang/String;
-	public fun hashCode ()I
-	public static fun hashCode-impl (Ljava/lang/String;)I
-	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()Ljava/lang/String;
-}
-
 public final class org/maplibre/compose/expression/dsl/VariablesKt {
-	public static final fun use-LmGLi6g (Ljava/lang/String;)Lorg/maplibre/compose/expression/Expression;
-	public static final fun withVariable (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lkotlin/jvm/functions/Function1;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun let (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lkotlin/jvm/functions/Function1;)Lorg/maplibre/compose/expression/Expression;
 }
 
 public abstract interface class org/maplibre/compose/expression/value/AlternatingListValue : org/maplibre/compose/expression/value/ListValue {
