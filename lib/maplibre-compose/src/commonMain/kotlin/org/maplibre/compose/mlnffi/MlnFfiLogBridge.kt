@@ -42,7 +42,7 @@ internal object MlnFfiLogBridge {
       level = severity.toMapLogLevel(),
       throwable = null,
       message = { if (code >= 0) "$message (code $code)" else message },
-      source = MapLogSource.NativeEngine,
+      source = MapLogSource.Engine,
       category = event.categoryName(),
     )
   }

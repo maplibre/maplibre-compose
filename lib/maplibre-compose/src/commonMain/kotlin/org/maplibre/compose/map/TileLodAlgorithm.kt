@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import org.maplibre.nativeffi.MapTileOptions as TileOptions
 import org.maplibre.nativeffi.TileLodMode as FfiTileLodMode
 
-/** A MapLibre Native tile-detail algorithm and its tuning parameters. */
+/** A MapLibre tile-detail algorithm and its tuning parameters. */
 @Immutable
 public abstract class TileLodAlgorithm private constructor() {
   internal abstract fun toFfi(): TileOptions
@@ -63,7 +63,7 @@ public abstract class TileLodAlgorithm private constructor() {
     }
 
     public companion object {
-      /** The screen-centre algorithm with MapLibre Native's default settings. */
+      /** The screen-centre algorithm with MapLibre's default settings. */
       public val Standard: ScreenCenter = ScreenCenter(3.0, 1.0, 60.0, 0.0)
     }
 
@@ -120,7 +120,7 @@ public abstract class TileLodAlgorithm private constructor() {
     }
 
     public companion object {
-      /** The camera-distance algorithm with MapLibre Native's default settings. */
+      /** The camera-distance algorithm with MapLibre's default settings. */
       public val Standard: CameraDistance = CameraDistance(1.0, 60.0, 0.0)
     }
 

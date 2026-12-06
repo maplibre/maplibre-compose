@@ -13,13 +13,13 @@ import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.util.DelicateMaplibreComposeApi
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
-class PlatformMapAccessTest {
+class MapHandleAccessTest {
   @Test
   fun access_waits_for_the_presented_map() = runMapTest {
     val fixture = BridgeMapFixture.create(present = false)
     try {
       val state = fixture.state
-      val access = async(start = CoroutineStart.UNDISPATCHED) { state.withPlatformMap { map } }
+      val access = async(start = CoroutineStart.UNDISPATCHED) { state.withMapHandle { map } }
       assertFalse(access.isCompleted)
       val next = state.reservePresentation()
       fixture.session.beginPresentationAttachment()

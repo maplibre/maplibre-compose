@@ -59,7 +59,6 @@ import org.maplibre.compose.material3.generated.offline_pack_pause
 import org.maplibre.compose.material3.generated.offline_pack_paused
 import org.maplibre.compose.material3.generated.offline_pack_paused_status
 import org.maplibre.compose.material3.generated.offline_pack_resume
-import org.maplibre.compose.material3.generated.offline_pack_tile_limit_exceeded
 import org.maplibre.compose.material3.generated.offline_pack_unknown_status
 import org.maplibre.compose.material3.generated.offline_pack_update
 import org.maplibre.compose.material3.generated.offline_pack_warning
@@ -210,7 +209,7 @@ public object OfflinePackListItemDefaults {
             else -> warningIcon
           }
         is DownloadProgress.Error -> errorIcon
-        // TileLimitExceeded, NotReported, and any case this version does not name.
+        // NotReported, and any case this version does not name.
         else -> warningIcon
       }
     AnimatedContent(icon) { icon -> icon() }
@@ -231,7 +230,7 @@ public object OfflinePackListItemDefaults {
   }
 
   /**
-   * Displays the pack's download status and size, or its error or tile limit status.
+   * Displays the pack's download status and size, or its error.
    *
    * @param unknownContent Shows progress that is not reported yet, and a status or progress that
    *   this version does not name.
@@ -251,9 +250,6 @@ public object OfflinePackListItemDefaults {
     errorContent: @Composable (DownloadProgress.Error) -> Unit = {
       Text(stringResource(Res.string.offline_pack_error_status, it.message))
     },
-    tileLimitExceededContent: @Composable (DownloadProgress.TileLimitExceeded) -> Unit = {
-      Text(stringResource(Res.string.offline_pack_tile_limit_exceeded, it.limit))
-    },
     unknownContent: @Composable (DownloadProgress.NotReported) -> Unit = {
       Text(stringResource(Res.string.offline_pack_unknown_status))
     },
@@ -267,7 +263,6 @@ public object OfflinePackListItemDefaults {
           else -> unknownContent(DownloadProgress.NotReported)
         }
       is DownloadProgress.Error -> errorContent(progress)
-      is DownloadProgress.TileLimitExceeded -> tileLimitExceededContent(progress)
       is DownloadProgress.NotReported -> unknownContent(progress)
       else -> unknownContent(DownloadProgress.NotReported)
     }

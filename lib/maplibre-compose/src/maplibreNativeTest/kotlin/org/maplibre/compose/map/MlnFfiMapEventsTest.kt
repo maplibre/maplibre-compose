@@ -2,7 +2,6 @@ package org.maplibre.compose.map
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -44,7 +43,7 @@ class MlnFfiMapEventsTest {
         )
         .toMapEvent()
 
-    val stats = (event as MapEvent.FrameRendered).stats!!
+    val stats = (event as MapEvent.FrameRendered).stats
     assertEquals(RenderStats.Mode.Full, stats.mode)
     assertTrue(stats.needsRepaint)
     assertTrue(!stats.placementChanged)
@@ -53,6 +52,11 @@ class MlnFfiMapEventsTest {
     assertEquals(3L, stats.frameCount)
     assertEquals(4L, stats.drawCallCount)
     assertEquals(5L, stats.totalDrawCallCount)
+  }
+
+  @Test
+  fun a_finished_frame_without_render_stats_translates_to_nothing() {
+    assertNull(runtimeEvent(RuntimeEventType.MAP_RENDER_FRAME_FINISHED).toMapEvent())
   }
 
   @Test
@@ -107,7 +111,7 @@ class MlnFfiMapEventsTest {
             ),
           ),
       )
-    return assertNotNull((event.toMapEvent() as MapEvent.FrameRendered).stats)
+    return (event.toMapEvent() as MapEvent.FrameRendered).stats
   }
 
   private fun runtimeEvent(

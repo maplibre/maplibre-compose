@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.UriHandler
  * @return `false` if given [uri] is invalid and/or can't be handled by the system (e.g. if no
  *   browser is installed).
  */
-public fun UriHandler.tryOpenUri(uri: String): Boolean =
+internal fun UriHandler.tryOpenUri(uri: String): Boolean =
   try {
     openUri(uri)
     true

@@ -1051,10 +1051,10 @@ internal class MlnFfiMapSession(
   }
 
   @OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
-  internal fun <T> withPlatformMap(block: PlatformMapScope.() -> T): T {
+  internal fun <T> withMapHandle(block: MapHandleScope.() -> T): T {
     check(!isClosing) { "The map state is closed" }
     val map = checkNotNull(map) { "The presented map does not exist" }
-    val result = PlatformMapScope(map).block()
+    val result = MapHandleScope(map).block()
     // The block's commands run later. The snapshot reflects them once a later query completes, so
     // the viewport refreshes then, in case they changed the transform without a camera event.
     owner.inEventOrder(map.getCamera()).invokeOnCompletion { error ->

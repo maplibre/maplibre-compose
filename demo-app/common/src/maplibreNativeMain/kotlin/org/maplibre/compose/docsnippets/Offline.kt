@@ -95,7 +95,6 @@ fun PackProgress(pack: OfflinePack) {
       }
     }
     is DownloadProgress.Error -> Text("Download failed: ${current.message}")
-    is DownloadProgress.TileLimitExceeded -> Text("Too many tiles; the limit is ${current.limit}")
     else -> Text("Waiting for status")
   }
 }

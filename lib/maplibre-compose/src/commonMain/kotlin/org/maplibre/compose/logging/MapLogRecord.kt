@@ -1,12 +1,12 @@
 package org.maplibre.compose.logging
 
 /**
- * One diagnostic message from the library or a map engine.
+ * One diagnostic message from the library or the MapLibre engine.
  *
  * @property level The severity of the message.
  * @property source The component that reported the message.
- * @property category The engine's category when it reports one, such as a MapLibre Native event
- *   name like `HttpRequest`.
+ * @property category The engine's category when it reports one, such as the event name
+ *   `HttpRequest`.
  * @property message The text of the message.
  * @property throwable The exception that the message concerns, when there is one.
  */

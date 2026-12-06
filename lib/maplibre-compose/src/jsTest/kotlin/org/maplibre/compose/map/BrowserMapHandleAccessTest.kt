@@ -19,7 +19,7 @@ import org.maplibre.compose.testing.WebMlnFfiMapFixture
 import org.maplibre.compose.testing.declare
 import org.maplibre.compose.testing.runMapTest
 
-class BrowserPlatformMapAccessTest {
+class BrowserMapHandleAccessTest {
   @Test
   fun web_access_cancels_when_state_closes_before_attachment(): MapTestResult = runMapTest {
     val runtime = createMapRuntime()
@@ -28,7 +28,7 @@ class BrowserPlatformMapAccessTest {
       supervisorScope {
         val access =
           async(start = CoroutineStart.UNDISPATCHED) {
-            state.withPlatformMap { map.getCamera() }
+            state.withMapHandle { map.getCamera() }
           }
         assertNull(state.currentMapAttachment)
         state.close()
@@ -46,7 +46,7 @@ class BrowserPlatformMapAccessTest {
     try {
       fixture.awaitMapReady()
 
-      val camera = fixture.state.withPlatformMap { map.getCamera() }.await().camera
+      val camera = fixture.state.withMapHandle { map.getCamera() }.await().camera
 
       assertEquals(0.0, camera.zoom, 0.01)
       assertTrue(fixture.state.currentMapAttachment?.isValid == true)
@@ -61,7 +61,7 @@ class BrowserPlatformMapAccessTest {
     try {
       fixture.loadStyle(BaseStyle.Empty)
       fixture.state
-        .withPlatformMap {
+        .withMapHandle {
           map.addStyleLayerJson("""{"id":"raw-bg","type":"background"}""", null)
         }
         .await()
@@ -76,7 +76,7 @@ class BrowserPlatformMapAccessTest {
       // A layer added through the platform map is not reflected in the published layers.
       assertEquals(listOf("above"), fixture.state.style.layers.map { it.id })
       assertTrue(fixture.state.style.sources["points"]?.asMutable != null)
-      val order = fixture.state.withPlatformMap { map.listStyleLayers() }.await().map { it.id }
+      val order = fixture.state.withMapHandle { map.listStyleLayers() }.await().map { it.id }
       assertEquals(listOf("raw-bg", "above"), order)
     } finally {
       fixture.close()
@@ -91,7 +91,7 @@ class BrowserPlatformMapAccessTest {
       supervisorScope {
         val access =
           async(start = CoroutineStart.UNDISPATCHED) {
-            fixture.state.withPlatformMap {
+            fixture.state.withMapHandle {
               callbackRan = true
               map.getCamera()
             }

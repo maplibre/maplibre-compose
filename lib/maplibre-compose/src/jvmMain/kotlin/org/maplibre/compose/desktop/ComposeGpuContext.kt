@@ -2,8 +2,8 @@ package org.maplibre.compose.desktop
 
 import androidx.compose.runtime.Immutable
 import org.jetbrains.skia.DirectContext
-import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
+import org.maplibre.nativeffi.NativePointer
 
 internal interface ComposeGpuContext {
   val skiaContext: DirectContext
@@ -23,7 +23,7 @@ public class MetalComposeGpuContext(
   /** The Skia context Compose draws this scene with. */
   override val skiaContext: DirectContext,
   /** `id<MTLDevice>` Compose renders with. */
-  public val device: NativeHandle,
+  public val device: NativePointer,
 ) : ComposeGpuContext
 
 /**
@@ -63,5 +63,5 @@ public class Direct3D12ComposeGpuContext(
   /** The Skia context Compose draws this scene with. */
   override val skiaContext: DirectContext,
   /** `ID3D12Device` Compose renders with. */
-  public val device: NativeHandle,
+  public val device: NativePointer,
 ) : ComposeGpuContext

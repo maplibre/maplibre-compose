@@ -20,7 +20,7 @@ public sealed interface DownloadStatus {
 }
 
 /**
- * A download state that MapLibre Native reports and this version does not name. [nativeState] is
- * the number that MapLibre Native reports.
+ * A download state that MapLibre reports and this version does not name. [nativeState] is the
+ * number that MapLibre reports.
  */
 internal data class UnrecognizedDownloadStatus(val nativeState: Int) : DownloadStatus

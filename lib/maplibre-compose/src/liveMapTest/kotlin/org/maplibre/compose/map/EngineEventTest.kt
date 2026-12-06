@@ -2,7 +2,6 @@ package org.maplibre.compose.map
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import org.maplibre.compose.camera.CameraAnimation
@@ -48,7 +47,7 @@ class EngineEventTest {
 
       val frames = fixture.engineEvents.filterIsInstance<MapEvent.FrameRendered>()
       assertTrue(frames.isNotEmpty(), "no frame was reported")
-      assertNotNull(frames.first().stats)
+      assertTrue(frames.first().stats.frameCount > 0, "the frame reported no frame count")
       assertTrue(fixture.engineEvents.any { it is MapEvent.Idle }, "no idle was reported")
     }
   }

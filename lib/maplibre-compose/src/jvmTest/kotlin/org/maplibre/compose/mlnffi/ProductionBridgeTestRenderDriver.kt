@@ -79,6 +79,7 @@ import org.maplibre.compose.desktop.mapHostFactory
 import org.maplibre.compose.desktop.skiko.AwtComposeMapPresentationHost
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.testing.RgbaPixel
+import org.maplibre.nativeffi.NativePointer
 
 internal class ProductionBridgeTestRenderDriver
 private constructor(
@@ -253,7 +254,7 @@ private constructor(
   private val queue: Long,
   private val context: DirectContext,
 ) : DesktopTestGpuEnvironment() {
-  private val composeContext = MetalComposeGpuContext(context, NativeHandle(device))
+  private val composeContext = MetalComposeGpuContext(context, NativePointer.ofAddress(device))
 
   override val presentationHost =
     ComposeMapPresentationHost.macosMetal(

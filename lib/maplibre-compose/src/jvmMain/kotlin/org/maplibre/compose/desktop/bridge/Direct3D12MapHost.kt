@@ -29,9 +29,9 @@ import org.maplibre.compose.mlnffi.MlnFfiMapDestination
 import org.maplibre.compose.mlnffi.MlnFfiMapFrame
 import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
 import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.nativeffi.NativePointer
 
 internal const val DXGI_FORMAT_B8G8R8A8_UNORM: Int = 87
 private const val DXGI_FORMAT_R8G8B8A8_UNORM: Int = 28
@@ -39,7 +39,7 @@ private const val DXGI_FORMAT_R8G8B8A8_UNORM: Int = 28
 /** An `ID3D12Resource` texture to composite into Compose's scene. */
 internal data class Direct3DTextureTarget(
   /** `ID3D12Resource`. */
-  val texture: NativeHandle,
+  val texture: NativePointer,
   /** `DXGI_FORMAT` of [texture]. */
   val format: Int = DXGI_FORMAT_B8G8R8A8_UNORM,
   /** How Skia should interpret [format]. */
@@ -69,7 +69,7 @@ internal class Direct3D12MapHost(
   ) {
   private val presenter = SkiaTexturePresenter(Direct3DTextureWrapper, producer.surfaceOrigin)
   private val deviceChange =
-    DeviceChangeRecovery<NativeHandle>(
+    DeviceChangeRecovery<NativePointer>(
       "Compose changed Direct3D devices; recreating the map renderer",
     )
   private var vulkan: VulkanDevice? = null
@@ -97,7 +97,7 @@ internal class Direct3D12MapHost(
    * failure the previous ring has no producer view, so it is released on this thread; see
    * [release].
    */
-  private fun reallocate(extent: MapExtent, device: NativeHandle, deviceChanged: Boolean) {
+  private fun reallocate(extent: MapExtent, device: NativePointer, deviceChanged: Boolean) {
     val previous = textures.current
     val generation = textures.generation + 1
     val created = rendererThread.run {
@@ -111,7 +111,7 @@ internal class Direct3D12MapHost(
   }
 
   /** Allocates a ring on [device] and opens it for the producer. Runs on the renderer thread. */
-  private fun createRing(extent: MapExtent, device: NativeHandle, generation: Long): SharedRing {
+  private fun createRing(extent: MapExtent, device: NativePointer, generation: Long): SharedRing {
     val slots = ArrayList<SharedTexture>(SharedTextureRingSize)
     try {
       repeat(SharedTextureRingSize) { slots += createTexture(extent, device, generation) }
@@ -134,7 +134,7 @@ internal class Direct3D12MapHost(
   /** Allocates a texture on [device] and opens it for the producer. Runs on the renderer thread. */
   private fun createTexture(
     extent: MapExtent,
-    device: NativeHandle,
+    device: NativePointer,
     generation: Long,
   ): SharedTexture {
     val texture = WindowsDirect3DInterop.createSharedTexture(device, extent, dxgiFormat)
@@ -150,8 +150,8 @@ internal class Direct3D12MapHost(
 
   /** Opens [texture] for the producer. Runs on the renderer thread. */
   private fun importTexture(
-    texture: NativeHandle,
-    device: NativeHandle,
+    texture: NativePointer,
+    device: NativePointer,
     extent: MapExtent,
   ): ImportedMapTexture {
     var sharedHandle = NULL
@@ -178,7 +178,7 @@ internal class Direct3D12MapHost(
     }
   }
 
-  private fun presentationTarget(texture: NativeHandle, extent: MapExtent, generation: Long) =
+  private fun presentationTarget(texture: NativePointer, extent: MapExtent, generation: Long) =
     Direct3DTextureTarget(
       texture = texture,
       format = dxgiFormat,
@@ -240,7 +240,7 @@ internal class Direct3D12MapHost(
 
   /** The textures of one ring, on one [device] and of one [extent]. */
   internal class SharedRing(val slots: List<SharedTexture>) {
-    val device: NativeHandle
+    val device: NativePointer
       get() = slots.first().device
 
     val extent: MapExtent
@@ -259,7 +259,7 @@ internal class Direct3D12MapHost(
    */
   internal class SharedTexture(
     val presentation: Direct3DTextureTarget,
-    val device: NativeHandle,
+    val device: NativePointer,
     private val imported: ImportedMapTexture,
   ) {
     private var importedClosed = false
@@ -343,7 +343,7 @@ private object WindowsDirect3DInterop {
       FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
     )
 
-  fun adapterLuidOf(device: NativeHandle): Long =
+  fun adapterLuidOf(device: NativePointer): Long =
     Arena.ofConfined().use { arena ->
       val luid = arena.allocate(ValueLayout.JAVA_LONG)
       // The Windows C ABI returns LUID through an explicit output pointer (d3d12.h).
@@ -360,10 +360,10 @@ private object WindowsDirect3DInterop {
    * Allocates an `ID3D12Resource` texture on Compose's device, shareable via [createSharedHandle].
    */
   fun createSharedTexture(
-    device: NativeHandle,
+    device: NativePointer,
     extent: MapExtent,
     dxgiFormat: Int = DXGI_FORMAT_B8G8R8A8_UNORM,
-  ): NativeHandle {
+  ): NativePointer {
     check(!extent.isEmpty) { "Cannot create a D3D12 texture for an empty extent" }
     Arena.ofConfined().use { arena ->
       val rawDevice = device.address
@@ -384,7 +384,7 @@ private object WindowsDirect3DInterop {
       )
       val resource = resourceOut.get(ValueLayout.ADDRESS, 0).address()
       check(resource != NULL) { "ID3D12Device::CreateCommittedResource returned null" }
-      return NativeHandle(resource)
+      return NativePointer.ofAddress(resource)
     }
   }
 
@@ -392,7 +392,7 @@ private object WindowsDirect3DInterop {
    * Opens an NT handle naming [resource], which Vulkan can import. The handle belongs to the
    * caller, who must close it once the import has duplicated it.
    */
-  fun createSharedHandle(resource: NativeHandle): Long {
+  fun createSharedHandle(resource: NativePointer): Long {
     check(resource.address != 0L) { "Cannot share a null D3D12 resource" }
     Arena.ofConfined().use { arena ->
       val deviceOut = arena.allocate(ValueLayout.ADDRESS)
@@ -430,7 +430,7 @@ private object WindowsDirect3DInterop {
     }
   }
 
-  fun release(resource: NativeHandle) {
+  fun release(resource: NativePointer) {
     release(resource.address)
   }
 

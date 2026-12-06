@@ -9,8 +9,8 @@ import dev.nucleusframework.window.tao.rememberTaoGpuRenderContext
 import org.maplibre.compose.desktop.ComposeMapPresentationHost
 import org.maplibre.compose.desktop.MetalComposeGpuContext
 import org.maplibre.compose.desktop.OpenGlComposeGpuContext
-import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
+import org.maplibre.nativeffi.NativePointer
 
 /** Adapts the current Tao context to the corresponding typed window integration. */
 @OptIn(ExperimentalMaplibreComposeApi::class)
@@ -46,7 +46,7 @@ private fun taoComposeMapPresentationHost(
 
 @OptIn(ExperimentalMaplibreComposeApi::class)
 private fun TaoMetalRenderContext.metalGpuContext(): () -> MetalComposeGpuContext = {
-  MetalComposeGpuContext(skiaContext, NativeHandle(metalDevicePtr))
+  MetalComposeGpuContext(skiaContext, NativePointer.ofAddress(metalDevicePtr))
 }
 
 @OptIn(ExperimentalMaplibreComposeApi::class)

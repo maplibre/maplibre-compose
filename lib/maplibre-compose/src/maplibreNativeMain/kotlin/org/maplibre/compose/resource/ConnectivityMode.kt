@@ -1,7 +1,7 @@
 package org.maplibre.compose.resource
 
 /**
- * Chooses the connectivity that MapLibre Native uses.
+ * Chooses the connectivity that MapLibre uses.
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
