@@ -26,6 +26,20 @@ class MapLogTest {
   }
 
   @Test
+  fun a_record_shows_only_the_scheme_and_host_of_each_url() {
+    val records = mutableListOf<MapLogRecord>()
+    MapLogging.logger = MapLogger { records += it }
+    MapLog.log(
+      MapLogLevel.Error,
+      null,
+      { "The resource `https://tiles.example.com/14/8185/5448.pbf?key=secret` not found" },
+      MapLogSource.Engine,
+      "General",
+    )
+    assertEquals("The resource `https://tiles.example.com/…` not found", records.single().message)
+  }
+
+  @Test
   fun a_throwing_min_level_drops_the_record_without_failing_the_caller() {
     var calls = 0
     MapLogging.logger =

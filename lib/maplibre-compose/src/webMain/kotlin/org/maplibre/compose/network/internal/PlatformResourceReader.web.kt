@@ -5,6 +5,7 @@ import js.typedarrays.Uint8Array
 import kotlin.js.JsAny
 import kotlin.js.Promise
 import kotlinx.coroutines.await
+import org.maplibre.compose.internal.redactUrl
 
 internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray {
   val response =
@@ -17,7 +18,10 @@ internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray {
   if (!responseOk(response)) {
     val failure =
       if (status == 404) ResourceReadFailure.NotFound else ResourceReadFailure.Unreadable
-    throw ResourceReadException(failure, IllegalStateException("HTTP $status for $url"))
+    throw ResourceReadException(
+      failure,
+      IllegalStateException("HTTP $status for ${redactUrl(url)}"),
+    )
   }
   val buffer =
     try {

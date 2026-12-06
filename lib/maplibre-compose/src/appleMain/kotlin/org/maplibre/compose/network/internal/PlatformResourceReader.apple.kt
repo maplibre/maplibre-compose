@@ -6,6 +6,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
+import org.maplibre.compose.internal.redactUrl
 import org.maplibre.compose.internal.rethrowIfFatal
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
@@ -27,14 +28,14 @@ internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray = 
       NSURL.URLWithString(url)
         ?: throw ResourceReadException(
           ResourceReadFailure.InvalidUrl,
-          IllegalArgumentException("NSURL rejected '$url'"),
+          IllegalArgumentException("NSURL rejected ${redactUrl(url)}"),
         )
     if (nsUrl.scheme == "file") {
       val path = nsUrl.path
       if (path == null || !NSFileManager.defaultManager.fileExistsAtPath(path)) {
         throw ResourceReadException(
           ResourceReadFailure.NotFound,
-          NoSuchFileException(path ?: url),
+          NoSuchFileException(),
         )
       }
     }
@@ -42,7 +43,7 @@ internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray = 
       NSData.dataWithContentsOfURL(nsUrl)
         ?: throw ResourceReadException(
           ResourceReadFailure.Unreadable,
-          IllegalStateException("NSData could not read '$url'"),
+          IllegalStateException("NSData could not read ${redactUrl(url)}"),
         )
     data.toByteArray()
   } catch (error: ResourceReadException) {
@@ -53,7 +54,7 @@ internal actual suspend fun readPlatformResourceBytes(url: String): ByteArray = 
   }
 }
 
-private class NoSuchFileException(path: String) : Exception("No such file: $path")
+private class NoSuchFileException : Exception("No such file")
 
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {

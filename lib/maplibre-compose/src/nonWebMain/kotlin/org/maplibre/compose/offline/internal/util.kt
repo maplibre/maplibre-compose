@@ -80,7 +80,7 @@ internal fun FfiRegionDefinition.toOfflinePackDefinition(): OfflinePackDefinitio
         )
       }
     else -> {
-      MapLog.w { "Ignoring an offline region with an unrecognized definition: $this" }
+      MapLog.w { "Ignoring an offline region with an unrecognized definition type" }
       null
     }
   }

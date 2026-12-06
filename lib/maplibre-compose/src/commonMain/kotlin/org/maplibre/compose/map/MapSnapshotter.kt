@@ -44,6 +44,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.map.internal.EngineSnapshotter
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MaxStyleRevisionPasses
@@ -526,7 +527,7 @@ internal class MapSnapshotterImplementation(
 
   private fun publishStyleFailure(claim: StyleClaim, error: Throwable) {
     if (!closed && claim.revision == baseStyleRevision) {
-      style.loadState = StyleLoadState.Failed(error.message)
+      style.loadState = StyleLoadState.Failed(error.message?.withRedactedUrls())
     }
   }
 

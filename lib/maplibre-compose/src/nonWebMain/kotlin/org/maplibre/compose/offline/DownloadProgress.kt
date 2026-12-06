@@ -36,7 +36,8 @@ public sealed interface DownloadProgress {
    * The download has failed.
    *
    * @property reason The cause of the failed resource load.
-   * @property message A description of the failure.
+   * @property message A description of the failure. Each URL in it is shortened to its scheme and
+   *   host, such as `https://tiles.example.com/…`.
    */
   public data class Error
   internal constructor(public val reason: MapResourceError, public val message: String) :

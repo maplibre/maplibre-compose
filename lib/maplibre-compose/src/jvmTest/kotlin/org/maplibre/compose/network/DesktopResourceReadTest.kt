@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.maplibre.compose.network.internal.readResource
 import org.maplibre.nativeffi.ResourceErrorReason
@@ -122,15 +123,19 @@ class DesktopResourceReadTest {
   }
 
   @Test
-  fun `a failure names both URLs when the loader resolved a different one`() {
+  fun `a failure names both URLs by scheme and host when the loader resolved a different one`() {
     // The style names one URL and MapLibre may resolve another.
-    val requested = "maplibre://styles/absent.json"
+    val requested = "maplibre://styles/absent.json?key=secret"
     val resolved = fixture.missing("absent.json")
 
     val response = runBlocking { readResource(resolved, requestedUrl = requested) }
 
+    // The platform's own failure text, such as the missing file's path, follows.
     val message = response.errorMessage.orEmpty()
-    assertContains(message, requested)
-    assertContains(message, resolved)
+    assertTrue(
+      message.startsWith("file:///… (requested as maplibre://styles/…) not found"),
+      message,
+    )
+    assertFalse("secret" in message, message)
   }
 }

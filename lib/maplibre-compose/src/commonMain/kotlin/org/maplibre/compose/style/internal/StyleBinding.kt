@@ -426,8 +426,9 @@ internal class StyleBinding(
         name = "maplibre-custom-geometry-$sourceId",
         load = { tile -> provider.loadTile(tile) },
         respond = { PluginTileResponse.Geojson(PluginTileJson(it.toJson())) },
-        failed = { tile, error ->
-          MapLog.e(error) { "Loading tile $tile of source '$sourceId' failed" }
+        // A tile's position reveals the area the user is viewing, so the messages omit it.
+        failed = { _, error ->
+          MapLog.e(error) { "Loading a tile of source '$sourceId' failed" }
         },
       )
     val json =
@@ -458,10 +459,10 @@ internal class StyleBinding(
         name = "maplibre-custom-vector-$sourceId",
         load = { tile -> provider.loadTile(tile) },
         respond = { PluginTileResponse.Mvt(PluginTileBytes(it)) },
-        failed = { tile, error ->
+        failed = { _, error ->
           // MapLibre logs the tile error as an error with the message alone; this record carries
           // the exception.
-          MapLog.w(error) { "Custom vector tile source '$sourceId' failed to load $tile" }
+          MapLog.w(error) { "Custom vector tile source '$sourceId' failed to load a tile" }
         },
       )
     val json =

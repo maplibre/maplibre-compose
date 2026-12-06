@@ -37,6 +37,7 @@ import org.maplibre.compose.interaction.internal.CameraSettings
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
 import org.maplibre.compose.interaction.internal.toGestureOptions
+import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapHandleScope
@@ -678,7 +679,7 @@ internal class MapSession(
 
   /** The engine's failure text, or a stated reason when the engine reports none. */
   private fun Throwable.styleFailureReason(): String =
-    ((this as? MaplibreException)?.diagnostic ?: message).orEmpty().ifBlank {
+    ((this as? MaplibreException)?.diagnostic ?: message).orEmpty().withRedactedUrls().ifBlank {
       "MapLibre failed to load the style"
     }
 

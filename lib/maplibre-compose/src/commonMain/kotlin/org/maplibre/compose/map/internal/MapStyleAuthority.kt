@@ -15,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
+import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
@@ -158,7 +159,9 @@ internal class MapStyleAuthority(
 
   internal fun markStyleFailed(session: MapSession, reason: String?) {
     lifecycle.requireMain()
-    if (lifecycle.acceptsSession(session)) style.loadState = StyleLoadState.Failed(reason)
+    if (lifecycle.acceptsSession(session)) {
+      style.loadState = StyleLoadState.Failed(reason?.withRedactedUrls())
+    }
   }
 
   /**

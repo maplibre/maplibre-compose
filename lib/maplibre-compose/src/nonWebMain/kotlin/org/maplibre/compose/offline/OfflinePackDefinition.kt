@@ -1,6 +1,8 @@
 package org.maplibre.compose.offline
 
 import androidx.compose.runtime.Immutable
+import org.maplibre.compose.internal.formatToString
+import org.maplibre.compose.internal.redactUrl
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Geometry
 
@@ -30,7 +32,12 @@ public sealed interface OfflinePackDefinition {
   /** The maximum camera zoom to download, converted as for [minZoom], or null for no maximum. */
   public val maxZoom: Double?
 
-  /** Defines an offline region by a style URL, geographic bounds, and zoom range. */
+  /**
+   * Defines an offline region by a style URL, geographic bounds, and zoom range.
+   *
+   * [toString] shortens [styleUrl] to its scheme and host, because the rest can hold an access
+   * token.
+   */
   public data class TilePyramid(
     override val styleUrl: String,
     /** The geographic bounds of the downloaded region. */
@@ -38,9 +45,24 @@ public sealed interface OfflinePackDefinition {
     override val pixelRatio: Float,
     override val minZoom: Double = 0.0,
     override val maxZoom: Double? = null,
-  ) : OfflinePackDefinition
+  ) : OfflinePackDefinition {
+    override fun toString(): String =
+      formatToString(
+        "TilePyramid",
+        "styleUrl" to redactUrl(styleUrl),
+        "bounds" to bounds,
+        "pixelRatio" to pixelRatio,
+        "minZoom" to minZoom,
+        "maxZoom" to maxZoom,
+      )
+  }
 
-  /** Defines an offline region by a style URL, geographic shape, and zoom range. */
+  /**
+   * Defines an offline region by a style URL, geographic shape, and zoom range.
+   *
+   * [toString] shortens [styleUrl] to its scheme and host, because the rest can hold an access
+   * token.
+   */
   public data class Shape(
     override val styleUrl: String,
     /** The geographic shape of the downloaded region. */
@@ -48,7 +70,17 @@ public sealed interface OfflinePackDefinition {
     override val pixelRatio: Float,
     override val minZoom: Double = 0.0,
     override val maxZoom: Double? = null,
-  ) : OfflinePackDefinition
+  ) : OfflinePackDefinition {
+    override fun toString(): String =
+      formatToString(
+        "Shape",
+        "styleUrl" to redactUrl(styleUrl),
+        "shape" to shape,
+        "pixelRatio" to pixelRatio,
+        "minZoom" to minZoom,
+        "maxZoom" to maxZoom,
+      )
+  }
 }
 
 /**
