@@ -14,10 +14,10 @@ import org.jetbrains.skia.Surface
 import org.jetbrains.skia.SurfaceColorFormat
 import org.jetbrains.skia.SurfaceOrigin
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MetalTextureTarget
-import org.maplibre.compose.mlnffi.MlnFfiHostException
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapHostException
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MetalTextureTarget
 
 /**
  * Draws the textures MapLibre renders into the Compose scene. Each texture is wrapped once as a
@@ -37,7 +37,7 @@ internal class SkiaTexturePresenter<T>(
     scope: DrawScope,
     skiaContext: DirectContext,
     target: T,
-    destination: MlnFfiMapDestination,
+    destination: MapDestination,
     completion: ComposeFrameCompletion,
   ): Boolean {
     var drew = false
@@ -87,7 +87,7 @@ internal class SkiaTexturePresenter<T>(
       canvas: Canvas,
       context: DirectContext,
       target: T,
-      destination: MlnFfiMapDestination,
+      destination: MapDestination,
       newFrame: Boolean,
     ): Boolean {
       val currentSurface = ensureSurface(context, target)
@@ -137,7 +137,7 @@ internal class SkiaTexturePresenter<T>(
           surfaceProps = null,
         )
         ?.also { surface = it }
-        ?: throw MlnFfiHostException("Skia could not wrap ${nextRenderTarget.description}")
+        ?: throw MapHostException("Skia could not wrap ${nextRenderTarget.description}")
     }
 
     override fun close() {

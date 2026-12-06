@@ -157,7 +157,7 @@ class MapVisibleAreaTest {
      * Camera, bounding box, and region update together after native applies a position. Wait for a
      * zoomed-in box so the assertions read that snapshot rather than the startup viewport.
      */
-    fun MlnFfiMapSession.hasNativeCamera(camera: CameraPosition): Boolean {
+    fun MapSession.hasNativeCamera(camera: CameraPosition): Boolean {
       if (abs(getCameraPosition().zoom - camera.zoom) >= 0.01) return false
       if (abs(getCameraPosition().bearing - camera.bearing) >= 0.01) return false
       val box = getViewport()?.visibleBounds ?: return false

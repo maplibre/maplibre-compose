@@ -128,8 +128,8 @@ kotlin {
     // Threaded OS platforms (Android, iOS, macOS, desktop) with filesystem offline storage,
     // OS network monitoring, and native GPU targets. This source set stays free of java.* so a
     // Native actual can sit beside the Java one.
-    val maplibreNativeMain =
-      create("maplibreNativeMain") {
+    val nonWebMain =
+      create("nonWebMain") {
         dependsOn(commonMain.get())
         appleMain.get().dependsOn(this)
       }
@@ -137,7 +137,7 @@ kotlin {
     // Java implementations shared by Android and desktop, including mln-ffi actuals that the Apple
     // platforms provide separately in appleMain.
     create("androidJvmMain") {
-      dependsOn(maplibreNativeMain)
+      dependsOn(nonWebMain)
       androidMain.get().dependsOn(this)
       jvmMain.dependsOn(this)
     }
@@ -180,7 +180,7 @@ kotlin {
     }
 
     // Map, Compose composition/UI, and real-bitmap tests shared by jsTest and every platform that
-    // consumes maplibreNativeMain. androidHostTest inherits commonTest but has no Android runtime;
+    // consumes nonWebMain. androidHostTest inherits commonTest but has no Android runtime;
     // even headless Composition/Recomposer tests call Android Trace and Log there.
     val liveMapTest =
       create("liveMapTest") {
@@ -188,12 +188,12 @@ kotlin {
         webTest.get().dependsOn(this)
       }
 
-    // Behavioral contracts for the shared MapLibre Native integration. Every platform that
-    // consumes maplibreNativeMain must execute this source set except androidHostTest, which has
+    // Behavioral contracts for the shared non-web engine integration. Every platform that
+    // consumes nonWebMain must execute this source set except androidHostTest, which has
     // no MapLibre runtime. The platform test source supplies only runtime, render-host, storage,
     // and Compose-runner adapters.
-    val maplibreNativeTest =
-      create("maplibreNativeTest") {
+    val nonWebTest =
+      create("nonWebTest") {
         dependsOn(commonTest.get())
         dependsOn(liveMapTest)
       }
@@ -204,14 +204,14 @@ kotlin {
     // cannot (LocalInteropContainer is internal to Compose UI), and one test that exercises JVM
     // thread interruption.
     create("androidJvmTest") {
-      dependsOn(maplibreNativeTest)
+      dependsOn(nonWebTest)
       getByName("androidDeviceTest").dependsOn(this)
       getByName("jvmTest").dependsOn(this)
     }
 
-    // iOS executes the same shared Native contract suite; its test source supplies the Native
+    // iOS executes the same shared non-web contract suite; its test source supplies the Native
     // platform adapters instead of the Java ones in androidJvmTest.
-    getByName("appleTest").dependsOn(maplibreNativeTest)
+    getByName("appleTest").dependsOn(nonWebTest)
 
     // Each test process renders with one backend; `maplibre.desktop.backend` selects which, and
     // `test:desktop:all` adds a process for each other backend of the platform.

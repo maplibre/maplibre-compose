@@ -5,7 +5,7 @@
 
   <application>
     <provider
-      android:name="org.maplibre.compose.mlnffi.AndroidContextProvider"
+      android:name="org.maplibre.compose.map.internal.AndroidContextProvider"
       android:authorities="${applicationId}.maplibre-compose.context"
       android:exported="false"
     />

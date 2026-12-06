@@ -6,7 +6,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
-import org.maplibre.compose.mlnffi.AndroidContextProvider
+import org.maplibre.compose.map.internal.AndroidContextProvider
 
 /**
  * Follows the system animator duration scale through a content observer, registered once per

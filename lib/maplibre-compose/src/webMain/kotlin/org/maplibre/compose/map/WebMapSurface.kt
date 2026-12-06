@@ -2,14 +2,14 @@ package org.maplibre.compose.map
 
 import js.numbers.JsNumbers.toKotlinDouble
 import kotlin.js.JsAny
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiFrameResult
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapHostSession
-import org.maplibre.compose.mlnffi.MlnFfiMapRenderer
-import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.WebCanvasRenderTarget
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.FrameResult
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapHostSession
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderer
+import org.maplibre.compose.map.internal.RenderBackendPair
+import org.maplibre.compose.map.internal.WebCanvasRenderTarget
 import web.animations.cancelAnimationFrame
 import web.animations.requestAnimationFrame
 import web.cssom.matchMedia
@@ -24,11 +24,11 @@ import web.timers.setTimeout
 internal class WebMapSurface(
   private val onDensityChanged: (Float) -> Unit,
   private val onFailure: (Throwable) -> Unit,
-) : MlnFfiMapHostSession, AutoCloseable {
+) : MapHostSession, AutoCloseable {
   val element: HTMLElement = document.createElement("div").unsafeCast<HTMLElement>()
   private val canvas: HTMLCanvasElement =
     document.createElement("canvas").unsafeCast<HTMLCanvasElement>()
-  private var renderer: MlnFfiMapRenderer? = null
+  private var renderer: MapRenderer? = null
   private var frame: web.animations.FrameRequestId? = null
   private val pacer = FrameClockPacer()
   private var closed = false
@@ -77,7 +77,7 @@ internal class WebMapSurface(
     resolution.onchange = EventHandler { updateResolution() }
   }
 
-  fun connect(renderer: MlnFfiMapRenderer) {
+  fun connect(renderer: MapRenderer) {
     if (closed) return
     val previous = this.renderer
     if (previous != null && previous !== renderer) {
@@ -89,7 +89,7 @@ internal class WebMapSurface(
     requestFrame()
   }
 
-  fun disconnect(renderer: MlnFfiMapRenderer) {
+  fun disconnect(renderer: MapRenderer) {
     if (this.renderer !== renderer) return
     this.renderer = null
     runCatching { renderer.onSurfaceLost(this) }
@@ -172,16 +172,16 @@ internal class WebMapSurface(
             return@requestAnimationFrame
           }
           val target = WebCanvasRenderTarget(canvas, extent, canvasGeneration)
-          when (currentRenderer.render(this, MlnFfiMapFrame(target), captureProjection = false)) {
-            is MlnFfiFrameResult.Rendered -> {
+          when (currentRenderer.render(this, MapFrame(target), captureProjection = false)) {
+            is FrameResult.Rendered -> {
               pacer.rendered(frameTimeNanos, fps)
               if (presentFrames) {
                 hasPresentedFrame = true
                 updateVisibility()
               }
             }
-            MlnFfiFrameResult.RetryNextFrame -> requestFrame()
-            MlnFfiFrameResult.AwaitUpdate -> Unit
+            FrameResult.RetryNextFrame -> requestFrame()
+            FrameResult.AwaitUpdate -> Unit
           }
         } catch (error: Throwable) {
           onFailure(error)

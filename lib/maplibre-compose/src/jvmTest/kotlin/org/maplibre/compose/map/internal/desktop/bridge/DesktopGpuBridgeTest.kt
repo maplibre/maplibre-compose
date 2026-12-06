@@ -6,8 +6,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.BridgeMapFixture
-import org.maplibre.compose.mlnffi.MlnFfiFrameResult
+import org.maplibre.compose.map.internal.BridgeMapFixture
+import org.maplibre.compose.map.internal.FrameResult
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
@@ -23,7 +23,7 @@ class DesktopGpuBridgeTest {
       assertNotNull(fixture.session.readySession())
       fixture.renderingPaused = true
       fixture.extent = MapExtent.fromPhysical(191, 127, 1.0)
-      assertEquals(MlnFfiFrameResult.AwaitUpdate, fixture.frame())
+      assertEquals(FrameResult.AwaitUpdate, fixture.frame())
       assertNull(fixture.session.readySession(), "Replacement invalidates the rendered transform")
       fixture.renderingPaused = false
       fixture.awaitUntil("the replacement frame to become queryable") {

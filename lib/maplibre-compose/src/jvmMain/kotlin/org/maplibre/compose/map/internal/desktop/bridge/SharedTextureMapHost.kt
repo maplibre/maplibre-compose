@@ -3,13 +3,13 @@ package org.maplibre.compose.map.internal.desktop.bridge
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.maplibre.compose.map.DesktopGpuContext
 import org.maplibre.compose.map.DesktopMapPresentationHostImpl
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapHost
-import org.maplibre.compose.mlnffi.MlnFfiRecoverableFrameException
-import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.RenderBackendPair
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapHost
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderTarget
+import org.maplibre.compose.map.internal.RecoverableFrameException
+import org.maplibre.compose.map.internal.RenderBackendPair
 
 /**
  * The textures in each ring a host gives MapLibre. With two, MapLibre renders the next frame while
@@ -45,7 +45,7 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
   protected val presentationHost: DesktopMapPresentationHostImpl<C>,
   final override val backends: RenderBackendPair,
   rendererThreadName: String,
-) : MlnFfiMapHost {
+) : MapHost {
   protected val producer: MapRenderBackend
     get() = backends.producer
 
@@ -73,7 +73,7 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
     texture: T,
     slot: Int,
     generation: Long,
-    destination: MlnFfiMapDestination,
+    destination: MapDestination,
   ): Boolean
 
   /** Frees [texture] once Compose will not draw it again. */
@@ -94,7 +94,7 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
     action(context)
   }
 
-  override fun <R> withProducerAccess(frame: MlnFfiMapFrame, action: () -> R): R =
+  override fun <R> withProducerAccess(frame: MapFrame, action: () -> R): R =
     withRendererAccess(action)
 
   override fun <R> withRendererAccess(action: () -> R): R = rendererThread.run {
@@ -105,7 +105,7 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
     onRendererThread(action)
   }
 
-  override fun completeProducerAccess(frame: MlnFfiMapFrame) {
+  override fun completeProducerAccess(frame: MapFrame) {
     presentationHost.onGpuThread {
       frame.releaseAfterReads?.let(frameCompletion::holdFrame)
       frame.releaseAfterReads = null
@@ -123,9 +123,9 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
 
   final override fun draw(
     scope: DrawScope,
-    target: MlnFfiRenderTarget,
+    target: MapRenderTarget,
     slot: Int,
-    destination: MlnFfiMapDestination,
+    destination: MapDestination,
   ): Boolean {
     if (target.backend != producer) return false
     return withComposeContext { context ->
@@ -159,8 +159,8 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
 }
 
 /**
- * The textures a host has handed to MapLibre, by [MlnFfiRenderTarget.generation]: the [current]
- * one, which MapLibre renders into, and retired ones Compose may still draw.
+ * The textures a host has handed to MapLibre, by [MapRenderTarget.generation]: the [current] one,
+ * which MapLibre renders into, and retired ones Compose may still draw.
  *
  * A replaced texture stays until Compose has drawn a newer generation. A resize can race ahead of
  * the draw of the frame before it, and releasing the texture early makes the map flash transparent.
@@ -237,8 +237,8 @@ internal class SharedTextures<T : Any>(private val release: (T) -> Unit) {
 /**
  * Moves a host to the device Compose draws with now. MapLibre's render session still holds the
  * textures and producer context of the old device, so the first frame on a new device throws
- * [MlnFfiRecoverableFrameException]. Recovery closes that session and retries, and only then is it
- * safe to release them.
+ * [RecoverableFrameException]. Recovery closes that session and retries, and only then is it safe
+ * to release them.
  */
 internal class DeviceChangeRecovery<K : Any>(private val message: String) {
   private var pending: K? = null
@@ -247,7 +247,7 @@ internal class DeviceChangeRecovery<K : Any>(private val message: String) {
    * Returns true when the host must now replace everything it made for [previous] with objects for
    * [next]. [previous] is null when the host holds nothing tied to a device.
    *
-   * @throws MlnFfiRecoverableFrameException the first time [next] differs from [previous].
+   * @throws RecoverableFrameException the first time [next] differs from [previous].
    */
   fun changed(previous: K?, next: K): Boolean {
     if (previous == null || previous == next) {
@@ -256,7 +256,7 @@ internal class DeviceChangeRecovery<K : Any>(private val message: String) {
     }
     if (pending != next) {
       pending = next
-      throw MlnFfiRecoverableFrameException(message, null)
+      throw RecoverableFrameException(message, null)
     }
     pending = null
     return true

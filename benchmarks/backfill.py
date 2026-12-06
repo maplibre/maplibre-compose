@@ -39,7 +39,7 @@ HARNESS = "demo-app/common/src/{}/kotlin/org/maplibre/compose/demoapp/benchmark"
 # The demo source sets an Android build compiles.
 ANDROID_SOURCE_SETS = (
     "commonMain",
-    "maplibreNativeMain",
+    "nonWebMain",
     "androidJvmMain",
     "androidMain",
 )

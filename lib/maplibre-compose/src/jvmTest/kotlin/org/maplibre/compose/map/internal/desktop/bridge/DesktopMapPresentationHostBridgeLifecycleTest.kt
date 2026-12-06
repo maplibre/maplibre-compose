@@ -20,13 +20,13 @@ import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.MetalPresentationHost
 import org.maplibre.compose.map.OpenGlPresentationHost
 import org.maplibre.compose.map.checkOperatingSystem
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.MapHostResult
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.ProductionBridgeTestRenderDriver
+import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.MlnFfiMapHostResult
-import org.maplibre.compose.mlnffi.ProductionBridgeTestRenderDriver
-import org.maplibre.compose.mlnffi.RenderBackendPair
 
 class DesktopMapPresentationHostBridgeLifecycleTest {
   @Test
@@ -47,11 +47,11 @@ class DesktopMapPresentationHostBridgeLifecycleTest {
 
   @Test
   fun factory_does_not_create_a_bridge_to_a_different_consumer() {
-    assertIs<MlnFfiMapHostResult.Failed>(
+    assertIs<MapHostResult.Failed>(
       MetalPresentationHost("test", { null }, { it.run() })
         .create(RenderBackendPair(MapRenderBackend.Vulkan, ComposeRenderBackend.Direct3D12)),
     )
-    assertIs<MlnFfiMapHostResult.Failed>(
+    assertIs<MapHostResult.Failed>(
       Direct3D12PresentationHost("test", { null }, { it.run() })
         .create(RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Direct3D12)),
     )
@@ -195,14 +195,14 @@ class DesktopMapPresentationHostBridgeLifecycleTest {
     val access = GpuAccess()
     for (windowHost in contextlessHosts(access)) {
       for (backends in windowHost.bridges) {
-        val first = assertIs<MlnFfiMapHostResult.Created>(windowHost.create(backends)).host
+        val first = assertIs<MapHostResult.Created>(windowHost.create(backends)).host
         first.use {
-          val second = assertIs<MlnFfiMapHostResult.Created>(windowHost.create(backends)).host
+          val second = assertIs<MapHostResult.Created>(windowHost.create(backends)).host
           second.use {
             assertNotSame(first, second)
 
-            assertEquals(MlnFfiMapFrameAcquisition.NotReady, first.acquireFrame(Extent))
-            assertEquals(MlnFfiMapFrameAcquisition.NotReady, second.acquireFrame(Extent))
+            assertEquals(MapFrameAcquisition.NotReady, first.acquireFrame(Extent))
+            assertEquals(MapFrameAcquisition.NotReady, second.acquireFrame(Extent))
           }
         }
       }

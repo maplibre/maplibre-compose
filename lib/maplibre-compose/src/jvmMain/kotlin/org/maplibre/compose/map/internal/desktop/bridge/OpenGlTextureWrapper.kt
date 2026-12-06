@@ -17,7 +17,7 @@ import org.lwjgl.opengl.GL30.glDeleteFramebuffers
 import org.lwjgl.opengl.GL30.glFramebufferTexture2D
 import org.lwjgl.opengl.GL30.glGenFramebuffers
 import org.lwjgl.opengl.GL30.glGetInteger
-import org.maplibre.compose.mlnffi.OpenGlTextureTarget
+import org.maplibre.compose.map.internal.OpenGlTextureTarget
 import org.maplibre.nativeffi.EglContextDescriptor
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlContextDescriptor

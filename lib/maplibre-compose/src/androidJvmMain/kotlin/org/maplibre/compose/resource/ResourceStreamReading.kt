@@ -6,9 +6,9 @@ import java.net.URISyntaxException
 import org.maplibre.compose.internal.rethrowIfFatal
 
 /**
- * Runs [read] and turns a non-fatal failure into an [MlnFfiResourceReadException]. A
+ * Runs [read] and turns a non-fatal failure into an [ResourceReadException]. A
  * [FileNotFoundException], or an error that [isNotFound] accepts, is
- * [MlnFfiResourceReadFailure.NotFound].
+ * [ResourceReadFailure.NotFound].
  */
 internal inline fun readResourceOrClassify(
   isNotFound: (Throwable) -> Boolean = { false },
@@ -20,11 +20,11 @@ internal inline fun readResourceOrClassify(
     rethrowIfFatal(error)
     val failure =
       when {
-        error is FileNotFoundException || isNotFound(error) -> MlnFfiResourceReadFailure.NotFound
-        error is URISyntaxException -> MlnFfiResourceReadFailure.InvalidUrl
-        else -> MlnFfiResourceReadFailure.Unreadable
+        error is FileNotFoundException || isNotFound(error) -> ResourceReadFailure.NotFound
+        error is URISyntaxException -> ResourceReadFailure.InvalidUrl
+        else -> ResourceReadFailure.Unreadable
       }
-    throw MlnFfiResourceReadException(failure, error)
+    throw ResourceReadException(failure, error)
   }
 
 /** Reads every byte of this URI through the URL handler of its scheme. */

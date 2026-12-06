@@ -24,12 +24,12 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.map.MapRuntimeOptions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.internal.FfiTestPlatform
+import org.maplibre.compose.map.internal.performMouseInputOnUiThread
+import org.maplibre.compose.map.internal.performTouchInputOnUiThread
+import org.maplibre.compose.map.internal.runFfiComposeUiTest
+import org.maplibre.compose.map.internal.setFfiTestMapContent
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.mlnffi.FfiTestPlatform
-import org.maplibre.compose.mlnffi.performMouseInputOnUiThread
-import org.maplibre.compose.mlnffi.performTouchInputOnUiThread
-import org.maplibre.compose.mlnffi.runFfiComposeUiTest
-import org.maplibre.compose.mlnffi.setFfiTestMapContent
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle

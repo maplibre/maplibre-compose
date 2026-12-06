@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL11.glGenTextures
 import org.lwjgl.opengl.GL11.glTexParameteri
 import org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.OpenGlTextureTarget
+import org.maplibre.compose.map.internal.OpenGlTextureTarget
 
 internal class WindowsWglImportedTexture
 private constructor(

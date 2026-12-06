@@ -42,15 +42,15 @@ import org.lwjgl.vulkan.VkMemoryGetFdInfoKHR
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.map.OpenGlPresentationHost
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.OpenGlTextureTarget
-import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderTarget
+import org.maplibre.compose.map.internal.OpenGlTextureTarget
+import org.maplibre.compose.map.internal.RenderBackendPair
+import org.maplibre.compose.map.internal.TextureRingTarget
 
 private const val VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR = 1000074002
 
@@ -74,19 +74,19 @@ internal class LinuxOpenGlMapHost(
   // resize() can run on the renderer thread while the GPU thread waits for it and cannot provide
   // that context.
 
-  override fun acquireFrame(extent: MapExtent): MlnFfiMapFrameAcquisition =
+  override fun acquireFrame(extent: MapExtent): MapFrameAcquisition =
     withPreparedContext {
       if (textures.current?.extent != extent) recreateTexture(extent)
-      MlnFfiMapFrameAcquisition.Acquired(
-        MlnFfiMapFrame(
+      MapFrameAcquisition.Acquired(
+        MapFrame(
           target =
             requireNotNull(textures.current) { "Map texture is not initialized" }
               .target(textures.generation),
         ),
       )
-    } ?: MlnFfiMapFrameAcquisition.NotReady
+    } ?: MapFrameAcquisition.NotReady
 
-  override fun completeProducerAccess(frame: MlnFfiMapFrame) {
+  override fun completeProducerAccess(frame: MapFrame) {
     super.completeProducerAccess(frame)
     acquireProducerWrites = true
   }
@@ -97,7 +97,7 @@ internal class LinuxOpenGlMapHost(
     texture: LinuxSharedRing,
     slot: Int,
     generation: Long,
-    destination: MlnFfiMapDestination,
+    destination: MapDestination,
   ): Boolean {
     if (acquireProducerWrites) {
       // EXT_memory_object does not make producer completion visible to this context. glFinish
@@ -216,7 +216,7 @@ internal class LinuxOpenGlMapHost(
   /** The textures of one ring, of one [extent]. */
   internal inner class LinuxSharedRing(val extent: MapExtent, val slots: List<LinuxSharedTexture>) :
     AutoCloseable {
-    fun target(generation: Long): MlnFfiRenderTarget =
+    fun target(generation: Long): MapRenderTarget =
       TextureRingTarget(slots.map { it.target(generation) })
 
     override fun close() = slots.closeEach(LinuxSharedTexture::close)
@@ -230,7 +230,7 @@ internal class LinuxOpenGlMapHost(
     val imported: LinuxOpenGlImportedTexture,
     val producerImport: LinuxOpenGlImportedTexture?,
   ) : AutoCloseable {
-    fun target(generation: Long): MlnFfiRenderTarget =
+    fun target(generation: Long): MapRenderTarget =
       producerImport
         ?.target(generation)
         ?.copy(

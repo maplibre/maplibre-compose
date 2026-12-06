@@ -4,6 +4,12 @@ package org.maplibre.compose.map
 
 import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.location.XdgPortalWindow
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.MapHost
+import org.maplibre.compose.map.internal.MapHostFactory
+import org.maplibre.compose.map.internal.MapHostResult
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.desktop.bridge.AngleGl
 import org.maplibre.compose.map.internal.desktop.bridge.Direct3D12MapHost
 import org.maplibre.compose.map.internal.desktop.bridge.LinuxOpenGlMapHost
@@ -11,12 +17,6 @@ import org.maplibre.compose.map.internal.desktop.bridge.MetalMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsAngleMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.ensureCapabilities
 import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiMapHost
-import org.maplibre.compose.mlnffi.MlnFfiMapHostFactory
-import org.maplibre.compose.mlnffi.MlnFfiMapHostResult
-import org.maplibre.compose.mlnffi.RenderBackendPair
 
 /** Window-scoped access; each [create] allocates a separate map-scoped bridge. */
 internal abstract class DesktopMapPresentationHostImpl<C : DesktopGpuContext>(
@@ -24,7 +24,7 @@ internal abstract class DesktopMapPresentationHostImpl<C : DesktopGpuContext>(
   private val gpuContext: () -> C?,
   private val gpuAccess: (Runnable) -> Unit,
   final override val bridges: List<RenderBackendPair>,
-) : DesktopMapPresentationHost, MlnFfiMapHostFactory {
+) : DesktopMapPresentationHost, MapHostFactory {
   /** The window that XDG portals use as the parent of system dialogs, read at each use. */
   open val xdgPortalWindow: XdgPortalWindow?
     get() = null
@@ -45,21 +45,21 @@ internal abstract class DesktopMapPresentationHostImpl<C : DesktopGpuContext>(
     action(context)
   }
 
-  final override fun create(backends: RenderBackendPair): MlnFfiMapHostResult =
+  final override fun create(backends: RenderBackendPair): MapHostResult =
     try {
       if (backends !in bridges) {
-        return MlnFfiMapHostResult.Failed("$description cannot bridge $backends")
+        return MapHostResult.Failed("$description cannot bridge $backends")
       }
-      MlnFfiMapHostResult.Created(createMapHost(backends.producer))
+      MapHostResult.Created(createMapHost(backends.producer))
     } catch (error: Throwable) {
       rethrowIfFatal(error)
-      MlnFfiMapHostResult.Failed(
+      MapHostResult.Failed(
         "$description failed to bridge ${backends.producer} into Compose",
         error,
       )
     }
 
-  protected abstract fun createMapHost(producer: MapRenderBackend): MlnFfiMapHost
+  protected abstract fun createMapHost(producer: MapRenderBackend): MapHost
 }
 
 internal class MetalPresentationHost(
@@ -73,7 +73,7 @@ internal class MetalPresentationHost(
     runOnGpuThread,
     listOf(RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal)),
   ) {
-  override fun createMapHost(producer: MapRenderBackend): MlnFfiMapHost = MetalMapHost(this)
+  override fun createMapHost(producer: MapRenderBackend): MapHost = MetalMapHost(this)
 }
 
 internal class Direct3D12PresentationHost(
@@ -89,7 +89,7 @@ internal class Direct3D12PresentationHost(
       RenderBackendPair(it, ComposeRenderBackend.Direct3D12)
     },
   ) {
-  override fun createMapHost(producer: MapRenderBackend): MlnFfiMapHost =
+  override fun createMapHost(producer: MapRenderBackend): MapHost =
     Direct3D12MapHost(this, producer)
 }
 
@@ -110,7 +110,7 @@ internal class OpenGlPresentationHost(
   override val xdgPortalWindow: XdgPortalWindow?
     get() = portalWindow()
 
-  override fun createMapHost(producer: MapRenderBackend): MlnFfiMapHost =
+  override fun createMapHost(producer: MapRenderBackend): MapHost =
     LinuxOpenGlMapHost(this, producer)
 
   override fun <T> withContext(action: (DesktopOpenGlGpuContext) -> T): T? =
@@ -135,7 +135,7 @@ internal class AngleD3D11PresentationHost(
       RenderBackendPair(it, ComposeRenderBackend.OpenGl)
     },
   ) {
-  override fun createMapHost(producer: MapRenderBackend): MlnFfiMapHost =
+  override fun createMapHost(producer: MapRenderBackend): MapHost =
     WindowsAngleMapHost(this, producer)
 
   override fun <T> withContext(action: (DesktopOpenGlGpuContext) -> T): T? =

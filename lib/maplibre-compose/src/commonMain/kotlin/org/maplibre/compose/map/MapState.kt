@@ -51,7 +51,7 @@ internal class MapAttachment
 internal constructor(
   private val owner: MapAttachmentAuthority,
   internal val token: MapPresentationToken,
-  internal val session: MlnFfiMapSession,
+  internal val session: MapSession,
 ) {
   @Volatile private var live = true
   private var validState: Boolean by mutableStateOf(true)
@@ -216,7 +216,7 @@ internal constructor(
     engagedState = false
   }
 
-  private fun <T> withViewport(block: (MlnFfiMapSession) -> T): T? =
+  private fun <T> withViewport(block: (MapSession) -> T): T? =
     owner.withCurrentOrNull(this) { if (viewportState == null) null else block(session) }
 
   /** Runs [block] once this attachment has a viewport, while it stays current. */
@@ -676,10 +676,10 @@ internal constructor(
 
   internal fun publishPresentation(
     token: MapPresentationToken,
-    session: MlnFfiMapSession,
+    session: MapSession,
   ) = lifecycle.publishPresentation(token, session)
 
-  internal fun releasePresentation(token: MapPresentationToken, session: MlnFfiMapSession? = null) =
+  internal fun releasePresentation(token: MapPresentationToken, session: MapSession? = null) =
     lifecycle.releasePresentation(token, session)
 
   internal fun durableStyleCallbacks(): MapSessionCallbacks = MapStateCallbacks(this)

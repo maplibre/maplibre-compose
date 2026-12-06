@@ -47,7 +47,7 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.mapInput
 import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.layer.CircleLayer
-import org.maplibre.compose.mlnffi.FfiTestPlatform
+import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.include
 import org.maplibre.compose.source.GeoJsonData

@@ -8,10 +8,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.MlnFfiRecoverableFrameException
-import org.maplibre.compose.mlnffi.ProductionBridgeTestRenderDriver
-import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.ProductionBridgeTestRenderDriver
+import org.maplibre.compose.map.internal.RecoverableFrameException
+import org.maplibre.compose.map.internal.TextureRingTarget
 
 class SharedTextureMapHostTest {
 
@@ -21,7 +21,7 @@ class SharedTextureMapHostTest {
     var releases = 0
     try {
       val extent = MapExtent.fromPhysical(64, 64, 1.0)
-      val first = assertIs<MlnFfiMapFrameAcquisition.Acquired>(driver.acquireFrame(extent)).frame
+      val first = assertIs<MapFrameAcquisition.Acquired>(driver.acquireFrame(extent)).frame
       assertEquals(2, assertIs<TextureRingTarget>(first.target).slots.size)
       first.releaseAfterReads = { releases++ }
       driver.completeProducerAccess(first)
@@ -30,7 +30,7 @@ class SharedTextureMapHostTest {
       assertEquals(0, releases, "Drawing must not let native write the sampled texture")
 
       val next =
-        assertIs<MlnFfiMapFrameAcquisition.Acquired>(
+        assertIs<MapFrameAcquisition.Acquired>(
             driver.acquireFrame(MapExtent.fromPhysical(96, 96, 1.0)),
           )
           .frame
@@ -107,12 +107,12 @@ class SharedTextureMapHostTest {
 
     assertFalse(recovery.changed(previous = null, next = "a"))
     assertFalse(recovery.changed(previous = "a", next = "a"))
-    assertFailsWith<MlnFfiRecoverableFrameException> { recovery.changed("a", "b") }
+    assertFailsWith<RecoverableFrameException> { recovery.changed("a", "b") }
     assertTrue(recovery.changed("a", "b"))
 
     // Returning to the old device forgets the pending change.
-    assertFailsWith<MlnFfiRecoverableFrameException> { recovery.changed("a", "b") }
+    assertFailsWith<RecoverableFrameException> { recovery.changed("a", "b") }
     assertFalse(recovery.changed("a", "a"))
-    assertFailsWith<MlnFfiRecoverableFrameException> { recovery.changed("a", "b") }
+    assertFailsWith<RecoverableFrameException> { recovery.changed("a", "b") }
   }
 }

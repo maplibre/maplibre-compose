@@ -54,10 +54,10 @@ kotlin {
     all { languageSettings { optIn("androidx.compose.material3.ExperimentalMaterial3Api") } }
 
     // Threaded OS platforms (Android, iOS, macOS, desktop) with filesystem offline storage.
-    val maplibreNativeMain by creating {
+    val nonWebMain by creating {
       dependsOn(commonMain.get())
     }
-    val androidJvmMain by creating { dependsOn(maplibreNativeMain) }
+    val androidJvmMain by creating { dependsOn(nonWebMain) }
     val nonAndroidMain by creating { dependsOn(commonMain.get()) }
 
     androidMain { dependsOn(androidJvmMain) }
@@ -68,7 +68,7 @@ kotlin {
     }
 
     appleMain {
-      dependsOn(maplibreNativeMain)
+      dependsOn(nonWebMain)
       dependsOn(nonAndroidMain)
     }
 

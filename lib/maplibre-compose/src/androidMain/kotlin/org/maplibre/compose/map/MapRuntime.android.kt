@@ -2,13 +2,13 @@ package org.maplibre.compose.map
 
 import android.os.Build
 import kotlinx.io.files.Path
-import org.maplibre.compose.mlnffi.AndroidMlnFfiPlatform
+import org.maplibre.compose.map.internal.AndroidEnginePlatform
 
 internal actual fun defaultCacheFile(): Path =
-  Path(AndroidMlnFfiPlatform.applicationContext.cacheDir.resolve("maplibre-cache.db").absolutePath)
+  Path(AndroidEnginePlatform.applicationContext.cacheDir.resolve("maplibre-cache.db").absolutePath)
 
 internal actual fun initializeNativePlatform() {
-  AndroidMlnFfiPlatform.initialize()
+  AndroidEnginePlatform.initialize()
 }
 
 /**
@@ -16,7 +16,7 @@ internal actual fun initializeNativePlatform() {
  * package.
  */
 internal actual fun defaultUserAgent(): String? {
-  val context = AndroidMlnFfiPlatform.applicationContext
+  val context = AndroidEnginePlatform.applicationContext
   val packageName = context.packageName
   val app = runCatching {
     val info = context.packageManager.getPackageInfo(packageName, 0)

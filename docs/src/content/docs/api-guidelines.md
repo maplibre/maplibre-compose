@@ -287,13 +287,13 @@ changing the shape.
 - Make every option that all platforms support settable from common code, with
   defaults that need no platform setup.
   [[4]](https://kotlinlang.org/docs/api-guidelines-build-for-multiplatform.html#design-apis-for-use-from-common-code)
-- When settings differ by source set, such as JS and native, declare the options
-  class and its builder as `expect` classes. The common declarations hold only
-  what every platform shares, and each `actual` adds its platform's settings as
-  members. An app whose targets all use MapLibre Native sees the native
-  `actual`, including those members, in its own common code. Provide presets as
-  companion `val`s named for their purpose, so that callers in common code can
-  still select one.
+- When settings differ by source set, such as web and non-web, declare the
+  options class and its builder as `expect` classes. The common declarations
+  hold only what every platform shares, and each `actual` adds its platform's
+  settings as members. An app with no web targets sees the non-web `actual`,
+  including those members, in its own common code. Provide presets as companion
+  `val`s named for their purpose, so that callers in common code can still
+  select one.
   [[4]](https://kotlinlang.org/docs/api-guidelines-predictability.html#do-the-right-thing-by-default)
 
 ```kotlin
@@ -503,8 +503,8 @@ public sealed interface MapSnapshotter
 - Use one prefix per platform: `Android`, `Apple` (iOS and macOS), `Ios`,
   `Macos`, `Desktop` (JVM), `Linux`, `Windows`, or `Web`. A backend or toolkit
   name follows the platform prefix: `DesktopMetalGpuContext`.
-- Declarations in a source set shared by several platforms, such as the MapLibre
-  Native one, take no prefix.
+- Declarations in a source set shared by several platforms, such as the non-web
+  one, take no prefix.
 - Leave a feature out of the source set of a platform that doesn't support it.
   When support varies within a source set at runtime, such as by operating
   system or desktop environment on the JVM, and callers need to know before

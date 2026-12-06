@@ -1,0 +1,310 @@
+package org.maplibre.compose.map.internal
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import org.maplibre.compose.internal.rethrowIfFatal
+import org.maplibre.compose.logging.MapLog
+import org.maplibre.compose.map.ComposeMapSurface
+import org.maplibre.compose.map.MapExtent
+import org.maplibre.compose.map.mapSurface
+
+/**
+ * The node schedules preparation before overlay placement; the controller owns the presentation.
+ */
+@Composable
+internal fun DesktopMapSurface(
+  renderer: MapRenderer,
+  hostResult: MapHostResult,
+  modifier: Modifier = Modifier,
+  presentFrames: Boolean = true,
+) {
+  val controller = remember(renderer, hostResult) { DesktopSurfaceController(renderer, hostResult) }
+  // Node detachment can be temporary; composition owns the platform resources.
+  DisposableEffect(controller) { onDispose { controller.close() } }
+  Box(modifier.mapSurface(controller, presentFrames))
+}
+
+@OptIn(ExperimentalAtomicApi::class)
+internal class DesktopSurfaceController(
+  private val renderer: MapRenderer,
+  private val hostResult: MapHostResult,
+) : ComposeMapSurface {
+  private val host = (hostResult as? MapHostResult.Created)?.host
+  private var session: MapHostSession? = null
+  @Volatile private var requestFrame: () -> Unit = {}
+  private var enabled = true
+  private val failed = AtomicBoolean(false)
+  @Volatile private var closed = false
+  private var nextFrameId = 1L
+  private var failures = 0
+  private var configuredExtent = MapExtent.Empty
+  private var presentation: CompletedPresentation? = null
+  private var destination: MapDestination? = null
+  private var presentationExtent = MapExtent.Empty
+  private var destinationAnchor: MapPresentationAnchor? = null
+
+  override val maximumFps: Int?
+    get() = renderer.maximumFps
+
+  override fun setPresentFrames(value: Boolean) {
+    if (enabled == value) return
+    enabled = value
+    requestFrame()
+  }
+
+  override fun attach(requestFrame: () -> Unit) {
+    this.requestFrame = requestFrame
+    if (session != null) {
+      requestFrame()
+      return
+    }
+    when (hostResult) {
+      is MapHostResult.Failed -> {
+        fail(hostResult.cause ?: IllegalStateException(hostResult.diagnostic))
+      }
+      is MapHostResult.Created -> {
+        val session = MapHostSessionImpl(hostResult.host, { closed }) { this.requestFrame() }
+        this.session = session
+        offerSurface(session)
+      }
+    }
+  }
+
+  private fun offerSurface(session: MapHostSession) {
+    try {
+      check(
+        session.enqueueRenderer {
+          if (!closed) {
+            try {
+              renderer.onSurfaceAvailable(session)
+              this.requestFrame()
+            } catch (error: Throwable) {
+              fail(error)
+            }
+          }
+        },
+      ) {
+        "The map host closed before accepting its surface"
+      }
+    } catch (error: Throwable) {
+      fail(error)
+    }
+  }
+
+  override fun detach() {
+    requestFrame = {}
+    host?.completeConsumerAccess()
+  }
+
+  override fun prepare(extent: MapExtent): Boolean {
+    val host = host ?: return false
+    if (closed || failed.load() || !enabled || extent.isEmpty) return false
+    val frameId = nextFrameId++
+    try {
+      if (configuredExtent != extent) {
+        host.resize(extent)
+        renderer.onSurfaceChanged(extent)
+        configuredExtent = extent
+      }
+      val acquired = host.acquireFrame(extent)
+      if (acquired == MapFrameAcquisition.NotReady) {
+        requestFrame()
+        return false
+      }
+      val frame = (acquired as MapFrameAcquisition.Acquired).frame
+      var candidate: CompletedPresentation? = null
+      try {
+        host.withProducerAccess(frame) {
+          when (
+            val result = renderer.render(checkNotNull(session), frame, captureProjection = true)
+          ) {
+            is FrameResult.Rendered -> {
+              // Own the handle before reading any properties or leaving producer access.
+              candidate = CompletedPresentation(frame.target, frame.slot, result.projection)
+              candidate!!.anchor = result.projection?.anchor ?: renderer.presentationAnchor(extent)
+            }
+            FrameResult.AwaitUpdate -> Unit
+            FrameResult.RetryNextFrame -> requestFrame()
+          }
+          if (presentationExtent != extent || candidate != null) {
+            destinationAnchor = candidate?.anchor ?: renderer.presentationAnchor(extent)
+            presentationExtent = extent
+          }
+        }
+        if (candidate == null) return false
+        host.completeProducerAccess(frame)
+        clearPresentation()
+        presentation = candidate
+        candidate = null
+        return true
+      } finally {
+        try {
+          candidate?.close()
+        } finally {
+          host.releaseFrame(frame)
+        }
+      }
+    } catch (error: Throwable) {
+      recover(error, frameId)
+      return false
+    }
+  }
+
+  override fun present(extent: MapExtent) {
+    val completed = presentation
+    if (closed || failed.load() || !enabled || extent.isEmpty || completed == null) {
+      destination = null
+      renderer.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
+      return
+    }
+    val anchor = if (presentationExtent == extent) destinationAnchor else null
+    val destination =
+      presentationDestination(
+        completed.target.extent,
+        completed.anchor,
+        anchor
+          ?: MapPresentationAnchor(
+            extent.physicalWidth / 2 + completed.anchor.x -
+              completed.target.extent.physicalWidth / 2,
+            extent.physicalHeight / 2 + completed.anchor.y -
+              completed.target.extent.physicalHeight / 2,
+          ),
+      )
+    this.destination = destination
+    renderer.presentFrame(completed.projection, destination, extent.scaleFactor)
+  }
+
+  override fun draw(scope: DrawScope) {
+    val completed = presentation
+    val destination = destination
+    var drew = false
+    if (!closed && !failed.load() && completed != null && destination != null) {
+      try {
+        drew = host?.draw(scope, completed.target, completed.slot, destination) == true
+        if (drew && !completed.presented) {
+          // Hosts throw a recoverable failure once per graphics-device change to rebuild the
+          // session on the new device, so a rebuild that presents an image starts a fresh budget.
+          completed.presented = true
+          failures = 0
+        }
+        if (!drew) requestFrame()
+      } catch (error: Throwable) {
+        recover(error, nextFrameId - 1)
+      }
+    }
+    if (!drew) scope.drawRect(Color.Transparent)
+  }
+
+  private fun clearPresentation() {
+    renderer.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
+    val previous = presentation
+    presentation = null
+    destination = null
+    previous?.close()
+  }
+
+  private fun recover(error: Throwable, frameId: Long) {
+    rethrowIfFatal(error)
+    clearPresentation()
+    if (error !is RecoverableFrameException || ++failures > MaxRenderRecoveryAttempts) {
+      fail(error)
+      return
+    }
+    MapLog.w(error) {
+      "Map frame $frameId failed; rebuilding the render session (attempt $failures of $MaxRenderRecoveryAttempts)"
+    }
+    try {
+      session?.let(renderer::onSurfaceLost)
+      offerSurface(checkNotNull(session))
+    } catch (error: Throwable) {
+      fail(error)
+    }
+  }
+
+  private fun fail(error: Throwable) {
+    rethrowIfFatal(error)
+    MapLog.e(error) { "Map surface failed" }
+    if (!failed.compareAndSet(expectedValue = false, newValue = true)) return
+    runCatching { renderer.close() }.onFailure { MapLog.e(it) { "Map renderer failed to close" } }
+  }
+
+  override fun close() {
+    if (closed) return
+    closed = true
+    requestFrame = {}
+    clearPresentation()
+    val host = host ?: return
+    runCatching {
+      try {
+        session?.let(renderer::onSurfaceLost)
+      } finally {
+        try {
+          host.close()
+        } finally {
+          session = null
+        }
+      }
+    }
+      .onFailure { MapLog.e(it) { "Map surface failed to close" } }
+  }
+
+  private class CompletedPresentation(
+    val target: MapRenderTarget,
+    val slot: Int,
+    val projection: MapFrameProjection?,
+  ) : AutoCloseable {
+    var anchor = target.extent.centerPresentationAnchor()
+    var presented = false
+
+    override fun close() {
+      projection?.close()
+    }
+  }
+}
+
+private class MapHostSessionImpl(
+  private val host: MapHost,
+  private val closed: () -> Boolean,
+  private val onRequestFrame: () -> Unit,
+) : MapHostSession {
+  override val isClosed: Boolean
+    get() = closed()
+
+  override val backends: RenderBackendPair
+    get() = host.backends
+
+  override val frameDemands: FrameDemands
+    get() = host.frameDemands
+
+  override fun requestFrame() {
+    onRequestFrame()
+  }
+
+  override fun completeConsumerAccess() = host.completeConsumerAccess()
+
+  override fun <T> withRendererAccess(action: () -> T): T = host.withRendererAccess(action)
+
+  override fun enqueueRenderer(action: () -> Unit): Boolean = host.enqueueRenderer(action)
+}
+
+/** Aligns [sourceAnchor] with [destinationAnchor] without scaling [extent]. */
+private fun presentationDestination(
+  extent: MapExtent,
+  sourceAnchor: MapPresentationAnchor,
+  destinationAnchor: MapPresentationAnchor,
+): MapDestination {
+  return MapDestination(
+    left = destinationAnchor.x - sourceAnchor.x,
+    top = destinationAnchor.y - sourceAnchor.y,
+    width = extent.physicalWidth,
+    height = extent.physicalHeight,
+  )
+}

@@ -23,14 +23,14 @@ import org.lwjgl.vulkan.VkMemoryWin32HandlePropertiesKHR
 import org.maplibre.compose.map.DesktopDirect3d12GpuContext
 import org.maplibre.compose.map.Direct3D12PresentationHost
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.ComposeRenderBackend
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.MlnFfiMapDestination
-import org.maplibre.compose.mlnffi.MlnFfiMapFrame
-import org.maplibre.compose.mlnffi.MlnFfiMapFrameAcquisition
-import org.maplibre.compose.mlnffi.MlnFfiRenderTarget
-import org.maplibre.compose.mlnffi.RenderBackendPair
-import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.MapDestination
+import org.maplibre.compose.map.internal.MapFrame
+import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapRenderTarget
+import org.maplibre.compose.map.internal.RenderBackendPair
+import org.maplibre.compose.map.internal.TextureRingTarget
 import org.maplibre.nativeffi.NativePointer
 
 internal const val DXGI_FORMAT_B8G8R8A8_UNORM: Int = 87
@@ -47,7 +47,7 @@ internal data class Direct3DTextureTarget(
   /** The size [texture] was allocated at. */
   val extent: MapExtent,
   /**
-   * The [org.maplibre.compose.mlnffi.MlnFfiRenderTarget.generation] this texture corresponds to.
+   * The [org.maplibre.compose.map.internal.MapRenderTarget.generation] this texture corresponds to.
    */
   val generation: Long,
 )
@@ -79,16 +79,16 @@ internal class Direct3D12MapHost(
     if (producer == MapRenderBackend.OpenGl) DXGI_FORMAT_R8G8B8A8_UNORM
     else DXGI_FORMAT_B8G8R8A8_UNORM
 
-  override fun acquireFrame(extent: MapExtent): MlnFfiMapFrameAcquisition {
-    val device = withPreparedContext { it.device } ?: return MlnFfiMapFrameAcquisition.NotReady
+  override fun acquireFrame(extent: MapExtent): MapFrameAcquisition {
+    val device = withPreparedContext { it.device } ?: return MapFrameAcquisition.NotReady
     val current = textures.current
     val deviceChanged = deviceChange.changed(current?.device, device)
     if (current == null || current.extent != extent || deviceChanged) {
       reallocate(extent, device, deviceChanged)
     }
     val texture = checkNotNull(textures.current) { "Windows map texture is not initialized" }
-    return MlnFfiMapFrameAcquisition.Acquired(
-      MlnFfiMapFrame(target = texture.target(textures.generation)),
+    return MapFrameAcquisition.Acquired(
+      MapFrame(target = texture.target(textures.generation)),
     )
   }
 
@@ -195,7 +195,7 @@ internal class Direct3D12MapHost(
     texture: SharedRing,
     slot: Int,
     generation: Long,
-    destination: MlnFfiMapDestination,
+    destination: MapDestination,
   ): Boolean =
     presenter.draw(
       scope,
@@ -246,7 +246,7 @@ internal class Direct3D12MapHost(
     val extent: MapExtent
       get() = slots.first().presentation.extent
 
-    fun target(generation: Long): MlnFfiRenderTarget =
+    fun target(generation: Long): MapRenderTarget =
       TextureRingTarget(slots.map { it.target(generation) })
 
     /** Runs on the renderer thread. */
@@ -264,7 +264,7 @@ internal class Direct3D12MapHost(
   ) {
     private var importedClosed = false
 
-    fun target(generation: Long): MlnFfiRenderTarget {
+    fun target(generation: Long): MapRenderTarget {
       check(!importedClosed) { "Windows map texture is not initialized" }
       return imported.target(generation)
     }

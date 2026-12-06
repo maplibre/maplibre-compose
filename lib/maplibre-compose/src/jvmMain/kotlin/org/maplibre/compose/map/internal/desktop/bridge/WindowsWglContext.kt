@@ -10,7 +10,7 @@ import org.lwjgl.opengl.WGL
 import org.lwjgl.opengl.WGLARBCreateContext
 import org.lwjgl.system.MemoryStack
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.MlnFfiHostException
+import org.maplibre.compose.map.internal.MapHostException
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlContextDescriptor
 import org.maplibre.nativeffi.WglContextDescriptor
@@ -52,7 +52,7 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
     try {
       WindowsWglImportedTexture.create(this, sharedHandle, extent, d3d11)
     } catch (error: RuntimeException) {
-      throw MlnFfiHostException(
+      throw MapHostException(
         "WGL could not import the $consumer texture " +
           "(WGL adapter LUID=0x${adapterLuid().toULong().toString(16)}, " +
           "$consumer adapter LUID=0x${consumerLuid.toULong().toString(16)})",

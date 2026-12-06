@@ -16,9 +16,9 @@ import org.maplibre.compose.logging.MapLogLevel
 import org.maplibre.compose.logging.MapLogSource
 import org.maplibre.compose.logging.MapLogger
 import org.maplibre.compose.logging.MapLogging
-import org.maplibre.compose.mlnffi.BridgeMapFixture
-import org.maplibre.compose.mlnffi.FfiTestPlatform
-import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
+import org.maplibre.compose.map.internal.BridgeMapFixture
+import org.maplibre.compose.map.internal.EngineRuntimeOptions
+import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.LogSeverityFlag
@@ -81,7 +81,7 @@ internal object NativeProcessExitProbe {
     setLogAsyncSeverityMask(LogSeverityFlag.WARNING)
     runMapTest {
       val cache = FfiTestPlatform.createCacheFile()
-      val runtime = createMlnFfiMapRuntime(MlnFfiRuntimeOptions(cacheFile = cache))
+      val runtime = createEngineMapRuntime(EngineRuntimeOptions(cacheFile = cache))
       try {
         // An invalid center emits a native parser warning through Compose's installed log bridge.
         val style = BaseStyle.Json("""{"version":8,"center":false,"sources":{},"layers":[]}""")

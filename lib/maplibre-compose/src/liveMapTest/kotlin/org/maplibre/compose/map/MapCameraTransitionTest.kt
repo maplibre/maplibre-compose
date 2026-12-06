@@ -1017,7 +1017,7 @@ class MapCameraTransitionTest {
     }
   }
 
-  private fun MlnFfiMapSession.applyTestConstraints() {
+  private fun MapSession.applyTestConstraints() {
     setCameraConstraints(TestConstraints)
   }
 

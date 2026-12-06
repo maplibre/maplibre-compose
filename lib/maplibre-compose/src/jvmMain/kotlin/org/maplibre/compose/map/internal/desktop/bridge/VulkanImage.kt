@@ -40,7 +40,7 @@ import org.lwjgl.vulkan.VkMemoryDedicatedAllocateInfo
 import org.lwjgl.vulkan.VkMemoryRequirements
 import org.lwjgl.vulkan.VkMemoryWin32HandlePropertiesKHR
 import org.maplibre.compose.map.MapExtent
-import org.maplibre.compose.mlnffi.VulkanImageTarget
+import org.maplibre.compose.map.internal.VulkanImageTarget
 import org.maplibre.nativeffi.VulkanBorrowedTexture
 
 /** Where a [VulkanImage]'s memory comes from. */

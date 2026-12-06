@@ -25,9 +25,9 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
 import org.maplibre.compose.internal.throwCleanupFailures
-import org.maplibre.compose.mlnffi.AppleMlnFfiSurfaceController
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.appleRenderBackendDiagnostic
+import org.maplibre.compose.map.internal.AppleSurfaceController
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.appleRenderBackendDiagnostic
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSThread
 import platform.QuartzCore.CAMetalLayer
@@ -101,7 +101,7 @@ internal constructor(
   internal var binding: LayerBinding? by mutableStateOf(null)
     private set
 
-  private var controller: AppleMlnFfiSurfaceController? = null
+  private var controller: AppleSurfaceController? = null
   // Only the public constructor composes standalone. Compose hosts call Content inline.
   private var composition: StandaloneComposition? = null
   private var closedInComposition by mutableStateOf(false)
@@ -252,7 +252,7 @@ internal constructor(
   @Composable
   internal fun <T> Content(
     options: MapViewOptions = this.options,
-    content: @Composable (MlnFfiMapSession, FeatureClickDispatcher, Boolean) -> T,
+    content: @Composable (MapSession, FeatureClickDispatcher, Boolean) -> T,
   ): T? {
     if (closedInComposition || isClosed || state.isClosed) return null
     val runtimeBackends = remember { loadRuntimeBackends() }
@@ -264,13 +264,13 @@ internal constructor(
       if (unavailable != null) standalone.postFailure(IllegalStateException(unavailable))
       onDispose {}
     }
-    return MlnFfiMapPresentation(MapRenderBackend.Metal, state, owner, options) {
+    return MapPresentation(MapRenderBackend.Metal, state, owner, options) {
       session,
       clicks,
       canPresentFrames ->
       val controller =
         remember(session) {
-          AppleMlnFfiSurfaceController(
+          AppleSurfaceController(
             session,
             options.renderOptions.maximumFps,
             standalone::postFailure,
@@ -318,22 +318,22 @@ internal constructor(
     extent: MapExtent,
   ) : AutoCloseable {
     internal var extent by mutableStateOf(extent)
-    private val controllers = mutableSetOf<AppleMlnFfiSurfaceController>()
+    private val controllers = mutableSetOf<AppleSurfaceController>()
     private val detachments = mutableListOf<Deferred<Result<Unit>>>()
     private val closure = CompletableDeferred<List<Deferred<Result<Unit>>>>()
 
-    internal fun attach(controller: AppleMlnFfiSurfaceController) {
+    internal fun attach(controller: AppleSurfaceController) {
       if (closure.isCompleted) return
       controllers.add(controller)
       updateSurface(controller, extent)
     }
 
-    internal fun updateSurface(controller: AppleMlnFfiSurfaceController, extent: MapExtent) {
+    internal fun updateSurface(controller: AppleSurfaceController, extent: MapExtent) {
       if (controller in controllers) controller.surfaceLayoutChanged(layer, extent)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    internal fun detach(controller: AppleMlnFfiSurfaceController) {
+    internal fun detach(controller: AppleSurfaceController) {
       if (!controllers.remove(controller)) return
       detachments.removeAll { it.isCompleted && it.getCompleted().isSuccess }
       detachments += controller.surfaceDestroyed(layer)

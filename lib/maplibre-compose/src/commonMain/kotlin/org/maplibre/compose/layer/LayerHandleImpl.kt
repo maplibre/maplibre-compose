@@ -4,7 +4,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import org.maplibre.compose.logging.MapLog
 import org.maplibre.compose.style.ClearedTransition
-import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleHandleOperationGuard
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.TransitionSuffix
@@ -18,7 +18,7 @@ internal constructor(
   override val type: String,
   override val source: String?,
   override val sourceLayer: String?,
-  private val style: MlnFfiStyleBinding,
+  private val style: StyleBinding,
   private val isCurrentResource: () -> Boolean,
   private val operations: StyleHandleOperationGuard,
 ) : LayerHandle {
@@ -92,7 +92,7 @@ internal constructor(
   }
 }
 
-internal fun MlnFfiStyleBinding.layerHandle(
+internal fun StyleBinding.layerHandle(
   summary: LayerSummary,
   isCurrentResource: () -> Boolean,
   operations: StyleHandleOperationGuard,

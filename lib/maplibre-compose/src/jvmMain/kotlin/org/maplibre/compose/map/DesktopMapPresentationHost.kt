@@ -2,8 +2,8 @@ package org.maplibre.compose.map
 
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.location.XdgPortalWindow
+import org.maplibre.compose.map.internal.MapHostFactory
 import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
-import org.maplibre.compose.mlnffi.MlnFfiMapHostFactory
 
 /**
  * Gives desktop maps access to the GPU context that a Compose window draws with, so that maps draw
@@ -147,7 +147,7 @@ public sealed interface DesktopMapPresentationHost {
   }
 }
 
-internal val DesktopMapPresentationHost.mapHostFactory: MlnFfiMapHostFactory
+internal val DesktopMapPresentationHost.mapHostFactory: MapHostFactory
   get() = this as DesktopMapPresentationHostImpl<*>
 
 /** The window that XDG portals use as the parent of system dialogs, or null. */

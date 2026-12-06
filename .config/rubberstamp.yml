@@ -151,15 +151,15 @@ ci:
     Every CI job installs the mise toolchain and builds the Kotlin Multiplatform
     libraries in `lib/` with Gradle for the targets it tests. Kotlin source sets
     decide which platforms compile a file: `commonMain` builds everywhere;
-    `maplibreNativeMain` on Android, iOS, desktop, and macOS Native;
-    `androidJvmMain` on Android and desktop; `nonAndroidMain` on desktop, iOS,
-    macOS Native, and the browser; `appleMain` on iOS and macOS Native;
-    `webMain` on Kotlin/JS and Kotlin/Wasm; and `androidMain`, `iosMain`,
-    `macosMain`, `jvmMain` (desktop), `jsMain`, and `wasmJsMain` (browser) on
-    one target each. Test source sets follow the same pattern.
+    `nonWebMain` on Android, iOS, desktop, and macOS Native; `androidJvmMain` on
+    Android and desktop; `nonAndroidMain` on desktop, iOS, macOS Native, and the
+    browser; `appleMain` on iOS and macOS Native; `webMain` on Kotlin/JS and
+    Kotlin/Wasm; and `androidMain`, `iosMain`, `macosMain`, `jvmMain` (desktop),
+    `jsMain`, and `wasmJsMain` (browser) on one target each. Test source sets
+    follow the same pattern.
 
-    The Linux x64 desktop unit runs the shared and MapLibre Native tests against
-    real maps, so it catches most problems in shared Kotlin code and in calls to
+    The Linux x64 desktop unit runs the shared and non-web tests against real
+    maps, so it catches most problems in shared Kotlin code and in calls to
     existing maplibre-native-ffi APIs. The other units catch what it cannot:
     other operating systems and their APIs, other GPU backends, architectures,
     oldest supported OS versions, native library loading and packaging, and the

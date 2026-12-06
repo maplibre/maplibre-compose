@@ -3,26 +3,26 @@ package org.maplibre.compose.style
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.source.Source
 
-internal fun MlnFfiStyleBinding.install(source: Source): SourceInstallation =
+internal fun StyleBinding.install(source: Source): SourceInstallation =
   SourceInstallation(this, source.definition())
 
-internal fun MlnFfiStyleBinding.install(definition: SourceDefinition): SourceInstallation =
+internal fun StyleBinding.install(definition: SourceDefinition): SourceInstallation =
   SourceInstallation(this, definition)
 
-internal fun MlnFfiStyleBinding.install(
+internal fun StyleBinding.install(
   layer: TestLayer,
   beforeLayerId: String = "",
 ): LayerInstallation = LayerInstallation(this, layer.definition(), beforeLayerId)
 
-internal fun MlnFfiStyleBinding.install(
+internal fun StyleBinding.install(
   definition: LayerDefinition,
   beforeLayerId: String = "",
 ): LayerInstallation = LayerInstallation(this, definition, beforeLayerId)
 
-internal fun MlnFfiStyleBinding.uninstall(source: Source) {
+internal fun StyleBinding.uninstall(source: Source) {
   removeSource(source.id)
 }
 
-internal fun MlnFfiStyleBinding.uninstall(layer: TestLayer) {
+internal fun StyleBinding.uninstall(layer: TestLayer) {
   removeLayer(layer.id)
 }

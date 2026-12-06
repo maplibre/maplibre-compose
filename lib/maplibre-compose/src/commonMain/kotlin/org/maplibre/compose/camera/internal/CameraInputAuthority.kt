@@ -10,8 +10,8 @@ import org.maplibre.compose.interaction.internal.CameraSettings
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.map.MapAttachment
 import org.maplibre.compose.map.MapAttachmentChangedException
+import org.maplibre.compose.map.MapSession
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.MlnFfiMapSession
 
 /** One input's hold on the camera, from its admission until it completes or is taken over. */
 internal interface CameraInputToken {
@@ -86,7 +86,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
   }
 
   fun acquire(
-    session: MlnFfiMapSession,
+    session: MapSession,
     expectedInputGeneration: Long? = null,
   ): CameraInputToken {
     owner.lifecycle.requireMain()

@@ -30,9 +30,9 @@ import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.internal.formatToString
-import org.maplibre.compose.mlnffi.MlnFfiRuntime
-import org.maplibre.compose.mlnffi.MlnFfiRuntimeOptions
-import org.maplibre.compose.mlnffi.createMlnFfiOfflineStorage
+import org.maplibre.compose.map.internal.EngineRuntime
+import org.maplibre.compose.map.internal.EngineRuntimeOptions
+import org.maplibre.compose.map.internal.createEngineOfflineStorage
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.resource.MapResourceConfig
 import org.maplibre.compose.resource.MapResourceProvider
@@ -95,21 +95,21 @@ public expect fun createMapRuntime(
 ): MapRuntime
 
 /**
- * Starts a [MapRuntime] backed by one [MlnFfiRuntime], with the platform's offline storage where it
- * has one. A null [MlnFfiRuntimeOptions.mainDispatcher] means the platform's main dispatcher.
+ * Starts a [MapRuntime] backed by one [EngineRuntime], with the platform's offline storage where it
+ * has one. A null [EngineRuntimeOptions.mainDispatcher] means the platform's main dispatcher.
  */
-internal fun createMlnFfiMapRuntime(options: MlnFfiRuntimeOptions): MapRuntime {
+internal fun createEngineMapRuntime(options: EngineRuntimeOptions): MapRuntime {
   val resourceConfig = MapResourceConfig(options.requestInterceptor, options.resourceProvider)
   val mainDispatcher = options.mainDispatcher ?: platformMainDispatcher()
-  val engine = MlnFfiRuntime(options.copy(mainDispatcher = mainDispatcher), resourceConfig)
+  val engine = EngineRuntime(options.copy(mainDispatcher = mainDispatcher), resourceConfig)
   val runtime =
     MapRuntime(
-      mlnFfiRuntime = engine,
+      engineRuntime = engine,
       closeResources = {
         engine.close()
         engine.awaitClosed()
       },
-      createOfflineStorage = { requireOpen -> createMlnFfiOfflineStorage(engine, requireOpen) },
+      createOfflineStorage = { requireOpen -> createEngineOfflineStorage(engine, requireOpen) },
       mainDispatcher = mainDispatcher,
       resourceConfig = resourceConfig,
     )
@@ -150,7 +150,7 @@ internal constructor(
    * The engine runtime that this runtime's maps and snapshotters use, or null where MapLibre cannot
    * load, such as in an IDE preview or a unit test.
    */
-  mlnFfiRuntime: MlnFfiRuntime?,
+  engineRuntime: EngineRuntime?,
   private val closeResources: suspend () -> Unit,
   /**
    * Creates the offline storage from the runtime's open check, or null where the platform has none.
@@ -174,11 +174,11 @@ internal constructor(
   private var closed = false
   private var closedState: Boolean by mutableStateOf(false)
   /** The engine runtime, or null where this runtime has none, as in an IDE preview. */
-  internal val mlnFfiRuntimeOrNull: MlnFfiRuntime? = mlnFfiRuntime
+  internal val engineRuntimeOrNull: EngineRuntime? = engineRuntime
 
   /** @throws IllegalStateException if this runtime has no engine runtime, as in an IDE preview. */
-  internal val mlnFfiRuntime: MlnFfiRuntime
-    get() = checkNotNull(mlnFfiRuntimeOrNull) { "This MapRuntime has no MapLibre runtime" }
+  internal val engineRuntime: EngineRuntime
+    get() = checkNotNull(engineRuntimeOrNull) { "This MapRuntime has no MapLibre runtime" }
 
   /** The storage from [createOfflineStorage], or null where the runtime has none. */
   internal val boundOfflineStorage: AutoCloseable? = createOfflineStorage?.invoke(::requireOpen)
@@ -331,7 +331,7 @@ private fun defaultMapRuntime(): MapRuntime {
   if (!LocalInspectionMode.current) return DefaultMapRuntime.instance
   val runtime = remember {
     MapRuntime(
-      mlnFfiRuntime = null,
+      engineRuntime = null,
       closeResources = {},
       mainDispatcher = UnconfinedMain,
     )

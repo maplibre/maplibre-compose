@@ -27,9 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.mlnffi.AndroidMlnFfiSurfaceController
-import org.maplibre.compose.mlnffi.MapRenderBackend
-import org.maplibre.compose.mlnffi.selectAndroidRenderBackend
+import org.maplibre.compose.map.internal.AndroidSurfaceController
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.selectAndroidRenderBackend
 
 /**
  * Presents [state] on an Android [Surface] that your code owns, without a Compose UI view.
@@ -85,7 +85,7 @@ public class AndroidMapPresentation(
   private var configuration by mutableStateOf(Configuration(configuration))
   private var binding: SurfaceBinding? by mutableStateOf(null)
   private var active by mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
-  private var controller: AndroidMlnFfiSurfaceController? = null
+  private var controller: AndroidSurfaceController? = null
   private var composition: StandaloneComposition? = null
   private val lifecycleObserver = LifecycleEventObserver { _, event ->
     if (event == Lifecycle.Event.ON_DESTROY) close()
@@ -250,7 +250,7 @@ public class AndroidMapPresentation(
     ) {
       // A new backend choice re-creates the presentation, even when it selects the same backend.
       key(requestedBackend) {
-        MlnFfiMapPresentation(backend, state, owner, options) { session, _, canPresentFrames ->
+        MapPresentation(backend, state, owner, options) { session, _, canPresentFrames ->
           SurfaceHost(session, backend, canPresentFrames)
         }
       }
@@ -260,14 +260,14 @@ public class AndroidMapPresentation(
   /** Attaches the current binding to [session] while a style can be presented. */
   @Composable
   private fun SurfaceHost(
-    session: MlnFfiMapSession,
+    session: MapSession,
     backend: MapRenderBackend,
     canPresentFrames: Boolean,
   ) {
     val maximumFps = options.renderOptions.maximumFps
     val controller =
       remember(session) {
-        AndroidMlnFfiSurfaceController(
+        AndroidSurfaceController(
           session,
           backend,
           maximumFps,

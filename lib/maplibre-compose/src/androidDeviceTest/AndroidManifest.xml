@@ -18,12 +18,12 @@
       android:theme="@android:style/Theme.Material.Light.NoActionBar"
     />
     <activity
-      android:name="org.maplibre.compose.mlnffi.SurfaceReplacementActivity"
+      android:name="org.maplibre.compose.map.internal.SurfaceReplacementActivity"
       android:exported="false"
       android:theme="@android:style/Theme.Material.Light.NoActionBar"
     />
     <activity
-      android:name="org.maplibre.compose.mlnffi.ReusableSurfaceActivity"
+      android:name="org.maplibre.compose.map.internal.ReusableSurfaceActivity"
       android:exported="false"
       android:theme="@android:style/Theme.Material.Light.NoActionBar"
     />
