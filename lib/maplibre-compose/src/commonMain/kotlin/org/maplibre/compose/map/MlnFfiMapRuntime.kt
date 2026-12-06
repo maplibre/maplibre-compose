@@ -26,7 +26,6 @@ internal fun createMlnFfiMapRuntime(
       },
       createOfflineStorage = createOfflineStorage?.let { create -> { create(owner, it) } },
       mainDispatcher = mainDispatcher,
-      createSnapshotterAdapter = { createNativeSnapshotterAdapter(owner) },
       resourceConfig = resourceConfig,
     )
   owner.onFailure = { runtime.close() }

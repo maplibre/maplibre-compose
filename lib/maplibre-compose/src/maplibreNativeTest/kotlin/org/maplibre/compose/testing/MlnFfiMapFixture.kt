@@ -122,9 +122,14 @@ internal actual suspend fun withTestMapRuntime(
   try {
     block(runtime)
   } finally {
-    runtime.close()
-    runtime.awaitClosed()
-    FfiTestPlatform.deleteCacheFile(cacheFile)
+    withContext(NonCancellable) {
+      try {
+        runtime.close()
+        runtime.awaitClosed()
+      } finally {
+        FfiTestPlatform.deleteCacheFile(cacheFile)
+      }
+    }
   }
 }
 

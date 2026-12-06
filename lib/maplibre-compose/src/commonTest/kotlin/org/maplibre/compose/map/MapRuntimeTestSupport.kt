@@ -27,8 +27,6 @@ internal fun TestScope.testMainDispatcher(): TestMainDispatcher =
 internal fun mapRuntimeForTest(
   physicalScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
   mainDispatcher: CoroutineDispatcher = TestMainDispatcher(),
-  createSnapshotterAdapter: () -> SnapshotterAdapter = ::unsupportedSnapshots,
-  styleEvaluator: StyleCompositionEvaluator = DefaultStyleCompositionEvaluator,
   closeResources: suspend () -> Unit = {},
 ): MapRuntime =
   MapRuntime(
@@ -36,11 +34,9 @@ internal fun mapRuntimeForTest(
     closeResources = closeResources,
     physicalScope = physicalScope,
     mainDispatcher = mainDispatcher,
-    createSnapshotterAdapter = createSnapshotterAdapter,
-    styleEvaluator = styleEvaluator,
   )
 
-/** A viewport sized for [request], as a snapshotter adapter reports after applying the request. */
+/** A viewport sized and positioned as [request] describes, around a small fixed region. */
 internal fun viewportFor(request: MapSnapshotRequest): Viewport =
   Viewport(
     cameraPosition = request.cameraPosition,

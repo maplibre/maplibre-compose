@@ -12,10 +12,12 @@ import kotlin.js.Promise
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asPromise
 import kotlinx.coroutines.async
 import kotlinx.coroutines.await
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import org.jetbrains.skiko.wasm.onWasmReady
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.MapAdapter
@@ -259,8 +261,10 @@ internal actual suspend fun withTestMapRuntime(
   try {
     block(runtime)
   } finally {
-    runtime.close()
-    runtime.awaitClosed()
+    withContext(NonCancellable) {
+      runtime.close()
+      runtime.awaitClosed()
+    }
   }
 }
 

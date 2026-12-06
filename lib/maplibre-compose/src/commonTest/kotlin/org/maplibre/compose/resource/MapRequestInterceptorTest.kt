@@ -63,28 +63,6 @@ class MapRequestInterceptorTest {
   }
 
   @Test
-  fun the_provider_receives_the_rewritten_url() {
-    var acceptedUrl: String? = null
-    val provider =
-      MapResourceProvider(
-        accepts = {
-          acceptedUrl = it.url
-          it.url.startsWith("app:")
-        },
-        load = { MapResourceLoad.Bytes(ByteArray(0)) },
-      )
-    val config =
-      MapResourceConfig(
-        interceptor = MapRequestInterceptor(rewriteUrl = { "app://style.json" }),
-        provider = provider,
-      )
-    val route = config.route(MapResourceRequest("custom://style.json", MapResourceKind.Style))
-    val expected = MapResourceRequest("app://style.json", MapResourceKind.Style)
-    assertEquals(MapResourceRoute.Load(expected, provider), route)
-    assertEquals("app://style.json", acceptedUrl)
-  }
-
-  @Test
   fun an_accepts_exception_declines_the_request() {
     val provider =
       MapResourceProvider(accepts = { error("classifier exploded") }, load = { error("unused") })

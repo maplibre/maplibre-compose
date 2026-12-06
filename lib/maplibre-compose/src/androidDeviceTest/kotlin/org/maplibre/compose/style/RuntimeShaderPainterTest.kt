@@ -19,10 +19,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assume.assumeTrue
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.layers.SymbolLayer
-import org.maplibre.compose.map.FakeSnapshotterAdapter
+import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.ResolvedStyleImage
-import org.maplibre.compose.map.mapRuntimeForTest
-import org.maplibre.compose.map.testMainDispatcher
+import org.maplibre.compose.map.evaluateStyleComposition
+import org.maplibre.compose.map.viewportFor
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.testing.composeStyle
@@ -60,41 +60,31 @@ class RuntimeShaderPainterTest {
   fun shader_painter_works_in_a_snapshot_without_a_ui_owner() {
     assumeTrue("RuntimeShader requires API 33", Build.VERSION.SDK_INT >= 33)
     runTest {
-      val adapter =
-        FakeSnapshotterAdapter(
-          capture = { _, revision ->
-            val captured = revision.images.single()
-            val layout = revision.layers.single().definition.value["layout"] as JsonObject
-            assertEquals(
-              JsonArray(listOf(JsonPrimitive("image"), JsonPrimitive(captured.id))),
-              layout["icon-image"],
-            )
-            captured.image.toImageBitmap()
-          },
-        )
-      val runtime =
-        mapRuntimeForTest(
-          mainDispatcher = testMainDispatcher(),
-          createSnapshotterAdapter = { adapter },
-        )
       val source =
         GeoJsonSource(
           "features",
           GeoJsonData.Features(featureCollectionOf()),
         )
       val painter = shaderPainter()
-      try {
-        val snapshotter =
-          runtime.createSnapshotter(BaseStyle.Empty) {
-            SymbolLayer(id = "shader", source = source, iconImage = image(painter))
-          }
-        val pixels = IntArray(16)
-        snapshotter.capture(DpSize(4.dp, 4.dp)).readPixels(pixels)
-        assertEquals(List(16) { 0xffff0000.toInt() }, pixels.toList())
-      } finally {
-        runtime.close()
-        runtime.awaitClosed()
-      }
+      // The snapshotter's own evaluation: no UI owner supplies a graphics context or frames.
+      val revision =
+        evaluateStyleComposition(
+          content = { SymbolLayer(id = "shader", source = source, iconImage = image(painter)) },
+          style = RecordingStyleBinding(),
+          viewport = viewportFor(MapSnapshotRequest(DpSize(4.dp, 4.dp))),
+          density = Density(1f),
+          layoutDirection = LayoutDirection.Ltr,
+        )
+
+      val captured = revision.images.single()
+      val layout = revision.layers.single().definition.value["layout"] as JsonObject
+      assertEquals(
+        JsonArray(listOf(JsonPrimitive("image"), JsonPrimitive(captured.id))),
+        layout["icon-image"],
+      )
+      val pixels = IntArray(16)
+      captured.image.toImageBitmap().readPixels(pixels)
+      assertEquals(List(16) { 0xffff0000.toInt() }, pixels.toList())
     }
   }
 

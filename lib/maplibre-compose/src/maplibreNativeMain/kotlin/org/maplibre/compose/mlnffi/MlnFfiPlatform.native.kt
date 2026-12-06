@@ -8,7 +8,6 @@ import kotlinx.coroutines.IO
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import org.maplibre.compose.logging.MapLog
-import org.maplibre.compose.map.MapSnapshotException
 import org.maplibre.compose.map.tryLoadRuntimeBackends
 import org.maplibre.compose.resource.MapConnectivity
 import org.maplibre.nativeffi.MaplibreException
@@ -44,15 +43,8 @@ internal actual suspend fun createMlnFfiRuntimeHandle(
 
 internal actual fun acquireMlnFfiNetworkMonitor(): AutoCloseable = MapConnectivity.acquireMonitor()
 
-internal actual fun checkSnapshotterRuntimeAvailable() {
-  val available =
-    tryLoadRuntimeBackends().getOrElse { error ->
-      throw MapSnapshotException("Could not load the MapLibre Native FFI runtime", error)
-    }
-  if (available.isEmpty()) {
-    throw MapSnapshotException("No MapLibre Native render backend is available")
-  }
-}
+internal actual fun checkSnapshotterRuntimeAvailable() =
+  checkSnapshotterBackends(tryLoadRuntimeBackends())
 
 /** Uses one stable lexical identity for a cache database without requiring it to exist yet. */
 internal fun MlnFfiRuntimeOptions.normalized(): MlnFfiRuntimeOptions {

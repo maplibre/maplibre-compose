@@ -10,7 +10,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.interaction.internal.CameraComponent
-import org.maplibre.compose.map.DefaultStyleCompositionEvaluator
 import org.maplibre.compose.map.MapAdapter
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapExtent
@@ -18,6 +17,7 @@ import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MapStateCallbacks
 import org.maplibre.compose.map.SnapshotStyleOwnership
+import org.maplibre.compose.map.evaluateStyleComposition
 import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleBinding
@@ -142,7 +142,7 @@ internal suspend fun MapFixture.declare(
 ) {
   awaitMapReady()
   val revision =
-    DefaultStyleCompositionEvaluator.evaluate(
+    evaluateStyleComposition(
       content,
       checkNotNull(style),
       checkNotNull(session.getViewport()),

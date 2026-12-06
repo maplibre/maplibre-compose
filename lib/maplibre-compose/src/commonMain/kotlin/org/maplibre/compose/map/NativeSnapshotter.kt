@@ -7,13 +7,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.Viewport
-import org.maplibre.compose.mlnffi.MapRenderBackend
 import org.maplibre.compose.mlnffi.MlnFfiRuntime
 import org.maplibre.compose.mlnffi.checkSnapshotterRuntimeAvailable
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.LoadedStyleContents
 import org.maplibre.compose.style.MlnFfiRenderSessions
 import org.maplibre.compose.style.MlnFfiStyleBinding
+import org.maplibre.compose.style.StyleBinding
 import org.maplibre.compose.style.StyleReconciler
 import org.maplibre.compose.style.StyleSnapshot
 import org.maplibre.compose.style.UnspecifiedBaseStyle
@@ -36,30 +36,26 @@ import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.TextureReadbackResult
 
-internal fun createNativeSnapshotterAdapter(owner: MlnFfiRuntime): SnapshotterAdapter {
+/**
+ * Creates the engine side of a snapshotter on [owner].
+ *
+ * @throws MapSnapshotException if there is no engine runtime, as in an IDE preview, or the platform
+ *   offers no offscreen render backend.
+ */
+internal fun createNativeSnapshotter(owner: MlnFfiRuntime?): NativeSnapshotter {
+  if (owner == null) unsupportedSnapshots()
   checkSnapshotterRuntimeAvailable()
-  return NativeSnapshotterAdapter(owner)
+  return NativeSnapshotter(owner)
 }
 
-internal fun createNativeSnapshotterAdapter(
-  owner: MlnFfiRuntime,
-  backends: Result<Set<MapRenderBackend>>,
-): SnapshotterAdapter {
-  val available = backends.getOrElse { error ->
-    throw MapSnapshotException("Could not load the MapLibre Native FFI runtime", error)
-  }
-  if (available.isEmpty())
-    throw MapSnapshotException("No MapLibre Native render backend is available")
-  return NativeSnapshotterAdapter(owner)
-}
+internal fun unsupportedSnapshots(): Nothing =
+  throw MapSnapshotException("This map runtime does not render snapshots")
 
 /**
  * One private static map, an offscreen render session that renders on its native core worker, and a
- * retained reconciler for a native snapshotter. The common snapshotter runs one step at a time.
+ * retained reconciler for one [MapSnapshotter]. The snapshotter runs one step at a time.
  */
-private class NativeSnapshotterAdapter(
-  private val owner: MlnFfiRuntime,
-) : SnapshotterAdapter {
+internal class NativeSnapshotter(private val owner: MlnFfiRuntime) {
   @Volatile private var open = true
   @Volatile private var engine: NativeSnapshotEngine? = null
   @Volatile private var styleBinding: MlnFfiStyleBinding? = null
@@ -70,18 +66,20 @@ private class NativeSnapshotterAdapter(
   @Volatile private var providerFailure: Throwable? = null
   private val reconciler = StyleReconciler()
 
-  override suspend fun prepare(
+  /**
+   * Applies the size and camera of [request] to the engine map and loads [baseStyle] unless the
+   * style of [baseStyleRevision] is still loaded. Returns the loaded style.
+   */
+  suspend fun prepare(
     baseStyle: BaseStyle,
     baseStyleRevision: Long,
     request: MapSnapshotRequest,
-  ): SnapshotPreparation {
+  ): StyleBinding {
     val current = ensureEngine(request)
     currentDensity = request.density.density
     configureRequest(current, request)
     val binding = styleBinding
-    if (baseStyleRevision == loadedBaseStyleRevision && binding?.isLoaded == true) {
-      return SnapshotPreparation(binding, readViewport(current, request))
-    }
+    if (baseStyleRevision == loadedBaseStyleRevision && binding?.isLoaded == true) return binding
 
     binding?.invalidate()
     styleBinding = null
@@ -95,13 +93,24 @@ private class NativeSnapshotterAdapter(
       throw error
     }
     loadedBaseStyleRevision = baseStyleRevision
-    return SnapshotPreparation(
-      binding = checkNotNull(styleBinding) { "MapLibre reported a loaded style without a binding" },
-      viewport = readViewport(current, request),
-    )
+    return checkNotNull(styleBinding) { "MapLibre reported a loaded style without a binding" }
   }
 
-  override suspend fun apply(revision: StyleSnapshot): Boolean {
+  /**
+   * The viewport that [prepare] applied for [request], read after the style loaded so that it
+   * includes the style's projection.
+   */
+  suspend fun viewport(request: MapSnapshotRequest): Viewport =
+    readViewport(checkNotNull(engine) { "The snapshotter engine map is closed" }, request)
+
+  /**
+   * Applies [revision] to the loaded style and waits for the outcome of its writes. Resource
+   * commands wait meanwhile, as on a map.
+   *
+   * @return true if the engine rejected a source, layer, or move, so [revision] should be applied
+   *   again.
+   */
+  suspend fun apply(revision: StyleSnapshot): Boolean {
     val binding = checkNotNull(styleBinding) { "A snapshot style has not loaded" }
     val prepared = reconciler.prepare(binding, revision)
     providerFailure = null
@@ -109,7 +118,8 @@ private class NativeSnapshotterAdapter(
     return reconciler.settle(binding)
   }
 
-  override suspend fun capture(request: MapSnapshotRequest): ImageBitmap {
+  /** Renders the loaded style with the revision that [apply] applied. */
+  suspend fun capture(request: MapSnapshotRequest): ImageBitmap {
     checkNotNull(styleBinding) { "A snapshot style has not loaded" }.awaitGeoJsonUpdates()
     val current = checkNotNull(engine) { "The snapshotter engine map is closed" }
     configureRequest(current, request)
@@ -136,20 +146,22 @@ private class NativeSnapshotterAdapter(
     }
   }
 
-  /** A cancelled capture leaves a still image pending, so release its private map. */
-  override suspend fun cancelActiveCapture(): SnapshotterEngineDisposition {
-    val current = engine ?: return SnapshotterEngineDisposition.Retained
-    if (!current.replace) return SnapshotterEngineDisposition.Retained
+  /**
+   * Called after the active capture was cancelled. A cancelled step leaves a still image pending,
+   * so this releases the private map; the next capture creates another.
+   */
+  suspend fun cancelActiveCapture() {
+    val current = engine ?: return
+    if (!current.replace) return
     val failures = mutableListOf<Throwable>()
     styleBinding?.invalidate()
     styleBinding = null
     loadedBaseStyleRevision = null
     releaseEngine(failures)
     failures.cleanupResult("Native snapshotter").getOrThrow()
-    return SnapshotterEngineDisposition.Released
   }
 
-  override suspend fun close() {
+  suspend fun close() {
     if (!open) return
     open = false
     val failures = mutableListOf<Throwable>()

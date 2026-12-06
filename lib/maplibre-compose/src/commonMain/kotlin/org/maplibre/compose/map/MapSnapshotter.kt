@@ -148,51 +148,6 @@ public class MapSnapshotException internal constructor(message: String, cause: T
 internal fun Throwable.asProviderFailure(): Throwable =
   if (this is CancellationException) IllegalStateException(message, this) else this
 
-/** Platform work for one snapshotter engine map. */
-internal interface SnapshotterAdapter {
-  fun validate(request: MapSnapshotRequest) = Unit
-
-  /**
-   * Applies the size and camera of [request] to the engine map and loads [baseStyle] if needed. The
-   * returned viewport is read after both, so it describes the transform the capture renders,
-   * including the loaded style's projection.
-   */
-  suspend fun prepare(
-    baseStyle: BaseStyle,
-    baseStyleRevision: Long,
-    request: MapSnapshotRequest,
-  ): SnapshotPreparation
-
-  /**
-   * Applies [revision] to the loaded style and waits for the outcome of its writes. Resource
-   * commands wait meanwhile, as on a map.
-   *
-   * @return true if the engine rejected a source, layer, or move, so [revision] should be applied
-   *   again.
-   */
-  suspend fun apply(revision: StyleSnapshot): Boolean
-
-  /** Renders the loaded style with the revision that [apply] applied. */
-  suspend fun capture(request: MapSnapshotRequest): ImageBitmap
-
-  /** Requests cancellation and returns after the active platform operation has ended. */
-  suspend fun cancelActiveCapture(): SnapshotterEngineDisposition
-
-  suspend fun close()
-}
-
-/** The loaded style and the viewport of the request that [SnapshotterAdapter.prepare] applied. */
-internal class SnapshotPreparation(val binding: StyleBinding, val viewport: Viewport)
-
-/** Whether cancellation left the snapshotter engine and its loaded style available for reuse. */
-internal enum class SnapshotterEngineDisposition {
-  Retained,
-  Released,
-}
-
-internal fun unsupportedSnapshots(): Nothing =
-  throw MapSnapshotException("This map runtime does not render snapshots")
-
 internal data class SnapshotStyleOwnership(
   val sourceIds: Set<String>,
   val layerIds: Set<String>,
@@ -202,71 +157,61 @@ internal data class SnapshotStyleOwnership(
   }
 }
 
-internal fun interface StyleCompositionEvaluator {
-  suspend fun evaluate(
-    content: @Composable @MaplibreComposable () -> Unit,
-    style: StyleBinding,
-    viewport: Viewport,
-    density: Density,
-    layoutDirection: LayoutDirection,
-    ownership: SnapshotStyleOwnership,
-  ): StyleSnapshot
-}
-
-internal object DefaultStyleCompositionEvaluator : StyleCompositionEvaluator {
-  override suspend fun evaluate(
-    content: @Composable @MaplibreComposable () -> Unit,
-    style: StyleBinding,
-    viewport: Viewport,
-    density: Density,
-    layoutDirection: LayoutDirection,
-    ownership: SnapshotStyleOwnership,
-  ): StyleSnapshot {
-    val frameClock = BroadcastFrameClock()
-    return withImageGraphicsContext { graphicsContext ->
-      withContext(frameClock) {
-        coroutineScope {
-          val recomposer = Recomposer(currentCoroutineContext())
-          val recomposerJob =
-            launch(start = CoroutineStart.UNDISPATCHED) {
-              recomposer.runRecomposeAndApplyChanges()
+/**
+ * Composes [content] once, without a UI host, against [style] with [viewport], [density], and
+ * [layoutDirection] as its environment. Returns the revision it declares once its images are ready.
+ * [ownership] names the sources and layers of [style] that [content] may replace.
+ */
+internal suspend fun evaluateStyleComposition(
+  content: @Composable @MaplibreComposable () -> Unit,
+  style: StyleBinding,
+  viewport: Viewport,
+  density: Density,
+  layoutDirection: LayoutDirection,
+  ownership: SnapshotStyleOwnership = SnapshotStyleOwnership.Empty,
+): StyleSnapshot {
+  val frameClock = BroadcastFrameClock()
+  return withImageGraphicsContext { graphicsContext ->
+    withContext(frameClock) {
+      coroutineScope {
+        val recomposer = Recomposer(currentCoroutineContext())
+        val recomposerJob =
+          launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
+        val root =
+          StyleNode(
+            style,
+            imageScope = this,
+            replaceableSourceIds = ownership.sourceIds,
+            replaceableLayerIds = ownership.layerIds,
+          )
+        val evaluator = Composition(MapNodeApplier(root), recomposer)
+        try {
+          evaluator.setContent {
+            CompositionLocalProvider(
+              LocalGraphicsContext provides graphicsContext,
+              LocalDensity provides density,
+              LocalLayoutDirection provides layoutDirection,
+              LocalViewport provides viewport,
+            ) {
+              StyleContent(
+                rootNode = root,
+                content = content,
+              )
             }
-          val root =
-            StyleNode(
-              style,
-              imageScope = this,
-              replaceableSourceIds = ownership.sourceIds,
-              replaceableLayerIds = ownership.layerIds,
-            )
-          val evaluator = Composition(MapNodeApplier(root), recomposer)
-          try {
-            evaluator.setContent {
-              CompositionLocalProvider(
-                LocalGraphicsContext provides graphicsContext,
-                LocalDensity provides density,
-                LocalLayoutDirection provides layoutDirection,
-                LocalViewport provides viewport,
-              ) {
-                StyleContent(
-                  rootNode = root,
-                  content = content,
-                )
-              }
-            }
-            var revision = root.takeRevision()
-            while (revision == null || revision.imagesPending) {
-              // This evaluator has no UI host to deliver writes from painter preparation.
-              Snapshot.sendApplyNotifications()
-              if (frameClock.hasAwaiters) frameClock.sendFrame(0L) else yield()
-              revision = root.takeRevision()
-            }
-            revision
-          } finally {
-            root.close()
-            evaluator.dispose()
-            recomposer.close()
-            recomposerJob.join()
           }
+          var revision = root.takeRevision()
+          while (revision == null || revision.imagesPending) {
+            // This evaluator has no UI host to deliver writes from painter preparation.
+            Snapshot.sendApplyNotifications()
+            if (frameClock.hasAwaiters) frameClock.sendFrame(0L) else yield()
+            revision = root.takeRevision()
+          }
+          revision
+        } finally {
+          root.close()
+          evaluator.dispose()
+          recomposer.close()
+          recomposerJob.join()
         }
       }
     }
@@ -342,7 +287,8 @@ internal class MapSnapshotterImplementation(
   private val captureScope =
     CoroutineScope(runtime.physicalScope.coroutineContext + captures + runtime.mainDispatcher)
   private val closure = CompletableDeferred<Result<Unit>>()
-  private var adapter: SnapshotterAdapter? = null
+  /** Created by the first capture, which reports a runtime that cannot render snapshots. */
+  private var native: NativeSnapshotter? = null
   private var active: Job? = null
   private var cleanup: Deferred<Unit>? = null
   private val cleanupFailures = mutableListOf<Throwable>()
@@ -393,7 +339,7 @@ internal class MapSnapshotterImplementation(
       runtime.physicalScope.async(runtime.mainDispatcher, start = CoroutineStart.LAZY) {
         runCatching {
             // Platform cancellation can unblock an operation that is still finishing.
-            adapter?.cancelActiveCapture()
+            native?.cancelActiveCapture()
             operation.join()
             resourceCommands.clear()
             style.invalidateLoadedStyle()
@@ -427,32 +373,27 @@ internal class MapSnapshotterImplementation(
   private suspend fun runCapture(request: MapSnapshotRequest): ImageBitmap {
     val platform =
       try {
-        adapter ?: runtime.createSnapshotterAdapter().also { adapter = it }
+        native ?: createNativeSnapshotter(runtime.mlnFfiRuntimeOrNull).also { native = it }
       } catch (error: Throwable) {
         throw error.toSnapshotFailure()
       }
-    try {
-      platform.validate(request)
-    } catch (error: Throwable) {
-      throw error.toSnapshotRequestFailure()
-    }
     val claim = claimStyle()
     var binding: StyleBinding? = null
     try {
-      val prepared = platform.prepare(claim.baseStyle, claim.revision, request)
-      val currentBinding = prepared.binding
+      val currentBinding = platform.prepare(claim.baseStyle, claim.revision, request)
       binding = currentBinding
+      val viewport = platform.viewport(request)
       markReloaded(currentBinding)
       val revision =
-        runtime.styleEvaluator.evaluate(
+        evaluateStyleComposition(
           styleContent,
           currentBinding,
-          prepared.viewport,
+          viewport,
           request.density,
           request.layoutDirection,
           styleEvaluationOwnership(currentBinding, claim.ownership),
         )
-      val groundScale = JsonPrimitive(groundScale(prepared.viewport.cameraPosition.center.latitude))
+      val groundScale = JsonPrimitive(groundScale(viewport.cameraPosition.center.latitude))
       declareRevision(currentBinding, revision)
       recordStyleOwnership(claim, revision)
       currentBinding.setGlobalStateProperty(GroundScaleGlobalState, groundScale)
@@ -477,7 +418,7 @@ internal class MapSnapshotterImplementation(
   }
 
   private suspend fun finishClose() {
-    runCatching { adapter?.close() }.exceptionOrNull()?.let(cleanupFailures::addCleanupFailure)
+    runCatching { native?.close() }.exceptionOrNull()?.let(cleanupFailures::addCleanupFailure)
     runCatching { style.invalidateLoadedStyle() }
       .exceptionOrNull()
       ?.let(cleanupFailures::addCleanupFailure)
@@ -520,7 +461,7 @@ internal class MapSnapshotterImplementation(
     )
   }
 
-  /** A ready style that the adapter replaced anyway, such as for a new density, is loading. */
+  /** A ready style that the engine replaced anyway, such as for a new density, is loading. */
   private fun markReloaded(binding: StyleBinding) {
     if (!closed && style.loadState == StyleLoadState.Ready && !style.isCurrentLoadedStyle(binding))
       style.loadState = StyleLoadState.Loading
@@ -585,9 +526,6 @@ internal class MapSnapshotterImplementation(
 
 internal fun snapshotterClosedCancellation(): CancellationException =
   CancellationException("The map snapshotter closed during capture")
-
-private fun Throwable.toSnapshotRequestFailure(): Throwable =
-  if (this is IllegalArgumentException) this else toSnapshotFailure()
 
 private fun Throwable.toSnapshotFailure(): Throwable =
   when (this) {

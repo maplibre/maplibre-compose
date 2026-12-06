@@ -46,7 +46,7 @@ class MlnFfiOfflineStorageTest {
   @Test
   fun a_status_query_does_not_overwrite_progress_published_while_it_waited() = runMapTest {
     val owner = MlnFfiRuntime(options)
-    val storage = MlnFfiOfflineStorage(owner)
+    val storage = MlnFfiOfflineStorage(owner) {}
     owner.start()
     try {
       storage.awaitReady()
@@ -98,7 +98,7 @@ class MlnFfiOfflineStorageTest {
   @Test
   fun a_create_whose_caller_stops_waiting_still_publishes_its_pack() = runMapTest {
     val owner = MlnFfiRuntime(options)
-    val storage = MlnFfiOfflineStorage(owner)
+    val storage = MlnFfiOfflineStorage(owner) {}
     owner.start()
     try {
       storage.awaitReady()
@@ -130,7 +130,7 @@ class MlnFfiOfflineStorageTest {
   @Test
   fun an_initial_cache_budget_failure_is_published_and_rejects_operations() = runMapTest {
     val owner = MlnFfiRuntime(options.copy(maximumCacheSizeBytes = -1))
-    val storage = MlnFfiOfflineStorage(owner)
+    val storage = MlnFfiOfflineStorage(owner) {}
     owner.start()
     try {
       assertFailsWith<OfflineStorageException> { storage.clearAmbientCache() }

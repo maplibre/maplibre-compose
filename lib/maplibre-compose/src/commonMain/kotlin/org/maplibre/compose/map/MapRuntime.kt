@@ -197,8 +197,6 @@ internal constructor(
   internal val mainScope: CoroutineScope = CoroutineScope(SupervisorJob() + mainDispatcher),
   /** Pins map state to the main dispatcher's thread. */
   internal val mainThread: MainThreadGuard = MainThreadGuard(mainDispatcher),
-  internal val createSnapshotterAdapter: () -> SnapshotterAdapter = ::unsupportedSnapshots,
-  internal val styleEvaluator: StyleCompositionEvaluator = DefaultStyleCompositionEvaluator,
   internal val resourceConfig: MapResourceConfig = MapResourceConfig(),
 ) {
   private val lock = reentrantLock()
@@ -207,7 +205,8 @@ internal constructor(
   private val closure = CompletableDeferred<Result<Unit>>()
   private var closed = false
   private var closedState: Boolean by mutableStateOf(false)
-  private val mlnFfiRuntimeOrNull = mlnFfiRuntime
+  /** The engine runtime, or null where this runtime has none, as in an IDE preview. */
+  internal val mlnFfiRuntimeOrNull: MlnFfiRuntime? = mlnFfiRuntime
 
   /** @throws IllegalStateException if this runtime has no engine runtime, as in an IDE preview. */
   internal val mlnFfiRuntime: MlnFfiRuntime

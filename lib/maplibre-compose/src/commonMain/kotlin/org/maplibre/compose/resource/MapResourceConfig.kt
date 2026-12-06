@@ -8,28 +8,6 @@ internal class MapResourceConfig(
   val provider: MapResourceProvider? = null,
 )
 
-internal sealed interface MapResourceRoute {
-  /** The request after [MapRequestInterceptor.rewriteUrl]. */
-  val request: MapResourceRequest
-
-  /** The engine fetches [request]. */
-  data class Fetch(override val request: MapResourceRequest) : MapResourceRoute
-
-  /** [provider] loads [request]. */
-  data class Load(override val request: MapResourceRequest, val provider: MapResourceProvider) :
-    MapResourceRoute
-}
-
-internal fun MapResourceConfig.route(request: MapResourceRequest): MapResourceRoute {
-  val rewritten = request.copy(url = interceptor.rewrittenUrl(request))
-  val provider = provider
-  return if (provider != null && provider.acceptsOrDeclines(rewritten)) {
-    MapResourceRoute.Load(rewritten, provider)
-  } else {
-    MapResourceRoute.Fetch(rewritten)
-  }
-}
-
 /**
  * The URL to fetch for [request]. A null interceptor, a null or blank rewrite, and a non-fatal
  * exception all keep the incoming URL. The exception is logged as a warning.

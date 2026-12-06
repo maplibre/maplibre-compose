@@ -4,17 +4,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal interface OfflinePackOwner {
-  /** Throws [IllegalStateException] when the runtime that owns this storage is closed. */
-  fun requireRuntimeOpen()
-
-  suspend fun updateMetadata(pack: OfflinePack, metadata: ByteArray)
-}
-
 /** Represents a collection of resources necessary for viewing a region offline. */
 public class OfflinePack
 internal constructor(
-  internal val owner: OfflinePackOwner,
+  internal val owner: MlnFfiOfflineStorage,
   internal val regionId: Long,
   /** The area for which this pack manages resources. */
   public val definition: OfflinePackDefinition,
