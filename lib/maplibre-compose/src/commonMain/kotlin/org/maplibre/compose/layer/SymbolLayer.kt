@@ -3,7 +3,6 @@ package org.maplibre.compose.layer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -626,10 +625,6 @@ public class SymbolLayerBuilder internal constructor() : VectorLayerBuilder() {
  * @param id Unique layer name.
  * @param source Vector data source for this layer.
  * @param sourceLayer Layer to use from the given vector tile [source].
- * @param onClick Function to call when any feature in this layer has been clicked.
- * @param onLongClick Called for a touch long press or secondary mouse click on this layer.
- * @param onDoubleClick Called for a double tap or double click on this layer.
- * @param hitPadding Expands tap queries to a square of this radius in dp; zero uses a point.
  * @param block Configures the layer's properties on [SymbolLayerBuilder].
  */
 @Composable
@@ -638,10 +633,6 @@ public fun SymbolLayer(
   id: String,
   source: VectorSource,
   sourceLayer: String = "",
-  onClick: FeaturesClickHandler? = null,
-  onLongClick: FeaturesClickHandler? = null,
-  onDoubleClick: FeaturesClickHandler? = null,
-  hitPadding: Dp = 0.dp,
   block: SymbolLayerBuilder.() -> Unit = {},
 ) {
   val config = SymbolLayerBuilder().apply(block)
@@ -653,11 +644,8 @@ public fun SymbolLayer(
     id = id,
     source = source,
     type = "symbol",
-    onClick = onClick,
-    onLongClick = onLongClick,
-    onDoubleClick = onDoubleClick,
-    hitPadding = hitPadding,
   ) {
+    featureInteractions = config.featureInteractions
     root("source-layer", JsonPrimitive(sourceLayer))
     root("minzoom", JsonPrimitive(config.minZoom))
     root("maxzoom", JsonPrimitive(config.maxZoom))

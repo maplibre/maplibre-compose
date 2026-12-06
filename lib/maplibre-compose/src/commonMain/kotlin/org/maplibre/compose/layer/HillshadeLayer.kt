@@ -89,8 +89,6 @@ public fun HillshadeLayer(
     id = id,
     source = source,
     type = "hillshade",
-    onClick = null,
-    onLongClick = null,
   ) {
     root("minzoom", JsonPrimitive(config.minZoom))
     root("maxzoom", JsonPrimitive(config.maxZoom))

@@ -2,11 +2,7 @@ package org.maplibre.compose.material3
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.interaction.ClickEvent
-import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.layer.BasicLocationPuckLayer
 import org.maplibre.compose.layer.LocationPuckLayerBuilder
 import org.maplibre.compose.layer.LocationPuckStyle
@@ -51,20 +47,12 @@ public fun LocationPuckLayer(
   id: String,
   locationState: LocationState =
     rememberLocationState(headingProvider = rememberDefaultHeadingProvider()),
-  onClick: (ClickEvent.() -> ClickResult)? = null,
-  onLongClick: (ClickEvent.() -> ClickResult)? = null,
-  onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
-  hitPadding: Dp = 0.dp,
   block: LocationPuckLayerBuilder.() -> Unit = {},
 ) {
   val defaultStyle = LocationPuckDefaults.style()
   BasicLocationPuckLayer(
     id = id,
     locationState = locationState,
-    onClick = onClick,
-    onLongClick = onLongClick,
-    onDoubleClick = onDoubleClick,
-    hitPadding = hitPadding,
   ) {
     style = defaultStyle
     block()
@@ -83,10 +71,6 @@ public fun LocationPuckLayer(
   bearing: Bearing? = null,
   accuracyRadius: Length? = null,
   bearingAccuracy: Rotation? = null,
-  onClick: (ClickEvent.() -> ClickResult)? = null,
-  onLongClick: (ClickEvent.() -> ClickResult)? = null,
-  onDoubleClick: (ClickEvent.() -> ClickResult)? = null,
-  hitPadding: Dp = 0.dp,
   block: LocationPuckLayerBuilder.() -> Unit = {},
 ) {
   val defaultStyle = LocationPuckDefaults.style()
@@ -96,10 +80,6 @@ public fun LocationPuckLayer(
     bearing = bearing,
     accuracyRadius = accuracyRadius,
     bearingAccuracy = bearingAccuracy,
-    onClick = onClick,
-    onLongClick = onLongClick,
-    onDoubleClick = onDoubleClick,
-    hitPadding = hitPadding,
   ) {
     style = defaultStyle
     block()

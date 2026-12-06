@@ -90,8 +90,6 @@ public fun RasterLayer(
     id = id,
     source = source,
     type = "raster",
-    onClick = null,
-    onLongClick = null,
   ) {
     root("minzoom", JsonPrimitive(config.minZoom))
     root("maxzoom", JsonPrimitive(config.maxZoom))

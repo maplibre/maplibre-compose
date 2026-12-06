@@ -5,10 +5,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.ClickEvent
+import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.FeatureClickEvent
+import org.maplibre.compose.interaction.FeatureClickHandler
+import org.maplibre.compose.interaction.FeatureHit
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layer.FeaturesClickHandler
 import org.maplibre.compose.map.MapState
+import org.maplibre.compose.map.internal.FeatureQuery
 import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.spatialk.geojson.Feature
@@ -28,17 +32,17 @@ internal interface MapClickTarget {
    */
   suspend fun layerOrder(): List<String>
 
-  /** Queries the features under [offset] in each layer of [hitPadding], in one engine visit. */
+  /** Runs each of [queries] around [offset] in one engine visit. */
   suspend fun queryRenderedFeaturesByLayer(
     offset: DpOffset,
-    hitPadding: Map<String, Dp>,
-  ): Map<String, List<Feature<Geometry, JsonObject?>>>
+    queries: Set<FeatureQuery>,
+  ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>>
 }
 
 /**
- * Delivers clicks to the layer click handlers of the [desiredRevision] in front-to-back order, then
- * to the unhandled-click callback of [interactions]. [captureTarget] returns the map that a click
- * starting now targets, or null while no map is presented.
+ * Delivers clicks to the map's feature rows and the layer click handlers of [desiredRevision] in
+ * front-to-back order, then to the matching unhandled callback of [interactions]. [captureTarget]
+ * returns the map that a click starting now targets, or null while no map is presented.
  */
 internal class FeatureClickDispatcher(
   private val captureTarget: () -> MapClickTarget?,
@@ -47,54 +51,75 @@ internal class FeatureClickDispatcher(
 ) {
   fun capture(family: TapFamily): ClickPath? {
     val target = captureTarget() ?: return null
-    val nodes =
-      desiredRevision.value.value
-        ?.layers
-        ?.filter { it.handler(family) != null }
-        ?.associateBy { it.definition.id }
-        .orEmpty()
+    // Map rows come first so that, among rows with the same topmost layer, they run before the
+    // layer's own row.
+    val rows =
+      mapRows().mapNotNull { (key, row) ->
+        if (row.interactions.handler(family) == null) null
+        else Row(row.layerIds, row.interactions.hitPadding) { mapRows()[key]?.interactions }
+      } +
+        desiredRevision.value.value?.layers.orEmpty().mapNotNull { node ->
+          if (node.interactions.handler(family) == null) null
+          else
+            Row(setOf(node.definition.id), node.interactions.hitPadding) {
+              desiredRevision.value.value
+                ?.layers
+                ?.firstOrNull {
+                  it.definition.id == node.definition.id && it.registration === node.registration
+                }
+                ?.interactions
+            }
+        }
 
     // The same click must not query a replacement map or style.
     fun valid(): Boolean = target.isCurrent
 
-    fun current(node: StyleSnapshot.Layer): StyleSnapshot.Layer? =
-      desiredRevision.value.value?.layers?.firstOrNull {
-        it.definition.id == node.definition.id && it.registration === node.registration
-      }
-
     return ClickPath(::valid) { event ->
       if (!valid()) return@ClickPath ClickResult.Consume
-      // The published handles carry the engine's layer order, so a tap makes no engine call. They
-      // appear one owner read after the style loads; a tap in that window waits for them rather
-      // than reading the unpublished set as an empty layer stack. A presentation that ends
-      // first drops the tap.
-      val layerIds =
-        if (nodes.isEmpty()) emptyList()
+      // The published handles carry the engine's layer order, including base-style layers, so a tap
+      // makes no engine call. They appear one owner read after the style loads; a tap in that
+      // window waits for them rather than reading the unpublished set as an empty layer stack. A
+      // presentation that ends first drops the tap.
+      val frontFirst =
+        if (rows.isEmpty()) emptyList()
         else {
           val order = target.layerOrder()
           if (!valid()) return@ClickPath ClickResult.Consume
-          order
+          order.asReversed()
         }
+      val stackIndex = frontFirst.withIndex().associate { (index, id) -> id to index }
+      // Each row runs at the position of its topmost layer; the stable sort keeps declaration
+      // order for ties.
       val targets =
-        layerIds.asReversed().mapNotNull { id ->
-          nodes[id]?.takeIf { current(it)?.handler(family) != null }
-        }
+        rows
+          .mapNotNull { row ->
+            val ids = row.layerIds.filter { it in stackIndex }.sortedBy { stackIndex[it] }
+            if (ids.isEmpty() || row.current()?.handler(family) == null) null else row to ids
+          }
+          .sortedBy { (_, ids) -> stackIndex.getValue(ids.first()) }
       if (targets.isEmpty()) return@ClickPath unhandled(family, event)
 
-      // Only layers with a handler for this click are queried, all in one engine visit.
+      // Only rows with a handler for this click are queried, all in one engine visit. Repeated rows
+      // with growing padding query the same layer more than once.
       val hits =
         target.queryRenderedFeaturesByLayer(
           event.screenOffset,
-          targets.associate { it.definition.id to it.hitPadding },
+          targets.flatMapTo(mutableSetOf()) { (row, ids) ->
+            ids.map { FeatureQuery(it, row.hitPadding) }
+          },
         )
 
-      for (node in targets) {
+      for ((row, ids) in targets) {
         // A query suspends, and a handler can change the map: check again before entering app code.
         if (!valid()) return@ClickPath ClickResult.Consume
-        val handler = current(node)?.handler(family) ?: continue
-        val features = hits[node.definition.id].orEmpty()
-        if (features.isEmpty()) continue
-        if (event.handler(features).consumed) return@ClickPath ClickResult.Consume
+        val handler = row.current()?.handler(family) ?: continue
+        val rowHits = ids.flatMap { id ->
+          hits[FeatureQuery(id, row.hitPadding)].orEmpty().map { FeatureHit(id, it) }
+        }
+        if (rowHits.isEmpty()) continue
+        if (handler.onClick(FeatureClickEvent(event, rowHits)).consumed) {
+          return@ClickPath ClickResult.Consume
+        }
       }
       if (!valid()) return@ClickPath ClickResult.Consume
 
@@ -103,9 +128,28 @@ internal class FeatureClickDispatcher(
   }
 
   private fun unhandled(family: TapFamily, event: ClickEvent): ClickResult =
-    if (family == TapFamily.Tap)
-      interactions.value.callbacks.unhandledClick?.invoke(event) ?: ClickResult.Pass
-    else ClickResult.Pass
+    interactions.value.callbacks.unhandled(family)?.onClick(event) ?: ClickResult.Pass
+
+  // A row's layers and padding identify it across callback updates. An occurrence number tells
+  // repeated rows apart without letting an unrelated insertion change their identity.
+  private fun mapRows(): Map<RowKey, FeatureInteractionRow> {
+    val occurrences = mutableMapOf<Pair<Set<String>, Dp>, Int>()
+    return interactions.value.callbacks.features.associateBy { row ->
+      val query = row.layerIds to row.interactions.hitPadding
+      val occurrence = occurrences.getOrElse(query) { 0 }
+      occurrences[query] = occurrence + 1
+      RowKey(row.layerIds, row.interactions.hitPadding, occurrence)
+    }
+  }
+
+  private data class RowKey(val layerIds: Set<String>, val hitPadding: Dp, val occurrence: Int)
+
+  /** A row captured with a click; [current] reads its latest handlers, or null once removed. */
+  private class Row(
+    val layerIds: Set<String>,
+    val hitPadding: Dp,
+    val current: () -> FeatureInteractions?,
+  )
 }
 
 /**
@@ -132,16 +176,24 @@ internal fun MapState.captureClickTarget(loadedStyle: State<StyleBinding?>): Map
 
     override suspend fun queryRenderedFeaturesByLayer(
       offset: DpOffset,
-      hitPadding: Map<String, Dp>,
-    ): Map<String, List<Feature<Geometry, JsonObject?>>> =
-      attachment.queryRenderedFeaturesByLayer(offset, hitPadding)
+      queries: Set<FeatureQuery>,
+    ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> =
+      attachment.queryRenderedFeaturesByLayer(offset, queries)
   }
 }
 
-private fun StyleSnapshot.Layer.handler(family: TapFamily): FeaturesClickHandler? =
+private fun FeatureInteractions.handler(family: TapFamily): FeatureClickHandler? =
   when (family) {
     TapFamily.Tap -> onClick
     TapFamily.DoubleTap -> onDoubleClick
     TapFamily.SecondaryClick,
     TapFamily.LongPress -> onLongClick
+  }
+
+private fun InteractionCallbacks.unhandled(family: TapFamily): ClickHandler? =
+  when (family) {
+    TapFamily.Tap -> unhandledClick
+    TapFamily.DoubleTap -> unhandledDoubleClick
+    TapFamily.SecondaryClick,
+    TapFamily.LongPress -> unhandledLongClick
   }

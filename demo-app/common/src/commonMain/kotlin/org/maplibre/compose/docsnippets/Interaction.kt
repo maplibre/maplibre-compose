@@ -7,12 +7,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.FeatureHit
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
+import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
@@ -98,15 +100,15 @@ fun SelectableEarthquakes(onEarthquakeSelected: (JsonObject?) -> Unit) {
       rememberGeoJsonSource(
         GeoJsonData.Uri("https://maplibre.org/maplibre-gl-js/docs/assets/earthquakes.geojson"),
       )
-    CircleLayer(
-      id = "earthquakes",
-      source = earthquakes,
-      hitPadding = 12.dp,
-      onClick = { features ->
-        onEarthquakeSelected(features.first().properties)
-        ClickResult.Consume
-      },
-    )
+    CircleLayer(id = "earthquakes", source = earthquakes) {
+      interactions {
+        hitPadding = 12.dp
+        onClick { event ->
+          onEarthquakeSelected(event.hits.first().feature.properties)
+          ClickResult.Consume
+        }
+      }
+    }
   }
   MaplibreMap(
     state = state,
@@ -123,4 +125,38 @@ fun SelectableEarthquakes(onEarthquakeSelected: (JsonObject?) -> Unit) {
       },
   )
 }
+
 // #endregion layer-click
+
+// #region feature-rows
+@Composable
+fun SelectableStreets(onStreetSelected: (FeatureHit) -> Unit) {
+  val state =
+    rememberMapState(baseStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty"))
+  MaplibreMap(
+    state = state,
+    interactions =
+      MapInteractions {
+        callbacks {
+          features {
+            // The same layers with growing padding: a closer street wins over a higher layer.
+            for (padding in listOf(0.dp, 8.dp, 16.dp)) {
+              layers(
+                "road_motorway",
+                "road_trunk_primary",
+                "road_secondary_tertiary",
+                "road_minor",
+              ) {
+                hitPadding = padding
+                onClick { event ->
+                  onStreetSelected(event.hits.first())
+                  ClickResult.Consume
+                }
+              }
+            }
+          }
+        }
+      },
+  )
+}
+// #endregion feature-rows

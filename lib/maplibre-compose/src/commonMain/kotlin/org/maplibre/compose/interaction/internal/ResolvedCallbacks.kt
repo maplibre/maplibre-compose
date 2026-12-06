@@ -1,11 +1,28 @@
 package org.maplibre.compose.interaction.internal
 
-import org.maplibre.compose.interaction.ClickEvent
-import org.maplibre.compose.interaction.ClickResult
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import org.maplibre.compose.interaction.ClickHandler
+import org.maplibre.compose.interaction.FeatureClickHandler
 
 internal data class InteractionCallbacks(
-  val click: ((ClickEvent) -> ClickResult)? = null,
-  val unhandledClick: ((ClickEvent) -> ClickResult)? = null,
-  val doubleClick: ((ClickEvent) -> ClickResult)? = null,
-  val longClick: ((ClickEvent) -> ClickResult)? = null,
+  val click: ClickHandler? = null,
+  val unhandledClick: ClickHandler? = null,
+  val doubleClick: ClickHandler? = null,
+  val unhandledDoubleClick: ClickHandler? = null,
+  val longClick: ClickHandler? = null,
+  val unhandledLongClick: ClickHandler? = null,
+  val features: List<FeatureInteractionRow> = emptyList(),
+)
+
+internal data class FeatureInteractions(
+  val hitPadding: Dp = 0.dp,
+  val onClick: FeatureClickHandler? = null,
+  val onDoubleClick: FeatureClickHandler? = null,
+  val onLongClick: FeatureClickHandler? = null,
+)
+
+internal data class FeatureInteractionRow(
+  val layerIds: Set<String>,
+  val interactions: FeatureInteractions,
 )

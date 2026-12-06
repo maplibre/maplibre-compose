@@ -90,14 +90,13 @@ internal fun MarkerLayers(
 
   val markerPainter = rememberMarkerPainter(colors)
   // Keep the icon and its live label in one symbol layer.
-  SymbolLayer(
-    id = "editable-marker-${marker.id}",
-    source = source,
-    onClick = {
-      onSelect()
-      ClickResult.Consume
-    },
-  ) {
+  SymbolLayer(id = "editable-marker-${marker.id}", source = source) {
+    interactions {
+      onClick {
+        onSelect()
+        ClickResult.Consume
+      }
+    }
     iconImage = image(markerPainter, size = DpSize(40.dp, 48.dp))
     iconAnchor = const(SymbolAnchor.Bottom)
     iconSize = const(motion.scale)

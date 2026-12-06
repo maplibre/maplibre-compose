@@ -119,26 +119,25 @@ fun SelectableStops() {
       val mapState = LocalMapState.current
       val source = rememberGeoJsonSource(GeoJsonData.Features(stops))
       var selectedId by remember { mutableStateOf<String?>(null) }
-      CircleLayer(
-        id = "stops",
-        source = source,
-        onClick = { features ->
-          val handle = mapState?.style?.sources?.get(source)
-          val id = features.first().id?.content
-          if (handle != null && id != null) {
-            selectedId?.let { handle.removeFeatureState(it, "selected") }
-            handle.setFeatureState(id, buildJsonObject { put("selected", true) })
-            selectedId = id
-          }
-          ClickResult.Consume
-        },
-      ) {
+      CircleLayer(id = "stops", source = source) {
         radius = const(10.dp)
         color =
           switch(
             condition(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
             fallback = const(Color.Blue),
           )
+        interactions {
+          onClick { event ->
+            val handle = mapState?.style?.sources?.get(source)
+            val id = event.hits.first().feature.id?.content
+            if (handle != null && id != null) {
+              selectedId?.let { handle.removeFeatureState(it, "selected") }
+              handle.setFeatureState(id, buildJsonObject { put("selected", true) })
+              selectedId = id
+            }
+            ClickResult.Consume
+          }
+        }
       }
     }
   MaplibreMap(state = state)

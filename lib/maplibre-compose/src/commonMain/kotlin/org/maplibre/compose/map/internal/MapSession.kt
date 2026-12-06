@@ -1067,29 +1067,33 @@ internal class MapSession(
   ): List<Feature<Geometry, JsonObject?>> = query(rect.toQueryGeometry(), layerIds, predicate)
 
   /**
-   * Queries each layer in [hitPadding] on its own around [offset]: a point for zero padding,
-   * otherwise a square of that radius. Returns each layer's features front first. Layers with the
-   * same hit area are queried together, then the hits are grouped by their style layer.
+   * Runs each of [queries] on its own around [offset]: a point for zero padding, otherwise a square
+   * of that radius. Returns each query's features front first. Queries with the same hit area are
+   * submitted together, then grouped by their style layer.
    */
   suspend fun queryRenderedFeaturesByLayer(
     offset: DpOffset,
-    hitPadding: Map<String, Dp>,
-  ): Map<String, List<Feature<Geometry, JsonObject?>>> {
-    val session = presentation.readySession() ?: return hitPadding.mapValues { emptyList() }
+    queries: Set<FeatureQuery>,
+  ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> {
+    val session = presentation.readySession() ?: return queries.associateWith { emptyList() }
     val pending =
-      hitPadding.entries
-        .groupBy { it.value }
-        .map { (padding, layers) ->
+      queries
+        .groupBy { it.hitPadding }
+        .mapValues { (padding, sameArea) ->
           val geometry =
             if (padding == 0.dp) offset.toQueryGeometry()
             else
               DpRect(offset.x - padding, offset.y - padding, offset.x + padding, offset.y + padding)
                 .toQueryGeometry()
-          submitQuery(session, geometry, layers.map { it.key }.toSet(), null)
+          submitQuery(session, geometry, sameArea.map { it.layerId }.toSet(), null)
         }
-    val results = pending.flatMap { it?.awaitQuery() ?: emptyList() }.groupBy { it.layerId }
+    val results = pending.mapValues { (_, query) ->
+      (query?.awaitQuery() ?: emptyList()).groupBy { it.layerId }
+    }
     return withContext(Dispatchers.Default) {
-      hitPadding.mapValues { (id, _) -> results[id].orEmpty().toGeoJsonFeatures() }
+      queries.associateWith { (id, padding) ->
+        results[padding]?.get(id).orEmpty().toGeoJsonFeatures()
+      }
     }
   }
 
@@ -1265,3 +1269,6 @@ private fun CameraChangePartFlag.toCameraComponents(): Set<CameraComponent> = bu
   if (CameraChangePartFlag.BEARING in this@toCameraComponents) add(CameraComponent.Rotate)
   if (CameraChangePartFlag.PITCH in this@toCameraComponents) add(CameraComponent.Pitch)
 }
+
+/** One layer's query; a batch can query the same layer with several paddings. */
+internal data class FeatureQuery(val layerId: String, val hitPadding: Dp)

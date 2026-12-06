@@ -57,8 +57,6 @@ public fun BackgroundLayer(
   Layer(
     id = id,
     type = "background",
-    onClick = null,
-    onLongClick = null,
   ) {
     root("minzoom", JsonPrimitive(config.minZoom))
     root("maxzoom", JsonPrimitive(config.maxZoom))
