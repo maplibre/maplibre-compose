@@ -29,7 +29,6 @@ bytesize = "2.4.0"
 dbusJava = "5.2.2"
 fflate = "0.8.3"
 jsJodaTimezone = "2.22.0"
-htmlConverterCompose = "1.1.1"
 hms-location = "6.12.0.300"
 nucleus = "3.0.3"
 kermit = "2.2.0"
@@ -103,7 +102,6 @@ composeRules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref =
 detekt-metrics = { module = "dev.detekt:detekt-metrics", version.ref = "detekt-metrics" }
 dbus-java-core = { module = "com.github.hypfvieh:dbus-java-core", version.ref = "dbusJava" }
 dbus-java-transport-native-unixsocket = { module = "com.github.hypfvieh:dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
-htmlConverterCompose = { module = "be.digitalia.compose.htmlconverter:htmlconverter", version.ref = "htmlConverterCompose" }
 hms-location = { module = "com.huawei.hms:location", version.ref = "hms-location" }
 nucleus-application = { module = "dev.nucleusframework:nucleus.nucleus-application", version.ref = "nucleus" }
 nucleus-windowRuntime = { module = "dev.nucleusframework:nucleus.window-runtime", version.ref = "nucleus" }

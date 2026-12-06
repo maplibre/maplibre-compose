@@ -107,7 +107,6 @@ kotlin {
       api(libs.maplibre.nativeFfi)
       api(libs.jetbrains.compose.foundation)
       implementation(libs.jetbrains.compose.components.resources)
-      implementation(libs.htmlConverterCompose)
       api(libs.lifecycle.runtime.compose)
       api(libs.kotlinx.coroutines.core)
       implementation(libs.kotlinx.atomicfu)
