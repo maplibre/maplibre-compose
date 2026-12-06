@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.expression.dsl.asNumber
-import org.maplibre.compose.expression.dsl.condition
+import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
 import org.maplibre.compose.expression.dsl.feature
@@ -17,7 +17,6 @@ import org.maplibre.compose.expression.dsl.linear
 import org.maplibre.compose.expression.dsl.neq
 import org.maplibre.compose.expression.dsl.nil
 import org.maplibre.compose.expression.dsl.step
-import org.maplibre.compose.expression.dsl.switch
 import org.maplibre.compose.expression.dsl.zoom
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.MaplibreMap
@@ -52,8 +51,8 @@ fun Expressions() {
         )
       // Blue where the "tsunami" property is 1, red everywhere else.
       color =
-        switch(
-          condition(test = feature["tsunami"] eq const(1), output = const(Color.Blue)),
+        case(
+          (feature["tsunami"] eq const(1)) to const(Color.Blue),
           fallback = const(Color.Red),
         )
     }
@@ -99,8 +98,8 @@ fun Expressions() {
       strokeWidth = const(1.dp)
       // The map chooses a fill color for each earthquake while it draws.
       color =
-        switch(
-          condition(test = feature["mag"].asNumber() gte const(5f), output = const(Color.Red)),
+        case(
+          (feature["mag"].asNumber() gte const(5f)) to const(Color.Red),
           fallback = const(Color.Yellow),
         )
     }

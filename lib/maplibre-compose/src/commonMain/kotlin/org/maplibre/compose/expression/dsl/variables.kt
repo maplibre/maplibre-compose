@@ -1,30 +1,19 @@
 package org.maplibre.compose.expression.dsl
 
-import androidx.compose.runtime.Immutable
-import kotlin.jvm.JvmInline
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ExpressionValue
 
 /**
- * Binds expression [value] to a [Variable] with the given [name], which can then be referenced
- * inside the block using [use]. For example:
+ * Binds expression [value] to a variable with the given [name] and passes a reference to it into
+ * [block]. For example:
  * ```kt
- * val result = withVariable("x", const(5)) { x ->
- *   x.use() + const(3)
+ * val result = let("x", const(5)) { x ->
+ *   x + const(3)
  * }
  * ```
  */
-public fun <V : ExpressionValue?, R : ExpressionValue?> withVariable(
+public fun <V : ExpressionValue?, R : ExpressionValue?> let(
   name: String,
   value: Expression<V>,
-  block: (Variable<V>) -> Expression<R>,
-): Expression<R> = call("let", const(name), value, block(Variable(name)))
-
-/** References a [Variable] bound in [withVariable]. */
-public fun <T : ExpressionValue?> Variable<T>.use(): Expression<T> = call("var", const(name))
-
-/** Represents a variable bound with [withVariable]. Reference the bound expression with [use]. */
-@Immutable
-@JvmInline
-public value class Variable<@Suppress("unused") T : ExpressionValue?>
-internal constructor(public val name: String)
+  block: (Expression<V>) -> Expression<R>,
+): Expression<R> = call("let", const(name), value, block(call("var", const(name))))

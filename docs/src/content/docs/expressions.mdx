@@ -37,7 +37,7 @@ a type with a type assertion such as <Api of="asNumber" /> before you compare or
 calculate with it. An equality test such as <Api of="eq" /> works without a
 type.
 
-<Api of="step" /> picks an output by ranges of its input. <Api of="switch" />
+<Api of="step" /> picks an output by ranges of its input. <Api of="case" />
 picks the output of the first condition that is true.
 
 <Code code={rememberedMapStyle(region(expressions, "feature-data"))} lang="kotlin" title="App.kt" />
@@ -91,7 +91,7 @@ while it draws, for each feature.
 
 The Kotlin `if` reads app state and picks one stroke color for the whole layer.
 When the system theme changes, the content recomposes and the layer gets the
-new color. The `switch` expression reads the data of each earthquake, which
+new color. The `case` expression reads the data of each earthquake, which
 Kotlin code cannot see, and picks a fill color for each one.
 
 Use Kotlin for choices that depend on app state, and expressions for choices

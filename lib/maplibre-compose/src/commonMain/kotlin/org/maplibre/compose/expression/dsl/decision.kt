@@ -17,25 +17,20 @@ import org.maplibre.compose.expression.value.MatchableValue
 import org.maplibre.compose.expression.value.StringValue
 
 /**
- * Selects the first output from the given [conditions] whose corresponding test condition evaluates
- * to `true`, or the [fallback] value otherwise.
+ * Selects the first output from the given [branches] whose condition evaluates to `true`, or the
+ * [fallback] value otherwise.
  *
  * Example:
  * ```kt
- * switch(
- *   condition(
- *     test = feature.has("color1") and feature.has("color2"),
- *     output = interpolate(
+ * case(
+ *   (feature.has("color1") and feature.has("color2")) to
+ *     interpolate(
  *       linear(),
  *       zoom(),
  *       1 to feature["color1"].convertToColor(),
- *       20 to feature["color2"].convertToColor()
+ *       20 to feature["color2"].convertToColor(),
  *     ),
- *   ),
- *   condition(
- *     test = feature.has("color"),
- *     output = feature["color"].convertToColor(),
- *   ),
+ *   feature.has("color") to feature["color"].convertToColor(),
  *   fallback = const(Color.Red),
  * )
  * ```
@@ -44,33 +39,28 @@ import org.maplibre.compose.expression.value.StringValue
  * these two colors based on the zoom level. Otherwise, if the feature has a "color" property, that
  * color is returned. If the feature has none of the three, the color red is returned.
  */
-public fun <T : ExpressionValue?> switch(
-  conditions: List<Condition<T>>,
+public fun <T : ExpressionValue?> case(
+  branches: List<Pair<Expression<BooleanValue>, Expression<T>>>,
   fallback: Expression<T>,
 ): Expression<T> =
-  if (conditions.isEmpty()) fallback
-  else call("case", conditions.flatMap { listOf(it.test, it.output) } + fallback)
+  if (branches.isEmpty()) fallback
+  else call("case", branches.flatMap { (test, output) -> listOf(test, output) } + fallback)
 
 /**
- * Selects the first output from the given [conditions] whose corresponding test condition evaluates
- * to `true`, or the [fallback] value otherwise.
+ * Selects the first output from the given [branches] whose condition evaluates to `true`, or the
+ * [fallback] value otherwise.
  *
  * Example:
  * ```kt
- * switch(
- *   condition(
- *     test = feature.has("color1") and feature.has("color2"),
- *     output = interpolate(
+ * case(
+ *   (feature.has("color1") and feature.has("color2")) to
+ *     interpolate(
  *       linear(),
  *       zoom(),
  *       1 to feature["color1"].convertToColor(),
- *       20 to feature["color2"].convertToColor()
+ *       20 to feature["color2"].convertToColor(),
  *     ),
- *   ),
- *   condition(
- *     test = feature.has("color"),
- *     output = feature["color"].convertToColor(),
- *   ),
+ *   feature.has("color") to feature["color"].convertToColor(),
  *   fallback = const(Color.Red),
  * )
  * ```
@@ -79,26 +69,13 @@ public fun <T : ExpressionValue?> switch(
  * these two colors based on the zoom level. Otherwise, if the feature has a "color" property, that
  * color is returned. If the feature has none of the three, the color red is returned.
  */
-public fun <T : ExpressionValue?> switch(
-  vararg conditions: Condition<T>,
+public fun <T : ExpressionValue?> case(
+  vararg branches: Pair<Expression<BooleanValue>, Expression<T>>,
   fallback: Expression<T>,
-): Expression<T> = switch(conditions.asList(), fallback)
-
-/** See [case] */
-public data class Condition<out T : ExpressionValue?>
-internal constructor(
-  internal val test: Expression<BooleanValue>,
-  internal val output: Expression<T>,
-)
-
-/** Create a [Condition], see [case] */
-public fun <T : ExpressionValue?> condition(
-  test: Expression<BooleanValue>,
-  output: Expression<T>,
-): Condition<T> = Condition(test, output)
+): Expression<T> = case(branches.asList(), fallback)
 
 /**
- * Selects the output from the given [cases] whose label value matches the [input], or the
+ * Selects the output from the given [branches] whose label value matches the [input], or the
  * [fallback] value if no match is found.
  *
  * Each label must be unique. If the input type does not match the type of the labels, the result
@@ -106,13 +83,13 @@ public fun <T : ExpressionValue?> condition(
  *
  * Example:
  * ```kt
- * switch(
+ * match(
  *   input = feature["building_type"],
- *   case(
+ *   branch(
  *     label = "residential",
  *     output = const(Color.Cyan),
  *   ),
- *   case(
+ *   branch(
  *     label = listOf("commercial", "industrial"),
  *     output = const(Color.Yellow),
  *   ),
@@ -124,14 +101,14 @@ public fun <T : ExpressionValue?> condition(
  * Otherwise, if the value of that property is either "commercial" or "industrial", yellow is
  * returned. If none of that is true, the fallback is returned, i.e. red.
  */
-public fun <I : MatchableValue, O : ExpressionValue?> switch(
+public fun <I : MatchableValue, O : ExpressionValue?> match(
   input: Expression<I?>,
-  cases: List<Case<I, O>>,
+  branches: List<MatchBranch<I, O>>,
   fallback: Expression<O>,
-): Expression<O> = match(input, cases, fallback)
+): Expression<O> = buildMatch(input, branches, fallback)
 
 /**
- * Selects the output from the given [cases] whose label value matches the [input], or the
+ * Selects the output from the given [branches] whose label value matches the [input], or the
  * [fallback] value if no match is found.
  *
  * If the input type does not match the type of the labels, the result will be the [fallback] value.
@@ -140,15 +117,15 @@ public fun <I : MatchableValue, O : ExpressionValue?> switch(
  * @param input A value whose type is known only when the map evaluates the expression, such as a
  *   feature property, so the labels may be of any one matchable type.
  */
-@JvmName("switchAny")
-public fun <I : MatchableValue, O : ExpressionValue?> switch(
+@JvmName("matchAny")
+public fun <I : MatchableValue, O : ExpressionValue?> match(
   input: Expression<AnyValue?>,
-  cases: List<Case<I, O>>,
+  branches: List<MatchBranch<I, O>>,
   fallback: Expression<O>,
-): Expression<O> = match(input, cases, fallback)
+): Expression<O> = buildMatch(input, branches, fallback)
 
 /**
- * Selects the output from the given [cases] whose label value matches the [input], or the
+ * Selects the output from the given [branches] whose label value matches the [input], or the
  * [fallback] value if no match is found.
  *
  * If the input type does not match the type of the labels, the result will be the [fallback] value.
@@ -157,27 +134,27 @@ public fun <I : MatchableValue, O : ExpressionValue?> switch(
  * @param input A value whose type is known only when the map evaluates the expression, such as a
  *   feature property, so the labels may be of any one matchable type.
  */
-@JvmName("switchAny")
-public fun <I : MatchableValue, O : ExpressionValue?> switch(
+@JvmName("matchAny")
+public fun <I : MatchableValue, O : ExpressionValue?> match(
   input: Expression<AnyValue?>,
-  vararg cases: Case<I, O>,
+  vararg branches: MatchBranch<I, O>,
   fallback: Expression<O>,
-): Expression<O> = match(input, cases.asList(), fallback)
+): Expression<O> = buildMatch(input, branches.asList(), fallback)
 
-private fun <O : ExpressionValue?> match(
+private fun <O : ExpressionValue?> buildMatch(
   input: Expression<*>,
-  cases: List<Case<*, O>>,
+  branches: List<MatchBranch<*, O>>,
   fallback: Expression<O>,
 ): Expression<O> =
-  if (cases.isEmpty()) fallback
+  if (branches.isEmpty()) fallback
   else {
     // MapLibre reads labels as plain JSON, not as expressions.
-    val labeledOutputs = cases.flatMap { listOf(verbatim(it.label), it.output) }
+    val labeledOutputs = branches.flatMap { listOf(verbatim(it.label), it.output) }
     call("match", listOf(input) + labeledOutputs + fallback)
   }
 
 /**
- * Selects the output from the given [cases] whose label value matches the [input], or the
+ * Selects the output from the given [branches] whose label value matches the [input], or the
  * [fallback] value if no match is found.
  *
  * Each label must be unique. If the input type does not match the type of the labels, the result
@@ -185,13 +162,13 @@ private fun <O : ExpressionValue?> match(
  *
  * Example:
  * ```kt
- * switch(
+ * match(
  *   input = feature["building_type"],
- *   case(
+ *   branch(
  *     label = "residential",
  *     output = const(Color.Cyan),
  *   ),
- *   case(
+ *   branch(
  *     label = listOf("commercial", "industrial"),
  *     output = const(Color.Yellow),
  *   ),
@@ -203,50 +180,55 @@ private fun <O : ExpressionValue?> match(
  * Otherwise, if the value of that property is either "commercial" or "industrial", yellow is
  * returned. If none of that is true, the fallback is returned, i.e. red.
  */
-public fun <I : MatchableValue, O : ExpressionValue?> switch(
+public fun <I : MatchableValue, O : ExpressionValue?> match(
   input: Expression<I?>,
-  vararg cases: Case<I, O>,
+  vararg branches: MatchBranch<I, O>,
   fallback: Expression<O>,
-): Expression<O> = switch(input, cases.asList(), fallback)
+): Expression<O> = match(input, branches.asList(), fallback)
 
-/** See [switch] */
-public data class Case<@Suppress("unused") in I : MatchableValue, out O : ExpressionValue?>
+/** A label-output branch for [match]. Create one with [branch]. */
+public data class MatchBranch<@Suppress("unused") in I : MatchableValue, out O : ExpressionValue?>
 internal constructor(internal val label: JsonElement, internal val output: Expression<O>)
 
-/** Create a [Case], see [switch] */
-public fun <O : ExpressionValue?> case(label: String, output: Expression<O>): Case<StringValue, O> =
-  Case(JsonPrimitive(label), output)
+/** Create a [MatchBranch], see [match]. */
+public fun <O : ExpressionValue?> branch(
+  label: String,
+  output: Expression<O>,
+): MatchBranch<StringValue, O> = MatchBranch(JsonPrimitive(label), output)
 
-/** Create a [Case], see [switch] */
-public fun <O : ExpressionValue?, E : EnumValue> case(
+/** Create a [MatchBranch], see [match]. */
+public fun <O : ExpressionValue?, E : EnumValue> branch(
   label: E,
   output: Expression<O>,
-): Case<E, O> = Case(JsonPrimitive(label.value), output)
+): MatchBranch<E, O> = MatchBranch(JsonPrimitive(label.value), output)
 
-/** Create a [Case], see [switch] */
-public fun <O : ExpressionValue?> case(label: Number, output: Expression<O>): Case<FloatValue, O> =
-  Case(JsonPrimitive(label.toFloat()), output)
+/** Create a [MatchBranch], see [match]. */
+public fun <O : ExpressionValue?> branch(
+  label: Number,
+  output: Expression<O>,
+): MatchBranch<FloatValue, O> = MatchBranch(JsonPrimitive(label.toFloat()), output)
 
-/** Create a [Case], see [switch] */
-@JvmName("stringsCase")
-public fun <O : ExpressionValue?> case(
+/** Create a [MatchBranch], see [match]. */
+@JvmName("stringsBranch")
+public fun <O : ExpressionValue?> branch(
   label: List<String>,
   output: Expression<O>,
-): Case<StringValue, O> = Case(JsonArray(label.map { JsonPrimitive(it) }), output)
+): MatchBranch<StringValue, O> = MatchBranch(JsonArray(label.map { JsonPrimitive(it) }), output)
 
-/** Create a [Case], see [switch] */
-@JvmName("enumsCase")
-public fun <O : ExpressionValue?, E : EnumValue> case(
+/** Create a [MatchBranch], see [match]. */
+@JvmName("enumsBranch")
+public fun <O : ExpressionValue?, E : EnumValue> branch(
   label: List<E>,
   output: Expression<O>,
-): Case<E, O> = Case(JsonArray(label.map { JsonPrimitive(it.value) }), output)
+): MatchBranch<E, O> = MatchBranch(JsonArray(label.map { JsonPrimitive(it.value) }), output)
 
-/** Create a [Case], see [switch] */
-@JvmName("numbersCase")
-public fun <O : ExpressionValue?> case(
+/** Create a [MatchBranch], see [match]. */
+@JvmName("numbersBranch")
+public fun <O : ExpressionValue?> branch(
   label: List<Number>,
   output: Expression<O>,
-): Case<FloatValue, O> = Case(JsonArray(label.map { JsonPrimitive(it.toFloat()) }), output)
+): MatchBranch<FloatValue, O> =
+  MatchBranch(JsonArray(label.map { JsonPrimitive(it.toFloat()) }), output)
 
 /**
  * Evaluates each expression in [values] in turn until the first non-null value is obtained, and

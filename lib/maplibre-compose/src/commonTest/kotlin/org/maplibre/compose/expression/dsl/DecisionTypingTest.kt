@@ -22,14 +22,12 @@ class DecisionTypingTest {
   private val blue = "\"rgba(0, 0, 255, 1)\""
 
   @Test
-  fun nested_switches_share_one_output_type() {
+  fun nested_cases_share_one_output_type() {
     val color: Expression<ColorValue> =
-      switch(
-        condition(feature.has("colour"), feature["colour"].convertToColor()),
-        condition(
-          feature["kind"] eq const("park"),
-          switch(condition(zoom() gt const(12f), const(Color.Green)), fallback = const(Color.Gray)),
-        ),
+      case(
+        feature.has("colour") to feature["colour"].convertToColor(),
+        (feature["kind"] eq const("park")) to
+          case((zoom() gt const(12f)) to const(Color.Green), fallback = const(Color.Gray)),
         fallback = const(Color.Black),
       )
     assertEquals(
@@ -44,10 +42,10 @@ class DecisionTypingTest {
   @Test
   fun match_labels_can_be_strings_numbers_or_named_values() {
     val byName: Expression<FloatValue> =
-      switch(
+      match(
         feature["class"].asString(),
-        case("motorway", const(4f)),
-        case(listOf("trunk", "primary"), const(3f)),
+        branch("motorway", const(4f)),
+        branch(listOf("trunk", "primary"), const(3f)),
         fallback = const(1f),
       )
     assertEquals(
@@ -56,10 +54,10 @@ class DecisionTypingTest {
     )
 
     val byRank: Expression<StringValue> =
-      switch(
+      match(
         feature["rank"].asNumber(),
-        case(1, const("gold")),
-        case(listOf(2, 3), const("silver")),
+        branch(1, const("gold")),
+        branch(listOf(2, 3), const("silver")),
         fallback = const("none"),
       )
     assertEquals(
@@ -70,11 +68,11 @@ class DecisionTypingTest {
     val capJson =
       """["string",["case",["in",["get","cap"],["literal",["butt","round","square"]]],["get","cap"],null]]"""
     val byCap: Expression<DpValue> =
-      switch(
+      match(
         feature["cap"].asEnum(LineCap),
-        case(LineCap.Round, const(2.dp)),
-        case(listOf(LineCap.Butt, LineCap.Square), const(1.dp)),
-        case("bevel", const(3.dp)),
+        branch(LineCap.Round, const(2.dp)),
+        branch(listOf(LineCap.Butt, LineCap.Square), const(1.dp)),
+        branch("bevel", const(3.dp)),
         fallback = const(0.dp),
       )
     assertEquals(
@@ -110,14 +108,12 @@ class DecisionTypingTest {
   }
 
   @Test
-  fun a_switch_can_choose_between_whole_ramps() {
+  fun a_case_can_choose_between_whole_ramps() {
     val width: Expression<DpValue> =
-      switch(
-        condition(
-          feature["class"] eq const("motorway"),
+      case(
+        (feature["class"] eq const("motorway")) to
           interpolate(exponential(1.5f), zoom(), 5 to const(1.dp), 18 to const(32.dp)),
-        ),
-        condition(feature["class"] eq const("path"), const(1.dp)),
+        (feature["class"] eq const("path")) to const(1.dp),
         fallback = interpolate(linear(), zoom(), 5 to const(0.5.dp), 18 to const(12.dp)),
       )
     assertEquals(

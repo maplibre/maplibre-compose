@@ -21,11 +21,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.asBoolean
-import org.maplibre.compose.expression.dsl.condition
+import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
 import org.maplibre.compose.expression.dsl.feature
-import org.maplibre.compose.expression.dsl.switch
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.CircleLayer
@@ -122,8 +121,8 @@ fun SelectableStops() {
       CircleLayer(id = "stops", source = source) {
         radius = const(10.dp)
         color =
-          switch(
-            condition(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
+          case(
+            feature.state("selected").asBoolean(const(false)) to const(Color.Red),
             fallback = const(Color.Blue),
           )
         interactions {

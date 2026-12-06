@@ -20,7 +20,7 @@ import org.maplibre.compose.expression.value.TextUnitValue
  * format(
  *   span(
  *     feature["name"].asString().substring(0, 1).uppercase(),
- *     textScale = const(1.5f),
+ *     textSize = const(1.5.em),
  *   ),
  *   span(feature["name"].asString().substring(1))
  * )

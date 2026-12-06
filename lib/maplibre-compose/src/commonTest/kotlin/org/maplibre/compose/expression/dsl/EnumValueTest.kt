@@ -27,10 +27,10 @@ class EnumValueTest {
   @Test
   fun dynamic_inputs_select_typed_outputs_with_an_explicit_fallback() {
     val cap: Expression<LineCap> =
-      switch(
+      match(
         input = feature["cap"],
-        case("round", const(LineCap.Round)),
-        case("square", const(LineCap.Square)),
+        branch("round", const(LineCap.Round)),
+        branch("square", const(LineCap.Square)),
         fallback = const(LineCap.Butt),
       )
     assertEquals(

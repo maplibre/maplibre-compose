@@ -43,14 +43,14 @@ class AnyValueTest {
   }
 
   @Test
-  fun switch_matches_a_property_against_labels_of_one_type() {
+  fun match_matches_a_property_against_labels_of_one_type() {
     assertEquals(
       """["match",["get","kind"],"park","green",["road","path"],"gray","none"]""",
       json(
-        switch(
+        match(
           input = feature["kind"],
-          case("park", const("green")),
-          case(listOf("road", "path"), const("gray")),
+          branch("park", const("green")),
+          branch(listOf("road", "path"), const("gray")),
           fallback = const("none"),
         ),
       ),

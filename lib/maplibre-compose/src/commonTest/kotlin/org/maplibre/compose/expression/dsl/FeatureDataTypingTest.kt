@@ -31,7 +31,11 @@ class FeatureDataTypingTest {
       styleJson(feature["x"].type() eq const(ExpressionType.String)),
     )
     val isNumber: Expression<BooleanValue> =
-      switch(feature["x"].type(), case(ExpressionType.Number, const(true)), fallback = const(false))
+      match(
+        feature["x"].type(),
+        branch(ExpressionType.Number, const(true)),
+        fallback = const(false),
+      )
     assertEquals("""["match",["typeof",["get","x"]],"number",true,false]""", styleJson(isNumber))
   }
 
@@ -54,8 +58,8 @@ class FeatureDataTypingTest {
   @Test
   fun feature_state_drives_paint() {
     val opacity: Expression<FloatValue> =
-      switch(
-        condition(feature.state("hover").asBoolean(const(false)), const(1f)),
+      case(
+        feature.state("hover").asBoolean(const(false)) to const(1f),
         fallback = const(0.5f),
       )
     assertEquals(
@@ -75,9 +79,9 @@ class FeatureDataTypingTest {
       styleJson(feature.geometryType() eq const(GeometryType.Point)),
     )
     val isArea: Expression<BooleanValue> =
-      switch(
+      match(
         feature.geometryType(),
-        case(GeometryType.Polygon, const(true)),
+        branch(GeometryType.Polygon, const(true)),
         fallback = const(false),
       )
     assertEquals("""["match",["geometry-type"],"Polygon",true,false]""", styleJson(isArea))
@@ -91,10 +95,10 @@ class FeatureDataTypingTest {
   @Test
   fun variables_bind_once_and_are_reused() {
     val label: Expression<StringValue> =
-      withVariable("n", feature["name"].asString()) { n ->
-        switch(
-          condition(n.use().length() gt const(10), n.use().substring(0, 10) + const("…")),
-          fallback = n.use(),
+      let("n", feature["name"].asString()) { n ->
+        case(
+          (n.length() gt const(10)) to (n.substring(0, 10) + const("…")),
+          fallback = n,
         )
       }
     assertEquals(
@@ -104,8 +108,8 @@ class FeatureDataTypingTest {
     )
 
     val area: Expression<FloatValue> =
-      withVariable("w", feature["w"].asNumber()) { w ->
-        withVariable("h", feature["h"].asNumber()) { h -> w.use() * h.use() }
+      let("w", feature["w"].asNumber()) { w ->
+        let("h", feature["h"].asNumber()) { h -> w * h }
       }
     assertEquals(
       """["let","w",["number",["get","w"]],["let","h",["number",["get","h"]],""" +
@@ -113,7 +117,7 @@ class FeatureDataTypingTest {
       styleJson(area),
     )
 
-    val scaled: Expression<DpValue> = withVariable("z", zoom()) { z -> z.use().dp * const(2f) }
+    val scaled: Expression<DpValue> = let("z", zoom()) { z -> z.dp * const(2f) }
     assertEquals("""["let","z",["zoom"],["*",["var","z"],2]]""", styleJson(scaled))
   }
 
@@ -124,14 +128,14 @@ class FeatureDataTypingTest {
       styleJson(image(const("icon-") + feature["kind"].asString())),
     )
     val icon: Expression<ImageValue?> =
-      switch(feature["kind"].asString(), case("park", image("tree")), fallback = image("dot"))
+      match(feature["kind"].asString(), branch("park", image("tree")), fallback = image("dot"))
     assertEquals(
       """["match",["string",["get","kind"]],"park",["image","tree"],["image","dot"]]""",
       styleJson(icon),
     )
     val none: Expression<ImageValue?> =
-      switch(
-        condition(feature.has("icon"), image(feature["icon"].asString())),
+      case(
+        feature.has("icon") to image(feature["icon"].asString()),
         fallback = image(""),
       )
     assertEquals(
@@ -161,8 +165,8 @@ class FeatureDataTypingTest {
   @Test
   fun cluster_labels_fall_back_to_the_feature_name() {
     val text: Expression<StringValue> =
-      switch(
-        condition(feature.has("point_count"), feature["point_count_abbreviated"].convertToString()),
+      case(
+        feature.has("point_count") to feature["point_count_abbreviated"].convertToString(),
         fallback = feature["name"].asString(),
       )
     assertEquals(

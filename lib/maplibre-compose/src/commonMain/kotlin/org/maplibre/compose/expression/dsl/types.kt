@@ -116,11 +116,9 @@ public fun <T : EnumValue> Expression<*>.asEnum(
   vararg fallbacks: Expression<*>,
 ): Expression<T> {
   val entries = const(type.entries)
-  val conditions =
-    (listOf(this) + fallbacks).map { candidate ->
-      condition(entries.contains(candidate), candidate)
-    }
-  return switch(conditions, fallback = nil()).asString().cast()
+  val branches =
+    (listOf(this) + fallbacks).map { candidate -> entries.contains(candidate) to candidate }
+  return case(branches, fallback = nil()).asString().cast()
 }
 
 /**
@@ -213,7 +211,7 @@ public fun collator(
  * @param minFractionDigits minimum fractional digits to include
  * @param maxFractionDigits maximum fractional digits to include
  */
-public fun Expression<NumberValue<*>>.formatToString(
+public fun Expression<NumberValue<*>>.numberFormat(
   locale: Expression<StringValue>? = null,
   currency: Expression<StringValue>? = null,
   minFractionDigits: Expression<IntValue>? = null,
@@ -231,7 +229,7 @@ public fun Expression<NumberValue<*>>.formatToString(
   )
 
 /** Converts this number to a string in the default locale. */
-public fun Expression<NumberValue<*>>.formatToString(): Expression<StringValue> =
+public fun Expression<NumberValue<*>>.numberFormat(): Expression<StringValue> =
   call("number-format", this, options())
 
 /**
@@ -242,13 +240,13 @@ public fun Expression<NumberValue<*>>.formatToString(): Expression<StringValue> 
  * @param minFractionDigits minimum fractional digits to include
  * @param maxFractionDigits maximum fractional digits to include
  */
-public fun Expression<NumberValue<*>>.formatToString(
+public fun Expression<NumberValue<*>>.numberFormat(
   locale: String? = null,
   currency: String? = null,
   minFractionDigits: Int? = null,
   maxFractionDigits: Int? = null,
 ): Expression<StringValue> =
-  formatToString(
+  numberFormat(
     locale?.let { const(it) },
     currency?.let { const(it) },
     minFractionDigits?.let { const(it) },

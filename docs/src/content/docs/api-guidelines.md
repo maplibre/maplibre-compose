@@ -68,8 +68,11 @@ this guide.
 - Start `CompositionLocal` names with `Local`.
   [[1]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-api-guidelines.md#naming-compositionlocals)
 - When the MapLibre style spec has a term for something, use it, in camel case.
-- In the expression DSL, write operators that take no arguments as functions,
-  not constants: `pi()`, not `PI`.
+- In the expression DSL, use Kotlin idioms where an idiom exists (`+`, `[]`,
+  `uppercase`, `asString`, `const`/`nil`), and fall back to MapLibre style-spec
+  names in camelCase otherwise (`case`, `match`, `rgb`, `rgba`, `toRgba`, `let`,
+  `numberFormat`). Write operators that take no arguments as functions, not
+  constants: `pi()`, not `PI`.
 - Name a component's defaults object after the component, with a `Defaults`
   suffix.
   [[2]](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/docs/compose-component-api-guidelines.md#ComponentDefault-object)

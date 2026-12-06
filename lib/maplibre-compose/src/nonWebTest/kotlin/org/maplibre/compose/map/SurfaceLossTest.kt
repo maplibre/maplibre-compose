@@ -20,10 +20,9 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.all
 import org.maplibre.compose.expression.dsl.asBoolean
-import org.maplibre.compose.expression.dsl.condition
+import org.maplibre.compose.expression.dsl.case
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.feature
-import org.maplibre.compose.expression.dsl.switch
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.layer.asLayerProperty
 import org.maplibre.compose.map.internal.BridgeMapFixture
@@ -181,14 +180,11 @@ class SurfaceLossTest {
         )
         layer.paint(
           "circle-color",
-          switch(
-              condition(
-                all(
-                  feature.state("before-surface").asBoolean(const(false)),
-                  feature.state("without-surface").asBoolean(const(false)),
-                ),
-                const(Color.Red),
-              ),
+          case(
+              all(
+                feature.state("before-surface").asBoolean(const(false)),
+                feature.state("without-surface").asBoolean(const(false)),
+              ) to const(Color.Red),
               fallback = const(Color.Blue),
             )
             .asLayerProperty(),

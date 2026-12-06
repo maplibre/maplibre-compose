@@ -25,7 +25,7 @@ import org.maplibre.compose.expression.value.ExpressionValue
  * Functions that MapLibre defines for a null input accept a nullable expression:
  * [eq][org.maplibre.compose.expression.dsl.eq], [neq][org.maplibre.compose.expression.dsl.neq],
  * [contains][org.maplibre.compose.expression.dsl.contains],
- * [switch][org.maplibre.compose.expression.dsl.switch] on an input value,
+ * [match][org.maplibre.compose.expression.dsl.match] on an input value,
  * [coalesce][org.maplibre.compose.expression.dsl.coalesce],
  * [type][org.maplibre.compose.expression.dsl.type], the `convertTo` functions, and
  * [format][org.maplibre.compose.expression.dsl.format]. A text or image layer property also accepts
@@ -44,7 +44,9 @@ import org.maplibre.compose.expression.value.ExpressionValue
  * - [nil][org.maplibre.compose.expression.dsl.nil] - literal `null` expression
  *
  * ### Decision
- * - [switch][org.maplibre.compose.expression.dsl.switch] - if-else / switch-case
+ * - [case][org.maplibre.compose.expression.dsl.case] - conditional branches
+ * - [match][org.maplibre.compose.expression.dsl.match] - match an input value against
+ *   [branch][org.maplibre.compose.expression.dsl.branch] labels
  * - [coalesce][org.maplibre.compose.expression.dsl.coalesce] - get first non-null value
  * - [eq][org.maplibre.compose.expression.dsl.eq], [neq][org.maplibre.compose.expression.dsl.neq],
  *   [gt][org.maplibre.compose.expression.dsl.gt], [gte][org.maplibre.compose.expression.dsl.gte],
@@ -128,7 +130,7 @@ import org.maplibre.compose.expression.value.ExpressionValue
  * - `Expression<StringValue>.`[substring][org.maplibre.compose.expression.dsl.substring] - return a
  *   sub-string
  * - `Expression<StringValue>.`[length][org.maplibre.compose.expression.dsl.length] - string length
- * - `Expression<StringValue>.` [isScriptSupported][org.maplibre.compose.expression.dsl.isScriptSupported] -
+ * - `Expression<StringValue>.` [isSupportedScript][org.maplibre.compose.expression.dsl.isSupportedScript] -
  *   whether string is expected to render correctly
  * - `Expression<StringValue>.`[uppercase][org.maplibre.compose.expression.dsl.uppercase] -
  *   uppercase the string
@@ -145,16 +147,16 @@ import org.maplibre.compose.expression.value.ExpressionValue
  *   [span][org.maplibre.compose.expression.dsl.span]s of different text styling
  *
  * ### Color
- * - [rgbColor][org.maplibre.compose.expression.dsl.rgbColor] - create color from components
- * - `Expression<ColorValue>.` [toRgbaComponents][org.maplibre.compose.expression.dsl.toRgbaComponents] -
- *   deconstruct color into components
+ * - [rgb][org.maplibre.compose.expression.dsl.rgb], [rgba][org.maplibre.compose.expression.dsl.rgba] -
+ *   create color from components
+ * - `Expression<ColorValue>.` [toRgba][org.maplibre.compose.expression.dsl.toRgba] - deconstruct
+ *   color into components
  *
  * ### Image
  * - [image][org.maplibre.compose.expression.dsl.image] - image for use in `iconImage`
  *
  * ### Variable binding
- * - [withVariable][org.maplibre.compose.expression.dsl.withVariable] - define variable within
- *   expression
+ * - [let][org.maplibre.compose.expression.dsl.let] - define variable within expression
  *
  * ### Other operators
  * - [call][org.maplibre.compose.expression.dsl.call] - call an operator that the DSL does not
