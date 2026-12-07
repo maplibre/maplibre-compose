@@ -51,7 +51,7 @@ internal fun MapHandle.attachTarget(
   target.toRenderTarget(extent)?.let { attach(it, device, options) }
     ?: attachPlatformTarget(this, target, extent, device, options)
 
-/** Gives [session] [target]; a session renders only into targets of its device. */
+/** Gives this session [target]; a session renders only into targets of its device. */
 internal fun RenderSessionHandle.replaceTarget(
   target: MapRenderTarget,
   extent: MapExtent,
