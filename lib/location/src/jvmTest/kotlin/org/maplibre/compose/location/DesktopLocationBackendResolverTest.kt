@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlinx.coroutines.flow.emptyFlow
+import org.maplibre.compose.map.XdgPortalWindow
 
 class DesktopLocationBackendResolverTest {
   @Test

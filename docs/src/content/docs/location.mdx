@@ -9,6 +9,17 @@ import { region } from "../../snippets";
 
 import location from "../../../../demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Location.kt?raw";
 
+Add the location module and register <Api of="LocationPuckPlugin" /> once before
+creating a map:
+
+```kotlin title="build.gradle.kts"
+commonMain.dependencies {
+  implementation("org.maplibre.compose:location:{{release}}")
+}
+```
+
+<Code code={region(location, "plugin")} lang="kotlin" title="App.kt" />
+
 Draw the user's location as a dot on the map and center the camera on each
 location update:
 
@@ -101,8 +112,10 @@ it, so you can ask the user to calibrate:
 
 ## Platform requirements
 
-The JVM desktop runtimes in [Platform setup](/maplibre-compose/platform-setup/)
-include location support for their operating system.
+For OS location providers on JVM desktop, add the runtime for each desktop
+operating system you target (`location-runtime-macos`, `location-runtime-linux`,
+or `location-runtime-windows`). <Api of="LocationPuckPlugin" /> works on every
+supported platform without a separate location runtime.
 
 ### Android
 

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import org.maplibre.compose.location.internal.windows.*
+import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.spatialk.units.extensions.inMeters
 
 /** Windows desktop location backend backed by Windows Runtime geolocation. */

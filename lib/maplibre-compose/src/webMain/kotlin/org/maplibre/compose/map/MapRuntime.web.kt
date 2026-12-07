@@ -13,6 +13,7 @@ internal constructor(
   public actual val requestInterceptor: MapRequestInterceptor?,
   public actual val resourceProvider: MapResourceProvider?,
   public actual val mainDispatcher: CoroutineDispatcher,
+  public actual val plugins: List<MapPlugin>,
 ) {
   public actual constructor(
     from: MapRuntimeOptions,
@@ -21,13 +22,19 @@ internal constructor(
 
   private constructor(
     builder: Builder,
-  ) : this(builder.requestInterceptor, builder.resourceProvider, builder.mainDispatcher)
+  ) : this(
+    builder.requestInterceptor,
+    builder.resourceProvider,
+    builder.mainDispatcher,
+    builder.plugins.toList(),
+  )
 
   @MapOptionsDsl
   public actual class Builder internal constructor(from: MapRuntimeOptions) {
     public actual var requestInterceptor: MapRequestInterceptor? = from.requestInterceptor
     public actual var resourceProvider: MapResourceProvider? = from.resourceProvider
     public actual var mainDispatcher: CoroutineDispatcher = from.mainDispatcher
+    public actual var plugins: List<MapPlugin> = from.plugins
   }
 
   public actual companion object {
@@ -36,6 +43,7 @@ internal constructor(
         requestInterceptor = null,
         resourceProvider = null,
         mainDispatcher = Dispatchers.Main,
+        plugins = emptyList(),
       )
   }
 }
@@ -50,6 +58,7 @@ public actual fun createMapRuntime(
       requestInterceptor = options.requestInterceptor,
       resourceProvider = options.resourceProvider,
       mainDispatcher = options.mainDispatcher.takeUnless { it === Dispatchers.Main },
+      plugins = options.plugins,
     ),
   )
 }

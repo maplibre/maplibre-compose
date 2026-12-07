@@ -1,0 +1,454 @@
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Base64
+import java.util.Properties
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+
+private fun resolveCargoExecutable(): String {
+  System.getenv("CARGO")
+    ?.takeIf { File(it).canExecute() }
+    ?.let {
+      return it
+    }
+  val isWindows = System.getProperty("os.name").lowercase().startsWith("windows")
+  val binaryName = if (isWindows) "cargo.exe" else "cargo"
+  System.getenv("PATH")
+    ?.split(File.pathSeparatorChar)
+    ?.asSequence()
+    ?.filter(String::isNotBlank)
+    ?.map { File(it, binaryName) }
+    ?.firstOrNull { it.isFile && it.canExecute() }
+    ?.let {
+      return it.absolutePath
+    }
+  val home = System.getProperty("user.home")
+  val candidates =
+    listOf(
+      "$home/.cargo/bin/$binaryName",
+      "/opt/homebrew/bin/$binaryName",
+      "/usr/local/bin/$binaryName",
+    )
+  return candidates.firstOrNull { File(it).canExecute() } ?: binaryName
+}
+
+private fun runCargoBuild(
+  execOperations: ExecOperations,
+  manifestFile: File,
+  cargoTargetDir: File,
+  rustTarget: String,
+  rustupToolchain: String? = null,
+  extraEnv: Map<String, String> = emptyMap(),
+) {
+  execOperations.exec {
+    workingDir(manifestFile.parentFile)
+    commandLine(
+      resolveCargoExecutable(),
+      "build",
+      "--manifest-path",
+      manifestFile.absolutePath,
+      "--target-dir",
+      cargoTargetDir.absolutePath,
+      "--release",
+      "--target",
+      rustTarget,
+    )
+    // Avoid inheriting a shimmed RUSTC_WRAPPER (e.g. mise sccache) that rejects untrusted
+    // tool configs inside ~/.cargo/git/checkouts/.
+    environment("RUSTC_WRAPPER", "")
+    if (!rustupToolchain.isNullOrBlank()) {
+      environment("RUSTUP_TOOLCHAIN", rustupToolchain)
+    }
+    extraEnv.forEach { (k, v) -> environment(k, v) }
+  }
+}
+
+/** Builds the `mln_location_puck` shared library for desktop JVM and stages it as a resource. */
+abstract class BuildLocationPuckJvmTask : DefaultTask() {
+  @get:Inject protected abstract val execOperations: ExecOperations
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val manifestFile: RegularFileProperty
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val lockFile: RegularFileProperty
+
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val sourceDir: DirectoryProperty
+
+  @get:Internal abstract val cargoTargetDir: DirectoryProperty
+
+  /** Target entries in the form `<os>-<arch>` (e.g. `macos-arm64`). */
+  @get:Input abstract val desktopTargets: ListProperty<String>
+
+  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
+
+  @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun build() {
+    val outRoot = outputDirectory.get().asFile
+    outRoot.deleteRecursively()
+    outRoot.mkdirs()
+
+    val manifest = manifestFile.get().asFile
+    val targetDir = cargoTargetDir.get().asFile
+
+    for (platform in desktopTargets.get()) {
+      val (rustTarget, artifactName) =
+        when (platform) {
+          "macos-arm64" -> "aarch64-apple-darwin" to "libmln_location_puck.dylib"
+          "linux-x64" -> "x86_64-unknown-linux-gnu" to "libmln_location_puck.so"
+          "linux-arm64" -> "aarch64-unknown-linux-gnu" to "libmln_location_puck.so"
+          "windows-x64" -> "x86_64-pc-windows-msvc" to "mln_location_puck.dll"
+          "windows-arm64" -> "aarch64-pc-windows-msvc" to "mln_location_puck.dll"
+          else -> error("Unsupported desktop target for location-puck plugin: '$platform'")
+        }
+      runCargoBuild(execOperations, manifest, targetDir, rustTarget, rustupToolchain.orNull)
+      val built = targetDir.resolve("$rustTarget/release/$artifactName")
+      val dest = outRoot.resolve("org/maplibre/compose/location/native/$platform/$artifactName")
+      dest.parentFile.mkdirs()
+      built.copyTo(dest, overwrite = true)
+    }
+  }
+}
+
+/**
+ * Builds the `mln_location_puck` static library for an Apple target and pre-links it with `ld -r
+ * -exported_symbol _mln_location_puck_entry` so only the plugin entry point is exported.
+ */
+abstract class BuildLocationPuckAppleTask : DefaultTask() {
+  @get:Inject protected abstract val execOperations: ExecOperations
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val manifestFile: RegularFileProperty
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val lockFile: RegularFileProperty
+
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val sourceDir: DirectoryProperty
+
+  @get:Internal abstract val cargoTargetDir: DirectoryProperty
+
+  @get:Input abstract val rustTarget: Property<String>
+
+  @get:Input abstract val appleSdk: Property<String>
+
+  @get:Input abstract val applePlatform: Property<String>
+
+  @get:Input abstract val appleMinVersion: Property<String>
+
+  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
+
+  @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun build() {
+    val outDir = outputDirectory.get().asFile
+    outDir.deleteRecursively()
+    outDir.mkdirs()
+
+    val manifest = manifestFile.get().asFile
+    val targetDir = cargoTargetDir.get().asFile
+    val target = rustTarget.get()
+
+    runCargoBuild(execOperations, manifest, targetDir, target, rustupToolchain.orNull)
+
+    val rawArchive = targetDir.resolve("$target/release/libmln_location_puck.a")
+    val prelinkedObj = outDir.resolve("mln_location_puck_single.o")
+    val cleanArchive = outDir.resolve("libmln_location_puck.a")
+    val minVer = appleMinVersion.get()
+
+    execOperations.exec {
+      commandLine(
+        "xcrun",
+        "-sdk",
+        appleSdk.get(),
+        "ld",
+        "-r",
+        "-arch",
+        "arm64",
+        "-platform_version",
+        applePlatform.get(),
+        minVer,
+        minVer,
+        "-u",
+        "_mln_location_puck_entry",
+        rawArchive.absolutePath,
+        "-exported_symbol",
+        "_mln_location_puck_entry",
+        "-o",
+        prelinkedObj.absolutePath,
+      )
+    }
+    // The plugin compiles with panic = "abort" and never unwinds. Remove its private unwind tables
+    // so Apple's compact unwind table does not exceed its 3-personality limit when linked alongside
+    // libmaplibre-native-c.a (which has its own _rust_eh_personality).
+    val llvmObjcopy = resolveRustLlvmObjcopy(execOperations, manifest, rustupToolchain.orNull)
+    execOperations.exec {
+      commandLine(
+        llvmObjcopy,
+        "--remove-section=__LD,__compact_unwind",
+        "--remove-section=__TEXT,__eh_frame",
+        "--remove-section=__TEXT,__gcc_except_tab",
+        prelinkedObj.absolutePath,
+      )
+    }
+
+    execOperations.exec {
+      commandLine("ar", "rcs", cleanArchive.absolutePath, prelinkedObj.absolutePath)
+    }
+    prelinkedObj.delete()
+  }
+
+  private fun resolveRustLlvmObjcopy(
+    execOperations: ExecOperations,
+    manifestFile: File,
+    rustupToolchain: String?,
+  ): String {
+    val rustc = resolveCargoExecutable().replace(Regex("cargo(\\.exe)?$"), "rustc$1")
+    val out = ByteArrayOutputStream()
+    execOperations.exec {
+      workingDir(manifestFile.parentFile)
+      commandLine(rustc, "--print", "sysroot")
+      if (!rustupToolchain.isNullOrBlank()) {
+        environment("RUSTUP_TOOLCHAIN", rustupToolchain)
+      }
+      standardOutput = out
+    }
+    val sysroot = File(out.toString(Charsets.UTF_8).trim())
+    val found =
+      sysroot
+        .resolve("lib/rustlib")
+        .listFiles()
+        ?.map { it.resolve("bin/llvm-objcopy") }
+        ?.firstOrNull { it.isFile && it.canExecute() }
+    return checkNotNull(found) {
+        "llvm-objcopy not found in Rust sysroot '${sysroot.absolutePath}'. " +
+          "Install with `rustup component add llvm-tools`."
+      }
+      .absolutePath
+  }
+}
+
+/** Builds `libmln_location_puck.so` for Android ABIs and stages them as `jniLibs/<abi>/`. */
+abstract class BuildLocationPuckAndroidTask : DefaultTask() {
+  @get:Inject protected abstract val execOperations: ExecOperations
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val manifestFile: RegularFileProperty
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val lockFile: RegularFileProperty
+
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val sourceDir: DirectoryProperty
+
+  @get:Internal abstract val cargoTargetDir: DirectoryProperty
+
+  @get:Internal abstract val rootProjectDir: DirectoryProperty
+
+  @get:Input abstract val androidAbis: ListProperty<String>
+
+  @get:Input abstract val minSdk: Property<Int>
+
+  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
+
+  @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun build() {
+    val outRoot = outputDirectory.get().asFile
+    outRoot.deleteRecursively()
+    outRoot.mkdirs()
+
+    val clangBin = resolveAndroidNdkClangBin(rootProjectDir.get().asFile)
+    val manifest = manifestFile.get().asFile
+    val targetDir = cargoTargetDir.get().asFile
+    val apiLevel = minSdk.get()
+
+    for (abi in androidAbis.get()) {
+      val (rustTarget, envVar, clangPrefix) =
+        when (abi) {
+          "arm64-v8a" ->
+            Triple(
+              "aarch64-linux-android",
+              "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER",
+              "aarch64-linux-android",
+            )
+          "armeabi-v7a" ->
+            Triple(
+              "armv7-linux-androideabi",
+              "CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER",
+              "armv7a-linux-androideabi",
+            )
+          "x86_64" ->
+            Triple(
+              "x86_64-linux-android",
+              "CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER",
+              "x86_64-linux-android",
+            )
+          "x86" ->
+            Triple(
+              "i686-linux-android",
+              "CARGO_TARGET_I686_LINUX_ANDROID_LINKER",
+              "i686-linux-android",
+            )
+          else -> error("Unsupported Android ABI for location-puck plugin: '$abi'")
+        }
+      val isWindows = System.getProperty("os.name").lowercase().startsWith("windows")
+      val ext = if (isWindows) ".cmd" else ""
+      val linker = clangBin.resolve("$clangPrefix$apiLevel-clang$ext")
+      check(linker.exists()) { "Android NDK clang linker not found at ${linker.absolutePath}" }
+
+      runCargoBuild(
+        execOperations = execOperations,
+        manifestFile = manifest,
+        cargoTargetDir = targetDir,
+        rustTarget = rustTarget,
+        rustupToolchain = rustupToolchain.orNull,
+        extraEnv = mapOf(envVar to linker.absolutePath),
+      )
+
+      val built = targetDir.resolve("$rustTarget/release/libmln_location_puck.so")
+      val dest = outRoot.resolve("$abi/libmln_location_puck.so")
+      dest.parentFile.mkdirs()
+      built.copyTo(dest, overwrite = true)
+    }
+  }
+
+  private fun resolveAndroidNdkClangBin(rootDir: File): File {
+    val explicitNdk = System.getenv("ANDROID_NDK_HOME") ?: System.getenv("ANDROID_NDK_ROOT")
+    val ndkDir =
+      if (explicitNdk != null && File(explicitNdk).isDirectory) {
+        File(explicitNdk)
+      } else {
+        val sdkDir = resolveAndroidSdkDir(rootDir)
+        val ndkRoot = sdkDir.resolve("ndk")
+        val installed =
+          ndkRoot
+            .listFiles()
+            ?.filter { it.isDirectory }
+            ?.sortedWith(compareBy { it.name })
+            ?.lastOrNull()
+        checkNotNull(installed) {
+          "Android NDK not found under ${ndkRoot.absolutePath}. Set ANDROID_NDK_HOME or install an NDK."
+        }
+      }
+    val prebuiltRoot = ndkDir.resolve("toolchains/llvm/prebuilt")
+    val hostDir =
+      prebuiltRoot.listFiles()?.firstOrNull { it.isDirectory && it.resolve("bin").isDirectory }
+        ?: error("Android NDK LLVM prebuilt toolchain not found under ${prebuiltRoot.absolutePath}")
+    return hostDir.resolve("bin")
+  }
+
+  private fun resolveAndroidSdkDir(rootDir: File): File {
+    val localProperties = rootDir.resolve("local.properties")
+    if (localProperties.isFile) {
+      val props = Properties()
+      localProperties.inputStream().use { props.load(it) }
+      props.getProperty("sdk.dir")?.let { path ->
+        val dir = File(path)
+        if (dir.isDirectory) return dir
+      }
+    }
+    for (env in listOf("ANDROID_HOME", "ANDROID_SDK_ROOT")) {
+      System.getenv(env)?.let { path ->
+        val dir = File(path)
+        if (dir.isDirectory) return dir
+      }
+    }
+    error("Android SDK directory not found; configure local.properties or ANDROID_HOME.")
+  }
+}
+
+/**
+ * Builds `mln_location_puck.wasm` (`wasm32-unknown-unknown`) and generates a Kotlin source file
+ * embedding its Base64 payload for `webMain`.
+ */
+abstract class GenerateLocationPuckWasmKotlinTask : DefaultTask() {
+  @get:Inject protected abstract val execOperations: ExecOperations
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val manifestFile: RegularFileProperty
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val lockFile: RegularFileProperty
+
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val sourceDir: DirectoryProperty
+
+  @get:Internal abstract val cargoTargetDir: DirectoryProperty
+
+  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
+
+  @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun generate() {
+    val outRoot = outputDirectory.get().asFile
+    outRoot.deleteRecursively()
+    outRoot.mkdirs()
+
+    val manifest = manifestFile.get().asFile
+    val targetDir = cargoTargetDir.get().asFile
+    runCargoBuild(
+      execOperations,
+      manifest,
+      targetDir,
+      "wasm32-unknown-unknown",
+      rustupToolchain.orNull,
+    )
+
+    val wasmFile = targetDir.resolve("wasm32-unknown-unknown/release/mln_location_puck.wasm")
+    val encoded = Base64.getEncoder().encodeToString(wasmFile.readBytes())
+    val chunkSize = 32_768
+    val outFile = outRoot.resolve("org/maplibre/compose/location/internal/LocationPuckWasmBytes.kt")
+    outFile.parentFile.mkdirs()
+    outFile.writeText(
+      buildString {
+        appendLine("package org.maplibre.compose.location.internal")
+        appendLine()
+        appendLine("// Generated from lib/location/plugin (mln-rs-location-puck).")
+        appendLine("internal val LocationPuckWasmBase64: String =")
+        appendLine("  buildString(${encoded.length}) {")
+        var offset = 0
+        while (offset < encoded.length) {
+          val end = minOf(offset + chunkSize, encoded.length)
+          append("    append(\"")
+          append(encoded, offset, end)
+          appendLine("\")")
+          offset = end
+        }
+        appendLine("  }")
+      },
+    )
+  }
+}

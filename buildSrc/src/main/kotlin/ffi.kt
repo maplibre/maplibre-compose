@@ -40,6 +40,10 @@ enum class DesktopHostPlatform(
   val runtimeArtifactId: String
     get() = "maplibre-compose-runtime-$artifactSuffix"
 
+  /** Our location runtime artifact for this OS, e.g. `location-runtime-linux`. */
+  val locationRuntimeArtifactId: String
+    get() = "location-runtime-$os"
+
   /** Full dependency notation for the FFI's native runtime on this platform. */
   fun runtimeDependency(version: String): String =
     "org.maplibre.nativeffi:maplibre-native-ffi-runtime-jvm:$version:$nativesClassifier"

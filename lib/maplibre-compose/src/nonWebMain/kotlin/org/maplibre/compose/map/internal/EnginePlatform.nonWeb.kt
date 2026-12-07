@@ -9,8 +9,10 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import org.maplibre.compose.logging.internal.EngineLogBridge
 import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.compose.map.MapPlugin
 import org.maplibre.compose.network.MapConnectivity
 import org.maplibre.compose.offline.EngineOfflineStorage
+import org.maplibre.compose.source.internal.TileSourceType
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.Status
@@ -23,6 +25,7 @@ internal actual fun normalizeCacheFile(cacheFile: Path?): Path? =
 internal actual suspend fun createEngineRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
+  plugins: List<MapPlugin>,
 ): RuntimeHandle {
   val normalizedFile = cacheFile?.let(::normalizeCachePath)
   if (normalizedFile != null) {
@@ -32,17 +35,21 @@ internal actual suspend fun createEngineRuntimeHandle(
   }
   EngineLogBridge.ensureInstalled()
   MapConnectivity.syncToEngine()
-  if (normalizedFile == null)
-    return RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent))
-  return try {
-    RuntimeHandle.create(engineRuntimeOptions(normalizedFile.toString(), userAgent))
-  } catch (error: MaplibreException) {
-    if (error.status != Status.INVALID_ARGUMENT) throw error
-    MapLog.w(error) {
-      "Could not open the MapLibre cache database $normalizedFile; the cache and offline packs " +
-        "stay in memory until the runtime closes"
+  return TileSourceType.withRegistry(plugins) { registry ->
+    if (normalizedFile == null) {
+      RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent, registry))
+    } else {
+      try {
+        RuntimeHandle.create(engineRuntimeOptions(normalizedFile.toString(), userAgent, registry))
+      } catch (error: MaplibreException) {
+        if (error.status != Status.INVALID_ARGUMENT) throw error
+        MapLog.w(error) {
+          "Could not open the MapLibre cache database $normalizedFile; the cache and offline " +
+            "packs stay in memory until the runtime closes"
+        }
+        RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent, registry))
+      }
     }
-    RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent))
   }
 }
 

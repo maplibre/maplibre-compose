@@ -30,8 +30,8 @@ import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.LineJoin
 import org.maplibre.compose.interaction.MapInteractions
-import org.maplibre.compose.layer.BasicLocationPuckLayer
 import org.maplibre.compose.layer.LineLayer
+import org.maplibre.compose.location.BasicLocationPuckLayer
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.source.GeoJsonData
@@ -191,7 +191,9 @@ object LiveTrackingDemo : Demo {
               properties = null,
             ),
           ),
-        )
+        ) {
+          synchronousTiling = true
+        }
       LineLayer(id = "remaining-crossing", source = remainingSource) {
         color = const(Color(0xFF0077B6))
         width = const(5.dp)

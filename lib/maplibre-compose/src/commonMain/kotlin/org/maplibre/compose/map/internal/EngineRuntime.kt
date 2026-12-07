@@ -144,7 +144,7 @@ internal class EngineRuntime(
    * it got as far as.
    */
   private suspend fun open(): Opened {
-    val runtime = createEngineRuntimeHandle(options.cacheFile, options.userAgent)
+    val runtime = createEngineRuntimeHandle(options.cacheFile, options.userAgent, options.plugins)
     val provider =
       try {
         runtime

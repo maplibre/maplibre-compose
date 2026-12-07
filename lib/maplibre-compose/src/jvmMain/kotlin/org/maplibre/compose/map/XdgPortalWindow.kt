@@ -1,4 +1,4 @@
-package org.maplibre.compose.location
+package org.maplibre.compose.map
 
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyOpen

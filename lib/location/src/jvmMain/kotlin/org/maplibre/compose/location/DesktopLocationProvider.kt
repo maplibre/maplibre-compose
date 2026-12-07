@@ -4,6 +4,7 @@ import java.util.ServiceConfigurationError
 import java.util.ServiceLoader
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyOpen
+import org.maplibre.compose.map.XdgPortalWindow
 
 /**
  * A host-specific desktop location implementation discovered through [ServiceLoader].

@@ -70,6 +70,9 @@ public expect class MapRuntimeOptions {
    */
   public val mainDispatcher: CoroutineDispatcher
 
+  /** Plugins loaded into this runtime's registry before it opens, in order. */
+  public val plugins: List<MapPlugin>
+
   override fun equals(other: Any?): Boolean
 
   override fun hashCode(): Int
@@ -85,6 +88,9 @@ public expect class MapRuntimeOptions {
 
     /** See [MapRuntimeOptions.mainDispatcher]. */
     public var mainDispatcher: CoroutineDispatcher
+
+    /** See [MapRuntimeOptions.plugins]. */
+    public var plugins: List<MapPlugin>
   }
 
   public companion object {

@@ -5,6 +5,8 @@ import kotlinx.atomicfu.locks.withLock
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.maplibre.compose.DelicateMaplibreComposeApi
+import org.maplibre.compose.map.MapPlugin
 import org.maplibre.nativeffi.PluginGeometrySourceOptions
 import org.maplibre.nativeffi.PluginSourceHandler
 import org.maplibre.nativeffi.PluginSourceTypeOptions
@@ -33,29 +35,52 @@ internal object TileSourceType {
   private var nextKey = 0L
   private val coordinators = mutableMapOf<Long, TileRequestCoordinator<TileRequestHandle, *>>()
 
-  /** The registry every runtime is created with: the built-ins and this source type. */
+  /** The registry every runtime without plugins shares: the built-ins and this source type. */
   val registry: RegistryHandle by lazy {
     RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
-      builder.registerSourceType(
-        PluginSourceTypeOptions(
-          name = Name,
-          kindOptions = PluginSourceTypeOptionsKindOptions.Geometry(PluginGeometrySourceOptions()),
-        ),
-        PluginSourceHandler(
-          fetchTile = { info, request ->
-            val coordinator = coordinator(info.optionsJson)
-            if (coordinator == null) {
-              // The source's coordinator closed while the engine asked; the source is going away.
-              request.deliver(PluginTileResponse.Missing)
-            } else {
-              coordinator.fetch(info.tileId, request)
-            }
-          },
-          cancelTile = { info -> coordinator(info.optionsJson)?.cancel(info.tileId) },
-        ),
-      )
+      registerSourceType(builder)
       builder.build()
     }
+  }
+
+  /**
+   * Calls [use] with a registry containing the built-ins, this source type, and every plugin in
+   * [plugins]. Reuses [registry] when [plugins] is empty; otherwise releases the built registry
+   * once [use] returns (the created runtime holds its own reference).
+   */
+  @OptIn(DelicateMaplibreComposeApi::class)
+  suspend fun <R> withRegistry(plugins: List<MapPlugin>, use: (RegistryHandle) -> R): R {
+    if (plugins.isEmpty()) return use(registry)
+    val built =
+      RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
+        registerSourceType(builder)
+        for (plugin in plugins) {
+          plugin.install(builder)
+        }
+        builder.build()
+      }
+    return built.use(use)
+  }
+
+  private fun registerSourceType(builder: RegistryBuilderHandle) {
+    builder.registerSourceType(
+      PluginSourceTypeOptions(
+        name = Name,
+        kindOptions = PluginSourceTypeOptionsKindOptions.Geometry(PluginGeometrySourceOptions()),
+      ),
+      PluginSourceHandler(
+        fetchTile = { info, request ->
+          val coordinator = coordinator(info.optionsJson)
+          if (coordinator == null) {
+            // The source's coordinator closed while the engine asked; the source is going away.
+            request.deliver(PluginTileResponse.Missing)
+          } else {
+            coordinator.fetch(info.tileId, request)
+          }
+        },
+        cancelTile = { info -> coordinator(info.optionsJson)?.cancel(info.tileId) },
+      ),
+    )
   }
 
   /**

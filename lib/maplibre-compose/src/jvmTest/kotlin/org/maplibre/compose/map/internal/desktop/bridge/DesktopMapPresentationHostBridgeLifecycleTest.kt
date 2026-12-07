@@ -7,7 +7,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import org.maplibre.compose.location.XdgPortalWindow
 import org.maplibre.compose.map.AngleD3D11PresentationHost
 import org.maplibre.compose.map.DesktopDirect3d12GpuContext
 import org.maplibre.compose.map.DesktopGpuContext
@@ -18,6 +17,7 @@ import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.Direct3D12PresentationHost
 import org.maplibre.compose.map.MetalPresentationHost
 import org.maplibre.compose.map.OpenGlPresentationHost
+import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.compose.map.checkOperatingSystem
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.MapExtent
