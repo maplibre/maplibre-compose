@@ -1,8 +1,6 @@
 package org.maplibre.compose.style.internal
 
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.DurationUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -13,19 +11,15 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.internal.EngineRuntime
 import org.maplibre.compose.map.internal.clusterIdOrNull
-import org.maplibre.compose.map.internal.toBoundingBox
 import org.maplibre.compose.map.internal.toGeoJsonFeatures
 import org.maplibre.compose.map.internal.toLatLng
 import org.maplibre.compose.map.internal.toLatLngBounds
@@ -41,20 +35,20 @@ import org.maplibre.compose.source.imageSourceJson
 import org.maplibre.compose.source.internal.TileRequestCoordinator
 import org.maplibre.compose.source.internal.TileSourceType
 import org.maplibre.compose.source.internal.featureStateSelector
-import org.maplibre.compose.source.internal.putClusterProperties
 import org.maplibre.compose.source.internal.putGeoJsonOptions
 import org.maplibre.compose.source.internal.reconstructedSource
 import org.maplibre.compose.source.internal.toCanonicalTileId
-import org.maplibre.compose.source.internal.toStyleSpecEncoding
-import org.maplibre.compose.source.internal.toStyleSpecType
 import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.style.StyleHandleException
 import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.nativeffi.ClusterFeatureSelection
+import org.maplibre.nativeffi.ClusterLeafPage
 import org.maplibre.nativeffi.CommandCompletion
 import org.maplibre.nativeffi.Completion
-import org.maplibre.nativeffi.GeoJsonSourceOptions
 import org.maplibre.nativeffi.ImageContent
+import org.maplibre.nativeffi.ImageSourceOptions
 import org.maplibre.nativeffi.ImageStretch as FfiImageStretch
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.MapDiscarding
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MaplibreException
@@ -62,15 +56,11 @@ import org.maplibre.nativeffi.PluginTileBytes
 import org.maplibre.nativeffi.PluginTileError
 import org.maplibre.nativeffi.PluginTileJson
 import org.maplibre.nativeffi.PluginTileResponse
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.SourceFeatureQueryOptions
+import org.maplibre.nativeffi.SourceTileSelection
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.StyleImageOptions
-import org.maplibre.nativeffi.StyleSourceInfo
-import org.maplibre.nativeffi.StyleSourceTileInfo
-import org.maplibre.nativeffi.StyleSourceType
-import org.maplibre.nativeffi.StyleTileScheme
-import org.maplibre.nativeffi.StyleTransitionOptions
+import org.maplibre.nativeffi.StyleSourceOptions
 import org.maplibre.nativeffi.TileRequestHandle
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
@@ -79,21 +69,11 @@ import org.maplibre.spatialk.geojson.Geometry
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.geojson.toJson
 
-/** Reaches the render session of a map, for feature queries from any thread. */
-internal interface RenderSessions {
-  /** The render session once it has drawn a frame, or null while there is none. */
-  fun readySession(): RenderSessionHandle?
-
-  object None : RenderSessions {
-    override fun readySession(): RenderSessionHandle? = null
-  }
-}
-
 /** What a loaded style held when it finished loading, read once for its binding. */
 internal class LoadedStyleContents(
   val layers: List<LayerSummary>,
-  val sources: List<StyleSourceInfo>,
-  val transitionOptions: StyleTransitionOptions,
+  val sources: Map<String, JsonObject>,
+  val transition: TransitionOptions,
   val light: JsonObject? = null,
   val sky: JsonObject? = null,
   val projection: JsonObject? = null,
@@ -104,23 +84,11 @@ internal class LoadedStyleContents(
     suspend fun read(map: MapHandle): LoadedStyleContents {
       val layers = map.listStyleLayers()
       val sources = map.listStyleSources()
-      val transitionOptions = map.getStyleTransitionOptions()
+      val transition = map.getStyleRootProperty("transition")
       val light = map.getStyleRootProperty("light")
       val sky = map.getStyleRootProperty("sky")
       val projection = map.getStyleRootProperty("projection")
       val terrain = map.getStyleRootProperty("terrain")
-      // Submit up front alongside the other queries so closing the map while suspended cannot fail
-      // a late submission with INVALID_STATE.
-      val loadedStyleJson = map.getLoadedStyleJson()
-      val parsedSky = sky.await()?.toJsonElement() as? JsonObject
-      val loadedJson = loadedStyleJson.await()
-      // The engine's root-property getter omits an empty `"sky": {}` object even though it enables
-      // the default sky; fall back to the loaded style JSON so clearing Sky.None restores it.
-      val effectiveSky =
-        parsedSky
-          ?: ((loadedJson.toJsonElement() as? JsonObject)?.get("sky") as? JsonObject)?.takeIf {
-            it.isEmpty()
-          }
       return LoadedStyleContents(
         layers =
           layers.await().map {
@@ -131,10 +99,10 @@ internal class LoadedStyleContents(
               it.sourceLayer.takeIf(String::isNotEmpty),
             )
           },
-        sources = sources.await(),
-        transitionOptions = transitionOptions.await(),
+        sources = parseSourcesJson(sources.await()),
+        transition = parseTransitionOptions(transition.await()?.toJsonElement() as? JsonObject),
         light = light.await()?.toJsonElement() as? JsonObject,
-        sky = effectiveSky,
+        sky = sky.await()?.toJsonElement() as? JsonObject,
         projection = projection.await()?.toJsonElement() as? JsonObject,
         terrain = terrain.await()?.toJsonElement() as? JsonObject,
       )
@@ -161,7 +129,7 @@ internal class StyleBinding(
   contents: LoadedStyleContents,
   val identity: StyleIdentity = StyleIdentity.create(),
   private val sessionOpen: () -> Boolean = { false },
-  private val renderSessions: RenderSessions = RenderSessions.None,
+  private val isRenderReady: () -> Boolean = { false },
   private val sourceDataFailed: (StyleIdentity, String, Throwable) -> Unit = { _, _, _ -> },
   private val getScale: () -> Float = { 1f },
   /** Receives the exception of a failed custom source provider call. */
@@ -209,20 +177,14 @@ internal class StyleBinding(
 
   /** Immutable base resources captured before the binding is published or composition runs. */
   val baseSources: Map<String, Source> =
-    contents.sources.associate { it.id to reconstructedSource(it.id, sourceDefinition(it)) }
+    contents.sources.mapValues { (id, json) -> reconstructedSource(id, json) }
 
   /** Root objects captured from the base style before composition runs. */
   val baseLight: JsonObject? = contents.light
   val baseSky: JsonObject? = contents.sky
   val baseProjection: JsonObject? = contents.projection
   val baseTerrain: JsonObject? = contents.terrain
-  val baseTransition: TransitionOptions =
-    TransitionOptions(
-      duration = contents.transitionOptions.durationMs?.milliseconds ?: Duration.ZERO,
-      delay = contents.transitionOptions.delayMs?.milliseconds ?: Duration.ZERO,
-    )
-  val basePlacementTransitions: Boolean =
-    contents.transitionOptions.enablePlacementTransitions ?: true
+  val baseTransition: TransitionOptions = contents.transition
 
   /** The sources and layers that main has submitted to this style. */
   val contents: StyleContents = StyleContents(baseSources, baseLayers)
@@ -322,16 +284,16 @@ internal class StyleBinding(
   /** @return whether the style holds an image with [id]. */
   suspend fun imageExists(id: String): Boolean = query { it.getStyleImage(id) } != null
 
-  suspend fun getSource(id: String): Source? = query {
-    it.getStyleSource(id)
-  }
-    ?.let { reconstructedSource(id, sourceDefinition(it)) }
+  suspend fun getSource(id: String): Source? =
+    (query { it.getStyleSourceJson(id) }?.toJsonElement() as? JsonObject)?.let {
+      reconstructedSource(id, it)
+    }
 
   /** Captures source metadata with one ordered query. */
-  suspend fun sources(): Map<String, Source> = query {
-    it.listStyleSources()
-  }
-    .associate { it.id to reconstructedSource(it.id, sourceDefinition(it)) }
+  suspend fun sources(): Map<String, Source> =
+    parseSourcesJson(query { it.listStyleSources() }).mapValues { (id, json) ->
+      reconstructedSource(id, json)
+    }
 
   /** The full engine order: insertions and moves are relative to it. */
   suspend fun layerSummaries(): List<LayerSummary> = query {
@@ -346,39 +308,6 @@ internal class StyleBinding(
       )
     }
 
-  private fun sourceDefinition(info: StyleSourceInfo): JsonObject = buildJsonObject {
-    info.type.toStyleSpecType()?.let { put("type", it) }
-    info.attribution.takeIf { it.isNotEmpty() }?.let { put("attribution", it) }
-    info.tileSize?.takeIf { it > 0u }?.let { put("tileSize", it.toInt()) }
-    if (info.isVolatile) put("volatile", true)
-    if (info.type == StyleSourceType.VECTOR)
-      info.vectorEncoding?.toStyleSpecEncoding()?.let { put("encoding", it) }
-    if (info.type == StyleSourceType.RASTER_DEM)
-      info.rasterEncoding?.toStyleSpecEncoding()?.let { put("encoding", it) }
-    val url = info.url.takeIf { it.isNotEmpty() }
-    if (url != null) put("url", url) else info.tileJson?.let { putTileJson(it, info) }
-  }
-
-  private fun JsonObjectBuilder.putTileJson(tileJson: StyleSourceTileInfo, info: StyleSourceInfo) {
-    if (tileJson.tileUrls.isNotEmpty())
-      putJsonArray("tiles") { tileJson.tileUrls.forEach { add(it) } }
-    put("minzoom", tileJson.minZoom)
-    put("maxzoom", tileJson.maxZoom)
-    when (tileJson.scheme) {
-      StyleTileScheme.XYZ -> put("scheme", "xyz")
-      StyleTileScheme.TMS -> put("scheme", "tms")
-      else -> Unit
-    }
-    info.bounds?.toBoundingBox()?.let { box ->
-      putJsonArray("bounds") {
-        add(box.west)
-        add(box.south)
-        add(box.east)
-        add(box.north)
-      }
-    }
-  }
-
   /** Invalidates this loaded style before its base style starts changing. */
   fun invalidate() {
     if (!loaded) return
@@ -390,17 +319,17 @@ internal class StyleBinding(
   }
 
   fun setSourceVolatile(sourceId: String, value: Boolean) {
-    write { it.setStyleSourceVolatile(sourceId, value) }
+    write { it.setStyleSourceOptions(sourceId, StyleSourceOptions(isVolatile = value)) }
   }
 
   /** Whether the source skips persistent storage writes, or null when it does not exist. */
-  suspend fun sourceVolatile(sourceId: String): Boolean? = query {
-    it.getStyleSource(sourceId)
-  }
-    ?.isVolatile
+  suspend fun sourceVolatile(sourceId: String): Boolean? =
+    (query { it.getStyleSourceJson(sourceId) }?.toJsonElement() as? JsonObject)?.let {
+      (it["volatile"] as? JsonPrimitive)?.booleanOrNull ?: false
+    }
 
   /** Adds a source from its style-spec definition. */
-  fun addSource(sourceId: String, source: JsonObject): StyleCommand = addSourceWith { map ->
+  fun addSource(sourceId: String, source: JsonObject): StyleCommand = command { map ->
     map.addStyleSourceJson(sourceId, source.toString())
   }
 
@@ -423,12 +352,6 @@ internal class StyleBinding(
         addCustomVectorSource(definition.id, definition.options, definition.provider)
     }
   }
-
-  /**
-   * Adds a source, for the types MapLibre Native creates from a typed adder rather than from source
-   * JSON. Reports a refusal the way [addSource] does.
-   */
-  fun addSourceWith(add: (MapHandle) -> Completion<CommandCompletion>): StyleCommand = command(add)
 
   /**
    * Removes a source and its feature state. The source's data providers stop once the engine has
@@ -516,12 +439,16 @@ internal class StyleBinding(
 
   /** Requests new tiles of a custom source wherever they intersect [bounds]. */
   fun invalidateCustomSourceRegion(sourceId: String, bounds: BoundingBox) {
-    write { it.invalidateSourceRegion(sourceId, bounds.toLatLngBounds()) }
+    write {
+      it.invalidateSourceTiles(sourceId, SourceTileSelection.Region(bounds.toLatLngBounds()))
+    }
   }
 
   /** Requests a new copy of one tile of a custom source. */
   fun invalidateCustomSourceTile(sourceId: String, tile: TileCoordinate) {
-    write { it.invalidateSourceTile(sourceId, tile.toCanonicalTileId()) }
+    write {
+      it.invalidateSourceTiles(sourceId, SourceTileSelection.Tile(tile.toCanonicalTileId()))
+    }
   }
 
   /**
@@ -552,7 +479,7 @@ internal class StyleBinding(
           },
         )
       },
-      abandon = { it.release() },
+      abandon = { it.dispose() },
     )
 
   /**
@@ -565,7 +492,7 @@ internal class StyleBinding(
     add: (MapHandle) -> Completion<CommandCompletion>,
   ): StyleCommand {
     if (!isLoaded) coordinator.close()
-    val added = addSourceWith(add)
+    val added = command(add)
     if (isLoaded) tileCoordinators.replaceWhile(sourceId, coordinator, added) { it.isClosed }
     return added
   }
@@ -605,23 +532,28 @@ internal class StyleBinding(
     coordinates: List<Position>,
     image: PreparedImage,
   ): StyleCommand {
-    val corners = coordinates.map { it.toLatLng() }
-    return addSourceWith { map ->
-      map.addImageSourceImage(sourceId, corners, image.pixels.ffi)
+    val added = command {
+      it.addStyleSourceJson(sourceId, imageSourceJson(url = null, coordinates).toString())
     }
+    added.invokeOnCompletion { error ->
+      if (error == null && isLoaded) updateImageSource(sourceId, image = image)
+    }
+    return added
   }
 
-  fun setImageSourceImage(sourceId: String, image: PreparedImage) {
-    write { it.setImageSourceImage(sourceId, image.pixels.ffi) }
-  }
-
-  fun setImageSourceUrl(sourceId: String, url: String) {
-    write { it.setImageSourceUrl(sourceId, url) }
-  }
-
-  fun setImageSourceCoordinates(sourceId: String, coordinates: List<Position>) {
-    val corners = coordinates.map { it.toLatLng() }
-    write { it.setImageSourceCoordinates(sourceId, corners) }
+  fun updateImageSource(
+    sourceId: String,
+    url: String? = null,
+    coordinates: List<Position>? = null,
+    image: PreparedImage? = null,
+  ) {
+    val corners = coordinates?.map { it.toLatLng() }
+    write {
+      it.updateImageSource(
+        sourceId,
+        ImageSourceOptions(url = url, coordinates = corners, image = image?.pixels?.ffi),
+      )
+    }
   }
 
   fun addGeoJsonSource(
@@ -629,27 +561,14 @@ internal class StyleBinding(
     data: GeoJsonData,
     options: GeoJsonOptions,
   ): StyleCommand {
-    val added = addSourceWith { map ->
-      if (options.filter != null || options.generateId || options.promoteId != null) {
-        val json = buildJsonObject {
-          put("type", "geojson")
-          putJsonObject("data") {
-            put("type", "FeatureCollection")
-            putJsonArray("features") {}
-          }
-          put("minzoom", options.minZoom)
-          if (options.synchronousTiling) put("synchronousUpdate", true)
-          putGeoJsonOptions(options)
-        }
-        map.addStyleSourceJson(sourceId, json.toString())
-      } else {
-        map.addGeoJsonSource(sourceId, options.toFfiOptions(), options.attributionHtml).also {
-          // Synchronous tiling isn't a source option; setting it right after the add covers the
-          // initial data too.
-          if (options.synchronousTiling)
-            map.discarding.setGeoJsonSourceSynchronousTiling(sourceId, true)
-        }
+    val added = command { map ->
+      val json = buildJsonObject {
+        put("type", "geojson")
+        put("minzoom", options.minZoom)
+        if (options.synchronousTiling) put("synchronousUpdate", true)
+        putGeoJsonOptions(options)
       }
+      map.addStyleSourceJson(sourceId, json.toString())
     }
     val coordinator = geoJsonCoordinator(sourceId)
     geoJsonCoordinators.replaceWhile(sourceId, coordinator, added) { it.isClosed }
@@ -697,8 +616,9 @@ internal class StyleBinding(
     val submitted =
       try {
         when (data) {
-          is GeoJsonData.Uri -> map.setGeoJsonSourceUrl(sourceId, data.uri)
-          is GeoJsonData.JsonString -> map.setGeoJsonSourceData(sourceId, data.json)
+          is GeoJsonData.Uri -> map.setGeoJsonSourceData(sourceId, JsonDocument.Url(data.uri))
+          is GeoJsonData.JsonString ->
+            map.setGeoJsonSourceData(sourceId, JsonDocument.Text(data.json))
           is GeoJsonData.Features -> error("Features are serialized first")
         }
       } catch (error: MaplibreException) {
@@ -731,8 +651,8 @@ internal class StyleBinding(
     sourceId: String,
     feature: Feature<*, JsonObject?>,
   ): Double? =
-    queryCluster(sourceId, feature, "expansion zoom") { session, clusterId ->
-        session.getClusterExpansionZoom(sourceId, clusterId)
+    queryCluster(sourceId, feature, "expansion zoom") { map, clusterId ->
+        map.getClusterExpansionZoom(sourceId, clusterId)
       }
       ?.toDouble()
 
@@ -740,8 +660,8 @@ internal class StyleBinding(
     sourceId: String,
     feature: Feature<*, JsonObject?>,
   ): FeatureCollection<Geometry, JsonObject?>? =
-    queryClusterFeatures(sourceId, feature, "children") { session, clusterId ->
-      session.getClusterChildren(sourceId, clusterId)
+    queryClusterFeatures(sourceId, feature, "children") { map, clusterId ->
+      map.getClusterFeatures(sourceId, clusterId, ClusterFeatureSelection.Children)
     }
 
   suspend fun clusterLeaves(
@@ -750,22 +670,30 @@ internal class StyleBinding(
     limit: Int,
     offset: Int,
   ): FeatureCollection<Geometry, JsonObject?>? =
-    queryClusterFeatures(sourceId, feature, "leaves") { session, clusterId ->
-      session.getClusterLeaves(sourceId, clusterId, limit.toUInt(), offset.toUInt())
+    queryClusterFeatures(sourceId, feature, "leaves") { map, clusterId ->
+      map.getClusterFeatures(
+        sourceId,
+        clusterId,
+        ClusterFeatureSelection.Leaves(
+          ClusterLeafPage(limit = limit.toUInt(), offset = offset.toUInt()),
+        ),
+      )
     }
 
-  /** The render session for a feature query, or null when none has drawn a frame yet. */
-  private fun readySession(): RenderSessionHandle? {
+  /** The map for a feature query, or null when no target has drawn a frame yet. */
+  private fun readyMap(): MapHandle? {
     requireCurrent()
-    return renderSessions.readySession().also {
-      if (it == null) MapLog.d { "Ignoring a render session call: no session is ready yet" }
+    if (!isRenderReady()) {
+      MapLog.d { "Ignoring a render query: no target is ready yet" }
+      return null
     }
+    return map
   }
 
   /**
-   * Runs one cluster query against the render session. Returns null when the feature carries no
-   * cluster id, when no render session is attached yet, when the source has no such cluster, or
-   * when the source doesn't cluster.
+   * Runs one cluster query against the map. Returns null when the feature carries no cluster id,
+   * when no target is attached yet, when the source has no such cluster, or when the source doesn't
+   * cluster.
    *
    * @throws StyleHandleException wrapping any other engine failure.
    */
@@ -773,22 +701,21 @@ internal class StyleBinding(
     sourceId: String,
     feature: Feature<*, JsonObject?>,
     what: String,
-    query: (RenderSessionHandle, UInt) -> Completion<T>,
+    query: (MapHandle, UInt) -> Completion<T>,
   ): T? {
     val clusterId = feature.clusterIdOrNull() ?: return null
-    val session = readySession() ?: return null
+    val ready = readyMap() ?: return null
     return try {
-      query(session, clusterId).await()
+      query(ready, clusterId).await()
     } catch (error: MaplibreException) {
       when (error.status) {
-        // No such source or cluster in the session's latest render, or a source that doesn't
-        // cluster.
+        // No such source or cluster in the latest render, or a source that doesn't cluster.
         Status.NOT_FOUND,
         Status.INVALID_ARGUMENT -> {
           MapLog.w { "Cluster $what query in source '$sourceId': ${error.diagnostic}" }
           null
         }
-        // A session that detached during the query has nothing to answer with.
+        // A target that detached during the query has nothing to answer with.
         Status.INVALID_STATE,
         Status.TARGET_LOST -> null
         else ->
@@ -804,7 +731,7 @@ internal class StyleBinding(
     sourceId: String,
     feature: Feature<*, JsonObject?>,
     what: String,
-    query: (RenderSessionHandle, UInt) -> Completion<String>,
+    query: (MapHandle, UInt) -> Completion<String>,
   ): FeatureCollection<Geometry, JsonObject?>? {
     val result = queryCluster(sourceId, feature, what, query) ?: return null
     return withContext(Dispatchers.Default) {
@@ -875,12 +802,12 @@ internal class StyleBinding(
         sourceLayerIds = sourceLayerIds.toList(),
         filter = filter?.toString().orEmpty(),
       )
-    val session = readySession() ?: return emptyList()
+    val ready = readyMap() ?: return emptyList()
     val result =
       try {
-        session.querySourceFeatures(sourceId, options).await()
+        ready.querySourceFeatures(sourceId, options).await()
       } catch (error: MaplibreException) {
-        // A session that detached or lost its target during the query has nothing to answer with.
+        // A target that detached or lost its surface during the query has nothing to answer with.
         if (error.status == Status.INVALID_STATE || error.status == Status.TARGET_LOST) {
           return emptyList()
         }
@@ -924,44 +851,21 @@ internal class StyleBinding(
   /** @return null if the layer has no value for [name]. */
   suspend fun layerProperty(layerId: String, name: String): JsonElement? =
     when (name) {
-      "id" -> query { it.getStyleLayer(layerId) }?.id?.let(::JsonPrimitive)
-      "type" -> query { it.getStyleLayer(layerId) }?.type?.let(::JsonPrimitive)
+      "id",
+      "type" -> (query { it.getStyleLayerJson(layerId) }?.toJsonElement() as? JsonObject)?.get(name)
       else -> query { it.getStyleLayerProperty(layerId, name) }?.toJsonElement()
     }
 
   /** An unset native duration applies paint changes instantly, so it reads as zero. */
-  suspend fun transition(): TransitionOptions? {
-    val options = query { it.getStyleTransitionOptions() }
-    return TransitionOptions(
-      duration = options.durationMs?.milliseconds ?: Duration.ZERO,
-      delay = options.delayMs?.milliseconds ?: Duration.ZERO,
-    )
-  }
-
-  private var transitionOptions =
-    contents.transitionOptions.copy(
-      enablePlacementTransitions = contents.transitionOptions.enablePlacementTransitions ?: true,
+  suspend fun transition(): TransitionOptions? =
+    parseTransitionOptions(
+      query { it.getStyleRootProperty("transition") }?.toJsonElement() as? JsonObject,
     )
 
   /** Replaces the loaded style's global transition. */
   fun setTransition(options: TransitionOptions) {
-    val next =
-      transitionOptions.copy(
-        durationMs = options.duration.toDouble(DurationUnit.MILLISECONDS),
-        delayMs = options.delay.toDouble(DurationUnit.MILLISECONDS),
-      )
-    write("The style transition") { it.setStyleTransitionOptions(next) }
-    transitionOptions = next
-  }
-
-  /** @return whether symbol placement changes cross-fade. */
-  suspend fun placementTransitions(): Boolean? =
-    query { it.getStyleTransitionOptions() }.enablePlacementTransitions ?: true
-
-  fun setPlacementTransitions(enabled: Boolean) {
-    val next = transitionOptions.copy(enablePlacementTransitions = enabled)
-    write("The placement transition setting") { it.setStyleTransitionOptions(next) }
-    transitionOptions = next
+    val json = options.toTransitionJson().toString()
+    write("The style transition") { it.setStyleRootProperty("transition", json) }
   }
 
   suspend fun globalState(): JsonObject? =
@@ -1024,22 +928,16 @@ internal class StyleBinding(
     (query { it.getStyleRootProperty(root) }?.toJsonElement() as? JsonObject)?.get(name)
 }
 
-/** The same options that the definition writes into source JSON, as the typed adder takes them. */
-private fun GeoJsonOptions.toFfiOptions(): GeoJsonSourceOptions =
-  GeoJsonSourceOptions(
-    minZoom = minZoom.toDouble(),
-    maxZoom = maxZoom.toDouble(),
-    tolerance = tolerance.toDouble(),
-    buffer = buffer.toUInt(),
-    cluster = cluster,
-    clusterRadius = clusterRadius.toUInt(),
-    clusterMaxZoom = clusterMaxZoom.toDouble(),
-    clusterMinPoints = clusterMinPoints.toULong(),
-    lineMetrics = lineMetrics,
-    clusterProperties = clusterPropertiesJson(),
-  )
+private fun parseSourcesJson(json: String): Map<String, JsonObject> =
+  Json.parseToJsonElement(json)
+    .jsonObject
+    .mapNotNull { (id, value) ->
+      (value as? JsonObject)?.let { id to it }
+    }
+    .toMap()
 
-private fun GeoJsonOptions.clusterPropertiesJson(): String {
-  if (clusterProperties.isEmpty()) return ""
-  return buildJsonObject { putClusterProperties(clusterProperties) }.toString()
-}
+private fun parseTransitionOptions(obj: JsonObject?): TransitionOptions =
+  TransitionOptions(
+    duration = obj?.transitionMillis("duration") ?: Duration.ZERO,
+    delay = obj?.transitionMillis("delay") ?: Duration.ZERO,
+  )

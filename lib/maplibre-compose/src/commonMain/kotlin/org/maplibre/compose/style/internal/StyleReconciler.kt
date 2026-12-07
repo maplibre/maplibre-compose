@@ -37,8 +37,6 @@ internal class StyleReconciler {
   private var terrainDeclared = false
   private var appliedTransition: TransitionOptions? = null
   private var transitionDeclared = false
-  private var appliedPlacementTransitions: Boolean? = null
-  private var placementTransitionsDeclared = false
   private val appliedGlobalState = linkedMapOf<String, JsonElement>()
 
   /**
@@ -318,19 +316,6 @@ internal class StyleReconciler {
       transitionDeclared = false
     }
 
-    val desiredPlacement = revision.placementTransitions
-    if (desiredPlacement != null) {
-      if (!placementTransitionsDeclared || appliedPlacementTransitions != desiredPlacement) {
-        style.setPlacementTransitions(desiredPlacement)
-        appliedPlacementTransitions = desiredPlacement
-        placementTransitionsDeclared = true
-      }
-    } else if (placementTransitionsDeclared) {
-      style.setPlacementTransitions(style.basePlacementTransitions)
-      appliedPlacementTransitions = null
-      placementTransitionsDeclared = false
-    }
-
     val desiredGlobalState = revision.globalState
     for (key in appliedGlobalState.keys.toList()) {
       if (key !in desiredGlobalState) {
@@ -376,8 +361,6 @@ internal class StyleReconciler {
     terrainDeclared = false
     appliedTransition = null
     transitionDeclared = false
-    appliedPlacementTransitions = null
-    placementTransitionsDeclared = false
     appliedGlobalState.clear()
     rejectedSources.clear()
     retainedSources.clear()

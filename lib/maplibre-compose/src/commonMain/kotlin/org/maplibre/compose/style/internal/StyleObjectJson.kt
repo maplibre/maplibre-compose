@@ -61,7 +61,7 @@ internal fun JsonElement.toTransitionOptions(): TransitionOptions? {
   return TransitionOptions(duration, delay)
 }
 
-private fun JsonObject.transitionMillis(name: String): Duration? =
+internal fun JsonObject.transitionMillis(name: String): Duration? =
   (this[name] as? JsonPrimitive)
     ?.doubleOrNull
     ?.takeIf { it >= 0.0 }

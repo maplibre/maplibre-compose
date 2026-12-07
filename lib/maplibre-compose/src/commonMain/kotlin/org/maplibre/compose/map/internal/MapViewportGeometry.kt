@@ -71,13 +71,17 @@ internal fun unprojectedCorners(
 ): List<Position> {
   val width = size.width.value.toDouble()
   val height = size.height.value.toDouble()
-  return listOf(
-      ScreenPoint(0.0, 0.0),
-      ScreenPoint(width, 0.0),
-      ScreenPoint(0.0, height),
-      ScreenPoint(width, height),
+  return projection
+    .latLngsForPixels(
+      listOf(
+        ScreenPoint(0.0, 0.0),
+        ScreenPoint(width, 0.0),
+        ScreenPoint(0.0, height),
+        ScreenPoint(width, height),
+      ),
+      wrapped = false,
     )
-    .map { projection.latLngForPixelUnwrapped(it).toPosition() }
+    .map { it.toPosition() }
 }
 
 /**
@@ -88,15 +92,18 @@ internal fun unprojectedCorners(
 internal class MapViewProjection(private val map: MapHandle, private val view: MapView) :
   ViewportProjection {
   override fun screenLocationFromPosition(position: Position): DpOffset? = project {
-    it.pixelForLatLng(position.toLatLng()).toDpOffset()
+    it.pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
   }
 
   override fun positionFromScreenLocation(offset: DpOffset): Position? = project {
-    it.latLngForPixelUnwrapped(offset.toScreenPoint()).toPosition()
+    it.latLngsForPixels(listOf(offset.toScreenPoint()), wrapped = false).single().toPosition()
   }
 
   override fun metersPerDpAtLatitude(latitude: Double): Double? = project {
-    it.metersPerPixelAtLatitude(latitude.coerceIn(-90.0, 90.0))
+    val centerLongitude = it.getCamera().camera.center.longitude
+    it.getMetersPerPixel(
+      Position(longitude = centerLongitude, latitude = latitude.coerceIn(-90.0, 90.0)).toLatLng(),
+    )
   }
 
   private inline fun <T> project(block: (MapProjectionHandle) -> T): T? {

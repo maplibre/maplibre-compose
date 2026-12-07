@@ -172,6 +172,82 @@ class DesktopPresentationHostLifetimeTest {
     runtime.awaitClosed()
   }
 
+  @Test
+  fun unavailable_backend_leaves_map_state_open_and_allows_switching_back() = runFfiComposeUiTest {
+    mainClock.autoAdvance = false
+    val runtime = createEngineMapRuntime(runtimeOptions)
+    val unsupported =
+      if (HostOperatingSystem.current() == HostOperatingSystem.Macos) RenderBackend.OpenGl
+      else RenderBackend.Metal
+    var requestedBackend by mutableStateOf<RenderBackend?>(unsupported)
+    var tick by mutableStateOf(0)
+    var rememberedState: MapState? = null
+    val host = contextlessPresentationHost("host")
+
+    setContent {
+      @Suppress("UNUSED_EXPRESSION") tick
+      val state = rememberMapState(runtime = runtime, baseStyle = BaseStyle.Empty)
+      rememberedState = state
+      ProvideDesktopMapPresentationHost(host) {
+        MaplibreMap(
+          state = state,
+          renderOptions = RenderOptions { renderBackend = requestedBackend },
+        )
+      }
+    }
+
+    mainClock.advanceTimeByFrame()
+    val state = requireNotNull(rememberedState)
+    assertTrue(!state.isClosed, "Unavailable backend must not close MapState")
+
+    // Recomposition while the unavailable backend is active must not crash rememberMapState.
+    runOnIdle { tick++ }
+    mainClock.advanceTimeByFrame()
+    assertTrue(!state.isClosed)
+
+    // Switching back to the platform default backend must succeed on the same MapState.
+    runOnIdle { requestedBackend = null }
+    waitUntil(timeoutMillis = 10_000) {
+      mainClock.advanceTimeByFrame()
+      state.currentMapAttachment != null
+    }
+    assertTrue(!state.isClosed)
+
+    runtime.close()
+    runtime.awaitClosed()
+  }
+
+  @Test
+  fun closing_a_remembered_map_state_allows_later_recomposition() = runFfiComposeUiTest {
+    mainClock.autoAdvance = false
+    val runtime = createEngineMapRuntime(runtimeOptions)
+    var tick by mutableStateOf(0)
+    var rememberedState: MapState? = null
+    val host = contextlessPresentationHost("host")
+
+    setContent {
+      @Suppress("UNUSED_EXPRESSION") tick
+      val state = rememberMapState(runtime = runtime, baseStyle = BaseStyle.Empty)
+      rememberedState = state
+      ProvideDesktopMapPresentationHost(host) { MaplibreMap(state = state) }
+    }
+
+    waitUntil(timeoutMillis = 10_000) {
+      mainClock.advanceTimeByFrame()
+      rememberedState?.currentMapAttachment != null
+    }
+    val state = requireNotNull(rememberedState)
+    runOnIdle { state.close() }
+    state.awaitClosed()
+
+    runOnIdle { tick++ }
+    mainClock.advanceTimeByFrame()
+    assertTrue(state.isClosed)
+
+    runtime.close()
+    runtime.awaitClosed()
+  }
+
   private fun contextlessPresentationHost(description: String): DesktopMapPresentationHost =
     when (HostOperatingSystem.current()) {
       HostOperatingSystem.Macos ->

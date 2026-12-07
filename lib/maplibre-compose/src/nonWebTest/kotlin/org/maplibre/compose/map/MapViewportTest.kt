@@ -28,8 +28,9 @@ import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.skipMapTest
 import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.ProjectionModeOptions
+import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.spatialk.geojson.Position
 
@@ -68,8 +69,10 @@ class MapViewportTest {
         assertNotNull(
           session.readMap { map ->
             map.projectionCreate(map.getSnapshot().view).use { projection ->
-              listOf(viewport.cameraPosition.center.latitude, -90.0, 90.0)
-                .map(projection::metersPerPixelAtLatitude)
+              val lon = viewport.cameraPosition.center.longitude
+              listOf(viewport.cameraPosition.center.latitude, -90.0, 90.0).map { lat ->
+                projection.getMetersPerPixel(LatLng(lat, lon))
+              }
             }
           },
         )
@@ -217,7 +220,7 @@ class MapViewportTest {
       // A projection mode change moves the viewport's corners without a camera event.
       state
         .withMapHandle {
-          map.setProjectionMode(ProjectionModeOptions(axonometric = true, xSkew = 0.5, ySkew = 0.5))
+          map.setOptions(MapOptions(axonometric = true, xSkew = 0.5, ySkew = 0.5))
         }
         .await()
       val engineRegion = fixture.session.readMap { map -> map.visibleRegion() }
@@ -236,13 +239,17 @@ class MapViewportTest {
     val height = extent.height.toDouble()
     val corners =
       projectionCreate(getSnapshot().view).use { projection ->
-        listOf(
-            ScreenPoint(0.0, 0.0),
-            ScreenPoint(width, 0.0),
-            ScreenPoint(0.0, height),
-            ScreenPoint(width, height),
+        projection
+          .latLngsForPixels(
+            listOf(
+              ScreenPoint(0.0, 0.0),
+              ScreenPoint(width, 0.0),
+              ScreenPoint(0.0, height),
+              ScreenPoint(width, height),
+            ),
+            wrapped = false,
           )
-          .map { projection.latLngForPixelUnwrapped(it).toPosition() }
+          .map { it.toPosition() }
       }
     return VisibleRegion(corners[0], corners[1], corners[2], corners[3])
   }

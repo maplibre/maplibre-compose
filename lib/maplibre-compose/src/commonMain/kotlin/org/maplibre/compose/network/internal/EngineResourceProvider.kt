@@ -102,7 +102,10 @@ internal class EngineResourceProvider(
       is ResourceRoute.Load -> {
         takeUser(FfiResourceRequest(handle), route.request, route.provider)
       }
-      ResourceRoute.Fetch -> answerUnlessCancelled(handle::passThrough)
+      ResourceRoute.Fetch ->
+        answerUnlessCancelled {
+          handle.complete(ResourceResponse(ResourceResponseStatus.PASS_THROUGH))
+        }
       is ResourceRoute.Read -> {
         take(FfiResourceRequest(handle), route.url, request.requestedUrl.ifEmpty { route.url })
       }
@@ -349,13 +352,13 @@ internal sealed interface ResourceRoute {
 }
 
 /**
- * Chooses the loader for [request] by its URL after [MapRequestInterceptor.rewriteUrl]: the
+ * Chooses the loader for [request] by its URL after [MapRequestInterceptor.intercept]: the
  * application provider when it accepts that URL, then MapLibre's loader for network URLs, then the
  * packaged-resource reader.
  */
 internal fun MapResourceConfig.resourceRoute(request: ResourceRequestInfo): ResourceRoute {
   val kind = request.kind.toCommon()
-  val url = interceptor.rewrittenUrl(MapResourceRequest(request.resolvedUrl.orEmpty(), kind))
+  val url = interceptor.rewrittenUrl(MapResourceRequest(request.requestedUrl, kind))
   val provider = provider
   return when {
     provider != null && provider.acceptsOrDeclines(MapResourceRequest(url, kind)) ->
@@ -368,9 +371,7 @@ internal fun MapResourceConfig.resourceRoute(request: ResourceRequestInfo): Reso
 /**
  * Whether MapLibre's own loader should fetch [url] rather than this provider.
  *
- * [url] is the URL after MapLibre's tile-server normalization, which turns a `maplibre://` alias
- * into an https URL, and after [MapRequestInterceptor.rewriteUrl]. A scheme-less URL is MapLibre's
- * too.
+ * [url] is the URL after [MapRequestInterceptor.intercept]. A scheme-less URL is MapLibre's too.
  */
 internal fun isMapLibresToFetch(url: String): Boolean =
   schemeOf(url).let { it == null || it in NetworkSchemes }
@@ -400,7 +401,7 @@ private fun Char.isAsciiDigit(): Boolean = this in '0'..'9'
 
 /** Copies the FFI request into the request a [MapResourceProvider] loads, field for field. */
 internal fun ResourceRequestInfo.toLoadRequest(
-  url: String = resolvedUrl.orEmpty(),
+  url: String = requestedUrl,
 ): MapResourceLoadRequest =
   MapResourceLoadRequest(
     url = url,

@@ -1,13 +1,13 @@
 package org.maplibre.compose.map
 
 import androidx.compose.runtime.Immutable
-import org.maplibre.nativeffi.MapTileOptions as TileOptions
+import org.maplibre.nativeffi.MapOptions as FfiMapOptions
 import org.maplibre.nativeffi.TileLodMode as FfiTileLodMode
 
 /** A MapLibre tile-detail algorithm and its tuning parameters. */
 @Immutable
 public abstract class TileLodAlgorithm private constructor() {
-  internal abstract fun toFfi(): TileOptions
+  internal abstract fun toFfi(): FfiMapOptions
 
   /**
    * Keeps the finest tiles around the screen centre and uses coarser tiles farther away.
@@ -68,7 +68,7 @@ public abstract class TileLodAlgorithm private constructor() {
       public val Standard: ScreenCenter = ScreenCenter(3.0, 1.0, 60.0, 0.0)
     }
 
-    internal override fun toFfi(): TileOptions =
+    internal override fun toFfi(): FfiMapOptions =
       tileOptions(FfiTileLodMode.DEFAULT, minRadius, scale, pitchThreshold, zoomShift)
   }
 
@@ -126,7 +126,7 @@ public abstract class TileLodAlgorithm private constructor() {
       public val Standard: CameraDistance = CameraDistance(1.0, 60.0, 0.0)
     }
 
-    internal override fun toFfi(): TileOptions =
+    internal override fun toFfi(): FfiMapOptions =
       tileOptions(FfiTileLodMode.DISTANCE, 3.0, scale, pitchThreshold, zoomShift)
   }
 }
@@ -145,8 +145,8 @@ private fun tileOptions(
   scale: Double,
   pitchThreshold: Double,
   zoomShift: Double,
-): TileOptions =
-  TileOptions(
+): FfiMapOptions =
+  FfiMapOptions(
     lodMode = mode,
     lodMinRadius = minRadius,
     lodScale = scale,

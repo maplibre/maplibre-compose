@@ -104,7 +104,7 @@ internal class MapViewport {
     override fun screenLocation(position: Position): DpOffset = lock.withLock {
       check(!closed) { "Frame projection has been closed" }
       val handle = projection ?: map.projectionCreate(view).also { projection = it }
-      handle.pixelForLatLng(position.toLatLng()).toDpOffset()
+      handle.pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
     }
 
     override fun close() {
@@ -224,10 +224,13 @@ internal class MapViewport {
   }
 
   fun positionFromScreenLocation(offset: DpOffset): Position? =
-    projection?.latLngForPixelUnwrapped(offset.toScreenPoint())?.toPosition()
+    projection
+      ?.latLngsForPixels(listOf(offset.toScreenPoint()), wrapped = false)
+      ?.single()
+      ?.toPosition()
 
   fun screenLocationFromPosition(position: Position): DpOffset? =
-    projection?.pixelForLatLng(position.toLatLng())?.toDpOffset()
+    projection?.pixelsForLatLngs(listOf(position.toLatLng()))?.single()?.toDpOffset()
 
   fun overlayScreenLocationFromPosition(position: Position): DpOffset? {
     presentationRevision.longValue
@@ -237,6 +240,8 @@ internal class MapViewport {
   }
 
   private fun metersPerDpAtLatitude(latitude: Double): Double =
-    projection?.metersPerPixelAtLatitude(latitude.coerceIn(-90.0, 90.0))
-      ?: metersPerDpAtLatitude(camera.zoom, latitude)
+    projection?.getMetersPerPixel(
+      Position(longitude = camera.center.longitude, latitude = latitude.coerceIn(-90.0, 90.0))
+        .toLatLng(),
+    ) ?: metersPerDpAtLatitude(camera.zoom, latitude)
 }

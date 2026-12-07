@@ -323,7 +323,6 @@ class ResourceRequestTest {
     val ffi =
       ResourceRequestInfo(
         requestedUrl = "maplibre://tiles/1/2/3",
-        resolvedUrl = "https://tiles.example.com/1/2/3.pbf",
         kind = ResourceKind.TILE,
         loadingMethod = ResourceLoadingMethod.CACHE_ONLY,
         priority = ResourcePriority.LOW,
@@ -335,7 +334,7 @@ class ResourceRequestTest {
         priorEtag = "v1",
         priorData = "old".encodeToByteArray(),
       )
-    val load = ffi.toLoadRequest()
+    val load = ffi.toLoadRequest(url = "https://tiles.example.com/1/2/3.pbf")
     assertEquals("https://tiles.example.com/1/2/3.pbf", load.url)
     assertEquals("maplibre://tiles/1/2/3", load.requestedUrl)
     assertEquals(MapResourceKind.Tile, load.kind)
@@ -355,7 +354,6 @@ class ResourceRequestTest {
     val load =
       ResourceRequestInfo(
           requestedUrl = Url,
-          resolvedUrl = Url,
           kind = ResourceKind.STYLE,
           loadingMethod = ResourceLoadingMethod.ALL,
           priority = ResourcePriority.REGULAR,
@@ -379,7 +377,6 @@ class ResourceRequestTest {
     val load =
       ResourceRequestInfo(
           requestedUrl = Url,
-          resolvedUrl = Url,
           kind = ResourceKind.STYLE,
           loadingMethod = ResourceLoadingMethod(9u),
           priority = ResourcePriority(9u),

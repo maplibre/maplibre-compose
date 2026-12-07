@@ -101,6 +101,7 @@ import org.maplibre.spatialk.geojson.Position
 val DemoBoundsPadding = DpPadding(left = 48.dp, top = 48.dp, right = 48.dp, bottom = 48.dp)
 
 internal suspend fun MapState.flyTo(destination: DemoDestination, animation: CameraAnimation) {
+  if (isClosed) return
   when (destination) {
     is DemoDestination.ExactCamera ->
       animateCamera(update = destination.position.toCameraUpdate(), animation = animation)

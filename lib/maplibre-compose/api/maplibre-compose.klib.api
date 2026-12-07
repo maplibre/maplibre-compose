@@ -76,6 +76,10 @@ abstract fun interface org.maplibre.compose.logging/MapLogger { // org.maplibre.
     abstract fun log(org.maplibre.compose.logging/MapLogRecord) // org.maplibre.compose.logging/MapLogger.log|log(org.maplibre.compose.logging.MapLogRecord){}[0]
 }
 
+abstract fun interface org.maplibre.compose.network/MapRequestInterceptor { // org.maplibre.compose.network/MapRequestInterceptor|null[0]
+    abstract fun intercept(org.maplibre.compose.network/MapResourceRequest): org.maplibre.compose.network/MapRequestTransform? // org.maplibre.compose.network/MapRequestInterceptor.intercept|intercept(org.maplibre.compose.network.MapResourceRequest){}[0]
+}
+
 abstract fun interface org.maplibre.compose.source/GeometryTileProvider { // org.maplibre.compose.source/GeometryTileProvider|null[0]
     abstract suspend fun loadTile(org.maplibre.compose.source/TileCoordinate): org.maplibre.spatialk.geojson/FeatureCollection<*, *> // org.maplibre.compose.source/GeometryTileProvider.loadTile|loadTile(org.maplibre.compose.source.TileCoordinate){}[0]
 }
@@ -86,11 +90,6 @@ abstract fun interface org.maplibre.compose.source/VectorTileProvider { // org.m
 
 abstract fun interface org.maplibre.compose.style/MissingImageResolver { // org.maplibre.compose.style/MissingImageResolver|null[0]
     abstract suspend fun resolve(org.maplibre.compose.style/MissingImageRequest): org.maplibre.compose.style/ResolvedStyleImage? // org.maplibre.compose.style/MissingImageResolver.resolve|resolve(org.maplibre.compose.style.MissingImageRequest){}[0]
-}
-
-abstract interface org.maplibre.compose.network/MapRequestInterceptor { // org.maplibre.compose.network/MapRequestInterceptor|null[0]
-    open fun headers(org.maplibre.compose.network/MapResourceRequest): kotlin.collections/Map<kotlin/String, kotlin/String> // org.maplibre.compose.network/MapRequestInterceptor.headers|headers(org.maplibre.compose.network.MapResourceRequest){}[0]
-    open fun rewriteUrl(org.maplibre.compose.network/MapResourceRequest): kotlin/String? // org.maplibre.compose.network/MapRequestInterceptor.rewriteUrl|rewriteUrl(org.maplibre.compose.network.MapResourceRequest){}[0]
 }
 
 abstract interface org.maplibre.compose.network/MapResourceProvider { // org.maplibre.compose.network/MapResourceProvider|null[0]
@@ -729,6 +728,26 @@ sealed interface org.maplibre.compose.map/MapSnapshotter { // org.maplibre.compo
     abstract fun close() // org.maplibre.compose.map/MapSnapshotter.close|close(){}[0]
     abstract suspend fun awaitClosed() // org.maplibre.compose.map/MapSnapshotter.awaitClosed|awaitClosed(){}[0]
     abstract suspend fun capture(androidx.compose.ui.unit/DpSize, kotlin/Function1<org.maplibre.compose.map/MapSnapshotRequest.Builder, kotlin/Unit> = ...): androidx.compose.ui.graphics/ImageBitmap // org.maplibre.compose.map/MapSnapshotter.capture|capture(androidx.compose.ui.unit.DpSize;kotlin.Function1<org.maplibre.compose.map.MapSnapshotRequest.Builder,kotlin.Unit>){}[0]
+}
+
+sealed interface org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode|null[0]
+    final object Automatic : org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode.Automatic|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/ConnectivityMode.Automatic.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // org.maplibre.compose.network/ConnectivityMode.Automatic.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.network/ConnectivityMode.Automatic.toString|toString(){}[0]
+    }
+
+    final object ForceOffline : org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode.ForceOffline|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/ConnectivityMode.ForceOffline.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // org.maplibre.compose.network/ConnectivityMode.ForceOffline.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.network/ConnectivityMode.ForceOffline.toString|toString(){}[0]
+    }
+
+    final object ForceOnline : org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode.ForceOnline|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/ConnectivityMode.ForceOnline.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // org.maplibre.compose.network/ConnectivityMode.ForceOnline.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.network/ConnectivityMode.ForceOnline.toString|toString(){}[0]
+    }
 }
 
 sealed interface org.maplibre.compose.network/MapResourceLoad { // org.maplibre.compose.network/MapResourceLoad|null[0]
@@ -3002,12 +3021,15 @@ final class org.maplibre.compose.map/RenderOptions { // org.maplibre.compose.map
         final fun <get-cameraProjection>(): org.maplibre.compose.camera/CameraProjection // org.maplibre.compose.map/RenderOptions.cameraProjection.<get-cameraProjection>|<get-cameraProjection>(){}[0]
     final val maximumFps // org.maplibre.compose.map/RenderOptions.maximumFps|{}maximumFps[0]
         final fun <get-maximumFps>(): kotlin/Int? // org.maplibre.compose.map/RenderOptions.maximumFps.<get-maximumFps>|<get-maximumFps>(){}[0]
+    final val placementTransitions // org.maplibre.compose.map/RenderOptions.placementTransitions|{}placementTransitions[0]
+        final fun <get-placementTransitions>(): kotlin/Boolean // org.maplibre.compose.map/RenderOptions.placementTransitions.<get-placementTransitions>|<get-placementTransitions>(){}[0]
     final val tileLod // org.maplibre.compose.map/RenderOptions.tileLod|{}tileLod[0]
         final fun <get-tileLod>(): org.maplibre.compose.map/TileLodOptions // org.maplibre.compose.map/RenderOptions.tileLod.<get-tileLod>|<get-tileLod>(){}[0]
 
     final fun component1(): kotlin/Int? // org.maplibre.compose.map/RenderOptions.component1|component1(){}[0]
     final fun component2(): org.maplibre.compose.map/TileLodOptions // org.maplibre.compose.map/RenderOptions.component2|component2(){}[0]
     final fun component3(): org.maplibre.compose.camera/CameraProjection // org.maplibre.compose.map/RenderOptions.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // org.maplibre.compose.map/RenderOptions.component4|component4(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.map/RenderOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.map/RenderOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.map/RenderOptions.toString|toString(){}[0]
@@ -3019,6 +3041,9 @@ final class org.maplibre.compose.map/RenderOptions { // org.maplibre.compose.map
         final var maximumFps // org.maplibre.compose.map/RenderOptions.Builder.maximumFps|{}maximumFps[0]
             final fun <get-maximumFps>(): kotlin/Int? // org.maplibre.compose.map/RenderOptions.Builder.maximumFps.<get-maximumFps>|<get-maximumFps>(){}[0]
             final fun <set-maximumFps>(kotlin/Int?) // org.maplibre.compose.map/RenderOptions.Builder.maximumFps.<set-maximumFps>|<set-maximumFps>(kotlin.Int?){}[0]
+        final var placementTransitions // org.maplibre.compose.map/RenderOptions.Builder.placementTransitions|{}placementTransitions[0]
+            final fun <get-placementTransitions>(): kotlin/Boolean // org.maplibre.compose.map/RenderOptions.Builder.placementTransitions.<get-placementTransitions>|<get-placementTransitions>(){}[0]
+            final fun <set-placementTransitions>(kotlin/Boolean) // org.maplibre.compose.map/RenderOptions.Builder.placementTransitions.<set-placementTransitions>|<set-placementTransitions>(kotlin.Boolean){}[0]
         final var tileLod // org.maplibre.compose.map/RenderOptions.Builder.tileLod|{}tileLod[0]
             final fun <get-tileLod>(): org.maplibre.compose.map/TileLodOptions // org.maplibre.compose.map/RenderOptions.Builder.tileLod.<get-tileLod>|<get-tileLod>(){}[0]
             final fun <set-tileLod>(org.maplibre.compose.map/TileLodOptions) // org.maplibre.compose.map/RenderOptions.Builder.tileLod.<set-tileLod>|<set-tileLod>(org.maplibre.compose.map.TileLodOptions){}[0]
@@ -3039,7 +3064,7 @@ final class org.maplibre.compose.map/RenderOptions { // org.maplibre.compose.map
         final fun <get-renderBackend>(): org.maplibre.compose.map/RenderBackend? // org.maplibre.compose.map/RenderOptions.renderBackend.<get-renderBackend>|<get-renderBackend>(){}[0]
 
     // Targets: [apple]
-    final fun component4(): org.maplibre.compose.map/RenderBackend? // org.maplibre.compose.map/RenderOptions.component4|component4(){}[0]
+    final fun component5(): org.maplibre.compose.map/RenderBackend? // org.maplibre.compose.map/RenderOptions.component5|component5(){}[0]
 }
 
 final class org.maplibre.compose.map/RenderStats { // org.maplibre.compose.map/RenderStats|null[0]
@@ -3116,47 +3141,17 @@ final class org.maplibre.compose.map/TileLodOptions { // org.maplibre.compose.ma
     }
 }
 
-final class org.maplibre.compose.network/MapRequestRule { // org.maplibre.compose.network/MapRequestRule|null[0]
-    final val kinds // org.maplibre.compose.network/MapRequestRule.kinds|{}kinds[0]
-        final fun <get-kinds>(): kotlin.collections/Set<org.maplibre.compose.network/MapResourceKind> // org.maplibre.compose.network/MapRequestRule.kinds.<get-kinds>|<get-kinds>(){}[0]
-    final val urlPattern // org.maplibre.compose.network/MapRequestRule.urlPattern|{}urlPattern[0]
-        final fun <get-urlPattern>(): kotlin/String // org.maplibre.compose.network/MapRequestRule.urlPattern.<get-urlPattern>|<get-urlPattern>(){}[0]
-    final val values // org.maplibre.compose.network/MapRequestRule.values|{}values[0]
-        final fun <get-values>(): kotlin.collections/Map<kotlin/String, kotlin/String> // org.maplibre.compose.network/MapRequestRule.values.<get-values>|<get-values>(){}[0]
+final class org.maplibre.compose.network/MapRequestTransform { // org.maplibre.compose.network/MapRequestTransform|null[0]
+    constructor <init>(kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // org.maplibre.compose.network/MapRequestTransform.<init>|<init>(kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
 
-    final fun component1(): kotlin/String // org.maplibre.compose.network/MapRequestRule.component1|component1(){}[0]
-    final fun component2(): kotlin.collections/Set<org.maplibre.compose.network/MapResourceKind> // org.maplibre.compose.network/MapRequestRule.component2|component2(){}[0]
-    final fun component3(): kotlin.collections/Map<kotlin/String, kotlin/String> // org.maplibre.compose.network/MapRequestRule.component3|component3(){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/MapRequestRule.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // org.maplibre.compose.network/MapRequestRule.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // org.maplibre.compose.network/MapRequestRule.toString|toString(){}[0]
-}
+    final val headers // org.maplibre.compose.network/MapRequestTransform.headers|{}headers[0]
+        final fun <get-headers>(): kotlin.collections/Map<kotlin/String, kotlin/String> // org.maplibre.compose.network/MapRequestTransform.headers.<get-headers>|<get-headers>(){}[0]
+    final val url // org.maplibre.compose.network/MapRequestTransform.url|{}url[0]
+        final fun <get-url>(): kotlin/String? // org.maplibre.compose.network/MapRequestTransform.url.<get-url>|<get-url>(){}[0]
 
-final class org.maplibre.compose.network/MapRequestRules : org.maplibre.compose.network/MapRequestInterceptor { // org.maplibre.compose.network/MapRequestRules|null[0]
-    constructor <init>(org.maplibre.compose.network/MapRequestRules = ..., kotlin/Function1<org.maplibre.compose.network/MapRequestRules.Builder, kotlin/Unit>) // org.maplibre.compose.network/MapRequestRules.<init>|<init>(org.maplibre.compose.network.MapRequestRules;kotlin.Function1<org.maplibre.compose.network.MapRequestRules.Builder,kotlin.Unit>){}[0]
-
-    final val headerRules // org.maplibre.compose.network/MapRequestRules.headerRules|{}headerRules[0]
-        final fun <get-headerRules>(): kotlin.collections/List<org.maplibre.compose.network/MapRequestRule> // org.maplibre.compose.network/MapRequestRules.headerRules.<get-headerRules>|<get-headerRules>(){}[0]
-    final val queryParameterRules // org.maplibre.compose.network/MapRequestRules.queryParameterRules|{}queryParameterRules[0]
-        final fun <get-queryParameterRules>(): kotlin.collections/List<org.maplibre.compose.network/MapRequestRule> // org.maplibre.compose.network/MapRequestRules.queryParameterRules.<get-queryParameterRules>|<get-queryParameterRules>(){}[0]
-
-    final fun component1(): kotlin.collections/List<org.maplibre.compose.network/MapRequestRule> // org.maplibre.compose.network/MapRequestRules.component1|component1(){}[0]
-    final fun component2(): kotlin.collections/List<org.maplibre.compose.network/MapRequestRule> // org.maplibre.compose.network/MapRequestRules.component2|component2(){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/MapRequestRules.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // org.maplibre.compose.network/MapRequestRules.hashCode|hashCode(){}[0]
-    final fun headers(org.maplibre.compose.network/MapResourceRequest): kotlin.collections/Map<kotlin/String, kotlin/String> // org.maplibre.compose.network/MapRequestRules.headers|headers(org.maplibre.compose.network.MapResourceRequest){}[0]
-    final fun rewriteUrl(org.maplibre.compose.network/MapResourceRequest): kotlin/String? // org.maplibre.compose.network/MapRequestRules.rewriteUrl|rewriteUrl(org.maplibre.compose.network.MapResourceRequest){}[0]
-    final fun toString(): kotlin/String // org.maplibre.compose.network/MapRequestRules.toString|toString(){}[0]
-
-    final class Builder { // org.maplibre.compose.network/MapRequestRules.Builder|null[0]
-        final fun addHeaders(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/Set<org.maplibre.compose.network/MapResourceKind> = ...) // org.maplibre.compose.network/MapRequestRules.Builder.addHeaders|addHeaders(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Set<org.maplibre.compose.network.MapResourceKind>){}[0]
-        final fun addQueryParameters(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/Set<org.maplibre.compose.network/MapResourceKind> = ...) // org.maplibre.compose.network/MapRequestRules.Builder.addQueryParameters|addQueryParameters(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Set<org.maplibre.compose.network.MapResourceKind>){}[0]
-    }
-
-    final object Companion { // org.maplibre.compose.network/MapRequestRules.Companion|null[0]
-        final val Empty // org.maplibre.compose.network/MapRequestRules.Companion.Empty|{}Empty[0]
-            final fun <get-Empty>(): org.maplibre.compose.network/MapRequestRules // org.maplibre.compose.network/MapRequestRules.Companion.Empty.<get-Empty>|<get-Empty>(){}[0]
-    }
+    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/MapRequestTransform.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // org.maplibre.compose.network/MapRequestTransform.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.network/MapRequestTransform.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.network/MapResourceLoadRequest { // org.maplibre.compose.network/MapResourceLoadRequest|null[0]
@@ -4052,8 +4047,6 @@ final class org.maplibre.compose.style/StyleOptions { // org.maplibre.compose.st
         final fun <get-globalState>(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> // org.maplibre.compose.style/StyleOptions.globalState.<get-globalState>|<get-globalState>(){}[0]
     final val light // org.maplibre.compose.style/StyleOptions.light|{}light[0]
         final fun <get-light>(): org.maplibre.compose.style/Light? // org.maplibre.compose.style/StyleOptions.light.<get-light>|<get-light>(){}[0]
-    final val placementTransitions // org.maplibre.compose.style/StyleOptions.placementTransitions|{}placementTransitions[0]
-        final fun <get-placementTransitions>(): kotlin/Boolean? // org.maplibre.compose.style/StyleOptions.placementTransitions.<get-placementTransitions>|<get-placementTransitions>(){}[0]
     final val projection // org.maplibre.compose.style/StyleOptions.projection|{}projection[0]
         final fun <get-projection>(): org.maplibre.compose.style/Projection? // org.maplibre.compose.style/StyleOptions.projection.<get-projection>|<get-projection>(){}[0]
     final val sky // org.maplibre.compose.style/StyleOptions.sky|{}sky[0]
@@ -4068,8 +4061,7 @@ final class org.maplibre.compose.style/StyleOptions { // org.maplibre.compose.st
     final fun component3(): org.maplibre.compose.style/Sky? // org.maplibre.compose.style/StyleOptions.component3|component3(){}[0]
     final fun component4(): org.maplibre.compose.style/Light? // org.maplibre.compose.style/StyleOptions.component4|component4(){}[0]
     final fun component5(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/StyleOptions.component5|component5(){}[0]
-    final fun component6(): kotlin/Boolean? // org.maplibre.compose.style/StyleOptions.component6|component6(){}[0]
-    final fun component7(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> // org.maplibre.compose.style/StyleOptions.component7|component7(){}[0]
+    final fun component6(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> // org.maplibre.compose.style/StyleOptions.component6|component6(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.style/StyleOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.style/StyleOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.style/StyleOptions.toString|toString(){}[0]
@@ -4081,9 +4073,6 @@ final class org.maplibre.compose.style/StyleOptions { // org.maplibre.compose.st
         final var light // org.maplibre.compose.style/StyleOptions.Builder.light|{}light[0]
             final fun <get-light>(): org.maplibre.compose.style/Light? // org.maplibre.compose.style/StyleOptions.Builder.light.<get-light>|<get-light>(){}[0]
             final fun <set-light>(org.maplibre.compose.style/Light?) // org.maplibre.compose.style/StyleOptions.Builder.light.<set-light>|<set-light>(org.maplibre.compose.style.Light?){}[0]
-        final var placementTransitions // org.maplibre.compose.style/StyleOptions.Builder.placementTransitions|{}placementTransitions[0]
-            final fun <get-placementTransitions>(): kotlin/Boolean? // org.maplibre.compose.style/StyleOptions.Builder.placementTransitions.<get-placementTransitions>|<get-placementTransitions>(){}[0]
-            final fun <set-placementTransitions>(kotlin/Boolean?) // org.maplibre.compose.style/StyleOptions.Builder.placementTransitions.<set-placementTransitions>|<set-placementTransitions>(kotlin.Boolean?){}[0]
         final var projection // org.maplibre.compose.style/StyleOptions.Builder.projection|{}projection[0]
             final fun <get-projection>(): org.maplibre.compose.style/Projection? // org.maplibre.compose.style/StyleOptions.Builder.projection.<get-projection>|<get-projection>(){}[0]
             final fun <set-projection>(org.maplibre.compose.style/Projection?) // org.maplibre.compose.style/StyleOptions.Builder.projection.<set-projection>|<set-projection>(org.maplibre.compose.style.Projection?){}[0]
@@ -4147,10 +4136,8 @@ final class org.maplibre.compose.style/StyleTerrain { // org.maplibre.compose.st
 
 final class org.maplibre.compose.style/StyleTransition { // org.maplibre.compose.style/StyleTransition|null[0]
     final fun set(org.maplibre.compose.style/TransitionOptions) // org.maplibre.compose.style/StyleTransition.set|set(org.maplibre.compose.style.TransitionOptions){}[0]
-    final fun setPlacementTransitions(kotlin/Boolean) // org.maplibre.compose.style/StyleTransition.setPlacementTransitions|setPlacementTransitions(kotlin.Boolean){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.style/StyleTransition.toString|toString(){}[0]
     final suspend fun get(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/StyleTransition.get|get(){}[0]
-    final suspend fun placementTransitions(): kotlin/Boolean? // org.maplibre.compose.style/StyleTransition.placementTransitions|placementTransitions(){}[0]
 }
 
 final class org.maplibre.compose.style/Terrain { // org.maplibre.compose.style/Terrain|null[0]
@@ -4933,6 +4920,12 @@ final object org.maplibre.compose.map/DefaultMapRuntime { // org.maplibre.compos
     final fun configure(org.maplibre.compose.map/MapRuntimeOptions = ..., kotlin/Function1<org.maplibre.compose.map/MapRuntimeOptions.Builder, kotlin/Unit> = ...) // org.maplibre.compose.map/DefaultMapRuntime.configure|configure(org.maplibre.compose.map.MapRuntimeOptions;kotlin.Function1<org.maplibre.compose.map.MapRuntimeOptions.Builder,kotlin.Unit>){}[0]
 }
 
+final object org.maplibre.compose.network/MapConnectivity { // org.maplibre.compose.network/MapConnectivity|null[0]
+    final var mode // org.maplibre.compose.network/MapConnectivity.mode|{}mode[0]
+        final fun <get-mode>(): org.maplibre.compose.network/ConnectivityMode // org.maplibre.compose.network/MapConnectivity.mode.<get-mode>|<get-mode>(){}[0]
+        final fun <set-mode>(org.maplibre.compose.network/ConnectivityMode) // org.maplibre.compose.network/MapConnectivity.mode.<set-mode>|<set-mode>(org.maplibre.compose.network.ConnectivityMode){}[0]
+}
+
 final object org.maplibre.compose.overlay/AttributionDefaults { // org.maplibre.compose.overlay/AttributionDefaults|null[0]
     final val ContainerColor // org.maplibre.compose.overlay/AttributionDefaults.ContainerColor|{}ContainerColor[0]
         final fun <get-ContainerColor>(): androidx.compose.ui.graphics/Color // org.maplibre.compose.overlay/AttributionDefaults.ContainerColor.<get-ContainerColor>|<get-ContainerColor>(){}[0]
@@ -5215,9 +5208,11 @@ final val org.maplibre.compose.map/org_maplibre_compose_map_TileLodOptions_Build
 final val org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop|#static{}org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop[0]
 final val org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop|#static{}org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop[0]
 final val org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop|#static{}org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop[0]
-final val org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRule$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRule$stableprop|#static{}org_maplibre_compose_network_MapRequestRule$stableprop[0]
-final val org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules$stableprop|#static{}org_maplibre_compose_network_MapRequestRules$stableprop[0]
-final val org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules_Builder$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules_Builder$stableprop|#static{}org_maplibre_compose_network_MapRequestRules_Builder$stableprop[0]
+final val org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop|#static{}org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop[0]
+final val org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop|#static{}org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop[0]
+final val org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop|#static{}org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop[0]
+final val org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop|#static{}org_maplibre_compose_network_MapConnectivity$stableprop[0]
+final val org.maplibre.compose.network/org_maplibre_compose_network_MapRequestTransform$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestTransform$stableprop|#static{}org_maplibre_compose_network_MapRequestTransform$stableprop[0]
 final val org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoadRequest$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoadRequest$stableprop|#static{}org_maplibre_compose_network_MapResourceLoadRequest$stableprop[0]
 final val org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Bytes$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Bytes$stableprop|#static{}org_maplibre_compose_network_MapResourceLoad_Bytes$stableprop[0]
 final val org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Failed$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Failed$stableprop|#static{}org_maplibre_compose_network_MapResourceLoad_Failed$stableprop[0]
@@ -5268,7 +5263,6 @@ final val org.maplibre.compose.source/org_maplibre_compose_source_TileSetOptions
 final val org.maplibre.compose.source/org_maplibre_compose_source_TileSetOptions_Builder$stableprop // org.maplibre.compose.source/org_maplibre_compose_source_TileSetOptions_Builder$stableprop|#static{}org_maplibre_compose_source_TileSetOptions_Builder$stableprop[0]
 final val org.maplibre.compose.source/org_maplibre_compose_source_VectorSource$stableprop // org.maplibre.compose.source/org_maplibre_compose_source_VectorSource$stableprop|#static{}org_maplibre_compose_source_VectorSource$stableprop[0]
 final val org.maplibre.compose.source/org_maplibre_compose_source_VectorTileSource$stableprop // org.maplibre.compose.source/org_maplibre_compose_source_VectorTileSource$stableprop|#static{}org_maplibre_compose_source_VectorTileSource$stableprop[0]
-final val org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_RenderSessions_None$stableprop // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_RenderSessions_None$stableprop|#static{}org_maplibre_compose_style_internal_RenderSessions_None$stableprop[0]
 final val org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomGeometry$stableprop // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomGeometry$stableprop|#static{}org_maplibre_compose_style_internal_SourceDefinition_CustomGeometry$stableprop[0]
 final val org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomVector$stableprop // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomVector$stableprop|#static{}org_maplibre_compose_style_internal_SourceDefinition_CustomVector$stableprop[0]
 final val org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_GeoJson$stableprop // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_GeoJson$stableprop|#static{}org_maplibre_compose_style_internal_SourceDefinition_GeoJson$stableprop[0]
@@ -5694,12 +5688,13 @@ final fun org.maplibre.compose.map/rememberMapState(org.maplibre.compose.map/Map
 final fun org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop_getter(): kotlin/Int // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop_getter|org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop_getter(){}[0]
 final fun org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop_getter(): kotlin/Int // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop_getter|org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop_getter(){}[0]
 final fun org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop_getter(): kotlin/Int // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop_getter|org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop_getter(){}[0]
-final fun org.maplibre.compose.network/MapRequestInterceptor(kotlin/Function1<org.maplibre.compose.network/MapResourceRequest, kotlin/String?> = ..., kotlin/Function1<org.maplibre.compose.network/MapResourceRequest, kotlin.collections/Map<kotlin/String, kotlin/String>> = ...): org.maplibre.compose.network/MapRequestInterceptor // org.maplibre.compose.network/MapRequestInterceptor|MapRequestInterceptor(kotlin.Function1<org.maplibre.compose.network.MapResourceRequest,kotlin.String?>;kotlin.Function1<org.maplibre.compose.network.MapResourceRequest,kotlin.collections.Map<kotlin.String,kotlin.String>>){}[0]
 final fun org.maplibre.compose.network/MapResourceProvider(kotlin/Function1<org.maplibre.compose.network/MapResourceRequest, kotlin/Boolean>, kotlin.coroutines/SuspendFunction1<org.maplibre.compose.network/MapResourceLoadRequest, org.maplibre.compose.network/MapResourceLoad>): org.maplibre.compose.network/MapResourceProvider // org.maplibre.compose.network/MapResourceProvider|MapResourceProvider(kotlin.Function1<org.maplibre.compose.network.MapResourceRequest,kotlin.Boolean>;kotlin.coroutines.SuspendFunction1<org.maplibre.compose.network.MapResourceLoadRequest,org.maplibre.compose.network.MapResourceLoad>){}[0]
 final fun org.maplibre.compose.network/MapResourceProvider(kotlin/String, kotlin.coroutines/SuspendFunction1<org.maplibre.compose.network/MapResourceLoadRequest, kotlin/ByteArray>): org.maplibre.compose.network/MapResourceProvider // org.maplibre.compose.network/MapResourceProvider|MapResourceProvider(kotlin.String;kotlin.coroutines.SuspendFunction1<org.maplibre.compose.network.MapResourceLoadRequest,kotlin.ByteArray>){}[0]
-final fun org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRule$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRule$stableprop_getter|org_maplibre_compose_network_MapRequestRule$stableprop_getter(){}[0]
-final fun org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules$stableprop_getter|org_maplibre_compose_network_MapRequestRules$stableprop_getter(){}[0]
-final fun org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestRules_Builder$stableprop_getter|org_maplibre_compose_network_MapRequestRules_Builder$stableprop_getter(){}[0]
+final fun org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop_getter|org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop_getter(){}[0]
+final fun org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop_getter|org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop_getter(){}[0]
+final fun org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop_getter|org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop_getter(){}[0]
+final fun org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop_getter|org_maplibre_compose_network_MapConnectivity$stableprop_getter(){}[0]
+final fun org.maplibre.compose.network/org_maplibre_compose_network_MapRequestTransform$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapRequestTransform$stableprop_getter|org_maplibre_compose_network_MapRequestTransform$stableprop_getter(){}[0]
 final fun org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoadRequest$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoadRequest$stableprop_getter|org_maplibre_compose_network_MapResourceLoadRequest$stableprop_getter(){}[0]
 final fun org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Bytes$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Bytes$stableprop_getter|org_maplibre_compose_network_MapResourceLoad_Bytes$stableprop_getter(){}[0]
 final fun org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Failed$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapResourceLoad_Failed$stableprop_getter|org_maplibre_compose_network_MapResourceLoad_Failed$stableprop_getter(){}[0]
@@ -5774,7 +5769,6 @@ final fun org.maplibre.compose.source/rememberRasterTileSource(kotlin/String, ko
 final fun org.maplibre.compose.source/rememberVectorTileSource(kotlin.collections/List<kotlin/String>, org.maplibre.compose.source/VectorTileEncoding, kotlin/Boolean, org.maplibre.compose.source/PromoteId?, org.maplibre.compose.source/TileSetOptions, kotlin/Function1<org.maplibre.compose.source/TileSetOptions.Builder, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): org.maplibre.compose.source/VectorTileSource // org.maplibre.compose.source/rememberVectorTileSource|rememberVectorTileSource(kotlin.collections.List<kotlin.String>;org.maplibre.compose.source.VectorTileEncoding;kotlin.Boolean;org.maplibre.compose.source.PromoteId?;org.maplibre.compose.source.TileSetOptions;kotlin.Function1<org.maplibre.compose.source.TileSetOptions.Builder,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun org.maplibre.compose.source/rememberVectorTileSource(kotlin.collections/List<kotlin/String>, org.maplibre.compose.source/VectorTileEncoding?, kotlin/Boolean, org.maplibre.compose.source/PromoteId?, org.maplibre.compose.source/TileSetOptions?, kotlin/Function1<org.maplibre.compose.source/TileSetOptions.Builder, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): org.maplibre.compose.source/VectorTileSource // org.maplibre.compose.source/rememberVectorTileSource|rememberVectorTileSource(kotlin.collections.List<kotlin.String>;org.maplibre.compose.source.VectorTileEncoding?;kotlin.Boolean;org.maplibre.compose.source.PromoteId?;org.maplibre.compose.source.TileSetOptions?;kotlin.Function1<org.maplibre.compose.source.TileSetOptions.Builder,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun org.maplibre.compose.source/rememberVectorTileSource(kotlin/String, org.maplibre.compose.source/VectorTileEncoding?, kotlin/Boolean?, org.maplibre.compose.source/PromoteId?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): org.maplibre.compose.source/VectorTileSource // org.maplibre.compose.source/rememberVectorTileSource|rememberVectorTileSource(kotlin.String;org.maplibre.compose.source.VectorTileEncoding?;kotlin.Boolean?;org.maplibre.compose.source.PromoteId?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
-final fun org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_RenderSessions_None$stableprop_getter(): kotlin/Int // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_RenderSessions_None$stableprop_getter|org_maplibre_compose_style_internal_RenderSessions_None$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomGeometry$stableprop_getter(): kotlin/Int // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomGeometry$stableprop_getter|org_maplibre_compose_style_internal_SourceDefinition_CustomGeometry$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomVector$stableprop_getter(): kotlin/Int // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_CustomVector$stableprop_getter|org_maplibre_compose_style_internal_SourceDefinition_CustomVector$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_GeoJson$stableprop_getter(): kotlin/Int // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_SourceDefinition_GeoJson$stableprop_getter|org_maplibre_compose_style_internal_SourceDefinition_GeoJson$stableprop_getter(){}[0]
@@ -5837,27 +5831,6 @@ final enum class org.maplibre.compose.map/RenderBackend : kotlin/Enum<org.maplib
 
     final fun valueOf(kotlin/String): org.maplibre.compose.map/RenderBackend // org.maplibre.compose.map/RenderBackend.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<org.maplibre.compose.map/RenderBackend> // org.maplibre.compose.map/RenderBackend.values|values#static(){}[0]
-}
-
-// Targets: [apple]
-sealed interface org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode|null[0]
-    final object Automatic : org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode.Automatic|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/ConnectivityMode.Automatic.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.network/ConnectivityMode.Automatic.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.network/ConnectivityMode.Automatic.toString|toString(){}[0]
-    }
-
-    final object ForceOffline : org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode.ForceOffline|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/ConnectivityMode.ForceOffline.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.network/ConnectivityMode.ForceOffline.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.network/ConnectivityMode.ForceOffline.toString|toString(){}[0]
-    }
-
-    final object ForceOnline : org.maplibre.compose.network/ConnectivityMode { // org.maplibre.compose.network/ConnectivityMode.ForceOnline|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.network/ConnectivityMode.ForceOnline.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.network/ConnectivityMode.ForceOnline.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.network/ConnectivityMode.ForceOnline.toString|toString(){}[0]
-    }
 }
 
 // Targets: [apple]
@@ -6109,29 +6082,16 @@ final class org.maplibre.compose.offline/OfflinePack { // org.maplibre.compose.o
 final class org.maplibre.compose.offline/OfflineStorageException : kotlin/RuntimeException // org.maplibre.compose.offline/OfflineStorageException|null[0]
 
 // Targets: [apple]
-final object org.maplibre.compose.network/MapConnectivity { // org.maplibre.compose.network/MapConnectivity|null[0]
-    final var mode // org.maplibre.compose.network/MapConnectivity.mode|{}mode[0]
-        final fun <get-mode>(): org.maplibre.compose.network/ConnectivityMode // org.maplibre.compose.network/MapConnectivity.mode.<get-mode>|<get-mode>(){}[0]
-        final fun <set-mode>(org.maplibre.compose.network/ConnectivityMode) // org.maplibre.compose.network/MapConnectivity.mode.<set-mode>|<set-mode>(org.maplibre.compose.network.ConnectivityMode){}[0]
-}
+final val org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Created$stableprop // org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Created$stableprop|#static{}org_maplibre_compose_map_internal_ExportedRingDevice_Created$stableprop[0]
+
+// Targets: [apple]
+final val org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop // org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop|#static{}org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop[0]
 
 // Targets: [apple]
 final val org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop|#static{}org_maplibre_compose_map_AppleMapPresentation$stableprop[0]
 
 // Targets: [apple]
 final val org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop|#static{}org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop[0]
-
-// Targets: [apple]
-final val org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop|#static{}org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop[0]
-
-// Targets: [apple]
-final val org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop|#static{}org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop[0]
-
-// Targets: [apple]
-final val org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop|#static{}org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop[0]
-
-// Targets: [apple]
-final val org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop // org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop|#static{}org_maplibre_compose_network_MapConnectivity$stableprop[0]
 
 // Targets: [apple]
 final val org.maplibre.compose.offline/offlineStorage // org.maplibre.compose.offline/offlineStorage|@org.maplibre.compose.map.MapRuntime{}offlineStorage[0]
@@ -6183,22 +6143,16 @@ final val org.maplibre.compose.offline/org_maplibre_compose_offline_OfflineStora
 final fun (org.maplibre.compose.source/MutableSourceHandle).org.maplibre.compose.source/setVolatile(kotlin/Boolean) // org.maplibre.compose.source/setVolatile|setVolatile@org.maplibre.compose.source.MutableSourceHandle(kotlin.Boolean){}[0]
 
 // Targets: [apple]
+final fun org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Created$stableprop_getter(): kotlin/Int // org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Created$stableprop_getter|org_maplibre_compose_map_internal_ExportedRingDevice_Created$stableprop_getter(){}[0]
+
+// Targets: [apple]
+final fun org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter(): kotlin/Int // org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter|org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter(){}[0]
+
+// Targets: [apple]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(){}[0]
 
 // Targets: [apple]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation_LayerBinding$stableprop_getter(){}[0]
-
-// Targets: [apple]
-final fun org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop_getter|org_maplibre_compose_network_ConnectivityMode_Automatic$stableprop_getter(){}[0]
-
-// Targets: [apple]
-final fun org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop_getter|org_maplibre_compose_network_ConnectivityMode_ForceOffline$stableprop_getter(){}[0]
-
-// Targets: [apple]
-final fun org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop_getter|org_maplibre_compose_network_ConnectivityMode_ForceOnline$stableprop_getter(){}[0]
-
-// Targets: [apple]
-final fun org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop_getter(): kotlin/Int // org.maplibre.compose.network/org_maplibre_compose_network_MapConnectivity$stableprop_getter|org_maplibre_compose_network_MapConnectivity$stableprop_getter(){}[0]
 
 // Targets: [apple]
 final fun org.maplibre.compose.offline/org_maplibre_compose_offline_DownloadProgress_Deleted$stableprop_getter(): kotlin/Int // org.maplibre.compose.offline/org_maplibre_compose_offline_DownloadProgress_Deleted$stableprop_getter|org_maplibre_compose_offline_DownloadProgress_Deleted$stableprop_getter(){}[0]

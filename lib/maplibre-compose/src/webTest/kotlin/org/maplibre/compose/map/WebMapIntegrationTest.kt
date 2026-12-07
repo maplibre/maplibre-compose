@@ -8,7 +8,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.layer.BackgroundLayer
-import org.maplibre.compose.network.MapRequestRules
+import org.maplibre.compose.network.MapRequestInterceptor
+import org.maplibre.compose.network.MapRequestTransform
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.RgbaPixel
@@ -49,12 +50,16 @@ class WebMapIntegrationTest {
   }
 
   @Test
-  fun declarative_http_header_rules_install_without_browser_rejection(): MapTestResult =
+  fun request_interceptor_with_headers_installs_without_browser_rejection(): MapTestResult =
     runMapTest {
       captureWarnings { warnings ->
         val runtime = createMapRuntime {
-          requestInterceptor = MapRequestRules {
-            addHeaders("https://tiles.example.test/*", mapOf("X-Test-Token" to "abc"))
+          requestInterceptor = MapRequestInterceptor { request ->
+            if (request.url.startsWith("https://tiles.example.test/")) {
+              MapRequestTransform(headers = mapOf("X-Test-Token" to "abc"))
+            } else {
+              null
+            }
           }
         }
         val snapshotter =

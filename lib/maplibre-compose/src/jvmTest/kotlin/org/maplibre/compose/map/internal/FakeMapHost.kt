@@ -2,6 +2,8 @@ package org.maplibre.compose.map.internal
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.roundToInt
+import org.maplibre.nativeffi.GpuSync
+import org.maplibre.nativeffi.GpuSyncKindFlag
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanContextDescriptor
@@ -10,7 +12,17 @@ import org.maplibre.nativeffi.VulkanContextDescriptor
 internal class FakeMapHost(
   override val backends: RenderBackendPair =
     RenderBackendPair(MapRenderBackend.Vulkan, ComposeRenderBackend.OpenGl),
+  override var producerSyncKinds: GpuSyncKindFlag = GpuSyncKindFlag.NONE,
 ) : MapHost {
+  val awaitedProducerSyncs: MutableList<GpuSync> = mutableListOf()
+
+  override fun awaitProducerSync(sync: GpuSync) {
+    if (producerSyncKinds == GpuSyncKindFlag.NONE) {
+      super.awaitProducerSync(sync)
+    } else {
+      awaitedProducerSyncs += sync
+    }
+  }
 
   data class DrawRecord(
     val target: MapRenderTarget,
@@ -78,13 +90,6 @@ internal class FakeMapHost(
   /** Frames acquired but never released; must be empty after a clean teardown. */
   val leakedFrames: List<MapFrame>
     get() = liveFrames
-
-  override fun resize(extent: MapExtent) {
-    if (extent != currentExtent) {
-      currentExtent = extent
-      generation++
-    }
-  }
 
   override fun acquireFrame(extent: MapExtent): MapFrameAcquisition {
     acquireCount++

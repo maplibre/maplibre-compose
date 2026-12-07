@@ -19,9 +19,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.layer.BackgroundLayer
@@ -34,7 +33,7 @@ import org.maplibre.compose.style.StyleLoadState
 @OptIn(ExperimentalTestApi::class)
 class DesktopDensityPresentationTest {
   @Test
-  fun pixel_density_round_trip_replaces_engines_and_font_scale_keeps_the_attachment() {
+  fun density_and_font_scale_keep_attachment() {
     val cache = FfiTestPlatform.createCacheFile()
     try {
       runFfiComposeUiTest {
@@ -74,46 +73,35 @@ class DesktopDensityPresentationTest {
           val firstAttachment = requireNotNull(state.currentMapAttachment)
           val session = firstAttachment.session
           val firstEngine = requireNotNull(session.mapForTest)
-          val beforeReplacement = frames.get()
+          val initialEffects = styleEffectStarts.get()
+
+          val beforeDensityDrop = frames.get()
           runOnIdle { density = Density(1f) }
           waitUntil(timeoutMillis = 10_000) {
-            val current = state.currentMapAttachment
-            current != null &&
-              current !== firstAttachment &&
-              state.style.loadState == StyleLoadState.Ready &&
-              frames.get() > beforeReplacement
+            observedDensity.get()?.density == 1f && frames.get() > beforeDensityDrop
           }
-          val replacement = requireNotNull(state.currentMapAttachment)
-          assertSame(session, replacement.session)
-          val replacementEngine = requireNotNull(session.mapForTest)
-          assertNotSame(firstEngine, replacementEngine)
-          assertFalse(firstAttachment.isValid)
+          waitUntilStyleLayers(session, timeoutMillis = 10_000) { "density-1.0-1.0" in it }
+          assertSame(firstAttachment, state.currentMapAttachment)
+          assertSame(firstEngine, session.mapForTest)
+          assertTrue(firstAttachment.isValid)
           val retainedCamera = state.cameraPosition
           assertEquals(camera.bearing, retainedCamera.bearing, 1e-4)
           assertEquals(camera.pitch, retainedCamera.pitch, 1e-4)
           assertEquals(camera.zoom, retainedCamera.zoom, 1e-4)
           assertEquals(camera.center.longitude, retainedCamera.center.longitude, 1e-4)
           assertEquals(camera.center.latitude, retainedCamera.center.latitude, 1e-4)
-          waitUntilStyleLayers(session, timeoutMillis = 10_000) { "density-1.0-1.0" in it }
 
           val beforeReturn = frames.get()
           runOnIdle { density = Density(2f) }
           waitUntil(timeoutMillis = 10_000) {
-            val current = state.currentMapAttachment
-            current != null &&
-              current !== replacement &&
-              state.style.loadState == StyleLoadState.Ready &&
-              frames.get() > beforeReturn
+            observedDensity.get()?.density == 2f && frames.get() > beforeReturn
           }
-          val returned = requireNotNull(state.currentMapAttachment)
-          assertSame(session, returned.session)
-          assertNotSame(firstEngine, session.mapForTest)
-          assertNotSame(replacementEngine, session.mapForTest)
-          assertFalse(replacement.isValid)
           waitUntilStyleLayers(session, timeoutMillis = 10_000) { "density-2.0-1.0" in it }
+          assertSame(firstAttachment, state.currentMapAttachment)
+          assertSame(firstEngine, session.mapForTest)
+          assertTrue(firstAttachment.isValid)
 
-          // Font scale changes declarative content but not native engine compatibility.
-          val effectsBeforeFontScale = styleEffectStarts.get()
+          // Font scale also updates declarative content without restarting style effects.
           runOnIdle { density = Density(2f, fontScale = 1.5f) }
           waitUntil(timeoutMillis = 10_000) {
             observedDensity.get()?.fontScale == 1.5f
@@ -121,11 +109,12 @@ class DesktopDensityPresentationTest {
           waitUntilStyleLayers(session, timeoutMillis = 10_000) { layers ->
             "density-2.0-1.5" in layers && "density-2.0-1.0" !in layers
           }
-          assertSame(returned, state.currentMapAttachment)
+          assertSame(firstAttachment, state.currentMapAttachment)
+          assertSame(firstEngine, session.mapForTest)
           assertEquals(
-            effectsBeforeFontScale,
+            initialEffects,
             styleEffectStarts.get(),
-            "Style effects restarted for a font-scale change",
+            "Style effects restarted for density or font-scale changes",
           )
           val changedCamera = camera.copy(zoom = 5.0)
           val beforeCamera = frames.get()

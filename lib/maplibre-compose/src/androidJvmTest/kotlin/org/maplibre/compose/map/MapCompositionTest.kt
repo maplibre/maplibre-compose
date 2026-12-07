@@ -374,12 +374,12 @@ class MapCompositionTest {
       val originalMap = originalSession.mapForTest
       runOnUiThread { scale = 2f }
       waitUntil(timeoutMillis = RenderTimeoutMillis) {
-        state.currentMapAttachment?.session != null &&
-          state.currentMapAttachment !== originalPresentation &&
-          originalSession.mapForTest !== originalMap &&
+        originalSession.scaleFactor == 2.0 &&
           state.style.loadState == StyleLoadState.Ready &&
           onAllNodesWithTag(MapLoadPlaceholderTag).fetchSemanticsNodes().isEmpty()
       }
+      assertSame(originalPresentation, state.currentMapAttachment)
+      assertSame(originalMap, originalSession.mapForTest)
       assertSame(originalOverlay, overlayIdentity)
       assertEquals(0, disposed.load())
     }
@@ -664,13 +664,15 @@ class MapCompositionTest {
 
         runOnUiThread { scale = 2f }
         waitUntil(timeoutMillis = RenderTimeoutMillis) {
-          firstReveals.size == 2 && session.mapForTest !== originalMap && canPresent.load()
+          session.scaleFactor == 2.0 && canPresent.load()
         }
+        assertSame(originalMap, session.mapForTest)
+        assertEquals(1, firstReveals.size)
         runOnUiThread { generation++ }
         waitUntil(timeoutMillis = RenderTimeoutMillis) {
-          firstReveals.size == 3 && canPresent.load()
+          firstReveals.size == 2 && canPresent.load()
         }
-        assertEquals(listOf(false, false, false), firstReveals.toList())
+        assertEquals(listOf(false, false), firstReveals.toList())
         assertSame(session, requireNotNull(state.currentMapAttachment).session)
       }
     }
@@ -794,7 +796,7 @@ class MapCompositionTest {
   }
 
   @Test
-  fun an_incompatible_presentation_scale_replaces_the_native_map_and_replays_logical_state() =
+  fun a_presentation_scale_change_preserves_the_native_map_and_logical_state() =
     runFfiComposeUiTest {
       withTestRuntime(runtimeOptions) { runtime ->
         val camera =
@@ -831,7 +833,7 @@ class MapCompositionTest {
         assertTrue(!firstPresentation.isValid)
         assertNotSame(firstPresentation, state.currentMapAttachment)
         assertSame(session, replacementMap)
-        assertNotSame(firstMap, replacementMap.mapForTest)
+        assertSame(firstMap, replacementMap.mapForTest)
         assertCameraEquals(camera, state.cameraPosition)
         assertTrue("replacement-style" in replacementMap.currentStyleLayerIds())
         assertSame(runtime, state.runtime)

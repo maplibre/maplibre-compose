@@ -17,21 +17,7 @@ earlier transition or report state, invoking callbacks that replace it again.
 have different purposes and cannot be replaced with one check at recognition
 time.
 
-Finishing stops new commands. Cancellation revokes the token. Completion means
-MapLibre Native has processed the finish: the map awaits the END completion and
-drains events inline on main. Coroutine cleanup must not publish an early finish
-while camera events are still queued.
-
-A gesture's end carries the release velocities and the snaps of the parts the
-input changed. The END delta sends them, and MapLibre Native runs the momentum:
-the token stays active, so the camera keeps reporting a gesture, until the
-delta's end handler reports that the momentum ended. Newer input, a camera
-command, or a settings change stops the momentum, and the speed it still had
-joins the next release that goes the same way.
-
-Two counters distinguish camera replacement from newer input. A programmatic
-camera command becomes stale when another camera operation replaces it. A
-delayed click's camera response also becomes stale after accepted input that
-does not move the camera. That input still allows the click callback to be
-delivered; it only prevents an old asynchronous click query from unexpectedly
-zooming the map.
+MapLibre Native's gesture recognizer owns release momentum, glide timing, and
+single/double-tap disambiguation. A newer input, programmatic camera command, or
+settings change revokes the current token and cancels any in-flight gesture or
+programmatic transition.

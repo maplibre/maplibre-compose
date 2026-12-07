@@ -3209,10 +3209,12 @@ public final class org/maplibre/compose/map/RenderOptions {
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()Lorg/maplibre/compose/map/TileLodOptions;
 	public final fun component3 ()Lorg/maplibre/compose/camera/CameraProjection;
-	public final fun component4 ()Lorg/maplibre/compose/map/RenderBackend;
+	public final fun component4 ()Z
+	public final fun component5 ()Lorg/maplibre/compose/map/RenderBackend;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCameraProjection ()Lorg/maplibre/compose/camera/CameraProjection;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
+	public final fun getPlacementTransitions ()Z
 	public final fun getRenderBackend ()Lorg/maplibre/compose/map/RenderBackend;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
 	public fun hashCode ()I
@@ -3223,10 +3225,12 @@ public final class org/maplibre/compose/map/RenderOptions$Builder {
 	public static final field $stable I
 	public final fun getCameraProjection ()Lorg/maplibre/compose/camera/CameraProjection;
 	public final fun getMaximumFps ()Ljava/lang/Integer;
+	public final fun getPlacementTransitions ()Z
 	public final fun getRenderBackend ()Lorg/maplibre/compose/map/RenderBackend;
 	public final fun getTileLod ()Lorg/maplibre/compose/map/TileLodOptions;
 	public final fun setCameraProjection (Lorg/maplibre/compose/camera/CameraProjection;)V
 	public final fun setMaximumFps (Ljava/lang/Integer;)V
+	public final fun setPlacementTransitions (Z)V
 	public final fun setRenderBackend (Lorg/maplibre/compose/map/RenderBackend;)V
 	public final fun setTileLod (Lorg/maplibre/compose/map/TileLodOptions;)V
 }
@@ -3404,54 +3408,19 @@ public final class org/maplibre/compose/network/MapConnectivity {
 }
 
 public abstract interface class org/maplibre/compose/network/MapRequestInterceptor {
-	public fun headers (Lorg/maplibre/compose/network/MapResourceRequest;)Ljava/util/Map;
-	public fun rewriteUrl (Lorg/maplibre/compose/network/MapResourceRequest;)Ljava/lang/String;
+	public abstract fun intercept (Lorg/maplibre/compose/network/MapResourceRequest;)Lorg/maplibre/compose/network/MapRequestTransform;
 }
 
-public final class org/maplibre/compose/network/MapRequestInterceptor$DefaultImpls {
-	public static fun headers (Lorg/maplibre/compose/network/MapRequestInterceptor;Lorg/maplibre/compose/network/MapResourceRequest;)Ljava/util/Map;
-	public static fun rewriteUrl (Lorg/maplibre/compose/network/MapRequestInterceptor;Lorg/maplibre/compose/network/MapResourceRequest;)Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/network/MapRequestRule {
+public final class org/maplibre/compose/network/MapRequestTransform {
 	public static final field $stable I
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/util/Set;
-	public final fun component3 ()Ljava/util/Map;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getKinds ()Ljava/util/Set;
-	public final fun getUrlPattern ()Ljava/lang/String;
-	public final fun getValues ()Ljava/util/Map;
+	public final fun getHeaders ()Ljava/util/Map;
+	public final fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/network/MapRequestRules : org/maplibre/compose/network/MapRequestInterceptor {
-	public static final field $stable I
-	public static final field Companion Lorg/maplibre/compose/network/MapRequestRules$Companion;
-	public fun <init> (Lorg/maplibre/compose/network/MapRequestRules;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lorg/maplibre/compose/network/MapRequestRules;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()Ljava/util/List;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHeaderRules ()Ljava/util/List;
-	public final fun getQueryParameterRules ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun headers (Lorg/maplibre/compose/network/MapResourceRequest;)Ljava/util/Map;
-	public fun rewriteUrl (Lorg/maplibre/compose/network/MapResourceRequest;)Ljava/lang/String;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/network/MapRequestRules$Builder {
-	public static final field $stable I
-	public final fun addHeaders (Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;)V
-	public static synthetic fun addHeaders$default (Lorg/maplibre/compose/network/MapRequestRules$Builder;Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;ILjava/lang/Object;)V
-	public final fun addQueryParameters (Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;)V
-	public static synthetic fun addQueryParameters$default (Lorg/maplibre/compose/network/MapRequestRules$Builder;Ljava/lang/String;Ljava/util/Map;Ljava/util/Set;ILjava/lang/Object;)V
-}
-
-public final class org/maplibre/compose/network/MapRequestRules$Companion {
-	public final fun getEmpty ()Lorg/maplibre/compose/network/MapRequestRules;
 }
 
 public final class org/maplibre/compose/network/MapResourceError {
@@ -3662,8 +3631,6 @@ public final class org/maplibre/compose/network/MapResourceRequest {
 }
 
 public final class org/maplibre/compose/network/MapResourceRequestsKt {
-	public static final fun MapRequestInterceptor (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lorg/maplibre/compose/network/MapRequestInterceptor;
-	public static synthetic fun MapRequestInterceptor$default (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/maplibre/compose/network/MapRequestInterceptor;
 	public static final fun MapResourceProvider (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)Lorg/maplibre/compose/network/MapResourceProvider;
 	public static final fun MapResourceProvider (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lorg/maplibre/compose/network/MapResourceProvider;
 }
@@ -5088,12 +5055,10 @@ public final class org/maplibre/compose/style/StyleOptions {
 	public final fun component3 ()Lorg/maplibre/compose/style/Sky;
 	public final fun component4 ()Lorg/maplibre/compose/style/Light;
 	public final fun component5 ()Lorg/maplibre/compose/style/TransitionOptions;
-	public final fun component6 ()Ljava/lang/Boolean;
-	public final fun component7 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getGlobalState ()Ljava/util/Map;
 	public final fun getLight ()Lorg/maplibre/compose/style/Light;
-	public final fun getPlacementTransitions ()Ljava/lang/Boolean;
 	public final fun getProjection ()Lorg/maplibre/compose/style/Projection;
 	public final fun getSky ()Lorg/maplibre/compose/style/Sky;
 	public final fun getTerrain ()Lorg/maplibre/compose/style/Terrain;
@@ -5106,14 +5071,12 @@ public final class org/maplibre/compose/style/StyleOptions$Builder {
 	public static final field $stable I
 	public final fun getGlobalState ()Ljava/util/Map;
 	public final fun getLight ()Lorg/maplibre/compose/style/Light;
-	public final fun getPlacementTransitions ()Ljava/lang/Boolean;
 	public final fun getProjection ()Lorg/maplibre/compose/style/Projection;
 	public final fun getSky ()Lorg/maplibre/compose/style/Sky;
 	public final fun getTerrain ()Lorg/maplibre/compose/style/Terrain;
 	public final fun getTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun setGlobalState (Ljava/util/Map;)V
 	public final fun setLight (Lorg/maplibre/compose/style/Light;)V
-	public final fun setPlacementTransitions (Ljava/lang/Boolean;)V
 	public final fun setProjection (Lorg/maplibre/compose/style/Projection;)V
 	public final fun setSky (Lorg/maplibre/compose/style/Sky;)V
 	public final fun setTerrain (Lorg/maplibre/compose/style/Terrain;)V
@@ -5175,9 +5138,7 @@ public final class org/maplibre/compose/style/StyleTerrain {
 public final class org/maplibre/compose/style/StyleTransition {
 	public static final field $stable I
 	public final fun get (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun placementTransitions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun set (Lorg/maplibre/compose/style/TransitionOptions;)V
-	public final fun setPlacementTransitions (Z)V
 	public fun toString ()Ljava/lang/String;
 }
 

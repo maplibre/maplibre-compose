@@ -35,6 +35,9 @@ import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.comMet
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.iid
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.invokeHResult
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsComInterop.releaseCom
+import org.maplibre.nativeffi.GpuSync
+import org.maplibre.nativeffi.GpuSyncKind
+import org.maplibre.nativeffi.GpuSyncKindFlag
 import org.maplibre.nativeffi.NativePointer
 
 internal const val DXGI_FORMAT_B8G8R8A8_UNORM: Int = 87
@@ -82,6 +85,26 @@ internal class Direct3D12MapHost(
   private val dxgiFormat =
     if (producer == MapRenderBackend.OpenGl) DXGI_FORMAT_R8G8B8A8_UNORM
     else DXGI_FORMAT_B8G8R8A8_UNORM
+
+  override val producerSyncKinds: GpuSyncKindFlag
+    get() =
+      if (producer == MapRenderBackend.Vulkan && vulkan?.timelineSemaphores == true) {
+        GpuSyncKindFlag.VULKAN_TIMELINE_SEMAPHORE or GpuSyncKindFlag.CPU_COMPLETE
+      } else {
+        GpuSyncKindFlag.NONE
+      }
+
+  override fun awaitProducerSync(sync: GpuSync) {
+    when (sync.kind) {
+      GpuSyncKind.CPU_COMPLETE -> Unit
+      GpuSyncKind.VULKAN_TIMELINE_SEMAPHORE -> {
+        val device =
+          checkNotNull(vulkan) { "Vulkan device is not available to wait on a timeline semaphore" }
+        device.waitTimelineSemaphore(sync.handle.toLong(), sync.value.toLong())
+      }
+      else -> super.awaitProducerSync(sync)
+    }
+  }
 
   override fun acquireFrame(extent: MapExtent): MapFrameAcquisition {
     val device = withPreparedContext { it.device } ?: return MapFrameAcquisition.NotReady

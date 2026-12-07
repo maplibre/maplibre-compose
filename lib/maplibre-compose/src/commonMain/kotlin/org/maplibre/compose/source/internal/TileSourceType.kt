@@ -35,8 +35,7 @@ internal object TileSourceType {
 
   /** The registry every runtime is created with: the built-ins and this source type. */
   val registry: RegistryHandle by lazy {
-    RegistryBuilderHandle.create().use { builder ->
-      builder.registerBuiltins()
+    RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
       builder.registerSourceType(
         PluginSourceTypeOptions(
           name = Name,

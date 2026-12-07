@@ -205,7 +205,7 @@ internal constructor(
    *
    * @param width The width in physical pixels.
    * @param height The height in physical pixels.
-   * @param density Physical pixels per logical pixel. A density change recreates the native map.
+   * @param density Physical pixels per logical pixel.
    */
   public fun attachLayer(
     layer: CAMetalLayer,

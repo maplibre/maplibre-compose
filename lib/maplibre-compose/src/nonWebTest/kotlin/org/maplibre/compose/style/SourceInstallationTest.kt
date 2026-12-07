@@ -5,6 +5,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.map.FakeImageBitmap
 import org.maplibre.compose.map.internal.BridgeMapFixture
@@ -60,17 +65,27 @@ class SourceInstallationTest {
 
         installation.update(next)
         assertEquals(next, installation.definition)
-        val corners = binding.mapForTest.getImageSourceCoordinates("image").await()
-        assertEquals(changedBounds.topLeft.latitude, corners.first().latitude)
-        assertEquals(changedBounds.topLeft.longitude, corners.first().longitude)
-        assertEquals(imageUrl, binding.mapForTest.getStyleSource("image").await()?.url)
+        val updatedJson =
+          Json.parseToJsonElement(
+              assertNotNull(binding.mapForTest.getStyleSourceJson("image").await()),
+            )
+            .jsonObject
+        val corners = updatedJson["coordinates"]!!.jsonArray
+        assertEquals(changedBounds.topLeft.longitude, corners[0].jsonArray[0].jsonPrimitive.double)
+        assertEquals(changedBounds.topLeft.latitude, corners[0].jsonArray[1].jsonPrimitive.double)
+        assertEquals(imageUrl, updatedJson["url"]?.jsonPrimitive?.content)
         fixture.pumpUntilPixel("replacement URL image to render", Center, Center, Green)
 
         installation.update(initial)
         assertEquals(initial, installation.definition)
-        val restored = binding.mapForTest.getImageSourceCoordinates("image").await()
-        assertEquals(bounds.topLeft.latitude, restored.first().latitude)
-        assertEquals(bounds.topLeft.longitude, restored.first().longitude)
+        val restoredJson =
+          Json.parseToJsonElement(
+              assertNotNull(binding.mapForTest.getStyleSourceJson("image").await()),
+            )
+            .jsonObject
+        val restored = restoredJson["coordinates"]!!.jsonArray
+        assertEquals(bounds.topLeft.longitude, restored[0].jsonArray[0].jsonPrimitive.double)
+        assertEquals(bounds.topLeft.latitude, restored[0].jsonArray[1].jsonPrimitive.double)
         fixture.pumpUntilPixel("restored red pixels to render", Center, Center, Red)
         assertTrue(fixture.errors.isEmpty(), "updates do not fail the loaded style")
       }
@@ -107,9 +122,14 @@ class SourceInstallationTest {
           installation.update(initial)
           installation.update(next)
           assertEquals(next, installation.definition)
+          val sourceJson =
+            Json.parseToJsonElement(
+                assertNotNull(binding.mapForTest.getStyleSourceJson(initial.id).await()),
+              )
+              .jsonObject
           assertEquals(
             "https://example.invalid/next.json",
-            binding.mapForTest.getStyleSource(initial.id).await()?.url,
+            sourceJson["data"]?.jsonPrimitive?.content,
           )
         }
       }

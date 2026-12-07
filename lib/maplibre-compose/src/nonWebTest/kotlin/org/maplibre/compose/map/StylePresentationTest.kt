@@ -6,6 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.TestLayer
@@ -43,7 +45,7 @@ class StylePresentationTest {
       loaded.mapForTest.addStyleSourceJson("duplicate", source).await()
       var reported: StyleMutationException? = null
       // Native completes the duplicate add with its refusal after the call returns.
-      val outcome = binding.addSourceWith { it.addStyleSourceJson("duplicate", source) }
+      val outcome = binding.addSource("duplicate", Json.parseToJsonElement(source).jsonObject)
       outcome.onRejected { reported = it }
       assertNull(reported, "a refusal must not call application code during the write")
       fixture.awaitUntil("the refusal to be delivered on main") { reported != null }

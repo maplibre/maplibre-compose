@@ -18,7 +18,6 @@ import org.maplibre.compose.map.snapshotterClosedCancellation
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.UnspecifiedBaseStyle
 import org.maplibre.compose.style.internal.LoadedStyleContents
-import org.maplibre.compose.style.internal.RenderSessions
 import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.style.internal.StyleReconciler
 import org.maplibre.compose.style.internal.StyleSnapshot
@@ -26,14 +25,14 @@ import org.maplibre.compose.style.internal.toImageBitmap
 import org.maplibre.compose.style.internal.unpremultiplyChannel
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.JsonDocument
+import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
-import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OffscreenTarget
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.RuntimeEvent
 import org.maplibre.nativeffi.RuntimeEventFlag
@@ -136,9 +135,9 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
     configureRequest(current, request)
     try {
       current.map.requestStillImage().await()
-      current.session.drainFrameResults()
+      current.map.drainFrameResults()
       providerFailure?.let { throw it }
-      val pixels = current.session.readTexture().await()
+      val pixels = current.map.readTexture().await()
       // Conversion visits every pixel, so it stays off main.
       return withContext(Dispatchers.Default) { readImage(pixels, request) }
     } catch (error: Throwable) {
@@ -213,7 +212,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
     // after it observes the new size when it completes.
     if (current.extent != extent) {
       current.extent = extent
-      current.session.discarding.resize(extent.toLogicalExtent())
+      current.map.discarding.resize(extent.toLogicalExtent())
     }
     current.map
       .updateCamera(CameraUpdate(camera = request.cameraPosition.toCameraOptions(EdgeInsets())))
@@ -224,8 +223,8 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
   private suspend fun loadStyle(current: SnapshotEngine, baseStyle: BaseStyle) {
     try {
       when (baseStyle) {
-        is BaseStyle.Uri -> current.map.setStyleUrl(baseStyle.uri)
-        is BaseStyle.Json -> current.map.setStyleJson(baseStyle.json)
+        is BaseStyle.Uri -> current.map.setStyle(JsonDocument.Url(baseStyle.uri))
+        is BaseStyle.Json -> current.map.setStyle(JsonDocument.Text(baseStyle.json))
         UnspecifiedBaseStyle -> error("UnspecifiedBaseStyle is never created")
       }.await()
     } catch (error: MaplibreException) {
@@ -247,11 +246,12 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
   ): Viewport {
     val extent = request.extent()
     // A snapshot is read once and never republished, so its extents are read with its camera.
-    val geometry = current.map.getSnapshot().viewportGeometry(EdgeInsets())
+    val snapshot = current.map.getSnapshot()
+    val geometry = snapshot.viewportGeometry(EdgeInsets())
     val (extents, metersPerDpAtCenter) =
-      current.map.projectionCreate(current.map.getSnapshot().view).use { projection ->
+      current.map.projectionCreate(snapshot.view).use { projection ->
         MapViewportExtents(unprojectedCorners(projection, geometry.size)) to
-          projection.metersPerPixelAtLatitude(geometry.camera.center.latitude.coerceIn(-90.0, 90.0))
+          projection.getMetersPerPixel(geometry.camera.center.toLatLng())
       }
     check(
       geometry.size.width.value.toInt() == extent.width &&
@@ -267,7 +267,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
         visibleRegion = extents.region,
         metersPerDpAtCenter = metersPerDpAtCenter,
       )
-      .withProjection(MapViewProjection(current.map, current.map.getSnapshot().view))
+      .withProjection(MapViewProjection(current.map, snapshot.view))
   }
 
   private fun createStyleBinding(
@@ -279,10 +279,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
       owner = owner,
       contents = contents,
       sessionOpen = { open && engine === current },
-      renderSessions =
-        object : RenderSessions {
-          override fun readySession(): RenderSessionHandle = current.session
-        },
+      isRenderReady = { true },
       getScale = { currentDensity },
       customTileFailed = { error ->
         if (providerFailure == null) providerFailure = error.asProviderFailure()
@@ -328,16 +325,15 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
   }
 }
 
-/** A static map and the offscreen render session it renders into. */
+/** A static map and the offscreen render target it renders into. */
 private class SnapshotEngine
 private constructor(
   private val owner: EngineRuntime,
   val map: MapHandle,
-  /** The extent the session last sized its target to. */
+  /** The extent the target last sized to. */
   @Volatile var extent: MapExtent,
 ) : EngineRuntime.MapChild {
-  lateinit var session: RenderSessionHandle
-    private set
+  @Volatile private var targetAttached = false
 
   /**
    * Whether a style load failed or a step was cancelled, so the next capture needs a new engine.
@@ -350,8 +346,8 @@ private constructor(
   suspend fun close() =
     withContext(NonCancellable) {
       val failures = mutableListOf<Throwable>()
-      if (::session.isInitialized) {
-        runCatching { session.release().await() }.exceptionOrNull()?.let(failures::add)
+      if (targetAttached) {
+        runCatching { map.detachTarget().await() }.exceptionOrNull()?.let(failures::add)
       }
       owner.unregister(map)
       runCatching { map.release().await() }.exceptionOrNull()?.let(failures::add)
@@ -366,7 +362,7 @@ private constructor(
       val runtime = owner.awaitRuntime()
       val map =
         runtime.createMap(
-          MapOptions(
+          MapCreateOptions(
             initialExtent = extent.toLogicalExtent(),
             mapMode = MapMode.STATIC,
             eventMask = RuntimeEventFlag.NONE,
@@ -375,13 +371,14 @@ private constructor(
       val engine = SnapshotEngine(owner, map, extent)
       try {
         check(owner.register(map, engine)) { "The map runtime is closed" }
-        // The session waits for the map to be ready, and creates an offscreen device of its own.
-        engine.session =
-          map.attach(
+        // The attach waits for the map to be ready, and creates an offscreen device of its own.
+        engine.targetAttached = true
+        map
+          .attachTarget(
             RenderTarget.Offscreen(OffscreenTarget(extent.toLogicalSize())),
-            options = RenderSessionAttachOptions(driver = RenderDriverKind.CORE_WORKER),
+            options = RenderAttachOptions(driver = RenderDriverKind.CORE_WORKER),
           )
-        engine.session.ready.await()
+          .await()
         return engine
       } catch (error: Throwable) {
         runCatching { engine.close() }.exceptionOrNull()?.let(error::addSuppressed)

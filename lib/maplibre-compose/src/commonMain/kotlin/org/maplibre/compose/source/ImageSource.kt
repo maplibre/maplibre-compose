@@ -86,10 +86,10 @@ public class ImageSource : RasterSource {
  * @param coordinates The four corners in MapLibre's order: top left, top right, bottom right,
  *   bottom left.
  */
-internal fun imageSourceJson(url: String, coordinates: List<Position>): JsonObject =
+internal fun imageSourceJson(url: String?, coordinates: List<Position>): JsonObject =
   buildJsonObject {
     put("type", "image")
-    put("url", url)
+    url?.let { put("url", it) }
     putJsonArray("coordinates") { coordinates.forEach { add(it.toCoordinateJson()) } }
   }
 

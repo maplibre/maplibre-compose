@@ -45,10 +45,6 @@ private constructor(private val device: MTLDeviceProtocol) : FfiTestRenderDriver
 
   override fun <T> withRendererAccess(action: () -> T): T = action()
 
-  override fun resize(extent: MapExtent) {
-    ensureTexture(extent)
-  }
-
   override fun acquireFrame(extent: MapExtent): MapFrameAcquisition {
     val texture = ensureTexture(extent)
     return MapFrameAcquisition.Acquired(

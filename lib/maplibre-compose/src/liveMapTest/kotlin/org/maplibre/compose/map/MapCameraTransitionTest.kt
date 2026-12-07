@@ -968,7 +968,7 @@ class MapCameraTransitionTest {
     }
     awaitCameraMoving()
     change()
-    pumpUntil("the anchored animation to cancel") { animation.isCompleted }
+    pumpUntil("the anchored animation to cancel") { animation.isCompleted && !state.isCameraMoving }
     assertTrue(animation.isCancelled)
     if (settledZoom != null) {
       pumpUntil("the camera to reach the new position") {

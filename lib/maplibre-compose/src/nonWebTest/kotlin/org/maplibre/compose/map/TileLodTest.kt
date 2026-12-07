@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.nativeffi.MapTileOptions
+import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.TileLodMode as FfiTileLodMode
 
 class TileLodTest {
@@ -20,9 +20,9 @@ class TileLodTest {
       fixture.loadStyle(BaseStyle.Empty)
 
       fixture.session.readMap { map ->
-        map.setTileOptions(MapTileOptions(prefetchZoomDelta = Prefetch)).await()
+        map.setOptions(MapOptions(prefetchZoomDelta = Prefetch)).await()
       }
-      fixture.session.setTileLodSettings(TileLodOptions.Performance)
+      fixture.session.setRenderSettings(RenderOptions { tileLod = TileLodOptions.Performance })
       val applied = assertNotNull(fixture.session.readMap { it.tileOptions() })
 
       assertEquals(FfiTileLodMode.DEFAULT, applied.lodMode)
@@ -39,16 +39,19 @@ class TileLodTest {
     runMapTest {
       BridgeMapFixture.create().use { fixture ->
         fixture.loadStyle(BaseStyle.Empty)
-        fixture.session.setTileLodSettings(TileLodOptions.Performance)
+        fixture.session.setRenderSettings(RenderOptions { tileLod = TileLodOptions.Performance })
 
         val distance = TileLodAlgorithm.CameraDistance {
           scale = 2.0
           pitchThreshold = 45.0
           zoomShift = 1.0
         }
-        fixture.session.setTileLodSettings(
-          TileLodOptions(TileLodOptions.Performance) {
-            algorithm = TileLodAlgorithm.CameraDistance(distance) { pitchThreshold = 30.0 }
+        fixture.session.setRenderSettings(
+          RenderOptions {
+            tileLod =
+              TileLodOptions(TileLodOptions.Performance) {
+                algorithm = TileLodAlgorithm.CameraDistance(distance) { pitchThreshold = 30.0 }
+              }
           },
         )
         val appliedDistance = assertNotNull(fixture.session.readMap { it.tileOptions() })
@@ -59,7 +62,7 @@ class TileLodTest {
         assertEquals(2.0, assertNotNull(appliedDistance.lodScale))
         assertAngleDegrees(30.0, appliedDistance.lodPitchThreshold)
 
-        fixture.session.setTileLodSettings(TileLodOptions.Standard)
+        fixture.session.setRenderSettings(RenderOptions.Standard)
         val appliedStandard = assertNotNull(fixture.session.readMap { it.tileOptions() })
 
         assertEquals(FfiTileLodMode.DEFAULT, appliedStandard.lodMode)

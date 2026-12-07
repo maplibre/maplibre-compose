@@ -32,7 +32,7 @@ import org.maplibre.compose.style.internal.toBaseStyleContext
  * and the session's attachment. [content] receives the session, the click dispatcher, and whether
  * the session can present frames. Returns null while [state] is closed or another map presents it.
  *
- * A change of [renderBackend] or of the density recreates the native map.
+ * A change of [renderBackend] recreates the native map.
  */
 @Composable
 internal fun <T> mapPresentation(
@@ -44,7 +44,7 @@ internal fun <T> mapPresentation(
 ): T? {
   if (state.isClosed) return null
   val scaleFactor = LocalDensity.current.density.toDouble()
-  return key(renderBackend to scaleFactor, presentationOwner) {
+  return key(renderBackend, presentationOwner) {
     val attachment =
       remember(state, presentationOwner) { MapStateAttachment(state, presentationOwner) }
     // The other map may be leaving in this same recomposition, and then this map takes over its
@@ -131,7 +131,6 @@ internal fun <T> mapPresentation(
         session.setViewportInsets(options.viewportInsets)
         session.setCameraConstraints(options.cameraConstraints)
         session.setRenderSettings(options.renderOptions)
-        session.setTileLodSettings(options.renderOptions.tileLod)
         attachment.publish(session)
       }
       val reset: () -> Unit = {
@@ -155,6 +154,7 @@ internal fun <T> mapPresentation(
         }
       session.durableCallbacks = state.durableStyleCallbacks()
       session.callbacks = callbacks
+      session.scaleFactor = scaleFactor
       session.layoutDirection = layoutDirection
       val currentCallbacks = rememberUpdatedState(callbacks)
       val currentPublish = rememberUpdatedState(publish)
