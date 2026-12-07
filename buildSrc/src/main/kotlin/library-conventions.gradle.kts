@@ -106,8 +106,21 @@ apiWatchdog {
 }
 
 dokka {
+  val isMacOs = System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
   dokkaSourceSets {
     configureEach {
+      // Apple native targets are disabled on non-macOS hosts
+      // (kotlin.native.enableKlibsCrossCompilation=false), leaving their source sets without a
+      // compile classpath for Dokka.
+      if (
+        !isMacOs &&
+          (name.startsWith("apple") ||
+            name.startsWith("ios") ||
+            name.startsWith("macos") ||
+            name == "nativeMain")
+      ) {
+        suppress.set(true)
+      }
       includes.from("MODULE.md")
       sourceLink {
         // Dokka appends the source path with a leading slash.
