@@ -57,7 +57,11 @@ internal suspend fun prepareInEngineContext(bitmap: ImageBitmap): PreparedImage 
   withContext(imageBitmapContext) {
     val read = bitmap.readStraightArgb()
     withContext(enginePixelsContext) {
-      PreparedImage(enginePixels(read.width, read.height, read.argb).also { it.hashCode() })
+      PreparedImage(
+        enginePixels(read.width, read.height, read.argb).also {
+          val _ = it.hashCode()
+        },
+      )
     }
   }
 

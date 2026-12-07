@@ -167,7 +167,7 @@ internal class WebPresentationController(
           closing.release()
         } catch (error: Throwable) {
           MapLog.w(error) { "Could not release browser render session; abandoning" }
-          runCatching { closing.abandon() }
+          val _ = runCatching { closing.abandon() }
           finishCloseSession(closing, done)
           return
         }

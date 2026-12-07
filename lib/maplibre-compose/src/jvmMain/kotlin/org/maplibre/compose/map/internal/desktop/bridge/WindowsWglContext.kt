@@ -109,7 +109,7 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
 
   override fun close() {
     if (context != 0L) {
-      runCatching { waitIdle() }
+      val _ = runCatching { waitIdle() }
       WGL.nwglMakeCurrent(0L, 0L, 0L)
       WGL.nwglDeleteContext(0L, context)
       context = 0

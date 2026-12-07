@@ -503,7 +503,7 @@ private class EglTestContext private constructor() : AutoCloseable {
 
   override fun close() {
     if (display == EGL_NO_DISPLAY) return
-    runCatching {
+    val _ = runCatching {
       withCurrent {
         if (::directContext.isInitialized) directContext.close()
         if (::glInterface.isInitialized) glInterface.close()

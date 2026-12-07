@@ -75,7 +75,7 @@ androidx-wear-compose = "1.6.2"
 # Android and Kotlin: Keep Kotlin up to date and set Android accordingly.
 # Also note the Gradle and XCode versions in the matrix!
 # https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html
-gradle-kotlin = "2.4.21"
+gradle-kotlin = "2.5.0"
 # Complexity metrics for tools/code-metrics. 2.0.0-alpha.7 removed the LOC/SLOC
 # processors API that tools/code-metrics reads.
 detekt-metrics = "2.0.0-alpha.6"

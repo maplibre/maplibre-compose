@@ -24,7 +24,7 @@ class RecordingListTest {
       writerStarted.await()
       while (writer.isAlive) {
         val snapshot = list.toList()
-        list.count { it >= 0 }
+        val _ = list.count { it >= 0 }
         if (snapshot.isNotEmpty()) {
           assertTrue(list.contains(snapshot.first()))
         }

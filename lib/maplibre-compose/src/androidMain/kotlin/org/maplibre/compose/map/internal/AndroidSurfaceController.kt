@@ -85,7 +85,9 @@ internal class AndroidSurfaceController(
 
   override fun onTerminalFailure(message: String, error: Throwable, releaseFailure: Throwable?) {
     releaseFailure?.let { MapLog.e(it) { "Failed to release the Android map surface" } }
-    runCatching { renderer.close() }
+    val _ = runCatching {
+      renderer.close()
+    }
       .onFailure { MapLog.e(it) { "Failed to close the Android map renderer" } }
     onFailure(IllegalStateException(message, error))
   }

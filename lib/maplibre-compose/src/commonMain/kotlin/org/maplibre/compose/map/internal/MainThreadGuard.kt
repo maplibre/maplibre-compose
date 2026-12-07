@@ -68,7 +68,7 @@ internal class MainThreadGuard(private val dispatcher: CoroutineDispatcher) {
   fun pin() {
     if (!pins) return
     val current = currentThreadIdentity()
-    thread.compareAndSet(null, current)
+    val _ = thread.compareAndSet(null, current)
     check(thread.load() == current) { "The main dispatcher ran on two different threads" }
   }
 

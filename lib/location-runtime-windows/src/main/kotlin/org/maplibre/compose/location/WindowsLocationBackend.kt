@@ -166,7 +166,9 @@ internal constructor(private val client: WindowsLocationClient) : LocationProvid
       }
     try {
       session.closeFlow()
-      nativeSession?.let { runCatching(it::close) }
+      nativeSession?.let {
+        val _ = runCatching(it::close)
+      }
     } finally {
       finishOperation()
     }
@@ -184,8 +186,8 @@ internal constructor(private val client: WindowsLocationClient) : LocationProvid
         }
       }
     if (releaseClient) {
-      runCatching(requester::close)
-      runCatching(client::close)
+      val _ = runCatching(requester::close)
+      val _ = runCatching(client::close)
     }
   }
 

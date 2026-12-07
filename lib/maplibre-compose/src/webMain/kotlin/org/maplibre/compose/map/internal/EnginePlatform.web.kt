@@ -27,7 +27,7 @@ internal actual fun acquireNetworkMonitor(): AutoCloseable {
   if (!hasBrowserWindow()) return AutoCloseable {}
   val update: () -> Unit = {
     val online = isBrowserOnline()
-    runCatching {
+    val _ = runCatching {
       setNetworkStatus(if (online) NetworkStatus.ONLINE else NetworkStatus.OFFLINE)
     }
   }

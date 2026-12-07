@@ -167,7 +167,7 @@ internal constructor(context: Context, private val requester: AndroidLocationPer
     }
 
     awaitClose {
-      runCatching { context.unregisterReceiver(settingsReceiver) }
+      val _ = runCatching { context.unregisterReceiver(settingsReceiver) }
       manager.removeUpdates(listener)
     }
   }

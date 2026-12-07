@@ -306,5 +306,5 @@ internal class PortalResponsePath(uniqueName: String, token: String) {
 }
 
 private inline fun closeQuietly(action: () -> Unit) {
-  runCatching(action)
+  val _ = runCatching(action)
 }

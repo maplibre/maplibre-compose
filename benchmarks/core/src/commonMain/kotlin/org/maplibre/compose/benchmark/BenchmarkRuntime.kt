@@ -45,7 +45,9 @@ suspend fun <T : Any> runRuntimeBenchmark(
       withTimeout(15000) { awaitReady(checkNotNull(current)) }
       dispose()
       printRunHeader(config, viewport, startup = null)
-      repeat(2) { nextFrame() }
+      repeat(2) {
+        val _ = nextFrame()
+      }
       host.status("Measuring runtime readiness")
       start()
       val clock = BenchmarkWorkload(config.durationMs, nextFrame)

@@ -38,7 +38,7 @@ class MapIdleTest {
       fixture.awaitSettled()
 
       val style = requireNotNull(fixture.style)
-      style.sources().keys.mapNotNull { style.getSource(it) }
+      val _ = style.sources().keys.mapNotNull { style.getSource(it) }
       style.layerSummaries()
       style.getSource("missing")
       style.layerProperty("missing", "type")

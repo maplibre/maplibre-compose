@@ -83,7 +83,9 @@ abstract class BenchmarkDriver(
   suspend fun reset() {
     height(1.0)
     padding(0.0)
-    repeat(2) { nextFrame() }
+    repeat(2) {
+      val _ = nextFrame()
+    }
     settled {
       if (config.scenario in setOf(BenchmarkScenario.Style, BenchmarkScenario.StyleOverlay))
         withTimeout(10000) { style(0).await() }
@@ -205,7 +207,7 @@ abstract class BenchmarkDriver(
   private suspend fun awaitOverlay(show: Boolean) {
     withTimeout(10000) {
       do {
-        nextFrame()
+        val _ = nextFrame()
       } while (overlayVisible() != show)
     }
   }
@@ -214,7 +216,7 @@ abstract class BenchmarkDriver(
   private suspend fun awaitRendered(predicate: (List<Int>) -> Boolean) {
     withTimeout(10000) {
       do {
-        nextFrame()
+        val _ = nextFrame()
       } while (!predicate(renderedRevisions()))
     }
   }
@@ -314,7 +316,9 @@ suspend fun runBenchmark(driver: BenchmarkDriver, host: BenchmarkHost): String? 
       driver.reset()
       // Frame callbacks precede recomposition, so cross two frames before counting.
       host.status("Measuring")
-      repeat(2) { driver.nextFrame() }
+      repeat(2) {
+        val _ = driver.nextFrame()
+      }
       driver.recordFrames(recorder)
       start()
       val workload = BenchmarkWorkload(config.durationMs, driver.nextFrame)

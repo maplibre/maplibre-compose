@@ -133,7 +133,7 @@ internal class EngineRuntime(
         withContext(NonCancellable + mainDispatcher) {
           if (!opened.complete(native)) {
             // Closed while opening: nothing else will release it.
-            runCatching { native.close() }
+            val _ = runCatching { native.close() }
           }
         }
       }
@@ -210,7 +210,7 @@ internal class EngineRuntime(
   private fun fail(error: Throwable) {
     failure = error
     MapLog.e(error) { "The MapLibre runtime failed" }
-    runCatching { onFailure(error) }
+    val _ = runCatching { onFailure(error) }
   }
 
   /** Refuses new maps. Returns at once; see [awaitClosed]. */

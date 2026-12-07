@@ -68,12 +68,12 @@ internal class MacosNetworkMonitor(private val onStatus: (NetworkStatus) -> Unit
   @Suppress("UNUSED_PARAMETER")
   private fun pathChanged(block: MemorySegment, path: MemorySegment) {
     // Never let a JVM exception unwind through a native callback.
-    runCatching {
+    val _ = runCatching {
       val status = MacosNetworkFunctions.pathStatus.invokeExact(path) as Int
       onStatus(if (status == 2) NetworkStatus.OFFLINE else NetworkStatus.ONLINE)
     }
       .onFailure { error ->
-        runCatching { MapLog.w(error) { "Could not report network connectivity" } }
+        val _ = runCatching { MapLog.w(error) { "Could not report network connectivity" } }
       }
   }
 
