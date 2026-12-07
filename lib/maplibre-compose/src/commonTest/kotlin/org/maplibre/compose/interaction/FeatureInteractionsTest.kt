@@ -7,7 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import org.maplibre.compose.layer.LocationPuckInteractionsBuilder
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
@@ -21,11 +20,6 @@ class FeatureInteractionsTest {
           FeatureInteractionsBuilder().hitPadding = padding
         }
       assertTrue("was $padding" in error.message.orEmpty(), error.message)
-      val puckError =
-        assertFailsWith<IllegalArgumentException> {
-          LocationPuckInteractionsBuilder().hitPadding = padding
-        }
-      assertTrue("was $padding" in puckError.message.orEmpty(), puckError.message)
     }
     assertFailsWith<IllegalArgumentException> {
       MapInteractions { features { layers { onClick { ClickResult.Pass } } } }

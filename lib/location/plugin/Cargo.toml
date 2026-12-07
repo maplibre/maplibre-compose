@@ -1,0 +1,21 @@
+[package]
+name = "mln-location-puck-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "mln_location_puck"
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+mln_location_puck = { package = "mln-rs-location-puck", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
+mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
+mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

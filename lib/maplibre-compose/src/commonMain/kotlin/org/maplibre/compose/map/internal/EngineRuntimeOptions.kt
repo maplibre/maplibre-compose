@@ -3,6 +3,7 @@ package org.maplibre.compose.map.internal
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.files.Path
+import org.maplibre.compose.map.MapPlugin
 import org.maplibre.compose.network.MapRequestInterceptor
 import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.network.internal.EngineResourceProvider
@@ -18,5 +19,6 @@ internal data class EngineRuntimeOptions(
   val requestInterceptor: MapRequestInterceptor? = null,
   val resourceProvider: MapResourceProvider? = null,
   val mainDispatcher: CoroutineDispatcher? = null,
+  val plugins: List<MapPlugin> = emptyList(),
   internal val resourceProviderFactory: EngineResourceProviderFactory = ::EngineResourceProvider,
 )

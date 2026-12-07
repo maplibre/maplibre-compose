@@ -92,6 +92,7 @@ kotlin {
       implementation(libs.spatialk.turf)
 
       api(project(":lib:maplibre-compose"))
+      api(project(":lib:location"))
       implementation(project(":lib:maplibre-compose-material3"))
     }
 

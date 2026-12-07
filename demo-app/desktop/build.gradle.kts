@@ -21,6 +21,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.swing)
 
   runtimeOnly(project(":lib:${desktopHostPlatform.runtimeArtifactId}"))
+  runtimeOnly(project(":lib:${desktopHostPlatform.locationRuntimeArtifactId}"))
 }
 
 tasks.withType<ComposeHotRun>().configureEach {

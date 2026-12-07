@@ -1,4 +1,4 @@
-package org.maplibre.compose.layer
+package org.maplibre.compose.location
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color

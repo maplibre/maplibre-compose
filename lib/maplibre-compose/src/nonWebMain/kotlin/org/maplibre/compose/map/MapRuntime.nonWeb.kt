@@ -41,6 +41,7 @@ internal constructor(
   public actual val requestInterceptor: MapRequestInterceptor?,
   public actual val resourceProvider: MapResourceProvider?,
   public actual val mainDispatcher: CoroutineDispatcher,
+  public actual val plugins: List<MapPlugin>,
 ) {
   init {
     userAgent?.let(::requireValidUserAgent)
@@ -60,6 +61,7 @@ internal constructor(
     builder.requestInterceptor,
     builder.resourceProvider,
     builder.mainDispatcher,
+    builder.plugins.toList(),
   )
 
   @MapOptionsDsl
@@ -77,6 +79,7 @@ internal constructor(
     public actual var requestInterceptor: MapRequestInterceptor? = from.requestInterceptor
     public actual var resourceProvider: MapResourceProvider? = from.resourceProvider
     public actual var mainDispatcher: CoroutineDispatcher = from.mainDispatcher
+    public actual var plugins: List<MapPlugin> = from.plugins
   }
 
   public actual companion object {
@@ -88,6 +91,7 @@ internal constructor(
         requestInterceptor = null,
         resourceProvider = null,
         mainDispatcher = Dispatchers.Main,
+        plugins = emptyList(),
       )
   }
 }
@@ -141,6 +145,7 @@ internal fun MapRuntimeOptions.toEngineRuntimeOptions(): EngineRuntimeOptions =
       )
         platformMainDispatcher()
       else mainDispatcher,
+    plugins = plugins,
   )
 
 public actual fun createMapRuntime(

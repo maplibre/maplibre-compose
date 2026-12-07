@@ -43,26 +43,6 @@ class LayerBuilderTest {
   }
 
   @Test
-  fun location_puck_builder_cascades_transitions() {
-    val loc = TransitionOptions(duration = 300.milliseconds)
-    val bear = TransitionOptions(duration = 150.milliseconds)
-
-    val inherited = LocationPuckLayerBuilder().apply { locationTransition = loc }
-    assertEquals(loc, inherited.bearingTransition)
-    assertEquals(loc, inherited.accuracyRadiusTransition)
-    assertEquals(loc, inherited.bearingAccuracyTransition)
-
-    val partial =
-      LocationPuckLayerBuilder().apply {
-        locationTransition = loc
-        bearingTransition = bear
-      }
-    assertEquals(bear, partial.bearingTransition)
-    assertEquals(loc, partial.accuracyRadiusTransition)
-    assertEquals(bear, partial.bearingAccuracyTransition)
-  }
-
-  @Test
   fun light_sky_terrain_and_style_options_builders_preserve_standard_none_and_from_values() {
     val baseLight = Light {
       color = const(Color.Red)

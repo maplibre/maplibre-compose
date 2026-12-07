@@ -51,6 +51,7 @@ kotlin {
       implementation(libs.jetbrains.compose.components.resources)
       implementation(libs.bytesize)
       api(project(":lib:maplibre-compose"))
+      api(project(":lib:location"))
     }
 
     val nonWebMain = create("nonWebMain") { dependsOn(commonMain.get()) }

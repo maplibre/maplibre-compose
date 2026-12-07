@@ -2,8 +2,10 @@ package org.maplibre.compose.map.internal
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.files.Path
+import org.maplibre.compose.map.MapPlugin
 import org.maplibre.compose.map.MapSnapshotException
 import org.maplibre.compose.source.internal.TileSourceType
+import org.maplibre.nativeffi.RegistryHandle
 import org.maplibre.nativeffi.RuntimeHandle
 import org.maplibre.nativeffi.RuntimeOptions
 
@@ -16,17 +18,23 @@ internal expect fun normalizeCacheFile(cacheFile: Path?): Path?
 /**
  * Creates a runtime with its cache in [cacheFile], or in memory where the platform has no cache
  * file. [userAgent] names the application in the runtime's HTTP requests outside the browser.
+ * [plugins] are installed into the runtime's registry before it opens.
  */
 internal expect suspend fun createEngineRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
+  plugins: List<MapPlugin> = emptyList(),
 ): RuntimeHandle
 
-/** Runtimes serve custom tile sources through the library's plugin source type. */
-internal fun engineRuntimeOptions(cachePath: String, userAgent: String?): RuntimeOptions =
+/** Runtimes serve custom tile sources and any configured plugins through [registry]. */
+internal fun engineRuntimeOptions(
+  cachePath: String,
+  userAgent: String?,
+  registry: RegistryHandle = TileSourceType.registry,
+): RuntimeOptions =
   RuntimeOptions(
     cachePath = cachePath,
-    registry = TileSourceType.registry,
+    registry = registry,
     userAgent = userAgent.orEmpty(),
   )
 

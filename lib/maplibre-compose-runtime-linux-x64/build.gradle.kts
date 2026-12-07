@@ -15,8 +15,6 @@ mavenPublishing {
 }
 
 dependencies {
-  runtimeOnly(project(":lib:location-runtime-linux"))
-
   DesktopHostPlatform.LinuxX64.runtimeDependencies(
       ffiVersion = libs.versions.maplibre.nativeFfi.get(),
       lwjglVersion = libs.versions.lwjgl.get(),

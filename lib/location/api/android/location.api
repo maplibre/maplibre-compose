@@ -1,4 +1,5 @@
 public final class org/maplibre/compose/location/AndroidHeadingProvider : org/maplibre/compose/location/HeadingProvider {
+	public static final field $stable I
 	public fun <init> (Landroid/content/Context;)V
 	public fun toString ()Ljava/lang/String;
 	public fun updates (Lorg/maplibre/compose/location/HeadingRequest;)Lkotlinx/coroutines/flow/Flow;
@@ -22,6 +23,7 @@ public final class org/maplibre/compose/location/AndroidLocationBackend$DefaultI
 }
 
 public final class org/maplibre/compose/location/AndroidLocationPermissionRequester : java/lang/AutoCloseable {
+	public static final field $stable I
 	public fun <init> (Landroid/content/Context;)V
 	public fun close ()V
 	public final fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
@@ -31,6 +33,7 @@ public final class org/maplibre/compose/location/AndroidLocationPermissionReques
 }
 
 public final class org/maplibre/compose/location/AndroidLocationProvider : org/maplibre/compose/location/LocationProvider {
+	public static final field $stable I
 	public fun <init> (Landroid/content/Context;)V
 	public fun close ()V
 	public fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
@@ -45,10 +48,27 @@ public final class org/maplibre/compose/location/AndroidLocationProviderKt {
 	public static final fun createDefaultLocationProvider (Landroid/content/Context;)Lorg/maplibre/compose/location/LocationProvider;
 }
 
+public final class org/maplibre/compose/location/BasicLocationPuckLayerKt {
+	public static final fun BasicLocationPuckLayer (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicLocationPuckLayer-srHKJBI (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/location/BearingUpdate : java/lang/Enum {
+	public static final field AlwaysNorth Lorg/maplibre/compose/location/BearingUpdate;
+	public static final field Ignore Lorg/maplibre/compose/location/BearingUpdate;
+	public static final field TrackAutomatic Lorg/maplibre/compose/location/BearingUpdate;
+	public static final field TrackCourse Lorg/maplibre/compose/location/BearingUpdate;
+	public static final field TrackHeading Lorg/maplibre/compose/location/BearingUpdate;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/maplibre/compose/location/BearingUpdate;
+	public static fun values ()[Lorg/maplibre/compose/location/BearingUpdate;
+}
+
 public abstract interface class org/maplibre/compose/location/HeadingEvent {
 }
 
 public final class org/maplibre/compose/location/HeadingEvent$Unavailable : org/maplibre/compose/location/HeadingEvent {
+	public static final field $stable I
 	public fun <init> (Lorg/maplibre/compose/location/HeadingUnavailableReason;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/location/HeadingUnavailableReason;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lorg/maplibre/compose/location/HeadingUnavailableReason;
@@ -63,6 +83,7 @@ public final class org/maplibre/compose/location/HeadingEvent$Unavailable : org/
 }
 
 public final class org/maplibre/compose/location/HeadingEvent$Update : org/maplibre/compose/location/HeadingEvent {
+	public static final field $stable I
 	public fun <init> (Lorg/maplibre/compose/location/HeadingMeasurement;)V
 	public final fun component1 ()Lorg/maplibre/compose/location/HeadingMeasurement;
 	public final fun copy (Lorg/maplibre/compose/location/HeadingMeasurement;)Lorg/maplibre/compose/location/HeadingEvent$Update;
@@ -74,6 +95,7 @@ public final class org/maplibre/compose/location/HeadingEvent$Update : org/mapli
 }
 
 public final class org/maplibre/compose/location/HeadingMeasurement {
+	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/location/HeadingMeasurement$Companion;
 	public synthetic fun <init> (DLorg/maplibre/compose/location/HeadingReference;Lkotlin/time/Instant;Lorg/maplibre/spatialk/units/Rotation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (DLorg/maplibre/compose/location/HeadingReference;Lkotlin/time/Instant;Lorg/maplibre/spatialk/units/Rotation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -93,6 +115,7 @@ public final class org/maplibre/compose/location/HeadingMeasurement {
 }
 
 public final synthetic class org/maplibre/compose/location/HeadingMeasurement$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingMeasurement$$serializer;
 	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
@@ -129,6 +152,7 @@ public final class org/maplibre/compose/location/HeadingReference$Companion {
 }
 
 public final class org/maplibre/compose/location/HeadingReference$MagneticNorth : org/maplibre/compose/location/HeadingReference {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingReference$MagneticNorth;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -136,6 +160,7 @@ public final class org/maplibre/compose/location/HeadingReference$MagneticNorth 
 }
 
 public final class org/maplibre/compose/location/HeadingReference$TrueNorth : org/maplibre/compose/location/HeadingReference {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingReference$TrueNorth;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -143,6 +168,7 @@ public final class org/maplibre/compose/location/HeadingReference$TrueNorth : or
 }
 
 public final class org/maplibre/compose/location/HeadingReference$TrueOrMagneticNorth : org/maplibre/compose/location/HeadingReference {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingReference$TrueOrMagneticNorth;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -150,6 +176,7 @@ public final class org/maplibre/compose/location/HeadingReference$TrueOrMagnetic
 }
 
 public final class org/maplibre/compose/location/HeadingRequest {
+	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/location/HeadingRequest$Companion;
 	public fun <init> (Lorg/maplibre/compose/location/HeadingRequest;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/location/HeadingRequest;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -161,6 +188,7 @@ public final class org/maplibre/compose/location/HeadingRequest {
 }
 
 public final class org/maplibre/compose/location/HeadingRequest$Builder {
+	public static final field $stable I
 	public final fun getMinimumInterval-UwyO8pc ()J
 	public final fun setMinimumInterval-LRDsOJo (J)V
 	public fun toString ()Ljava/lang/String;
@@ -170,10 +198,49 @@ public final class org/maplibre/compose/location/HeadingRequest$Companion {
 	public final fun getStandard ()Lorg/maplibre/compose/location/HeadingRequest;
 }
 
+public abstract interface class org/maplibre/compose/location/HeadingTrackingStatus {
+}
+
+public final class org/maplibre/compose/location/HeadingTrackingStatus$Starting : org/maplibre/compose/location/HeadingTrackingStatus {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingTrackingStatus$Starting;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/HeadingTrackingStatus$Stopped : org/maplibre/compose/location/HeadingTrackingStatus {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingTrackingStatus$Stopped;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/HeadingTrackingStatus$Tracking : org/maplibre/compose/location/HeadingTrackingStatus {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingTrackingStatus$Tracking;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/HeadingTrackingStatus$Unavailable : org/maplibre/compose/location/HeadingTrackingStatus {
+	public static final field $stable I
+	public final fun component1 ()Lorg/maplibre/compose/location/HeadingUnavailableReason;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getReason ()Lorg/maplibre/compose/location/HeadingUnavailableReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class org/maplibre/compose/location/HeadingUnavailableReason {
 }
 
 public final class org/maplibre/compose/location/HeadingUnavailableReason$Unreliable : org/maplibre/compose/location/HeadingUnavailableReason {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingUnavailableReason$Unreliable;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -181,6 +248,7 @@ public final class org/maplibre/compose/location/HeadingUnavailableReason$Unreli
 }
 
 public final class org/maplibre/compose/location/HeadingUnavailableReason$Unsupported : org/maplibre/compose/location/HeadingUnavailableReason {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/HeadingUnavailableReason$Unsupported;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -202,6 +270,7 @@ public abstract interface class org/maplibre/compose/location/LocationAccuracyAu
 }
 
 public final class org/maplibre/compose/location/LocationAccuracyAuthorization$Approximate : org/maplibre/compose/location/LocationAccuracyAuthorization {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationAccuracyAuthorization$Approximate;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -209,6 +278,7 @@ public final class org/maplibre/compose/location/LocationAccuracyAuthorization$A
 }
 
 public final class org/maplibre/compose/location/LocationAccuracyAuthorization$Precise : org/maplibre/compose/location/LocationAccuracyAuthorization {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationAccuracyAuthorization$Precise;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -219,6 +289,7 @@ public abstract interface class org/maplibre/compose/location/LocationBackendAva
 }
 
 public final class org/maplibre/compose/location/LocationBackendAvailability$Available : org/maplibre/compose/location/LocationBackendAvailability {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationBackendAvailability$Available;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -226,6 +297,7 @@ public final class org/maplibre/compose/location/LocationBackendAvailability$Ava
 }
 
 public final class org/maplibre/compose/location/LocationBackendAvailability$Misconfigured : org/maplibre/compose/location/LocationBackendAvailability {
+	public static final field $stable I
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -239,16 +311,35 @@ public final class org/maplibre/compose/location/LocationBackendAvailability$Mis
 }
 
 public final class org/maplibre/compose/location/LocationBackendAvailability$Unsupported : org/maplibre/compose/location/LocationBackendAvailability {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationBackendAvailability$Unsupported;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/maplibre/compose/location/LocationChange {
+	public static final field $stable I
+	public final fun component1 ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public final fun component2 ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public final fun component3 ()Lorg/maplibre/compose/location/HeadingMeasurement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrentHeading ()Lorg/maplibre/compose/location/HeadingMeasurement;
+	public final fun getCurrentLocation ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public final fun getPreviousLocation ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class org/maplibre/compose/location/LocationChangeHandler {
+	public abstract fun onLocationChange (Lorg/maplibre/compose/location/LocationChange;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class org/maplibre/compose/location/LocationEvent {
 }
 
 public final class org/maplibre/compose/location/LocationEvent$Unavailable : org/maplibre/compose/location/LocationEvent {
+	public static final field $stable I
 	public fun <init> (Lorg/maplibre/compose/location/LocationUnavailableReason;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/location/LocationUnavailableReason;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lorg/maplibre/compose/location/LocationUnavailableReason;
@@ -263,6 +354,7 @@ public final class org/maplibre/compose/location/LocationEvent$Unavailable : org
 }
 
 public final class org/maplibre/compose/location/LocationEvent$Update : org/maplibre/compose/location/LocationEvent {
+	public static final field $stable I
 	public fun <init> (Lorg/maplibre/compose/location/LocationMeasurement;Lkotlin/time/TimeMark;)V
 	public final fun component1 ()Lorg/maplibre/compose/location/LocationMeasurement;
 	public final fun component2 ()Lkotlin/time/TimeMark;
@@ -276,6 +368,7 @@ public final class org/maplibre/compose/location/LocationEvent$Update : org/mapl
 }
 
 public final class org/maplibre/compose/location/LocationMeasurement {
+	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/location/LocationMeasurement$Companion;
 	public synthetic fun <init> (Lorg/maplibre/spatialk/geojson/Position;Lkotlin/time/Instant;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Rotation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Lorg/maplibre/spatialk/geojson/Position;Lkotlin/time/Instant;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Rotation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -303,6 +396,7 @@ public final class org/maplibre/compose/location/LocationMeasurement {
 }
 
 public final synthetic class org/maplibre/compose/location/LocationMeasurement$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationMeasurement$$serializer;
 	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
@@ -326,6 +420,7 @@ public abstract interface class org/maplibre/compose/location/LocationPermission
 }
 
 public final class org/maplibre/compose/location/LocationPermission$Granted : org/maplibre/compose/location/LocationPermission {
+	public static final field $stable I
 	public fun <init> (Lorg/maplibre/compose/location/LocationAccuracyAuthorization;)V
 	public final fun component1 ()Lorg/maplibre/compose/location/LocationAccuracyAuthorization;
 	public final fun copy (Lorg/maplibre/compose/location/LocationAccuracyAuthorization;)Lorg/maplibre/compose/location/LocationPermission$Granted;
@@ -337,6 +432,7 @@ public final class org/maplibre/compose/location/LocationPermission$Granted : or
 }
 
 public final class org/maplibre/compose/location/LocationPermission$NotDetermined : org/maplibre/compose/location/LocationPermission {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationPermission$NotDetermined;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -344,6 +440,7 @@ public final class org/maplibre/compose/location/LocationPermission$NotDetermine
 }
 
 public final class org/maplibre/compose/location/LocationPermission$NotGranted : org/maplibre/compose/location/LocationPermission {
+	public static final field $stable I
 	public fun <init> (Ljava/lang/Boolean;Z)V
 	public synthetic fun <init> (Ljava/lang/Boolean;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Boolean;
@@ -376,7 +473,85 @@ public final class org/maplibre/compose/location/LocationProvider$DefaultImpls {
 	public static synthetic fun updates$default (Lorg/maplibre/compose/location/LocationProvider;Lorg/maplibre/compose/location/LocationRequest;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 }
 
+public final class org/maplibre/compose/location/LocationPuckInteractionsBuilder {
+	public static final field $stable I
+	public final fun getHitPadding-D9Ej5fM ()F
+	public final fun onClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun onDoubleClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun onLongClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
+	public final fun setHitPadding-0680j_4 (F)V
+}
+
+public final class org/maplibre/compose/location/LocationPuckLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getAccuracyRadiusTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBearingAccuracyTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBearingTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getLocationTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getStyle ()Lorg/maplibre/compose/location/LocationPuckStyle;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setAccuracyRadiusTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBearingAccuracyTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBearingTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setLocationTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setStyle (Lorg/maplibre/compose/location/LocationPuckStyle;)V
+}
+
+public final class org/maplibre/compose/location/LocationPuckPlugin : org/maplibre/compose/map/MapPlugin {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/location/LocationPuckPlugin;
+	public fun install (Lorg/maplibre/nativeffi/RegistryBuilderHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class org/maplibre/compose/location/LocationPuckStyle {
+	public static final field $stable I
+	public static final field Companion Lorg/maplibre/compose/location/LocationPuckStyle$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (FJFJFJFJFJJFJFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FJFJFJFJFJJFJFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-D9Ej5fM ()F
+	public final fun component10-0d7_KjU ()J
+	public final fun component11-0d7_KjU ()J
+	public final fun component12-D9Ej5fM ()F
+	public final fun component13-0d7_KjU ()J
+	public final fun component14 ()F
+	public final fun component15-D9Ej5fM ()F
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-D9Ej5fM ()F
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-D9Ej5fM ()F
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-D9Ej5fM ()F
+	public final fun component8-0d7_KjU ()J
+	public final fun component9-D9Ej5fM ()F
+	public final fun copy-ccXvd0M (FJFJFJFJFJJFJFF)Lorg/maplibre/compose/location/LocationPuckStyle;
+	public static synthetic fun copy-ccXvd0M$default (Lorg/maplibre/compose/location/LocationPuckStyle;FJFJFJFJFJJFJFFILjava/lang/Object;)Lorg/maplibre/compose/location/LocationPuckStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccuracyBorderColor-0d7_KjU ()J
+	public final fun getAccuracyBorderWidth-D9Ej5fM ()F
+	public final fun getAccuracyColor-0d7_KjU ()J
+	public final fun getBearingAccuracyColor-0d7_KjU ()J
+	public final fun getBearingAccuracyRadius-D9Ej5fM ()F
+	public final fun getBearingArrowColor-0d7_KjU ()J
+	public final fun getBearingRadius-D9Ej5fM ()F
+	public final fun getBorderColor-0d7_KjU ()J
+	public final fun getBorderWidth-D9Ej5fM ()F
+	public final fun getColor-0d7_KjU ()J
+	public final fun getPerspectiveCompensation ()F
+	public final fun getRadius-D9Ej5fM ()F
+	public final fun getShadowColor-0d7_KjU ()J
+	public final fun getShadowRadius-D9Ej5fM ()F
+	public final fun getTiltDisplacement-D9Ej5fM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/LocationPuckStyle$Companion {
+	public final fun getStandard ()Lorg/maplibre/compose/location/LocationPuckStyle;
+}
+
 public final class org/maplibre/compose/location/LocationRequest {
+	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/location/LocationRequest$Companion;
 	public fun <init> (Lorg/maplibre/compose/location/LocationRequest;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/location/LocationRequest;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -392,6 +567,7 @@ public final class org/maplibre/compose/location/LocationRequest {
 }
 
 public final class org/maplibre/compose/location/LocationRequest$Builder {
+	public static final field $stable I
 	public final fun getAccuracy ()Lorg/maplibre/compose/location/LocationAccuracy;
 	public final fun getMinimumDistance-_8uq4Z0 ()D
 	public final fun getMinimumInterval-UwyO8pc ()J
@@ -405,10 +581,73 @@ public final class org/maplibre/compose/location/LocationRequest$Companion {
 	public final fun getStandard ()Lorg/maplibre/compose/location/LocationRequest;
 }
 
+public final class org/maplibre/compose/location/LocationState {
+	public static final field $stable I
+	public final fun getAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
+	public final fun getHeadingStatus ()Lorg/maplibre/compose/location/HeadingTrackingStatus;
+	public final fun getLastHeading ()Lorg/maplibre/compose/location/HeadingMeasurement;
+	public final fun getLastLocation ()Lorg/maplibre/compose/location/LocationMeasurement;
+	public final fun getLastLocationMeasurementMark ()Lkotlin/time/TimeMark;
+	public final fun getPermission ()Lorg/maplibre/compose/location/LocationPermission;
+	public final fun getStatus ()Lorg/maplibre/compose/location/LocationTrackingStatus;
+	public final fun requestPermission ()V
+	public final fun retry ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/LocationStateKt {
+	public static final fun mostAccurateBearing (Lorg/maplibre/compose/location/LocationState;)Lorg/maplibre/spatialk/units/Bearing;
+	public static final fun mostAccurateBearingAccuracy (Lorg/maplibre/compose/location/LocationState;)Lorg/maplibre/spatialk/units/Rotation;
+	public static final fun rememberLocationState (Lorg/maplibre/compose/location/LocationProvider;Lorg/maplibre/compose/location/LocationRequest;Lorg/maplibre/compose/location/HeadingProvider;Lorg/maplibre/compose/location/HeadingRequest;ZLandroidx/lifecycle/LifecycleOwner;Landroidx/lifecycle/Lifecycle$State;Landroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/location/LocationState;
+}
+
+public final class org/maplibre/compose/location/LocationTrackingEffectKt {
+	public static final fun LocationTrackingEffect (Lorg/maplibre/compose/location/LocationState;ZZLorg/maplibre/compose/location/LocationChangeHandler;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class org/maplibre/compose/location/LocationTrackingStatus {
+}
+
+public final class org/maplibre/compose/location/LocationTrackingStatus$Starting : org/maplibre/compose/location/LocationTrackingStatus {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/location/LocationTrackingStatus$Starting;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/LocationTrackingStatus$Stopped : org/maplibre/compose/location/LocationTrackingStatus {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/location/LocationTrackingStatus$Stopped;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/LocationTrackingStatus$Tracking : org/maplibre/compose/location/LocationTrackingStatus {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/location/LocationTrackingStatus$Tracking;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/LocationTrackingStatus$Unavailable : org/maplibre/compose/location/LocationTrackingStatus {
+	public static final field $stable I
+	public final fun component1 ()Lorg/maplibre/compose/location/LocationUnavailableReason;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getReason ()Lorg/maplibre/compose/location/LocationUnavailableReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class org/maplibre/compose/location/LocationUnavailableReason {
 }
 
 public final class org/maplibre/compose/location/LocationUnavailableReason$PermissionDenied : org/maplibre/compose/location/LocationUnavailableReason {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationUnavailableReason$PermissionDenied;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -416,6 +655,7 @@ public final class org/maplibre/compose/location/LocationUnavailableReason$Permi
 }
 
 public final class org/maplibre/compose/location/LocationUnavailableReason$ServicesDisabled : org/maplibre/compose/location/LocationUnavailableReason {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationUnavailableReason$ServicesDisabled;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -423,6 +663,7 @@ public final class org/maplibre/compose/location/LocationUnavailableReason$Servi
 }
 
 public final class org/maplibre/compose/location/LocationUnavailableReason$TemporarilyUnavailable : org/maplibre/compose/location/LocationUnavailableReason {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationUnavailableReason$TemporarilyUnavailable;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
@@ -430,13 +671,21 @@ public final class org/maplibre/compose/location/LocationUnavailableReason$Tempo
 }
 
 public final class org/maplibre/compose/location/LocationUnavailableReason$Unsupported : org/maplibre/compose/location/LocationUnavailableReason {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationUnavailableReason$Unsupported;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/maplibre/compose/location/RememberDefaults_androidKt {
+	public static final fun rememberDefaultHeadingProvider (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/location/HeadingProvider;
+	public static final fun rememberDefaultLocationProvider (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/location/LocationProvider;
+	public static final fun rememberSystemSettingsLauncher (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/location/SystemSettingsLauncher;
+}
+
 public final class org/maplibre/compose/location/SystemSettingsLauncher {
+	public static final field $stable I
 	public fun <init> (Landroid/content/Context;)V
 	public final fun getCanOpenApplicationSettings ()Z
 	public final fun getCanOpenLocationServicesSettings ()Z
@@ -446,6 +695,7 @@ public final class org/maplibre/compose/location/SystemSettingsLauncher {
 }
 
 public final class org/maplibre/compose/location/UnsupportedLocationProvider : org/maplibre/compose/location/LocationProvider {
+	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/UnsupportedLocationProvider;
 	public fun close ()V
 	public fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
@@ -453,5 +703,10 @@ public final class org/maplibre/compose/location/UnsupportedLocationProvider : o
 	public fun getPermission ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun requestPermission ()V
 	public fun updates (Lorg/maplibre/compose/location/LocationRequest;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class org/maplibre/compose/location/UpdateCameraKt {
+	public static final fun updateCamera (Lorg/maplibre/compose/location/LocationChange;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun updateCamera$default (Lorg/maplibre/compose/location/LocationChange;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 

@@ -4,11 +4,11 @@ package org.maplibre.compose.map.internal.desktop.skiko
 
 import java.awt.Window
 import org.jetbrains.skia.DirectContext
-import org.maplibre.compose.location.XdgPortalWindow
 import org.maplibre.compose.map.DesktopDirect3d12GpuContext
 import org.maplibre.compose.map.DesktopMapPresentationHost
 import org.maplibre.compose.map.DesktopMetalGpuContext
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
+import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.compose.map.internal.desktop.skiko.SkikoReflection.getField
 import org.maplibre.compose.map.internal.desktop.skiko.SkikoReflection.staticInvoke
 import org.maplibre.nativeffi.NativePointer

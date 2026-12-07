@@ -108,6 +108,7 @@ internal actual fun createMapFixture(extent: MapExtent): MapFixture =
 
 internal actual suspend fun withTestMapRuntime(
   provider: MapResourceProvider?,
+  plugins: List<org.maplibre.compose.map.MapPlugin>,
   block: suspend (MapRuntime) -> Unit,
 ) {
   FfiTestPlatform.initialize()
@@ -119,6 +120,7 @@ internal actual suspend fun withTestMapRuntime(
         maximumCacheSizeBytes = null,
         resourceProvider = provider,
         mainDispatcher = TestMapMain.dispatcher,
+        plugins = plugins,
       ),
     )
   try {

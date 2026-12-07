@@ -3,7 +3,6 @@
 package org.maplibre.compose.map
 
 import org.maplibre.compose.internal.rethrowIfFatal
-import org.maplibre.compose.location.XdgPortalWindow
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.MapHost
 import org.maplibre.compose.map.internal.MapHostFactory

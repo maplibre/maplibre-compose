@@ -1,5 +1,7 @@
 package org.maplibre.compose.layer
 
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.interaction.FeatureInteractionsBuilder
@@ -16,7 +18,11 @@ public annotation class MapLayerDsl
  * Omitted properties keep their defaults, and reading a property returns its current value.
  */
 @MapLayerDsl
-public abstract class LayerBuilder internal constructor() {
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Shared base builder for built-in and plugin layer builders.",
+)
+public abstract class LayerBuilder protected constructor() {
   /**
    * The minimum zoom level for the layer. At zoom levels less than this, the layer will be hidden.
    * A value in the range of `[0..24]`.
