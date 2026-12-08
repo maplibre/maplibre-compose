@@ -183,7 +183,7 @@ class DesktopMapPresentationHostBridgeLifecycleTest {
       )
     for ((required, create) in factories) {
       if (required == HostOperatingSystem.current()) {
-        create()
+        val _ = create()
       } else {
         assertFailsWith<IllegalStateException> { create() }
       }

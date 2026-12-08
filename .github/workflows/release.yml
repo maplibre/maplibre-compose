@@ -59,7 +59,9 @@ jobs:
     needs:
       - publish-maven
     timeout-minutes: 30
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Dokka needs macOS to resolve Apple native source sets cleanly while
+    # kotlin.native.enableKlibsCrossCompilation=false.
+    runs-on: blacksmith-6vcpu-macos-26
     permissions:
       # A job-level block replaces the workflow-level one, so checkout needs this.
       contents: read
@@ -69,7 +71,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy-pages.outputs.page_url }}
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1.8.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # .mise/bin/version-args reads the release tag off the checkout.
           fetch-depth: 0

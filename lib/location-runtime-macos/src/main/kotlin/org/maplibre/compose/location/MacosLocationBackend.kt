@@ -319,7 +319,7 @@ internal constructor(private val client: CoreLocationClient) : AutoCloseable {
     }
 
   init {
-    runCatching { refreshPermission() }
+    val _ = runCatching { refreshPermission() }
   }
 
   internal fun refreshPermission(): LocationPermission = onLocationThread {

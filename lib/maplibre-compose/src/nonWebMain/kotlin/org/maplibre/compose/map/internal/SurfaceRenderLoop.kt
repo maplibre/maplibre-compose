@@ -244,12 +244,12 @@ internal abstract class SurfaceRenderLoop<S : Any>(
    * frame before reaching it. Safe to call from any thread.
    */
   protected fun holdFramesForTeardown() {
-    queuedTeardowns.fetchAndAdd(1)
+    val _ = queuedTeardowns.fetchAndAdd(1)
   }
 
   /** Ends one [holdFramesForTeardown]. Called by the queued teardown on the render thread. */
   protected fun resumeFramesAfterTeardown() {
-    queuedTeardowns.fetchAndAdd(-1)
+    val _ = queuedTeardowns.fetchAndAdd(-1)
   }
 
   protected fun checkRenderThread() {

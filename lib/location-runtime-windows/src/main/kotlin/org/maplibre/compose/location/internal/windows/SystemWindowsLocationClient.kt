@@ -151,7 +151,9 @@ internal class SystemWindowsLocationClient : WindowsLocationClient {
   @Synchronized
   override fun close() {
     if (closed.get()) return
-    sessions.toList().forEach { runCatching(it::close) }
+    sessions.toList().forEach {
+      val _ = runCatching(it::close)
+    }
     closed.set(true)
     executor.shutdown()
   }
@@ -326,12 +328,12 @@ private constructor(
         )
       } catch (error: Throwable) {
         if (statusToken != null) {
-          runCatching {
+          val _ = runCatching {
             removeEventHandler(geolocator.value, GeolocatorRemoveStatusChanged, statusToken)
           }
         }
         if (positionToken != null) {
-          runCatching {
+          val _ = runCatching {
             removeEventHandler(geolocator.value, GeolocatorRemovePositionChanged, positionToken)
           }
         }

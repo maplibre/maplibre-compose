@@ -611,7 +611,7 @@ class LinuxOpenGlInteropTest {
 
     override fun close() {
       if (display == EGL_NO_DISPLAY) return
-      runCatching {
+      val _ = runCatching {
         withCurrent {
           if (::destination.isInitialized) destination.close()
           if (::directContext.isInitialized) directContext.close()

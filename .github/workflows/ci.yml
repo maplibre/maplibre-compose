@@ -93,7 +93,9 @@ jobs:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.jobs), 'docs')
     timeout-minutes: 30
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Dokka needs macOS to resolve Apple native source sets cleanly while
+    # kotlin.native.enableKlibsCrossCompilation=false.
+    runs-on: blacksmith-6vcpu-macos-26
     environment:
       name: cloudflare-pages
       url: ${{ steps.deploy-cloudflare.outputs.pages-deployment-alias-url }}
@@ -107,7 +109,7 @@ jobs:
           && github.event.inputs.secrets != 'false')
         }}
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1.8.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false

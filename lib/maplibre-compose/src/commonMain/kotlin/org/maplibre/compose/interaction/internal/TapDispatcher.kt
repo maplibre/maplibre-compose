@@ -50,7 +50,9 @@ internal class TapDispatcher(
             // A callback that consumes the click stops the feature click handlers.
             val callback = dispatch.family.callback(currentOptions().callbacks)
             val consumed = callback?.onClick(dispatch.event)?.consumed == true
-            if (!consumed && dispatch.path.isValid()) dispatch.path.deliver(dispatch.event)
+            if (!consumed && dispatch.path.isValid()) {
+              val _ = dispatch.path.deliver(dispatch.event)
+            }
           } catch (cancelled: CancellationException) {
             // A lease-bound query can be cancelled without cancelling this attached input node.
             // Drop that dispatch.

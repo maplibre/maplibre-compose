@@ -75,7 +75,7 @@ internal class WebMapSurface(
     if (closed) return
     val previous = this.renderer
     if (previous != null && previous !== renderer) {
-      runCatching { previous.onSurfaceLost(this) }
+      val _ = runCatching { previous.onSurfaceLost(this) }
     }
     this.renderer = renderer
     renderer.onSurfaceAvailable(this)
@@ -86,7 +86,7 @@ internal class WebMapSurface(
   fun disconnect(renderer: MapRenderer) {
     if (this.renderer !== renderer) return
     this.renderer = null
-    runCatching { renderer.onSurfaceLost(this) }
+    val _ = runCatching { renderer.onSurfaceLost(this) }
   }
 
   fun attach(container: HTMLElement) {
@@ -206,7 +206,7 @@ internal class WebMapSurface(
     val current = renderer
     renderer = null
     host = null
-    runCatching { current?.onSurfaceLost(this) }
+    val _ = runCatching { current?.onSurfaceLost(this) }
     element.remove()
   }
 }

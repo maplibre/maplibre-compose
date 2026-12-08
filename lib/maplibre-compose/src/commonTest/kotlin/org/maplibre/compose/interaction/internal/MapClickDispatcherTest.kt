@@ -54,7 +54,7 @@ class MapClickDispatcherTest {
           val path = checkNotNull(fixture.dispatcher.capture(family))
           // The engine moves "back" to the top before the click is delivered.
           fixture.target.layers = listOf("front", "back")
-          path.deliver(fixture.sample.toClickEvent())
+          val _ = path.deliver(fixture.sample.toClickEvent())
           assertEquals(listOf("back"), delivered, family.name)
         }
       }
@@ -286,7 +286,7 @@ class MapClickDispatcherTest {
   @Test
   fun unhandled_click_can_consume_without_any_layer_subscribers() = runTest {
     Fixture().use { fixture ->
-      fixture.dispatcher.capture(TapFamily.DoubleTap)!!.deliver(fixture.event)
+      val _ = fixture.dispatcher.capture(TapFamily.DoubleTap)!!.deliver(fixture.event)
       var unhandled = 0
       fixture.configure(
         MapInteractions {
@@ -363,7 +363,7 @@ class MapClickDispatcherTest {
         }
       fixture.revision.value = StyleSnapshot(emptyList(), listOf(back, front), emptyList())
 
-      fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
+      val _ = fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
 
       assertEquals(
         listOf(setOf(FeatureQuery("front", 5.dp), FeatureQuery("back", 0.dp))),
@@ -425,7 +425,7 @@ class MapClickDispatcherTest {
           }
         },
       )
-      fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
+      val _ = fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
       assertEquals(listOf("group", "front", "layer", "back", "unhandled"), calls)
       assertEquals(
         listOf(setOf(FeatureQuery("front", 0.dp), FeatureQuery("back", 0.dp))),
@@ -486,7 +486,7 @@ class MapClickDispatcherTest {
           }
         },
       )
-      fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
+      val _ = fixture.dispatcher.capture(TapFamily.Tap)!!.deliver(fixture.event)
       assertEquals("group", selected)
     }
   }

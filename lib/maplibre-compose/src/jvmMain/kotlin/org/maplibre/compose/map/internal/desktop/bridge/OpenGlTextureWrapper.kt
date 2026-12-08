@@ -49,7 +49,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
         deleteFramebuffer(framebuffer)
       }
     } catch (error: RuntimeException) {
-      runCatching { deleteFramebuffer(framebuffer) }
+      val _ = runCatching { deleteFramebuffer(framebuffer) }
       throw error
     }
   }
@@ -93,7 +93,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
         }
         return next
       } catch (error: RuntimeException) {
-        runCatching { glDeleteFramebuffers(next) }
+        val _ = runCatching { glDeleteFramebuffers(next) }
         throw error
       } finally {
         glBindFramebuffer(GL_FRAMEBUFFER, previous)
@@ -134,7 +134,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
         }
         return next
       } catch (error: RuntimeException) {
-        runCatching { AngleGl.deleteFramebuffers(next) }
+        val _ = runCatching { AngleGl.deleteFramebuffers(next) }
         throw error
       } finally {
         AngleGl.bindFramebuffer(GL_FRAMEBUFFER, previous)

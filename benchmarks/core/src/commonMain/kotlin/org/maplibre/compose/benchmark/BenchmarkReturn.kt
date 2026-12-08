@@ -75,7 +75,9 @@ suspend fun runMapReturnBenchmark(
       delay(500)
       printRunHeader(config, viewport, startup)
       host.status("Measuring returns")
-      repeat(2) { nextFrame() }
+      repeat(2) {
+        val _ = nextFrame()
+      }
       start()
       val clock = BenchmarkWorkload(config.durationMs, nextFrame, timeSource)
       clock.completionSignal = "map-settled"
@@ -89,13 +91,15 @@ suspend fun runMapReturnBenchmark(
               cover(progress)
             } while (progress < 1.0)
           }
-          create(recorder)
+          val _ = create(recorder)
           clock.submitted(completionMs = started.elapsedNow().inWholeNanoseconds / 1e6)
         }
         // Keep the map visible briefly, then dispose it behind the panel.
         delay(200)
         cover(0.0)
-        repeat(2) { nextFrame() }
+        repeat(2) {
+          val _ = nextFrame()
+        }
         dispose(clock)
         delay(500)
       }

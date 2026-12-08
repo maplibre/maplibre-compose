@@ -363,7 +363,11 @@ class MapCompositionTest {
             overlay = {
               val identity = remember { Any() }
               overlayIdentity = identity
-              DisposableEffect(Unit) { onDispose { disposed.incrementAndFetch() } }
+              DisposableEffect(Unit) {
+                onDispose {
+                  val _ = disposed.incrementAndFetch()
+                }
+              }
             },
           )
         }
@@ -1092,7 +1096,11 @@ class MapCompositionTest {
   ) = runFfiComposeUiTest {
     val errors = RecordingList<String>()
     val frames = AtomicInt(0)
-    setFfiTestMapContent(runtimeOptions) { content(errors) { frames.incrementAndFetch() } }
+    setFfiTestMapContent(runtimeOptions) {
+      content(errors) {
+        val _ = frames.incrementAndFetch()
+      }
+    }
     waitUntil(timeoutMillis = RenderTimeoutMillis) { frames.load() > 0 || errors.isNotEmpty() }
     assertTrue(errors.isEmpty(), "The composition reported errors: $errors")
     body(errors)

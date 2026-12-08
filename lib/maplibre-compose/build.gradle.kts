@@ -330,3 +330,11 @@ tasks.named("prepareWebpackBundleForKotlinJsTests") {
 }
 
 configureBrowserTestBundle()
+
+dokka {
+  dokkaSourceSets {
+    // AGP's KMP Android target has no shared metadata compilation with jvmMain, so Dokka gets no
+    // compile classpath for androidJvmMain on its own.
+    named("androidJvmMain") { classpath.from(named("jvmMain").map { it.classpath }) }
+  }
+}

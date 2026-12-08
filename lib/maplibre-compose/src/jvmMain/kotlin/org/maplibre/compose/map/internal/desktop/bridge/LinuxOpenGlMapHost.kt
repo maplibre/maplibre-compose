@@ -345,7 +345,7 @@ private constructor(
 
   override fun close() {
     if (texture.isEmpty) return
-    runCatching {
+    val _ = runCatching {
       ensureCapabilities()
       texture.delete()
     }
@@ -362,5 +362,7 @@ private constructor(
 }
 
 internal fun closeFd(fd: Int) {
-  if (fd >= 0) runCatching { UNISTD.close(null, fd) }
+  if (fd >= 0) {
+    val _ = runCatching { UNISTD.close(null, fd) }
+  }
 }

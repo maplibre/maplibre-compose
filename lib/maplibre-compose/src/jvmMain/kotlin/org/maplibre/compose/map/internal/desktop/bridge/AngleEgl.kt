@@ -183,16 +183,18 @@ internal object AngleEgl {
       } catch (error: Throwable) {
         rethrowIfFatal(error)
         if (imageBound) {
-          runCatching {
+          val _ = runCatching {
             invokeInt(eglReleaseTexImage, address(display), address(pbuffer), EGL_BACK_BUFFER)
           }
         }
-        if (textureName != 0) runCatching { AngleGl.deleteTextures(textureName) }
+        if (textureName != 0) {
+          val _ = runCatching { AngleGl.deleteTextures(textureName) }
+        }
         runCatching { restoreCurrent(display, hostDraw, hostRead, context) }
           .exceptionOrNull()
           ?.takeUnless { it === error }
           ?.let(error::addSuppressed)
-        runCatching { invokeInt(eglDestroySurface, address(display), address(pbuffer)) }
+        val _ = runCatching { invokeInt(eglDestroySurface, address(display), address(pbuffer)) }
         throw error
       }
     }
@@ -200,7 +202,7 @@ internal object AngleEgl {
 
   fun release(bound: AngleBoundD3dTexture) {
     if (bound.display != 0L && bound.pbuffer != 0L) {
-      runCatching {
+      val _ = runCatching {
         invokeInt(
           eglReleaseTexImage,
           address(bound.display),
@@ -208,10 +210,12 @@ internal object AngleEgl {
           EGL_BACK_BUFFER,
         )
       }
-      runCatching { invokeInt(eglDestroySurface, address(bound.display), address(bound.pbuffer)) }
+      val _ = runCatching {
+        invokeInt(eglDestroySurface, address(bound.display), address(bound.pbuffer))
+      }
     }
     if (bound.textureName != 0 && AngleGl.isUsable()) {
-      runCatching { AngleGl.deleteTextures(bound.textureName) }
+      val _ = runCatching { AngleGl.deleteTextures(bound.textureName) }
     }
   }
 

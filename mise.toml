@@ -251,7 +251,9 @@ run = "demo-app/macos/build/MapLibreCompose.app/Contents/MacOS/MapLibreCompose"
 [tasks."test:js"]
 description = "Run Kotlin/JS tests in Chromium, Firefox, and WebKit."
 run = '''
-./gradlew kotlinInstallPlaywrightBrowsers
+./gradlew :lib:maplibre-compose:kotlinInstallPlaywrightChromium \
+  :lib:maplibre-compose:kotlinInstallPlaywrightFirefox \
+  :lib:maplibre-compose:kotlinInstallPlaywrightWebkit
 node --input-type=module <<'JS'
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -278,7 +280,7 @@ fi
 description = "Run Kotlin/Wasm browser tests in Chromium."
 # Kotlin's Playwright test DSL does not support Wasm yet. Karma uses its installed Chromium.
 run = '''
-./gradlew kotlinInstallPlaywrightBrowsers
+./gradlew :lib:maplibre-compose:kotlinInstallPlaywrightChromium
 if [[ "$(uname -s)" == Linux ]]; then
   node build/js/node_modules/playwright/cli.js install-deps chromium
 fi

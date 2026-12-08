@@ -97,7 +97,9 @@ internal class WindowsAngleMapHost(
       presenter.abandonAll()
       closing.forEach(WindowsOpenGlSharedRing::abandonImported)
     }
-    closing.forEach { runCatching(it::closeInterop) }
+    closing.forEach {
+      val _ = runCatching(it::closeInterop)
+    }
   }
 
   override fun closeProducers() {

@@ -532,7 +532,7 @@ private constructor(
       return try {
         BridgeMapFixture(driver, cacheFile, initialExtent, resourceConfig, runtime, present)
       } catch (error: Throwable) {
-        runCatching { driver.close() }
+        val _ = runCatching { driver.close() }
         if (runtime == null) FfiTestPlatform.deleteCacheFile(cacheFile)
         throw error
       }

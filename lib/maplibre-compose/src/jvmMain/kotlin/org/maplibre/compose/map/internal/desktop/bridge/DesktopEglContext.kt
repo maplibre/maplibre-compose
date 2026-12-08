@@ -87,7 +87,7 @@ internal class DesktopEglContext private constructor(private val requiredDeviceU
   }
 
   override fun close() {
-    runCatching { waitIdle() }
+    val _ = runCatching { waitIdle() }
     if (glCapabilities != null) GL.setCapabilities(null)
     if (display != EGL_NO_DISPLAY) {
       eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)

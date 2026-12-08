@@ -212,7 +212,7 @@ internal class WrappedRenderTarget(
 ) {
   fun close() {
     renderTarget.close()
-    runCatching(release)
+    val _ = runCatching(release)
   }
 
   /** Closes the Skia object but not what [release] would free, which a lost context took along. */

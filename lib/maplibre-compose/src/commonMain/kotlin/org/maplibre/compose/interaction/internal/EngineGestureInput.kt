@@ -343,7 +343,7 @@ internal class EngineGestureInput(
 
   /** The map recognized a drag or a tap: it takes focus, and engages for keys. */
   private fun accept() {
-    runCatching { focusRequester.requestFocus() }
+    val _ = runCatching { focusRequester.requestFocus() }
     focus.engage(byKey = false)
   }
 

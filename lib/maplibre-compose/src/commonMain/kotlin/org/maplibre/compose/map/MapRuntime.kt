@@ -185,7 +185,7 @@ internal constructor(
   internal val engineRuntime: EngineRuntime
     get() = checkNotNull(engineRuntimeOrNull) { "This MapRuntime has no MapLibre runtime" }
 
-  /** The storage from [createOfflineStorage], or null where the runtime has none. */
+  /** The storage from `createOfflineStorage`, or null where the runtime has none. */
   internal val boundOfflineStorage: AutoCloseable? = createOfflineStorage?.invoke(::requireOpen)
 
   /**

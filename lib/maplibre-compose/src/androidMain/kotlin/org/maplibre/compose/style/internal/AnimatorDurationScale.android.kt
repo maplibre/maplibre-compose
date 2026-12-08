@@ -15,7 +15,7 @@ import org.maplibre.compose.map.internal.AndroidContextProvider
  */
 internal actual val systemAnimatorDurationScaleState: State<Float> by lazy {
   val state = mutableFloatStateOf(readAnimatorDurationScale())
-  runCatching {
+  val _ = runCatching {
     val observer =
       object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {

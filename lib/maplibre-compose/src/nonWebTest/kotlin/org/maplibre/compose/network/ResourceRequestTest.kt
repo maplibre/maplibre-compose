@@ -539,7 +539,7 @@ class ResourceRequestTest {
 
     override fun close() {
       cancelCallback.store(null)
-      closeCount.incrementAndFetch()
+      val _ = closeCount.incrementAndFetch()
       closed.complete(Unit)
     }
 
