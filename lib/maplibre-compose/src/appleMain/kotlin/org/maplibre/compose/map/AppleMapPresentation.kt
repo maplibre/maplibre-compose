@@ -132,6 +132,12 @@ internal constructor(
    * Whether rendering is enabled. Style composition continues while inactive. An inactive
    * presentation lets go of its layer but keeps its renderer and tiles, so the map shows again
    * without reloading when it becomes active.
+   *
+   * On iOS, the map also stops rendering on its own while the scene that shows its layer is
+   * inactive, because iOS doesn't let an app in the background use the GPU. It stops when the scene
+   * is about to resign active, and renders again once the scene is active and this property is
+   * true. A layer whose window has no scene, or that isn't a view's layer, follows the app's
+   * activation instead. This property keeps the value that the host set.
    */
   public var isActive: Boolean
     get() = active

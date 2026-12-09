@@ -15,7 +15,12 @@ import org.maplibre.compose.map.internal.appleFramePacingView
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.NativePointer
 import platform.CoreGraphics.CGRectMake
+import platform.Foundation.NSNotificationCenter
 import platform.QuartzCore.CAMetalLayer
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationWillResignActiveNotification
+import platform.UIKit.UISceneDidActivateNotification
+import platform.UIKit.UISceneWillDeactivateNotification
 import platform.UIKit.UIView
 import platform.UIKit.UIWindow
 
@@ -91,6 +96,44 @@ class MaplibreMapViewTest {
   }
 
   @Test
+  fun an_inactive_scene_stops_its_map_at_once_until_it_and_the_host_are_both_active() =
+    withFixture { f ->
+      val presentation = f.present()
+      val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
+      val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
+      try {
+        window.addSubview(view)
+        view.layoutIfNeeded()
+        val scene = assertNotNull(window.windowScene)
+        val otherScene = Any()
+        assertPausesWhileInactive(
+          f,
+          presentation,
+          deactivate = { post(UISceneWillDeactivateNotification, scene) },
+          activate = {
+            post(UISceneDidActivateNotification, scene)
+            // Another scene leaves the map alone.
+            post(UISceneWillDeactivateNotification, otherScene)
+          },
+        )
+      } finally {
+        view.removeFromSuperview()
+      }
+    }
+
+  @Test
+  fun a_layer_without_a_view_follows_the_app_activation() = withFixture { f ->
+    val presentation = f.present()
+    presentation.attachLayer(CAMetalLayer(), 160, 120, 1f)
+    assertPausesWhileInactive(
+      f,
+      presentation,
+      deactivate = { post(UIApplicationWillResignActiveNotification, null) },
+      activate = { post(UIApplicationDidBecomeActiveNotification, null) },
+    )
+  }
+
+  @Test
   fun frame_pacing_resolves_a_uiview_only_while_it_is_in_a_window() {
     val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
     val view = UIView(frame = CGRectMake(0.0, 0.0, 160.0, 120.0))
@@ -108,4 +151,67 @@ class MaplibreMapViewTest {
       view.removeFromSuperview()
     }
   }
+}
+
+private fun post(name: String?, sender: Any?) =
+  NSNotificationCenter.defaultCenter.postNotificationName(name, sender)
+
+/**
+ * Checks that [deactivate] stops [presentation]'s rendering before it returns, and that the map
+ * renders again only once [activate] has run and the host is active, in either order. Then checks
+ * that a closed presentation ignores both.
+ */
+private fun assertPausesWhileInactive(
+  f: AppleFixture,
+  presentation: AppleMapPresentation,
+  deactivate: () -> Unit,
+  activate: () -> Unit,
+) {
+  fun native() =
+    (f.state.currentMapAttachment?.session)?.presentation as? NonWebPresentationController
+  // Runs the main queue past the work queued so far, and past the frames that work queued.
+  fun settle() =
+    repeat(2) {
+      var reached = false
+      postAppleMain { reached = true }
+      f.await("the main queue") { reached }
+    }
+  f.await("the first render session") { native()?.attachCount == 1 }
+  val native = assertNotNull(native())
+
+  // The session lets go of its layer before the notification returns.
+  deactivate()
+  assertEquals(1, native.releaseCount)
+  activate()
+  f.await("the active map to take its layer back") { native.retargetCount == 1 }
+
+  // The host stops first, as Compose does at ON_STOP, and starts before the scene is active.
+  presentation.isActive = false
+  f.await("the inactive host's map to let go of its layer") { native.releaseCount == 2 }
+  deactivate()
+  presentation.isActive = true
+  settle()
+  assertEquals(1, native.retargetCount, "a map should not render while its scene is inactive")
+  activate()
+  f.await("the map to take its layer back") { native.retargetCount == 2 }
+  assertEquals(2, native.releaseCount)
+
+  // The scene becomes active before the host starts again.
+  deactivate()
+  assertEquals(3, native.releaseCount)
+  presentation.isActive = false
+  activate()
+  settle()
+  assertEquals(2, native.retargetCount, "a map should not render while its host is inactive")
+  presentation.isActive = true
+  f.await("the map to take its layer back") { native.retargetCount == 3 }
+
+  // A closed presentation stops observing.
+  deactivate()
+  presentation.close()
+  activate()
+  settle()
+  assertEquals(3, native.retargetCount)
+  assertEquals(1, native.attachCount, "the map should have kept its one render session")
+  assertNull(presentation.failure)
 }
