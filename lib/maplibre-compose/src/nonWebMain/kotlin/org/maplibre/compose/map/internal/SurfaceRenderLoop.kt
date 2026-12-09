@@ -143,6 +143,23 @@ internal abstract class SurfaceRenderLoop<S : Any>(
     }
   }
 
+  /**
+   * Asks the render session to free memory it can rebuild, such as caches, when the platform warns
+   * of memory pressure. Safe to call from any thread. Ignored without a render session, and once
+   * closed or failed. A failure is logged and leaves the map rendering.
+   */
+  fun reduceMemoryUse() {
+    enqueueRenderer {
+      if (closed || terminalFailure || !rendererAttached) return@enqueueRenderer
+      try {
+        renderer.reduceMemoryUse(this)
+      } catch (error: Throwable) {
+        rethrowIfFatal(error)
+        MapLog.w(error) { "The $platformName map could not reduce its memory use" }
+      }
+    }
+  }
+
   override fun requestFrame() {
     if (isRenderThread()) {
       requestFrameOnRenderThread()

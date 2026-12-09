@@ -50,7 +50,8 @@ import platform.darwin.dispatch_get_main_queue
  * On iOS, use `MaplibreMapView` to host this presentation in UIKit; it supplies the layer, size,
  * and display scale. Custom layer hosts on iOS and macOS use [attachLayer]. Rendering runs while
  * [isActive] is true. The host must update activation from its own scene lifecycle and [close] when
- * it no longer needs the map.
+ * it no longer needs the map. On iOS, the presentation frees renderer memory that it can rebuild,
+ * such as caches, when the app receives a memory warning, resigns active, or enters the background.
  *
  * One presentation or [MaplibreMap] presents a state at a time. Closing the presentation disposes
  * style effects but keeps the state and its camera. Closing the state closes the presentation.
