@@ -50,6 +50,9 @@ internal abstract class MapPresentationController(
 
   abstract fun releaseTarget(session: MapHostSession)
 
+  /** Asks the attached renderer to free rebuildable memory without waiting on the host thread. */
+  open fun reduceMemoryUse(session: MapHostSession) {}
+
   abstract fun requestRender(force: Boolean = false)
 
   /** Whether the attached render target has drawn a frame and is ready for rendered queries. */

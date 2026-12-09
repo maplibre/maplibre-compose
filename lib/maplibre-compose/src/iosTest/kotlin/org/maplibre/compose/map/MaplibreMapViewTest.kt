@@ -18,6 +18,8 @@ import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSNotificationCenter
 import platform.QuartzCore.CAMetalLayer
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
+import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
 import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UISceneDidActivateNotification
 import platform.UIKit.UISceneWillDeactivateNotification
@@ -132,6 +134,47 @@ class MaplibreMapViewTest {
       activate = { post(UIApplicationDidBecomeActiveNotification, null) },
     )
   }
+
+  @Test
+  fun app_notifications_reduce_renderer_memory_even_after_the_layer_is_released() =
+    withFixture { f ->
+      val presentation = f.present()
+      val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
+      val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
+      fun native() =
+        f.state.currentMapAttachment?.session?.presentation as? NonWebPresentationController
+      try {
+        window.addSubview(view)
+        view.layoutIfNeeded()
+        f.await("the first render session") { native()?.attachCount == 1 }
+        val native = assertNotNull(native())
+
+        post(UIApplicationDidReceiveMemoryWarningNotification, null)
+        f.await("memory reduction while active") { native.memoryReductionCount == 1 }
+
+        post(UISceneWillDeactivateNotification, assertNotNull(window.windowScene))
+        assertEquals(1, native.releaseCount)
+        post(UIApplicationWillResignActiveNotification, null)
+        f.await("memory reduction on resigning active") { native.memoryReductionCount == 2 }
+        post(UIApplicationDidEnterBackgroundNotification, null)
+        f.await("memory reduction on entering the background") { native.memoryReductionCount == 3 }
+
+        view.removeFromSuperview()
+        post(UIApplicationDidReceiveMemoryWarningNotification, null)
+        f.await("memory reduction without a view") { native.memoryReductionCount == 4 }
+
+        presentation.close()
+        post(UIApplicationDidReceiveMemoryWarningNotification, null)
+        var settled = false
+        postAppleMain { settled = true }
+        f.await("the main queue") { settled }
+        assertEquals(4, native.memoryReductionCount)
+        assertEquals(1, native.attachCount)
+        assertNull(presentation.failure)
+      } finally {
+        view.removeFromSuperview()
+      }
+    }
 
   @Test
   fun frame_pacing_resolves_a_uiview_only_while_it_is_in_a_window() {
