@@ -28,7 +28,8 @@ import platform.QuartzCore.CAMetalLayer
  *
  * The render session outlives its layer: when the layer goes away or the host becomes inactive, the
  * session only releases its target, and the next layer becomes its new target, so the map keeps its
- * renderer and tiles.
+ * renderer and tiles. When the app should give memory back, as [observeAppMemoryPressure] reports,
+ * the session frees what it can rebuild.
  */
 internal class AppleSurfaceController(
   renderer: MapRenderer,
@@ -45,6 +46,7 @@ internal class AppleSurfaceController(
   private val cleanupFailures = mutableListOf<Throwable>()
   @Volatile private var closeRequested = false
   private var pacingView: Any? = null
+  private val memoryPressure = observeAppMemoryPressure(::reduceMemoryUse)
 
   override fun framePacingView(): NativePointer? = surface?.let {
     appleFramePacingView(it, pacingView)
@@ -93,6 +95,7 @@ internal class AppleSurfaceController(
   override fun close() {
     if (closeRequested) return
     closeRequested = true
+    memoryPressure?.close()
     scope.launch {
       runCatching { detachSurface() }.exceptionOrNull()?.let(cleanupFailures::add)
       pacingView = null

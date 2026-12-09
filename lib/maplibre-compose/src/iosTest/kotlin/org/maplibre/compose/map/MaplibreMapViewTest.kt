@@ -15,7 +15,11 @@ import org.maplibre.compose.map.internal.appleFramePacingView
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.NativePointer
 import platform.CoreGraphics.CGRectMake
+import platform.Foundation.NSNotificationCenter
 import platform.QuartzCore.CAMetalLayer
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
+import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
+import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UIView
 import platform.UIKit.UIWindow
 
@@ -89,6 +93,53 @@ class MaplibreMapViewTest {
       view.removeFromSuperview()
     }
   }
+
+  @Test
+  fun app_memory_pressure_frees_the_session_memory_until_the_presentation_closes() =
+    withFixture { f ->
+      val presentation = f.present()
+      val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
+      val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
+      fun native() =
+        (f.state.currentMapAttachment?.session)?.presentation as? NonWebPresentationController
+      val center = NSNotificationCenter.defaultCenter
+      try {
+        window.addSubview(view)
+        view.layoutIfNeeded()
+        f.await("the first render session") { native()?.attachCount == 1 }
+        val native = assertNotNull(native())
+
+        listOf(
+            UIApplicationDidReceiveMemoryWarningNotification,
+            UIApplicationWillResignActiveNotification,
+            UIApplicationDidEnterBackgroundNotification,
+          )
+          .forEachIndexed { index, name ->
+            center.postNotificationName(name, null)
+            f.await("the session to reduce its memory use") {
+              native.memoryReductionCount == index + 1
+            }
+          }
+
+        // An inactive map keeps its session without a layer, and still frees memory.
+        presentation.isActive = false
+        f.await("the inactive map to let go of its layer") { native.releaseCount == 1 }
+        center.postNotificationName(UIApplicationDidReceiveMemoryWarningNotification, null)
+        f.await("the inactive session to reduce its memory use") {
+          native.memoryReductionCount == 4
+        }
+
+        // Closing stops observing before teardown queues the session's release, so the warning
+        // asks nothing of a session on its way out.
+        presentation.close()
+        center.postNotificationName(UIApplicationDidReceiveMemoryWarningNotification, null)
+        assertEquals(4, native.memoryReductionCount)
+        assertEquals(1, native.attachCount, "the map should have kept its one render session")
+        assertNull(presentation.failure)
+      } finally {
+        view.removeFromSuperview()
+      }
+    }
 
   @Test
   fun frame_pacing_resolves_a_uiview_only_while_it_is_in_a_window() {

@@ -4,6 +4,7 @@ package org.maplibre.compose.map.internal
 
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
@@ -225,6 +226,27 @@ internal class NonWebPresentationController(
       }
     }
 
+    /**
+     * Renderer thread. Asks the session to free what it can rebuild, without waiting. A session
+     * that let go of its target keeps its renderer, so this works while the host is inactive.
+     */
+    fun reduceMemoryUse() {
+      val current = session ?: return
+      if (releaseRequested) return
+      try {
+        current.reduceMemoryUse().asDeferred().invokeOnCompletion { error ->
+          if (error != null) {
+            MapLog.d(error) { "The render session did not reduce its memory use" }
+          } else {
+            val _ = memoryReductions.fetchAndAdd(1)
+          }
+        }
+      } catch (error: MaplibreException) {
+        // A failed session refuses the request; its failure surfaces at the next frame.
+        MapLog.d(error) { "The render session did not reduce its memory use" }
+      }
+    }
+
     fun release(): Result<Unit> {
       if (released.isCompleted) return released.getCompleted()
       releaseRequested = true
@@ -269,6 +291,12 @@ internal class NonWebPresentationController(
   @Volatile
   internal var lastPacing: FramePacingOptions? = null
     private set
+
+  private val memoryReductions = AtomicInt(0)
+
+  /** How many times a render session reduced its memory use, read by tests. */
+  internal val memoryReductionCount: Int
+    get() = memoryReductions.load()
 
   override val sessionFailureMessage: String
     get() = "The MapLibre render session failed"
@@ -324,6 +352,13 @@ internal class NonWebPresentationController(
     } finally {
       attachment.host.withRendererAccess { attachment.releaseTarget() }
     }
+  }
+
+  override fun reduceMemoryUse(session: MapHostSession) {
+    if (isClosing()) return
+    val attachment =
+      stateLock.withLock { rendererAttachment?.takeIf { it.host === session } } ?: return
+    attachment.host.withRendererAccess { attachment.reduceMemoryUse() }
   }
 
   override suspend fun resume() {

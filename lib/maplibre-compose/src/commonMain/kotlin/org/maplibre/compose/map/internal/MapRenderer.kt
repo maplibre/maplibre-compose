@@ -88,6 +88,13 @@ internal interface MapRenderer : AutoCloseable {
    * [onSurfaceLost] instead.
    */
   fun onTargetLost(session: MapHostSession) {}
+
+  /**
+   * Called on [session]'s renderer thread when the platform asks the app to use less memory. The
+   * renderer frees what its render session can rebuild, such as caches, without waiting for it.
+   * Without a render session for [session], this does nothing.
+   */
+  fun reduceMemoryUse(session: MapHostSession) {}
 }
 
 /** A graphics failure for which rebuilding the render session can produce a usable later frame. */

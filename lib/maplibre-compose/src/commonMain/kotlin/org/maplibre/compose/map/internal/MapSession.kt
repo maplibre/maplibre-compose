@@ -245,6 +245,8 @@ internal class MapSession(
 
   override fun onTargetLost(session: MapHostSession) = presentation.releaseTarget(session)
 
+  override fun reduceMemoryUse(session: MapHostSession) = presentation.reduceMemoryUse(session)
+
   override fun render(
     host: MapHostSession,
     frame: MapFrame,
