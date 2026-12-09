@@ -4,9 +4,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.internal.CameraComponent
-import org.maplibre.compose.interaction.internal.CameraConfiguration
-import org.maplibre.compose.interaction.internal.CameraSettings
+import org.maplibre.compose.interaction.internal.GestureCallbacks
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.map.MapAttachment
 import org.maplibre.compose.map.MapAttachmentChangedException
@@ -49,40 +49,45 @@ internal class CameraInputAuthority(private val owner: MapState) {
   private var inputGeneration = 0L
   private var active: Token? = null
   private val programmaticJobs = mutableSetOf<Job>()
-  private var configuration = CameraConfiguration()
+  private var options = GestureOptions.Standard
+  private var callbacks = GestureCallbacks()
 
-  /** Callback replacements do not revoke input. Resolved policy and momentum changes do. */
-  fun updateConfiguration(value: CameraConfiguration) {
+  /** Gesture option changes revoke input in progress. */
+  fun updateGestureOptions(value: GestureOptions) {
     owner.lifecycle.requireMain()
-    val changed = configuration.settings != value.settings
-    configuration = value
+    val changed = options != value
+    options = value
     if (changed) {
       inputGeneration++
       revokeActive()?.cancelWork()
     }
   }
 
+  /** Callback replacements do not revoke input. */
+  fun updateGestureCallbacks(value: GestureCallbacks) {
+    owner.lifecycle.requireMain()
+    callbacks = value
+  }
+
   val generation: Long
     get() = inputGeneration
 
-  /**
-   * The camera settings of the presentation's [org.maplibre.compose.interaction.MapInteractions].
-   */
-  val settings: CameraSettings
-    get() = configuration.settings
+  /** The gesture options of the presentation. */
+  val gestureOptions: GestureOptions
+    get() = options
 
   private val movedComponents = mutableSetOf<CameraComponent>()
 
   /** A gesture started moving the camera. */
   fun gestureStarted() {
     movedComponents.clear()
-    configuration.onGestureStart?.invoke()
+    callbacks.onGestureStart?.invoke()
   }
 
   /** The gesture under way moved [components], which start once each per gesture. */
   fun gestureMoved(components: Set<CameraComponent>) {
     for (component in components) if (movedComponents.add(component))
-      configuration.onStart[component]?.invoke()
+      callbacks.onStart[component]?.invoke()
   }
 
   fun acquire(

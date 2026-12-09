@@ -13,7 +13,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.InteractionCallbacksBuilder
 import org.maplibre.compose.interaction.MapInteractions
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,12 +31,10 @@ class MapTapDispatcherTest {
         )
       try {
         val options = withCallbacks {
-          doubleClick {
-            onEvent {
-              order += "binding"
-              if (failInBinding) error("binding failed")
-              ClickResult.Pass
-            }
+          onDoubleClick {
+            order += "binding"
+            if (failInBinding) error("binding failed")
+            ClickResult.Pass
           }
         }
         val target = { _: TapFamily ->
@@ -67,11 +64,9 @@ class MapTapDispatcherTest {
     val order = mutableListOf<String>()
     val query = CompletableDeferred<Unit>()
     val options = withCallbacks {
-      click {
-        onEvent {
-          order += "binding ${it.uptimeMillis}"
-          ClickResult.Pass
-        }
+      onClick {
+        order += "binding ${it.uptimeMillis}"
+        ClickResult.Pass
       }
     }
     val target = { _: TapFamily ->
@@ -111,7 +106,7 @@ class MapTapDispatcherTest {
         ClickResult.Pass
       }
     }
-    val options = withCallbacks { doubleClick { onEvent { ClickResult.Consume } } }
+    val options = withCallbacks { onDoubleClick { ClickResult.Consume } }
     val dispatcher = TapDispatcher(backgroundScope, target) { options }
     dispatcher.dispatch(TapFamily.DoubleTap, sample(1))
     testScheduler.runCurrent()
@@ -132,8 +127,7 @@ class MapTapDispatcherTest {
         ClickResult.Pass
       }
     }
-    val dispatcher =
-      TapDispatcher(backgroundScope, target) { InputConfiguration(MapInteractions.Standard) }
+    val dispatcher = TapDispatcher(backgroundScope, target) { MapInteractions.None.callbacks }
     dispatcher.dispatch(TapFamily.DoubleTap, sample(1))
     dispatcher.dispatch(TapFamily.DoubleTap, sample(2))
     testScheduler.runCurrent()
@@ -151,11 +145,9 @@ class MapTapDispatcherTest {
       }
     }
     val options = withCallbacks {
-      click {
-        onEvent {
-          valid = false
-          ClickResult.Pass
-        }
+      onClick {
+        valid = false
+        ClickResult.Pass
       }
     }
     val dispatcher = TapDispatcher(backgroundScope, target) { options }
@@ -167,7 +159,7 @@ class MapTapDispatcherTest {
   @Test
   fun queued_click_uses_the_current_callback() = runTest {
     val order = mutableListOf<String>()
-    var options = withCallbacks { click { onEvent { error("replaced callback") } } }
+    var options = withCallbacks { onClick { error("replaced callback") } }
     val dispatcher =
       TapDispatcher(
         backgroundScope,
@@ -182,19 +174,17 @@ class MapTapDispatcherTest {
       }
     dispatcher.dispatch(TapFamily.Tap, sample(1))
     options = withCallbacks {
-      click {
-        onEvent {
-          order += "current callback"
-          ClickResult.Pass
-        }
+      onClick {
+        order += "current callback"
+        ClickResult.Pass
       }
     }
     testScheduler.runCurrent()
     assertEquals(listOf("current callback", "layer"), order)
   }
 
-  private fun withCallbacks(block: InteractionCallbacksBuilder.() -> Unit) =
-    InputConfiguration(MapInteractions { callbacks(block) })
+  private fun withCallbacks(block: MapInteractions.Builder.() -> Unit) =
+    MapInteractions(block = block).callbacks
 
   private fun sample(id: Long) =
     GesturePointerSample(

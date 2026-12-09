@@ -82,25 +82,21 @@ class MapClickDispatcherTest {
           )
       fixture.configure(
         MapInteractions {
-          callbacks {
-            if (mapRow) {
-              // A map row alone also waits, since only the published handles say which layers
-              // exist.
-              features {
-                layers("front") {
-                  onClick {
-                    handled++
-                    ClickResult.Consume
-                  }
+          if (mapRow) {
+            // A map row alone also waits, since only the published handles say which layers
+            // exist.
+            features {
+              layers("front") {
+                onClick {
+                  handled++
+                  ClickResult.Consume
                 }
               }
             }
-            click {
-              onUnhandled {
-                unhandled++
-                ClickResult.Pass
-              }
-            }
+          }
+          onUnhandledClick {
+            unhandled++
+            ClickResult.Pass
           }
         },
       )
@@ -136,13 +132,9 @@ class MapClickDispatcherTest {
         )
       fixture.configure(
         MapInteractions {
-          callbacks {
-            click {
-              onUnhandled {
-                unhandled++
-                ClickResult.Pass
-              }
-            }
+          onUnhandledClick {
+            unhandled++
+            ClickResult.Pass
           }
         },
       )
@@ -192,13 +184,9 @@ class MapClickDispatcherTest {
       fixture.revision.value = StyleSnapshot(emptyList(), listOf(front, back), emptyList())
       fixture.configure(
         MapInteractions {
-          callbacks {
-            click {
-              onUnhandled {
-                order += "unhandled"
-                ClickResult.Pass
-              }
-            }
+          onUnhandledClick {
+            order += "unhandled"
+            ClickResult.Pass
           }
         },
       )
@@ -290,13 +278,9 @@ class MapClickDispatcherTest {
       var unhandled = 0
       fixture.configure(
         MapInteractions {
-          callbacks {
-            click {
-              onUnhandled {
-                unhandled++
-                ClickResult.Consume
-              }
-            }
+          onUnhandledClick {
+            unhandled++
+            ClickResult.Consume
           }
         },
       )
@@ -309,11 +293,7 @@ class MapClickDispatcherTest {
   fun unhandled_callback_reads_replacement_body_after_layer_removes_itself() = runTest {
     Fixture().use { fixture ->
       val calls = mutableListOf<String>()
-      fixture.configure(
-        MapInteractions {
-          callbacks { click { onUnhandled { error("old unhandled") } } }
-        },
-      )
+      fixture.configure(MapInteractions { onUnhandledClick { error("old unhandled") } })
       fixture.revision.value =
         StyleSnapshot(
           emptyList(),
@@ -323,13 +303,9 @@ class MapClickDispatcherTest {
               fixture.revision.value = StyleSnapshot(emptyList(), emptyList(), emptyList())
               fixture.configure(
                 MapInteractions {
-                  callbacks {
-                    click {
-                      onUnhandled {
-                        calls += "current unhandled"
-                        ClickResult.Pass
-                      }
-                    }
+                  onUnhandledClick {
+                    calls += "current unhandled"
+                    ClickResult.Pass
                   }
                 },
               )
@@ -390,38 +366,34 @@ class MapClickDispatcherTest {
         )
       fixture.configure(
         MapInteractions {
-          callbacks {
-            features {
-              layers("back") {
-                onClick {
-                  calls += "back"
-                  ClickResult.Pass
-                }
-              }
-              layers("back", "front", "missing") {
-                onClick { event ->
-                  assertEquals(listOf("front", "back"), event.hits.map { it.layerId })
-                  assertEquals(
-                    listOf(JsonPrimitive("front"), JsonPrimitive("back")),
-                    event.hits.map { it.feature.properties?.get("id") },
-                  )
-                  calls += "group"
-                  ClickResult.Pass
-                }
-              }
-              layers("front") {
-                onClick {
-                  calls += "front"
-                  ClickResult.Pass
-                }
-              }
-            }
-            click {
-              onUnhandled {
-                calls += "unhandled"
+          features {
+            layers("back") {
+              onClick {
+                calls += "back"
                 ClickResult.Pass
               }
             }
+            layers("back", "front", "missing") {
+              onClick { event ->
+                assertEquals(listOf("front", "back"), event.hits.map { it.layerId })
+                assertEquals(
+                  listOf(JsonPrimitive("front"), JsonPrimitive("back")),
+                  event.hits.map { it.feature.properties?.get("id") },
+                )
+                calls += "group"
+                ClickResult.Pass
+              }
+            }
+            layers("front") {
+              onClick {
+                calls += "front"
+                ClickResult.Pass
+              }
+            }
+          }
+          onUnhandledClick {
+            calls += "unhandled"
+            ClickResult.Pass
           }
         },
       )
@@ -441,15 +413,13 @@ class MapClickDispatcherTest {
       val selected = mutableListOf<String>()
       fixture.configure(
         MapInteractions {
-          callbacks {
-            features {
-              for (padding in listOf(0.dp, 8.dp, 16.dp)) {
-                layers("front", "back") {
-                  hitPadding = padding
-                  onClick { event ->
-                    selected += event.hits.first().layerId
-                    ClickResult.Consume
-                  }
+          features {
+            for (padding in listOf(0.dp, 8.dp, 16.dp)) {
+              layers("front", "back") {
+                hitPadding = padding
+                onClick { event ->
+                  selected += event.hits.first().layerId
+                  ClickResult.Consume
                 }
               }
             }
@@ -472,15 +442,13 @@ class MapClickDispatcherTest {
       var selected = ""
       fixture.configure(
         MapInteractions {
-          callbacks {
-            features {
-              layers("middle") { onClick { error("the grouped row should consume first") } }
-              layers("back", "front") {
-                onClick { event ->
-                  assertEquals(listOf("back"), event.hits.map { it.layerId })
-                  selected = "group"
-                  ClickResult.Consume
-                }
+          features {
+            layers("middle") { onClick { error("the grouped row should consume first") } }
+            layers("back", "front") {
+              onClick { event ->
+                assertEquals(listOf("back"), event.hits.map { it.layerId })
+                selected = "group"
+                ClickResult.Consume
               }
             }
           }
@@ -496,11 +464,9 @@ class MapClickDispatcherTest {
     Fixture().use { fixture ->
       fixture.configure(
         MapInteractions {
-          callbacks {
-            features {
-              layers("front") { onClick { error("old callback") } }
-              layers("back") { onClick { error("removed row") } }
-            }
+          features {
+            layers("front") { onClick { error("old callback") } }
+            layers("back") { onClick { error("removed row") } }
           }
         },
       )
@@ -510,19 +476,17 @@ class MapClickDispatcherTest {
       var calls = 0
       fixture.configure(
         MapInteractions {
-          callbacks {
-            features {
-              layers("missing") { onClick { error("new row") } }
-              layers("front") {
-                onClick {
-                  calls++
-                  ClickResult.Pass
-                }
+          features {
+            layers("missing") { onClick { error("new row") } }
+            layers("front") {
+              onClick {
+                calls++
+                ClickResult.Pass
               }
-              layers("back") {
-                hitPadding = 4.dp
-                onClick { error("a different query") }
-              }
+            }
+            layers("back") {
+              hitPadding = 4.dp
+              onClick { error("a different query") }
             }
           }
         },
@@ -543,18 +507,16 @@ class MapClickDispatcherTest {
       }
       fixture.configure(
         MapInteractions {
-          callbacks {
-            features {
-              layers("missing") {
-                onClick(handler)
-                onDoubleClick(handler)
-                onLongClick(handler)
-              }
+          features {
+            layers("missing") {
+              onClick(handler)
+              onDoubleClick(handler)
+              onLongClick(handler)
             }
-            click { onUnhandled { ClickResult.Consume } }
-            doubleClick { onUnhandled { ClickResult.Consume } }
-            longClick { onUnhandled { ClickResult.Consume } }
           }
+          onUnhandledClick { ClickResult.Consume }
+          onUnhandledDoubleClick { ClickResult.Consume }
+          onUnhandledLongClick { ClickResult.Consume }
         },
       )
       for (family in
@@ -607,32 +569,24 @@ class MapClickDispatcherTest {
           )
         fixture.configure(
           MapInteractions {
-            callbacks {
-              click {
-                onEvent(eventHandler)
-                onUnhandled(unhandled)
-              }
-              doubleClick {
-                onEvent(eventHandler)
-                onUnhandled(unhandled)
-              }
-              longClick {
-                onEvent(eventHandler)
-                onUnhandled(unhandled)
-              }
-              features {
-                layers("front") {
-                  onClick(rowHandler)
-                  onDoubleClick(rowHandler)
-                  onLongClick(rowHandler)
-                }
+            onClick(eventHandler)
+            onUnhandledClick(unhandled)
+            onDoubleClick(eventHandler)
+            onUnhandledDoubleClick(unhandled)
+            onLongClick(eventHandler)
+            onUnhandledLongClick(unhandled)
+            features {
+              layers("front") {
+                onClick(rowHandler)
+                onDoubleClick(rowHandler)
+                onLongClick(rowHandler)
               }
             }
           },
         )
         val taps =
           TapDispatcher(backgroundScope, fixture.dispatcher::capture) {
-            InputConfiguration(fixture.gestures.value)
+            fixture.gestures.value.callbacks
           }
         taps.dispatch(family, fixture.sample)
         done.await()
@@ -644,7 +598,7 @@ class MapClickDispatcherTest {
   private class Fixture(layerIds: List<String> = listOf("back", "front")) : AutoCloseable {
     val target = FakeClickTarget(layerIds)
     var presented = true
-    val gestures = mutableStateOf(MapInteractions.Standard)
+    val gestures = mutableStateOf(MapInteractions.None)
 
     fun configure(options: MapInteractions) {
       gestures.value = options

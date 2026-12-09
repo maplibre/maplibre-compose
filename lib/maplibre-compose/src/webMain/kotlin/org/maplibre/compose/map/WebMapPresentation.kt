@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import js.numbers.JsNumbers.toKotlinDouble
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraConstraints
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapViewOptions
@@ -51,7 +52,8 @@ public class WebMapPresentation(
   viewportInsets: PaddingValues = PaddingValues(0.dp),
   cameraConstraints: CameraConstraints = CameraConstraints.Standard,
   renderOptions: RenderOptions = RenderOptions.Standard,
-  interactions: MapInteractions = MapInteractions.Standard,
+  gestureOptions: GestureOptions = GestureOptions.Standard,
+  interactions: MapInteractions = MapInteractions.None,
   layoutDirection: LayoutDirection = LayoutDirection.Ltr,
   isActive: Boolean = true,
 ) : AutoCloseable {
@@ -63,6 +65,7 @@ public class WebMapPresentation(
           viewportInsets = viewportInsets,
           cameraConstraints = cameraConstraints,
           renderOptions = renderOptions,
+          gestureOptions = gestureOptions,
           interactions = interactions,
         ),
       platform = "Web",
@@ -115,6 +118,12 @@ public class WebMapPresentation(
     get() = options.renderOptions
     set(value) = update { copy(renderOptions = value) }
 
+  /** Camera movement permissions, momentum, settling, and gesture behavior. */
+  public var gestureOptions: GestureOptions
+    get() = options.gestureOptions
+    set(value) = update { copy(gestureOptions = value) }
+
+  /** Click and gesture-start callbacks for recognized gestures and interactive layers. */
   public var interactions: MapInteractions
     get() = options.interactions
     set(value) = update { copy(interactions = value) }

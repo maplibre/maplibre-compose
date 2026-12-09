@@ -1,6 +1,6 @@
 ---
 title: Handle gestures and clicks
-description: Limit camera movement and respond to clicks on the map and its layers.
+description: Configure map gestures and respond to clicks on the map and its layers.
 ---
 
 import { Code } from "@astrojs/starlight/components";
@@ -11,8 +11,9 @@ import { region } from "../../snippets";
 import interaction from "../../../../demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Interaction.kt?raw";
 
 Users can pan, zoom, rotate, and pitch the map by default.
-<Api of="MapInteractions" /> sets which of these camera movements users can
-make and what your app does when they click. MapLibre recognizes the gestures
+<Api of="GestureOptions" /> configures which camera movements gestures may make
+and how each gesture behaves, and <Api of="MapInteractions" /> handles clicks,
+feature hits, and gesture-start callbacks. MapLibre recognizes the gestures
 itself, so each gesture, scroll, and key does the same thing on every map.
 
 ## Default controls
@@ -28,35 +29,46 @@ pitched:
 <Code code={region(interaction, "camera-movement")} lang="kotlin" title="App.kt" />
 
 Settings that you leave out keep their defaults. To turn off every camera
-movement, pass `MapInteractions.None`; clicks still reach the layers' click
-handlers. To keep the camera inside an area or a zoom range instead, see
+movement, pass `GestureOptions.None`; clicks still reach the map and layers'
+click handlers. To keep the camera inside an area or a zoom range instead, see
 [Limit where the camera can go](/maplibre-compose/camera/#limit-where-the-camera-can-go).
+
+## Customize individual gestures
+
+Use `drag`, `pinch`, `quickZoom`, `doubleTap`, `twoFingerTap`, and `boxZoom` in
+<Api of="GestureOptions" /> to tune anchors, sensitivity, thresholds, or turn
+off individual gestures without disabling an entire camera axis. For example,
+you can anchor pinch zoom to the camera center, lock rotation once a pinch
+starts zooming, adjust two-finger tilt sensitivity and slop, and disable
+double-tap zoom:
+
+<Code code={region(interaction, "gesture-behavior")} lang="kotlin" title="App.kt" />
 
 ## Detect when the user moves the camera
 
 Some app behavior should stop when the user moves the map, such as
 [following the user's location](/maplibre-compose/location/). Pass a function
-to <Api of="CameraBuilder.onGestureStart" display="onGestureStart" />, and the
-map calls it each time a gesture starts to move the camera:
+to <Api of="MapInteractions.Builder.onGestureStart" display="onGestureStart" />,
+and the map calls it each time a gesture starts to move the camera:
 
 <Code code={region(interaction, "gesture-start")} lang="kotlin" title="App.kt" />
 
-To react to one part of the camera, such as a rotation, pass a function to
-`onStart` in `pan`, `zoom`, `rotate`, or `pitch` instead. The map calls it each
+To react to one part of the camera, pass a function to `onPanStart`,
+`onZoomStart`, `onRotateStart`, or `onPitchStart` instead. The map calls it each
 time a gesture starts to move that part.
 
 ## Respond to map clicks
 
-Use `callbacks.click` to get the geographic position that the user clicked, for
-example to drop a pin there:
+Use `onClick` to get the geographic position that the user clicked, for example
+to drop a pin there:
 
 <Code code={region(interaction, "map-click")} lang="kotlin" title="App.kt" />
 
 The callback runs before any layer receives the click. Return
 <Api of="ClickResult.Consume" /> to stop there, or
 <Api of="ClickResult.Pass" /> to let layers receive the click too. For a touch
-long press or a right click, use `longClick` in the same way, and use
-`doubleClick` for a double tap or double click.
+long press or a right click, use `onLongClick` in the same way, and use
+`onDoubleClick` for a double tap or double click.
 
 ## Respond to clicks on a layer
 
@@ -74,17 +86,18 @@ that counts as a hit, which makes small circles and thin lines easier to tap.
 
 When several layers have features at the click, they receive it from the top
 layer down until one handler returns `ClickResult.Consume`. If none does,
-<Api of="ClickCallbackBuilder.onUnhandled" display="onUnhandled" /> runs. To
-change how the selected feature looks, see
+
+<Api of="MapInteractions.Builder.onUnhandledClick" display="onUnhandledClick" />
+
+runs. To change how the selected feature looks, see
 [Query and highlight features](/maplibre-compose/features/).
 
 ## Respond to clicks on base-style layers
 
 Layers that come with the base style, such as its roads and labels, have no
-composable to put an `interactions` block on. Name them in
-`callbacks.features` instead. Each `layers` row works like a layer's
-`interactions` block, and its handler receives the hits of all the layers it
-names together.
+composable to put an `interactions` block on. Name them in `features` instead.
+Each `layers` row works like a layer's `interactions` block, and its handler
+receives the hits of all the layers it names together.
 
 Rows run from the top of the map down, by the topmost layer that each row names.
 Repeating a row with a growing `hitPadding` searches outward from the click: a
@@ -105,23 +118,23 @@ west:
 
 To turn snapping off, set `enabled = false` in the `snapping` block.
 
-## Change haptic feedback for rotation
+## Change haptic feedback for gestures
 
 On Android, iOS, and macOS, the device gives haptic feedback when the user
-rotates the map past north. Use `haptics` to choose the bearings and the feedback
-type. This map ticks at north, east, south, and west, and gives a frequent tick
-every 15°:
+rotates the map past north. Use `haptics` on `rotate`, `zoom`, or `pitch` to
+choose the notches and feedback type. This map ticks at north, east, south, and
+west, and gives a frequent tick every 15°:
 
 <Code code={region(interaction, "bearing-haptics")} lang="kotlin" title="App.kt" />
 
-A `haptics` block replaces the default north notch. Where notches overlap, the
-first one added wins.
+A `haptics` block replaces the axis's notches. Where notches overlap, the first
+one added wins.
 
 ## Pass gestures from your own code
 
 If your app recognizes gestures itself, for example in a host that is not
 Compose UI, pass them to the map with <Api of="MapState.panBy" />,
 <Api of="MapState.scaleBy" />, <Api of="MapState.fling" />, and
-<Api of="MapState.click" />. They follow the same `MapInteractions` settings
-and click callbacks as the built-in gestures. See
+<Api of="MapState.click" />. They follow the same `GestureOptions` and
+`MapInteractions` as the built-in gestures. See
 [Present outside Compose UI](/maplibre-compose/presentation/) for hosts.

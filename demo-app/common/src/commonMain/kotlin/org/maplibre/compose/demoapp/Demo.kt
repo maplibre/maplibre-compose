@@ -16,6 +16,7 @@ import org.maplibre.compose.demoapp.demos.TransitNetworkDemo
 import org.maplibre.compose.demoapp.demos.editablemarkers.EditableMarkersDemo
 import org.maplibre.compose.demoapp.demos.featureediting.FeatureEditingDemo
 import org.maplibre.compose.demoapp.demos.snapshotter.MapSnapshotterDemo
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MapUiOptions
@@ -53,8 +54,11 @@ interface Demo {
   val pointerPin: DemoPointerPin?
     get() = null
 
-  /** Camera controls and app interactions while this demo is selected, edited from [settings]. */
-  fun interactions(mapState: MapState, settings: MapInteractions): MapInteractions = settings
+  /** Gesture permissions and tuning while this demo is selected, edited from [settings]. */
+  fun gestureOptions(settings: GestureOptions): GestureOptions = settings
+
+  /** Click and gesture-start callbacks while this demo is selected. */
+  fun interactions(mapState: MapState): MapInteractions = MapInteractions.None
 
   /** Input and presentation modifiers applied to the shared map while this demo is selected. */
   @UiComposable @Composable fun mapModifier(mapState: MapState): Modifier = Modifier

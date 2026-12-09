@@ -35,7 +35,7 @@ internal class RecognizedMapInput(
           ClickPath({ generation == clickGeneration && path.isValid() }, path.deliver)
         }
       },
-      { InputConfiguration(currentInteractions()) },
+      { currentInteractions().callbacks },
     )
 
   fun pan(delta: DpOffset) {

@@ -26,6 +26,7 @@ import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.design.SliderRow
 import org.maplibre.compose.demoapp.flyTo
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.overlay.MapOverlayScope
@@ -39,24 +40,23 @@ object EditableMarkersDemo : Demo {
   private val markersState = EditableMarkersState()
   private var mapSize by mutableStateOf(IntSize.Zero)
 
-  override fun interactions(mapState: MapState, settings: MapInteractions) =
+  override fun gestureOptions(settings: GestureOptions): GestureOptions =
     with(markersState) {
-      MapInteractions(
-        if (pressedId != null || draggingId != null) MapInteractions.None else settings,
-      ) {
-        callbacks {
-          click {
-            onUnhandled { event ->
-              // Dismiss first. Creating a new pin takes a separate tap on the empty map.
-              if (editingId != null) editingId = null
-              else if (draggingId == null) {
-                event.position?.let { position ->
-                  add(position)
-                }
-              }
-              ClickResult.Consume
+      if (pressedId != null || draggingId != null) GestureOptions.None else settings
+    }
+
+  override fun interactions(mapState: MapState) =
+    with(markersState) {
+      MapInteractions {
+        onUnhandledClick { event ->
+          // Dismiss first. Creating a new pin takes a separate tap on the empty map.
+          if (editingId != null) editingId = null
+          else if (draggingId == null) {
+            event.position?.let { position ->
+              add(position)
             }
           }
+          ClickResult.Consume
         }
       }
     }

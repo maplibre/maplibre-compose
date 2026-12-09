@@ -1,22 +1,36 @@
 package org.maplibre.compose.interaction.internal
 
+import org.maplibre.compose.interaction.AxisGestureOptions
+import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.GestureOptions
+import org.maplibre.compose.interaction.MomentumDecay
+import org.maplibre.compose.interaction.UnspecifiedGestureAnchor
+import org.maplibre.compose.interaction.UnspecifiedMomentumDecay
+import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
 import org.maplibre.nativeffi.GestureAxes
 import org.maplibre.nativeffi.GestureAxisOptions
+import org.maplibre.nativeffi.GestureBehaviorOptions
+import org.maplibre.nativeffi.GestureBoxZoomOptions
+import org.maplibre.nativeffi.GestureDragOptions
 import org.maplibre.nativeffi.GestureMetrics
 import org.maplibre.nativeffi.GestureNotch
-import org.maplibre.nativeffi.GestureOptions
+import org.maplibre.nativeffi.GestureOptions as FfiGestureOptions
 import org.maplibre.nativeffi.GesturePanOptions
+import org.maplibre.nativeffi.GesturePinchOptions
+import org.maplibre.nativeffi.GestureTapDragOptions
+import org.maplibre.nativeffi.GestureTapZoomOptions
 import org.maplibre.nativeffi.MomentumDecay as FfiMomentumDecay
 import org.maplibre.nativeffi.MomentumDecayModel
 import org.maplibre.nativeffi.MomentumSnap
 import org.maplibre.nativeffi.UnitBezier
 
 /**
- * The recognizer options for these camera settings, with Compose's [slops] when a Compose input
- * node feeds the recognizer. Gestures otherwise behave as the recognizer's defaults say.
+ * The recognizer options for these [GestureOptions], with Compose's [slops] when a Compose input
+ * node feeds the recognizer. Unset metrics and delta timing otherwise use the recognizer's
+ * defaults.
  */
-internal fun CameraSettings.toGestureOptions(slops: GestureSlops?): GestureOptions =
-  GestureOptions(
+internal fun GestureOptions.toFfi(slops: GestureSlops?): FfiGestureOptions =
+  FfiGestureOptions(
     axes =
       GestureAxes(
         pan =
@@ -25,22 +39,61 @@ internal fun CameraSettings.toGestureOptions(slops: GestureSlops?): GestureOptio
             glides = pan.momentum.enabled,
             momentum = pan.momentum.decay.toFfi(),
           ),
-        zoom = axis(zoom.enabled, zoom.momentum, zoom.snapping, emptyList()),
-        bearing =
-          axis(
-            rotate.enabled,
-            rotate.momentum,
-            rotate.snapping,
-            rotate.haptics.mapIndexed { kind, notch ->
-              GestureNotch(notch.spacing, notch.offset, kind.toUInt())
-            },
+        zoom = zoom.toFfi(),
+        bearing = rotate.toFfi(),
+        pitch = pitch.toFfi(),
+      ),
+    gestures =
+      GestureBehaviorOptions(
+        drag =
+          GestureDragOptions(
+            pan = drag.panEnabled,
+            rotateBearingPerPx = drag.rotateDegreesPerDp,
+            rotatePitchPerPx = drag.pitchDegreesPerDp,
+            rotateAnchor = drag.rotateAnchor.toFfi(),
           ),
-        pitch = axis(pitch.enabled, pitch.momentum, pitch.snapping, emptyList()),
+        pinch =
+          GesturePinchOptions(
+            pan = pinch.panEnabled,
+            zoom = pinch.zoomEnabled,
+            rotate = pinch.rotateEnabled,
+            pitch = pinch.pitchEnabled,
+            rotateDuringZoom = pinch.rotateDuringZoom,
+            zoomAnchor = pinch.zoomAnchor.toFfi(),
+            rotateAnchor = pinch.rotateAnchor.toFfi(),
+            pitchPerPx = pinch.pitchDegreesPerDp,
+          ),
+        tapDrag =
+          GestureTapDragOptions(
+            enabled = quickZoom.enabled,
+            zoomPerPx = quickZoom.zoomLevelsPerDp,
+            anchor = quickZoom.anchor.toFfi(),
+          ),
+        doubleTap =
+          GestureTapZoomOptions(
+            enabled = doubleTap.enabled,
+            zoomLevels = doubleTap.zoomLevels,
+            anchor = doubleTap.anchor.toFfi(),
+          ),
+        twoFingerTap =
+          GestureTapZoomOptions(
+            enabled = twoFingerTap.enabled,
+            zoomLevels = twoFingerTap.zoomLevels,
+            anchor = twoFingerTap.anchor.toFfi(),
+          ),
+        boxZoom =
+          GestureBoxZoomOptions(
+            enabled = boxZoom.enabled,
+            durationMs = boxZoom.duration.inWholeMicroseconds / 1000.0,
+          ),
       ),
     metrics =
       GestureMetrics(
         touchSlop = slops?.touch,
         pointerSlop = slops?.let { it.touch * MouseToTouchSlopRatio },
+        pinchZoomThreshold = pinch.zoomThreshold,
+        pinchRotateThreshold = pinch.rotateThreshold.value.toDouble(),
+        pinchPitchSlop = pinch.pitchStartSlop.value.toDouble(),
       ),
   )
 
@@ -54,12 +107,7 @@ internal data class GestureSlops(val touch: Double)
 /** The ratio of Compose's mouse slop to its touch slop. */
 private const val MouseToTouchSlopRatio = 0.125
 
-private fun axis(
-  enabled: Boolean,
-  momentum: Momentum,
-  snapping: Snapping,
-  notches: List<GestureNotch>,
-): GestureAxisOptions =
+private fun AxisGestureOptions.toFfi(): GestureAxisOptions =
   GestureAxisOptions(
     enabled = enabled,
     glides = momentum.enabled,
@@ -72,8 +120,18 @@ private fun axis(
         tolerance = snapping.tolerance,
         durationMs = snapping.duration.inWholeMicroseconds / 1000.0,
       ),
-    notches = notches,
+    notches =
+      haptics.mapIndexed { kind, notch ->
+        GestureNotch(notch.spacing, notch.offset, kind.toUInt())
+      },
   )
+
+private fun GestureAnchor.toFfi(): FfiGestureAnchor =
+  when (this) {
+    GestureAnchor.FocalPoint -> FfiGestureAnchor.FOCAL_POINT
+    GestureAnchor.CameraCenter -> FfiGestureAnchor.CAMERA_CENTER
+    UnspecifiedGestureAnchor -> error("UnspecifiedGestureAnchor is not valid")
+  }
 
 /** Infinite limits are the recognizer's own "none". */
 private fun MomentumDecay.toFfi(): FfiMomentumDecay =
@@ -98,4 +156,5 @@ private fun MomentumDecay.toFfi(): FfiMomentumDecay =
         maxSpeed = maxSpeed,
         maxDistance = maxDistance,
       )
+    UnspecifiedMomentumDecay -> error("UnspecifiedMomentumDecay is not valid")
   }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraConstraints
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
 import org.maplibre.compose.internal.throwCleanupFailures
@@ -76,7 +77,8 @@ internal constructor(
     viewportInsets: PaddingValues = PaddingValues(0.dp),
     cameraConstraints: CameraConstraints = CameraConstraints.Standard,
     renderOptions: RenderOptions = RenderOptions.Standard,
-    interactions: MapInteractions = MapInteractions.Standard,
+    gestureOptions: GestureOptions = GestureOptions.Standard,
+    interactions: MapInteractions = MapInteractions.None,
     density: Density = Density(1f),
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     isActive: Boolean = true,
@@ -87,6 +89,7 @@ internal constructor(
       viewportInsets = viewportInsets,
       cameraConstraints = cameraConstraints,
       renderOptions = renderOptions,
+      gestureOptions = gestureOptions,
       interactions = interactions,
     ),
   ) {
@@ -181,6 +184,12 @@ internal constructor(
     get() = options.renderOptions
     set(value) = update { copy(renderOptions = value) }
 
+  /** Camera movement permissions, momentum, settling, and gesture behavior. */
+  public var gestureOptions: GestureOptions
+    get() = options.gestureOptions
+    set(value) = update { copy(gestureOptions = value) }
+
+  /** Click and gesture-start callbacks for recognized gestures and interactive layers. */
   public var interactions: MapInteractions
     get() = options.interactions
     set(value) = update { copy(interactions = value) }

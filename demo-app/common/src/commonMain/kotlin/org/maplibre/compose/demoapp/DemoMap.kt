@@ -348,7 +348,7 @@ fun DemoMap(
     }
   }
   val pointerPin = selectedDemo?.pointerPin
-  val baseInteractions = state.settings.interactions
+  val baseGestureOptions = state.settings.gestureOptions
   val baseUiOptions = state.settings.uiOptions
   val placementPadding =
     PaddingValues.Absolute(
@@ -363,19 +363,16 @@ fun DemoMap(
       modifier = modifier.then(selectedDemo?.mapModifier(state.mapState) ?: Modifier),
       viewportInsets = viewportInsets.asPaddingValues(),
       renderOptions = state.settings.renderOptions,
+      gestureOptions = selectedDemo?.gestureOptions(baseGestureOptions) ?: baseGestureOptions,
       interactions =
         if (state.location.placingMockLocation) {
           MapInteractions {
-            callbacks {
-              click {
-                onEvent { event ->
-                  state.location.placeMockLocation(event.position)
-                  ClickResult.Consume
-                }
-              }
+            onClick { event ->
+              state.location.placeMockLocation(event.position)
+              ClickResult.Consume
             }
           }
-        } else selectedDemo?.interactions(state.mapState, baseInteractions) ?: baseInteractions,
+        } else selectedDemo?.interactions(state.mapState) ?: MapInteractions.None,
       uiOptions = selectedDemo?.uiOptions(baseUiOptions) ?: baseUiOptions,
     ) {
       if (selectedDemo == null) DefaultMapControls(controls)

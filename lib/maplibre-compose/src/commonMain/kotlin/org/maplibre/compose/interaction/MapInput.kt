@@ -16,8 +16,9 @@ import org.maplibre.compose.map.MaplibreMap
  * the user drags it, and draws the [androidx.compose.foundation.LocalIndication] while it has
  * focus.
  *
- * Camera settings and click callbacks come from the presentation's [MapInteractions]. While no
- * presentation shows [state], this modifier does nothing.
+ * Gesture settings come from the presentation's [GestureOptions], and click and gesture-start
+ * callbacks come from its [MapInteractions]. While no presentation shows [state], this modifier
+ * does nothing.
  *
  * @param state The map to control. The caller controls its lifetime.
  * @see MapState.panBy

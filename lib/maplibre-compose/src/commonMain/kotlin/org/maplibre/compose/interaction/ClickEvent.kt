@@ -47,8 +47,8 @@ public class ClickEvent(
 }
 
 /**
- * Responds to a map or location-puck click. Set it with [ClickCallbackBuilder.onEvent],
- * [ClickCallbackBuilder.onUnhandled],
+ * Responds to a map or location-puck click. Set it with [MapInteractions.Builder.onClick],
+ * [MapInteractions.Builder.onUnhandledClick],
  * [LocationPuckInteractionsBuilder.onClick][org.maplibre.compose.layer.LocationPuckInteractionsBuilder.onClick],
  * and the related builder functions.
  */

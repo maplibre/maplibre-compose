@@ -38,9 +38,8 @@ import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
 import org.maplibre.compose.demoapp.DemoMapControls
 import org.maplibre.compose.demoapp.controlPadding
-import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.map.MapSnapshotRequest
-import org.maplibre.compose.map.MapState
 import org.maplibre.compose.overlay.MapOverlayScope
 import org.maplibre.compose.overlay.attributions
 
@@ -52,8 +51,8 @@ object MapSnapshotterDemo : Demo {
     "Frame a top-down shot with the on-map viewfinder, capture it, and share or save the photo."
   override val destination = DemoDestination.None
 
-  override fun interactions(mapState: MapState, settings: MapInteractions): MapInteractions =
-    MapInteractions(settings) { camera { pitch { enabled = false } } }
+  override fun gestureOptions(settings: GestureOptions): GestureOptions =
+    GestureOptions(settings) { pitch { enabled = false } }
 
   @Composable
   override fun MapOverlayScope.Overlay(state: DemoAppState, controls: DemoMapControls) {

@@ -403,14 +403,10 @@ private class SurfaceMapFixture(val runtime: MapRuntime) {
       lifecycle = lifecycleOwner.lifecycle,
       interactions =
         org.maplibre.compose.interaction.MapInteractions {
-          callbacks {
-            click {
-              onEvent { event ->
-                clickOrder += "map"
-                lastClick = event.screenOffset
-                ClickResult.Pass
-              }
-            }
+          onClick { event ->
+            clickOrder += "map"
+            lastClick = event.screenOffset
+            ClickResult.Pass
           }
         },
     )

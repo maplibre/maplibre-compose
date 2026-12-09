@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.camera.internal.CameraInputToken
+import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.compose.map.internal.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis
@@ -67,7 +68,7 @@ internal class EngineGestureInput(
   captureClickPath: (TapFamily) -> ClickPath?,
   private val onHaptic: (HapticFeedbackType) -> Unit,
 ) {
-  private val taps = TapDispatcher(scope, captureClickPath, options)
+  private val taps = TapDispatcher(scope, captureClickPath) { options().callbacks }
   private val ticker = GestureTicker(target, scope, ::answer)
 
   /** The camera authority of the pointers in progress. */
@@ -165,12 +166,17 @@ internal class EngineGestureInput(
         }
         is GestureEvent.LongPress ->
           downs[event.value.id]?.let { emitTap(TapFamily.LongPress, it.at(event.value.position)) }
-        is GestureEvent.Notch ->
-          if (event.value.axis == GestureAxis.BEARING) {
-            options().camera.settings.rotate.haptics.getOrNull(event.value.kind.toInt())?.let {
-              onHaptic(it.type)
+        is GestureEvent.Notch -> {
+          val gestureOptions = options().gestureOptions
+          val notches =
+            when (event.value.axis) {
+              GestureAxis.ZOOM -> gestureOptions.zoom.haptics
+              GestureAxis.BEARING -> gestureOptions.rotate.haptics
+              GestureAxis.PITCH -> gestureOptions.pitch.haptics
+              else -> emptyList()
             }
-          }
+          notches.getOrNull(event.value.kind.toInt())?.let { onHaptic(it.type) }
+        }
         else -> Unit
       }
     }
@@ -390,7 +396,14 @@ internal class EngineGestureInput(
     val handled =
       when (event.type) {
         PointerEventType.ScaleStart -> {
-          if (!target.isGestureReady) return
+          val gestureOptions = options().gestureOptions
+          if (
+            !target.isGestureReady ||
+              !gestureOptions.zoom.enabled ||
+              !gestureOptions.pinch.zoomEnabled
+          ) {
+            return
+          }
           val token = target.acquireGesture()
           if (!token.acceptsCommands) return
           pinchToken?.complete()
@@ -401,12 +414,17 @@ internal class EngineGestureInput(
         }
         PointerEventType.ScaleChange -> {
           val scale = change.scaleFactor.toDouble()
+          val anchor = options().gestureOptions.pinch.zoomAnchor
           pinching &&
             scale.isFinite() &&
             scale > 0.0 &&
             pinch(
               GestureInput.Delta(
-                GestureDelta(hasAnchor = true, anchor = position, zoom = log2(scale)),
+                GestureDelta(
+                  hasAnchor = anchor == GestureAnchor.FocalPoint,
+                  anchor = position,
+                  zoom = log2(scale),
+                ),
               ),
             )
         }

@@ -123,13 +123,9 @@ class MapCompositionTest {
             state = state,
             interactions =
               MapInteractions {
-                callbacks {
-                  click {
-                    onUnhandled {
-                      placements++
-                      ClickResult.Consume
-                    }
-                  }
+                onUnhandledClick {
+                  placements++
+                  ClickResult.Consume
                 }
               },
             overlay = {
@@ -230,13 +226,9 @@ class MapCompositionTest {
           state = state,
           interactions =
             MapInteractions {
-              callbacks {
-                click {
-                  onUnhandled {
-                    taps++
-                    ClickResult.Consume
-                  }
-                }
+              onUnhandledClick {
+                taps++
+                ClickResult.Consume
               }
             },
           overlay = {

@@ -54,27 +54,23 @@ fun NearbyPlaces(onPlacesFound: (List<String>) -> Unit) {
     state = state,
     interactions =
       MapInteractions {
-        callbacks {
-          longClick {
-            onEvent { event ->
-              val area =
-                DpRect(
-                  origin = event.screenOffset - DpOffset(24.dp, 24.dp),
-                  size = DpSize(48.dp, 48.dp),
-                )
-              scope.launch {
-                val places =
-                  state.queryRenderedFeatures(
-                    rect = area,
-                    layerIds = setOf("poi_r1", "poi_r7", "poi_r20"),
-                  )
-                onPlacesFound(
-                  places.mapNotNull { it.properties?.get("name")?.jsonPrimitive?.contentOrNull },
-                )
-              }
-              ClickResult.Consume
-            }
+        onLongClick { event ->
+          val area =
+            DpRect(
+              origin = event.screenOffset - DpOffset(24.dp, 24.dp),
+              size = DpSize(48.dp, 48.dp),
+            )
+          scope.launch {
+            val places =
+              state.queryRenderedFeatures(
+                rect = area,
+                layerIds = setOf("poi_r1", "poi_r7", "poi_r20"),
+              )
+            onPlacesFound(
+              places.mapNotNull { it.properties?.get("name")?.jsonPrimitive?.contentOrNull },
+            )
           }
+          ClickResult.Consume
         }
       },
   )

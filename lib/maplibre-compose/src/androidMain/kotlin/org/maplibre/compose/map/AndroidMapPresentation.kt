@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.maplibre.compose.camera.CameraConstraints
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.internal.AndroidPresentationFrameClock
 import org.maplibre.compose.map.internal.AndroidSurfaceController
@@ -70,7 +71,8 @@ public class AndroidMapPresentation(
   viewportInsets: PaddingValues = PaddingValues(0.dp),
   cameraConstraints: CameraConstraints = CameraConstraints.Standard,
   renderOptions: RenderOptions = RenderOptions.Standard,
-  interactions: MapInteractions = MapInteractions.Standard,
+  gestureOptions: GestureOptions = GestureOptions.Standard,
+  interactions: MapInteractions = MapInteractions.None,
 ) : AutoCloseable {
   private val mainHandler = Handler(Looper.getMainLooper())
   private val standalone =
@@ -81,6 +83,7 @@ public class AndroidMapPresentation(
           viewportInsets = viewportInsets,
           cameraConstraints = cameraConstraints,
           renderOptions = renderOptions,
+          gestureOptions = gestureOptions,
           interactions = interactions,
         ),
       platform = "Android",
@@ -118,7 +121,12 @@ public class AndroidMapPresentation(
     get() = options.renderOptions
     set(value) = update { copy(renderOptions = value) }
 
-  /** Camera permissions and click callbacks for recognized gestures and interactive layers. */
+  /** Camera movement permissions, momentum, settling, and gesture behavior. */
+  public var gestureOptions: GestureOptions
+    get() = options.gestureOptions
+    set(value) = update { copy(gestureOptions = value) }
+
+  /** Click and gesture-start callbacks for recognized gestures and interactive layers. */
   public var interactions: MapInteractions
     get() = options.interactions
     set(value) = update { copy(interactions = value) }

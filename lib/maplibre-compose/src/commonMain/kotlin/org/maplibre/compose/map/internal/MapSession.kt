@@ -32,11 +32,11 @@ import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.camera.internal.runCameraCommand
 import org.maplibre.compose.camera.resolveScreenPoint
 import org.maplibre.compose.camera.toDpPadding
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.internal.CameraComponent
-import org.maplibre.compose.interaction.internal.CameraSettings
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
-import org.maplibre.compose.interaction.internal.toGestureOptions
+import org.maplibre.compose.interaction.internal.toFfi
 import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapEvent
@@ -184,7 +184,7 @@ internal class MapSession(
   private var gestureSlops: GestureSlops? = null
 
   /** What the recognizer's options were last made from. */
-  private var gestureOptionsSource: Pair<CameraSettings, GestureSlops?>? = null
+  private var gestureOptionsSource: Pair<GestureOptions, GestureSlops?>? = null
   private val gestureClock = TimeSource.Monotonic.markNow()
   private var lastGestureTime = 0.0
 
@@ -1214,12 +1214,12 @@ internal class MapSession(
     gestureSlops = slops
   }
 
-  /** Brings the recognizer's options up to date with the map's camera settings before input. */
+  /** Brings the recognizer's options up to date with the map's gesture options before input. */
   private fun GestureRecognizerHandle.syncOptions() {
-    val source = lifecycleAuthority.gestureCamera.settings to gestureSlops
+    val source = lifecycleAuthority.gestureCamera.gestureOptions to gestureSlops
     if (source == gestureOptionsSource) return
     gestureOptionsSource = source
-    setOptions(source.first.toGestureOptions(source.second))
+    setOptions(source.first.toFfi(source.second))
   }
 
   override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult? {
