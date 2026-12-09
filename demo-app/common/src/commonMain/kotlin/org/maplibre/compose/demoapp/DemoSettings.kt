@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.demoapp.design.DropdownRow
 import org.maplibre.compose.demoapp.design.SectionHeader
-import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.TileLodOptions
@@ -92,13 +92,11 @@ class DemoSettings(val launchRenderOptions: RenderOptions = RenderOptions.Standa
   var flightSpeed by mutableStateOf(CameraAnimation.Fly.DefaultSpeed.toFloat())
 
   /** The camera movements the gesture settings allow. A demo edits these for its own needs. */
-  val interactions: MapInteractions
-    get() = MapInteractions {
-      camera {
-        pan { enabled = panEnabled }
-        rotate { enabled = rotateEnabled }
-        pitch { enabled = pitchEnabled }
-      }
+  val gestureOptions: GestureOptions
+    get() = GestureOptions {
+      pan { enabled = panEnabled }
+      rotate { enabled = rotateEnabled }
+      pitch { enabled = pitchEnabled }
     }
 
   val flightAnimation: CameraAnimation

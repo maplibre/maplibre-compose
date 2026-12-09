@@ -259,13 +259,11 @@ class MapQueryTest {
         }
       val delivered = mutableListOf<FeatureHit>()
       val interactions = MapInteractions {
-        callbacks {
-          features {
-            layers("back-fill", "no-such-layer", "front-fill") {
-              onClick { event ->
-                delivered += event.hits
-                ClickResult.Consume
-              }
+        features {
+          layers("back-fill", "no-such-layer", "front-fill") {
+            onClick { event ->
+              delivered += event.hits
+              ClickResult.Consume
             }
           }
         }

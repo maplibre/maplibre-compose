@@ -75,8 +75,12 @@ internal fun <T> mapPresentation(
           },
         )
       val mapAttachment = state.currentMapAttachment
+      val currentGestureOptions = rememberUpdatedState(options.gestureOptions)
       val currentInteractions = rememberUpdatedState(options.interactions)
-      SideEffect { state.gestureAuthority.updateConfiguration(options.interactions.camera) }
+      SideEffect {
+        state.gestureAuthority.updateGestureOptions(options.gestureOptions)
+        state.gestureAuthority.updateGestureCallbacks(options.interactions.gestureCallbacks)
+      }
       // The style subcomposition publishes into a revision state it re-creates per loaded style,
       // and the dispatcher must keep its identity because the pointer input holding it does not
       // restart.
@@ -105,6 +109,7 @@ internal fun <T> mapPresentation(
           MapInputAttachment(
             target,
             clickDispatcher::capture,
+            { currentGestureOptions.value },
             { currentInteractions.value },
             { engaged -> state.attachmentAuthority.setEngaged(presented.session, engaged) },
           )

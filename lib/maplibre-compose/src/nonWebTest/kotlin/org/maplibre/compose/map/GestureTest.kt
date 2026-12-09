@@ -15,6 +15,7 @@ import kotlinx.coroutines.plus
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.map.internal.BridgeMapFixture
@@ -25,6 +26,7 @@ import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
+import org.maplibre.nativeffi.GesturePointerFlag
 import org.maplibre.nativeffi.PointerKind
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.spatialk.geojson.Position
@@ -37,15 +39,13 @@ class GestureTest {
       fixture.awaitRendered()
       fixture.bindState(fixture.state)
       val starts = mutableListOf<String>()
-      fixture.state.gestureAuthority.updateConfiguration(
+      fixture.state.gestureAuthority.updateGestureCallbacks(
         MapInteractions {
-          camera {
-            onGestureStart { starts += "gesture" }
-            pan { onStart { starts += "pan" } }
-            zoom { onStart { starts += "zoom" } }
-          }
+          onGestureStart { starts += "gesture" }
+          onPanStart { starts += "pan" }
+          onZoomStart { starts += "zoom" }
         }
-          .camera,
+          .gestureCallbacks,
       )
       val session = fixture.session
       session.reconcileStyleRevision(StyleSnapshot.Empty)
@@ -91,19 +91,16 @@ class GestureTest {
 
       // Drags 64 dp up or down at 2 dp per ms and returns where the start's center ends up.
       suspend fun drag(direction: Double, glides: Boolean): Double {
-        fixture.state.gestureAuthority.updateConfiguration(
-          MapInteractions {
-            camera {
-              pan {
-                momentum {
-                  enabled = glides
-                  // A short glide: farther from the center, the tilt stretches its travel.
-                  friction { halfLife = 16.milliseconds }
-                }
+        fixture.state.gestureAuthority.updateGestureOptions(
+          GestureOptions {
+            pan {
+              momentum {
+                enabled = glides
+                // A short glide: farther from the center, the tilt stretches its travel.
+                friction { halfLife = 16.milliseconds }
               }
             }
-          }
-            .camera,
+          },
         )
         session.setCameraPosition(start)
         fixture.awaitUntil("the camera to reset") {
@@ -157,7 +154,7 @@ class GestureTest {
         RecognizedMapInput(
           session,
           { null },
-          { MapInteractions.Standard },
+          { MapInteractions.None },
           this + inputJob + InputFrameClock,
         )
       try {
@@ -187,19 +184,19 @@ class GestureTest {
         RecognizedMapInput(
           session,
           { null },
-          { MapInteractions.Standard },
+          { MapInteractions.None },
           this + inputJob + InputFrameClock,
         )
       try {
         val before = session.getCameraPosition().center
-        fixture.state.gestureAuthority.updateConfiguration(
-          MapInteractions { camera { pan { enabled = false } } }.camera,
+        fixture.state.gestureAuthority.updateGestureOptions(
+          GestureOptions { pan { enabled = false } },
         )
         input.pan(DpOffset(100.dp, 0.dp))
         fixture.awaitFrames()
         assertEquals(before, session.getCameraPosition().center, "a locked pan moved the camera")
 
-        fixture.state.gestureAuthority.updateConfiguration(MapInteractions.Standard.camera)
+        fixture.state.gestureAuthority.updateGestureOptions(GestureOptions.Standard)
         input.pan(DpOffset(100.dp, 0.dp))
         fixture.awaitUntil("the pan to move the camera") {
           session.getCameraPosition().center != before
@@ -230,6 +227,77 @@ class GestureTest {
         }
       fixture.awaitUntil("the held pointer to be cancelled") { cancelled == 1 }
       animation.cancel()
+    }
+  }
+
+  @Test
+  fun pinch_pitch_rate_takes_effect_in_the_recognizer() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitRendered()
+      fixture.bindState(fixture.state)
+      val session = fixture.session
+      session.reconcileStyleRevision(StyleSnapshot.Empty)
+      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
+
+      // Invert two-finger pitch (positive rate tilts up when dragging down).
+      fixture.state.gestureAuthority.updateGestureOptions(
+        GestureOptions {
+          pitch { momentum { enabled = false } }
+          pinch {
+            pitchDegreesPerDp = 0.5
+            pitchStartSlop = 8.dp
+          }
+        },
+      )
+
+      val cx = session.viewportSize.width.value / 2.0
+      val cy = session.viewportSize.height.value / 2.0
+      val t1 = session.gestureTime()
+      session.handleGesture(
+        GestureInput.PointerDown(
+          GesturePointerDown(
+            20u,
+            PointerKind.TOUCH,
+            ScreenPoint(cx - 40.0, cy),
+            flags = GesturePointerFlag.ALLOW_PINCH,
+          ),
+        ),
+        t1,
+      )
+      session.handleGesture(
+        GestureInput.PointerDown(
+          GesturePointerDown(
+            21u,
+            PointerKind.TOUCH,
+            ScreenPoint(cx + 40.0, cy),
+            flags = GesturePointerFlag.ALLOW_PINCH,
+          ),
+        ),
+        t1 + 5.0,
+      )
+      for (step in 1..4) {
+        val dy = step * 10.0
+        session.handleGesture(
+          GestureInput.PointerMove(GesturePointer(20u, ScreenPoint(cx - 40.0, cy + dy))),
+          t1 + 10.0 * step,
+        )
+        session.handleGesture(
+          GestureInput.PointerMove(GesturePointer(21u, ScreenPoint(cx + 40.0, cy + dy))),
+          t1 + 10.0 * step,
+        )
+      }
+      session.handleGesture(
+        GestureInput.PointerUp(GesturePointer(20u, ScreenPoint(cx - 40.0, cy + 40.0))),
+        t1 + 50.0,
+      )
+      session.handleGesture(
+        GestureInput.PointerUp(GesturePointer(21u, ScreenPoint(cx + 40.0, cy + 40.0))),
+        t1 + 50.0,
+      )
+      fixture.awaitUntil("two-finger downward drag to tilt up") {
+        session.getCameraPosition().pitch > 5.0
+      }
     }
   }
 }

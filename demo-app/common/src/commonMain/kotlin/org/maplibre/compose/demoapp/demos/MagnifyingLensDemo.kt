@@ -47,7 +47,7 @@ import org.maplibre.compose.demoapp.design.SectionHeader
 import org.maplibre.compose.demoapp.design.SegmentedRow
 import org.maplibre.compose.demoapp.design.SliderRow
 import org.maplibre.compose.demoapp.design.SwitchRow
-import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
@@ -152,7 +152,7 @@ object MagnifyingLensDemo : Demo {
                 },
               state = lensState,
               uiOptions = lensUiOptions,
-              interactions = MapInteractions.None,
+              gestureOptions = GestureOptions.None,
             ) {}
             Box(
               Modifier.fillMaxSize()

@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.FeatureHit
+import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.MaplibreMap
@@ -21,26 +23,37 @@ import org.maplibre.spatialk.geojson.Position
 fun Interaction() {
   // #region camera-movement
   MaplibreMap(
-    interactions =
-      MapInteractions {
-        camera {
-          rotate { enabled = false }
-          pitch { enabled = false }
-        }
+    gestureOptions =
+      GestureOptions {
+        rotate { enabled = false }
+        pitch { enabled = false }
       },
   )
   // #endregion camera-movement
 
+  // #region gesture-behavior
+  MaplibreMap(
+    gestureOptions =
+      GestureOptions {
+        pinch {
+          zoomAnchor = GestureAnchor.CameraCenter
+          rotateDuringZoom = false
+          pitchDegreesPerDp = -0.5
+          pitchStartSlop = 8.dp
+        }
+        doubleTap { enabled = false }
+      },
+  )
+  // #endregion gesture-behavior
+
   // #region bearing-snapping
   MaplibreMap(
-    interactions =
-      MapInteractions {
-        camera {
-          rotate {
-            snapping {
-              spacing = 90.0
-              tolerance = 7.0
-            }
+    gestureOptions =
+      GestureOptions {
+        rotate {
+          snapping {
+            spacing = 90.0
+            tolerance = 7.0
           }
         }
       },
@@ -49,14 +62,12 @@ fun Interaction() {
 
   // #region bearing-haptics
   MaplibreMap(
-    interactions =
-      MapInteractions {
-        camera {
-          rotate {
-            haptics {
-              notch(spacing = 90.0)
-              notch(spacing = 15.0, type = HapticFeedbackType.SegmentFrequentTick)
-            }
+    gestureOptions =
+      GestureOptions {
+        rotate {
+          haptics {
+            notch(spacing = 90.0)
+            notch(spacing = 15.0, type = HapticFeedbackType.SegmentFrequentTick)
           }
         }
       },
@@ -70,13 +81,9 @@ fun ClickableMap(onLocationSelected: (Position) -> Unit) {
   MaplibreMap(
     interactions =
       MapInteractions {
-        callbacks {
-          click {
-            onEvent { event ->
-              event.position?.let(onLocationSelected)
-              ClickResult.Consume
-            }
-          }
+        onClick { event ->
+          event.position?.let(onLocationSelected)
+          ClickResult.Consume
         }
       },
   )
@@ -87,7 +94,7 @@ fun ClickableMap(onLocationSelected: (Position) -> Unit) {
 // #region gesture-start
 @Composable
 fun TrackingMap(onUserMoved: () -> Unit) {
-  MaplibreMap(interactions = MapInteractions { camera { onGestureStart(onUserMoved) } })
+  MaplibreMap(interactions = MapInteractions { onGestureStart(onUserMoved) })
 }
 
 // #endregion gesture-start
@@ -114,13 +121,9 @@ fun SelectableEarthquakes(onEarthquakeSelected: (JsonObject?) -> Unit) {
     state = state,
     interactions =
       MapInteractions {
-        callbacks {
-          click {
-            onUnhandled {
-              onEarthquakeSelected(null)
-              ClickResult.Pass
-            }
-          }
+        onUnhandledClick {
+          onEarthquakeSelected(null)
+          ClickResult.Pass
         }
       },
   )
@@ -137,21 +140,19 @@ fun SelectableStreets(onStreetSelected: (FeatureHit) -> Unit) {
     state = state,
     interactions =
       MapInteractions {
-        callbacks {
-          features {
-            // The same layers with growing padding: a closer street wins over a higher layer.
-            for (padding in listOf(0.dp, 8.dp, 16.dp)) {
-              layers(
-                "road_motorway",
-                "road_trunk_primary",
-                "road_secondary_tertiary",
-                "road_minor",
-              ) {
-                hitPadding = padding
-                onClick { event ->
-                  onStreetSelected(event.hits.first())
-                  ClickResult.Consume
-                }
+        features {
+          // The same layers with growing padding: a closer street wins over a higher layer.
+          for (padding in listOf(0.dp, 8.dp, 16.dp)) {
+            layers(
+              "road_motorway",
+              "road_trunk_primary",
+              "road_secondary_tertiary",
+              "road_minor",
+            ) {
+              hitPadding = padding
+              onClick { event ->
+                onStreetSelected(event.hits.first())
+                ClickResult.Consume
               }
             }
           }

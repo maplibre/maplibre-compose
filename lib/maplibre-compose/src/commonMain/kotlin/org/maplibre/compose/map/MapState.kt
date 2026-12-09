@@ -605,10 +605,10 @@ internal constructor(
   /**
    * Pans the map by [delta] in logical pixels, as a gesture would.
    *
-   * [panBy], [scaleBy], and [fling] pass gestures that your code recognized. They follow the camera
-   * settings and callbacks in [org.maplibre.compose.interaction.MapInteractions], interrupt a
-   * camera animation in progress, and report [CameraMoveReason.Gesture]. They and [click] do
-   * nothing while no map is presented.
+   * [panBy], [scaleBy], and [fling] pass gestures that your code recognized. They follow the
+   * settings in [org.maplibre.compose.interaction.GestureOptions] and the callbacks in
+   * [org.maplibre.compose.interaction.MapInteractions], interrupt a camera animation in progress,
+   * and report [CameraMoveReason.Gesture]. They and [click] do nothing while no map is presented.
    *
    * @param delta A positive x moves the content right.
    */
@@ -627,7 +627,7 @@ internal constructor(
 
   /**
    * Releases a pan at [velocity], in logical pixels per second: the map glides with the pan
-   * momentum in [org.maplibre.compose.interaction.MapInteractions] until it stops or newer input
+   * momentum in [org.maplibre.compose.interaction.GestureOptions] until it stops or newer input
    * interrupts it. A release slower than the momentum's minimum speed does not move. See [panBy].
    */
   public fun fling(velocity: DpOffset) {

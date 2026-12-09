@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 
 class MapOptionsTest {
@@ -39,24 +40,27 @@ class MapOptionsTest {
     assertTrue(render.startsWith("RenderOptions(maximumFps=30, "), render)
 
     val interactions = MapInteractions {
-      callbacks { click { onEvent { ClickResult.Pass } } }
+      onClick { ClickResult.Pass }
+      onGestureStart {}
     }
       .toString()
-    assertTrue(interactions.startsWith("MapInteractions(camera="), interactions)
-    assertTrue("callbacks=[click]" in interactions, interactions)
+    assertTrue(interactions.startsWith("MapInteractions("), interactions)
+    assertTrue("callbacks=[click, gestureStart]" in interactions, interactions)
   }
 
   @Test
-  fun none_interactions_disallow_every_camera_movement() {
-    val settings = MapInteractions.None.camera.settings
+  fun none_gesture_options_disallow_every_camera_movement() {
+    val options = GestureOptions.None
     assertFalse(
-      settings.pan.enabled ||
-        settings.zoom.enabled ||
-        settings.rotate.enabled ||
-        settings.pitch.enabled,
+      options.pan.enabled ||
+        options.zoom.enabled ||
+        options.rotate.enabled ||
+        options.pitch.enabled,
     )
-    val panOnly = MapInteractions(MapInteractions.None) { camera { pan { enabled = true } } }
-    assertTrue(panOnly.camera.settings.pan.enabled)
-    assertFalse(panOnly.camera.settings.zoom.enabled)
+    val panOnly = GestureOptions(GestureOptions.None) { pan { enabled = true } }
+    assertTrue(panOnly.pan.enabled)
+    assertFalse(panOnly.zoom.enabled)
+    assertEquals(GestureOptions.Standard, GestureOptions {})
+    assertNotEquals(GestureOptions.Standard, GestureOptions.None)
   }
 }

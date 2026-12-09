@@ -279,13 +279,9 @@ private class LifecycleFixture(val runtime: MapRuntime, val initialRenderThreads
         lifecycle = lifecycle,
         interactions =
           org.maplibre.compose.interaction.MapInteractions {
-            callbacks {
-              click {
-                onEvent {
-                  clicks++
-                  ClickResult.Consume
-                }
-              }
+            onClick {
+              clicks++
+              ClickResult.Consume
             }
           },
       )

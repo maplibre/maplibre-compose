@@ -39,19 +39,14 @@ object FeatureEditingDemo : Demo {
     DemoDestination.FitBounds(Presets.goldenGatePark.geometry.computeBbox())
   private val editor = FeatureEditingState()
 
-  override fun interactions(mapState: MapState, settings: MapInteractions) =
-    MapInteractions(settings) {
-      callbacks {
-        click {
-          onUnhandled { event ->
-            if (editor.draft != null && event.position != null) {
-              editor.place(checkNotNull(event.position))
-              ClickResult.Consume
-            } else ClickResult.Pass
-          }
-        }
-      }
+  override fun interactions(mapState: MapState) = MapInteractions {
+    onUnhandledClick { event ->
+      if (editor.draft != null && event.position != null) {
+        editor.place(checkNotNull(event.position))
+        ClickResult.Consume
+      } else ClickResult.Pass
     }
+  }
 
   @Composable
   override fun MapContent(style: DemoStyle) {

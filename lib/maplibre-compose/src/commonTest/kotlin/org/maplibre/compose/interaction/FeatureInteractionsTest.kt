@@ -28,13 +28,11 @@ class FeatureInteractionsTest {
       assertTrue("was $padding" in puckError.message.orEmpty(), puckError.message)
     }
     assertFailsWith<IllegalArgumentException> {
-      MapInteractions { callbacks { features { layers { onClick { ClickResult.Pass } } } } }
+      MapInteractions { features { layers { onClick { ClickResult.Pass } } } }
     }
     val blank =
       assertFailsWith<IllegalArgumentException> {
-        MapInteractions {
-          callbacks { features { layers("roads", " ") { onClick { ClickResult.Pass } } } }
-        }
+        MapInteractions { features { layers("roads", " ") { onClick { ClickResult.Pass } } } }
       }
     assertTrue("[roads,  ]" in blank.message.orEmpty(), blank.message)
   }
@@ -42,13 +40,12 @@ class FeatureInteractionsTest {
   @Test
   fun rows_are_inherited_unless_a_features_block_replaces_them() {
     val original = MapInteractions {
-      callbacks { features { layers("front", "front") { onClick { ClickResult.Consume } } } }
+      features { layers("front", "front") { onClick { ClickResult.Consume } } }
     }
     assertEquals(setOf("front"), original.callbacks.features.single().layerIds)
-    val inherited =
-      MapInteractions(original) { callbacks { click { onEvent { ClickResult.Pass } } } }
+    val inherited = MapInteractions(original) { onClick { ClickResult.Pass } }
     assertEquals(original.callbacks.features, inherited.callbacks.features)
-    val cleared = MapInteractions(original) { callbacks { features {} } }
+    val cleared = MapInteractions(original) { features {} }
     assertEquals(emptyList(), cleared.callbacks.features)
   }
 

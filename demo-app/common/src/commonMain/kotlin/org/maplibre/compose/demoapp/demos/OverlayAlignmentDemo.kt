@@ -34,7 +34,7 @@ import org.maplibre.compose.demoapp.design.FpsCapRow
 import org.maplibre.compose.demoapp.design.SegmentedRow
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.CirclePitchScale
-import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.RenderOptions
@@ -102,8 +102,8 @@ object OverlayAlignmentDemo : Demo {
     }
   }
 
-  override fun interactions(mapState: MapState, settings: MapInteractions): MapInteractions =
-    if (mode == Mode.MapFollowsOverlay) MapInteractions.None else settings
+  override fun gestureOptions(settings: GestureOptions): GestureOptions =
+    if (mode == Mode.MapFollowsOverlay) GestureOptions.None else settings
 
   @Composable
   override fun MapOverlayScope.Overlay(state: DemoAppState, controls: DemoMapControls) {

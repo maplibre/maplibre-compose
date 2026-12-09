@@ -31,7 +31,8 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
       MapInputAttachment(
         target = this,
         captureClickPath = { null },
-        interactions = { MapInteractions.Standard },
+        gestureOptions = { GestureOptions.Standard },
+        interactions = { MapInteractions.None },
         setEngaged = {},
       )
   }

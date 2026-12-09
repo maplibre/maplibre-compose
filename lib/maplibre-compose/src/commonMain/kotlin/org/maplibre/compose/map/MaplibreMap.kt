@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.CameraConstraints
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.internal.MapInputHost
 import org.maplibre.compose.map.internal.MapViewOptions
@@ -35,9 +36,11 @@ import org.maplibre.compose.overlay.include
  *   [LocalViewportInsets][org.maplibre.compose.overlay.LocalViewportInsets].
  * @param cameraConstraints Limits on the zoom, pitch, and area that the camera can reach.
  * @param renderOptions How the map renders; see [RenderOptions].
- * @param interactions Which camera movements users can make, and the app's click callbacks; see
+ * @param gestureOptions Which camera movements gestures may make and how they behave; see
+ *   [GestureOptions].
+ * @param interactions How the app responds to clicks, feature hits, and gesture starts; see
  *   [MapInteractions].
- * @param uiOptions What gestures, scrolling, and keys do; see [MapUiOptions].
+ * @param uiOptions Settings for the Compose UI that shows the map; see [MapUiOptions].
  * @param overlay Compose UI drawn over the map. Its layout covers the whole map and adds no
  *   padding. A supplied block replaces [MapOverlay.Default].
  */
@@ -48,7 +51,8 @@ public fun MaplibreMap(
   viewportInsets: PaddingValues = PaddingValues(0.dp),
   cameraConstraints: CameraConstraints = CameraConstraints.Standard,
   renderOptions: RenderOptions = RenderOptions.Standard,
-  interactions: MapInteractions = MapInteractions.Standard,
+  gestureOptions: GestureOptions = GestureOptions.Standard,
+  interactions: MapInteractions = MapInteractions.None,
   uiOptions: MapUiOptions = MapUiOptions.Standard,
   overlay: @Composable @UiComposable MapOverlayScope.() -> Unit = {
     include(MapOverlay.Default)
@@ -66,6 +70,7 @@ public fun MaplibreMap(
       viewportInsets = viewportInsets,
       cameraConstraints = cameraConstraints,
       renderOptions = renderOptions,
+      gestureOptions = gestureOptions,
       interactions = interactions,
       uiOptions = uiOptions,
     )

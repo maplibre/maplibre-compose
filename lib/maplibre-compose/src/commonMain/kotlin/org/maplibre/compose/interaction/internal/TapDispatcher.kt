@@ -35,7 +35,7 @@ internal class ClickPath(
 internal class TapDispatcher(
   scope: CoroutineScope,
   private val captureClickPath: (TapFamily) -> ClickPath?,
-  private val currentOptions: () -> InputConfiguration,
+  private val currentCallbacks: () -> InteractionCallbacks,
 ) {
   private class Dispatch(val family: TapFamily, val path: ClickPath, val event: ClickEvent)
 
@@ -48,7 +48,7 @@ internal class TapDispatcher(
           try {
             if (!dispatch.path.isValid()) continue
             // A callback that consumes the click stops the feature click handlers.
-            val callback = dispatch.family.callback(currentOptions().callbacks)
+            val callback = dispatch.family.callback(currentCallbacks())
             val consumed = callback?.onClick(dispatch.event)?.consumed == true
             if (!consumed && dispatch.path.isValid()) {
               val _ = dispatch.path.deliver(dispatch.event)
