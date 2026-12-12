@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,10 +11,15 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.maplibre.compose.DelicateMaplibreComposeApi
+import org.maplibre.compose.map.internal.EmptyMapSessionCallbacks
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.withTestMapRuntime
@@ -158,6 +164,98 @@ class MapPluginTest {
       }
     }
   }
+
+  @Test
+  fun closing_runtime_with_attaching_map_cancels_suspended_plugin_install(): MapTestResult =
+    runMapTest {
+      val started = CompletableDeferred<Unit>()
+      val cancelled = CompletableDeferred<Unit>()
+      val hanging = MapPlugin {
+        started.complete(Unit)
+        try {
+          awaitCancellation()
+        } catch (error: CancellationException) {
+          cancelled.complete(Unit)
+          throw error
+        }
+      }
+      withTestMapRuntime(plugins = listOf(hanging)) { runtime ->
+        withTimeout(10.seconds) {
+          started.await()
+          val mapState =
+            withContext(runtime.mainDispatcher) {
+              runtime.createMapState(backgroundStyle("#0000ff"))
+            }
+          val session =
+            withContext(runtime.mainDispatcher) {
+              mapState.lifecycle.session {
+                MapSession(
+                  lifecycleAuthority = mapState.lifecycle,
+                  callbacks = EmptyMapSessionCallbacks,
+                  renderBackend = MapRenderBackend.entries.first(),
+                  layoutDirection = LayoutDirection.Ltr,
+                  owner = runtime.engineRuntime,
+                )
+              }
+            }
+          val attachResult =
+            async(runtime.mainDispatcher) { runCatching { session.attachPresentation() } }
+          withContext(runtime.mainDispatcher) {
+            yield()
+            yield()
+          }
+          runtime.close()
+          runtime.awaitClosed()
+          cancelled.await()
+          assertTrue(attachResult.await().exceptionOrNull() is CancellationException)
+        }
+      }
+    }
+
+  @Test
+  fun closing_attaching_map_does_not_wait_for_suspended_plugin_install(): MapTestResult =
+    runMapTest {
+      val started = CompletableDeferred<Unit>()
+      val release = CompletableDeferred<Unit>()
+      val hanging = MapPlugin {
+        started.complete(Unit)
+        release.await()
+      }
+      withTestMapRuntime(plugins = listOf(hanging)) { runtime ->
+        try {
+          withTimeout(10.seconds) {
+            started.await()
+            val mapState =
+              withContext(runtime.mainDispatcher) {
+                runtime.createMapState(backgroundStyle("#0000ff"))
+              }
+            val session =
+              withContext(runtime.mainDispatcher) {
+                mapState.lifecycle.session {
+                  MapSession(
+                    lifecycleAuthority = mapState.lifecycle,
+                    callbacks = EmptyMapSessionCallbacks,
+                    renderBackend = MapRenderBackend.entries.first(),
+                    layoutDirection = LayoutDirection.Ltr,
+                    owner = runtime.engineRuntime,
+                  )
+                }
+              }
+            val attachResult =
+              async(runtime.mainDispatcher) { runCatching { session.attachPresentation() } }
+            withContext(runtime.mainDispatcher) {
+              yield()
+              yield()
+              mapState.close()
+            }
+            mapState.awaitClosed()
+            assertTrue(attachResult.await().exceptionOrNull() is CancellationException)
+          }
+        } finally {
+          release.complete(Unit)
+        }
+      }
+    }
 
   @Test
   fun runtime_options_preserve_plugins_in_order() {

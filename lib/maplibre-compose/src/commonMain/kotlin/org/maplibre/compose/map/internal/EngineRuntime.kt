@@ -69,6 +69,7 @@ internal class EngineRuntime(
   private val lock = reentrantLock()
   private val maps = mutableMapOf<ULong, MapChild>()
   private var closed = false
+  private var openingCancelled = false
   private val opened = CompletableDeferred<Opened>()
   private var opening: Job? = null
 
@@ -124,7 +125,7 @@ internal class EngineRuntime(
           try {
             open()
           } catch (error: Throwable) {
-            if (error is CancellationException && lock.withLock { closed }) {
+            if (error is CancellationException && lock.withLock { closed || openingCancelled }) {
               return@launch
             }
             withContext(NonCancellable + mainDispatcher) {
@@ -142,7 +143,7 @@ internal class EngineRuntime(
       }
     val cancelNow = lock.withLock {
       opening = job
-      closed
+      closed || openingCancelled
     }
     if (cancelNow) {
       job.cancel(CancellationException("The map runtime closed before it opened"))
@@ -217,15 +218,24 @@ internal class EngineRuntime(
     val _ = runCatching { onFailure(error) }
   }
 
-  /** Refuses new maps. Returns at once; see [awaitClosed]. */
-  fun close() {
+  /**
+   * Cancels startup if the runtime has not opened yet, without shutting down event delivery for
+   * children that are still closing.
+   */
+  fun cancelOpening() {
     val openingJob = lock.withLock {
-      closed = true
+      openingCancelled = true
       opening
     }
     val reason = CancellationException("The map runtime closed before it opened")
     opened.cancel(reason)
     openingJob?.cancel(reason)
+  }
+
+  /** Refuses new maps. Returns at once; see [awaitClosed]. */
+  fun close() {
+    lock.withLock { closed = true }
+    cancelOpening()
   }
 
   /** Releases the runtime after its maps. Throws what cleanup reported. */
