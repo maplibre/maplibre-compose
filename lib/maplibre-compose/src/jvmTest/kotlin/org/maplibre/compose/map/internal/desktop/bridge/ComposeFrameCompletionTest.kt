@@ -2,6 +2,7 @@ package org.maplibre.compose.map.internal.desktop.bridge
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.internal.FfiTestPlatform
@@ -101,6 +102,20 @@ class ComposeFrameCompletionTest {
       releases++
     }
     completion.abandon()
+    completion.abandon()
+    assertFalse(completion.hasFrame)
+    assertEquals(1, releases)
+  }
+
+  @Test
+  fun a_failing_release_callback_is_not_invoked_again_on_abandon() {
+    val completion = ComposeFrameCompletion()
+    var releases = 0
+    completion.holdFrame {
+      releases++
+      error("release failed")
+    }
+    assertFailsWith<IllegalStateException> { completion.abandon() }
     completion.abandon()
     assertFalse(completion.hasFrame)
     assertEquals(1, releases)

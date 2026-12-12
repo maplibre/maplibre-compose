@@ -3,9 +3,12 @@ package org.maplibre.compose.map.internal.desktop.skiko
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.maplibre.compose.map.internal.MapHostException
 
 /**
  * Pins the Compose Desktop and Skiko internals the default host reflects into, so that a Compose
@@ -127,6 +130,31 @@ class SkikoReflectionContractTest {
     )
   }
 
+  @Test
+  fun `findRenderLock returns the lock only for the expected renderer`() {
+    val lock = Any()
+    val matchingLayer =
+      FakeSkiaLayer(
+        FakeFrameDriverManager(FakeFrameDriver(FakeFrameProducer(ExpectedRenderer(lock)))),
+      )
+    assertSame(
+      lock,
+      SkikoReflection.findRenderLock(matchingLayer, ExpectedRenderer::class.java.name),
+    )
+
+    val mismatchedLayer =
+      FakeSkiaLayer(FakeFrameDriverManager(FakeFrameDriver(FakeFrameProducer(OtherRenderer()))))
+    assertNull(SkikoReflection.findRenderLock(mismatchedLayer, ExpectedRenderer::class.java.name))
+
+    val missingLockLayer =
+      FakeSkiaLayer(
+        FakeFrameDriverManager(FakeFrameDriver(FakeFrameProducer(ExpectedRenderer(null)))),
+      )
+    assertFailsWith<MapHostException> {
+      SkikoReflection.findRenderLock(missingLockLayer, ExpectedRenderer::class.java.name)
+    }
+  }
+
   class StaticTarget {
     companion object {
       var called = false
@@ -147,4 +175,16 @@ class SkikoReflectionContractTest {
   }
 
   class InheritedTarget : FieldTarget()
+
+  private class FakeSkiaLayer(private val frameDriverManager: Any?)
+
+  private class FakeFrameDriverManager(private val current: Any?)
+
+  private class FakeFrameDriver(private val producer: Any?)
+
+  private class FakeFrameProducer(private val renderer: Any?)
+
+  private class ExpectedRenderer(private val drawLock: Any?)
+
+  private class OtherRenderer
 }

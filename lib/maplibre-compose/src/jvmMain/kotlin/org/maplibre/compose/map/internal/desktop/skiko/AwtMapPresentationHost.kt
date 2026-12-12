@@ -89,11 +89,11 @@ internal class AwtMapPresentationHost(private val window: Window) {
         when (operatingSystem) {
           HostOperatingSystem.Macos ->
             layer?.let {
-              SkikoReflection.requireRenderLock(it, SkikoReflection.MetalRendererClass)
+              SkikoReflection.findRenderLock(it, SkikoReflection.MetalRendererClass)
             }
           HostOperatingSystem.Windows ->
             layer?.let {
-              SkikoReflection.requireRenderLock(it, SkikoReflection.Direct3dRendererClass)
+              SkikoReflection.findRenderLock(it, SkikoReflection.Direct3dRendererClass)
             }
           HostOperatingSystem.Linux,
           HostOperatingSystem.Unsupported -> null

@@ -67,10 +67,24 @@ internal object SkikoReflection {
     return renderer
   }
 
-  /** The monitor Skiko holds while Metal or Direct3D replays and submits a frame. */
-  fun requireRenderLock(layer: Any, rendererClass: String): Any =
-    requireRenderer(layer, rendererClass).getField("drawLock")
+  /**
+   * The monitor Skiko holds while Metal or Direct3D replays and submits a frame, or null when Skiko
+   * has no active renderer of [rendererClass] (such as before initialization or under another
+   * render API).
+   */
+  fun findRenderLock(layer: Any, rendererClass: String): Any? {
+    val renderer = findRenderer(layer) ?: return null
+    if (!Class.forName(rendererClass).isAssignableFrom(renderer.javaClass)) return null
+    return renderer.getField("drawLock")
       ?: throw MapHostException("$rendererClass.drawLock was null")
+  }
+
+  private fun findRenderer(layer: Any): Any? {
+    val frameDriverManager = layer.getField("frameDriverManager") ?: return null
+    val frameDriver = frameDriverManager.getField("current") ?: return null
+    val producer = frameDriver.getField("producer") ?: return null
+    return producer.getField("renderer")
+  }
 
   /**
    * The `ID3D12Device` Compose renders with on Windows. Returns null before Skiko has initialized
