@@ -12,7 +12,6 @@ import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.CircleLayer
-import org.maplibre.compose.layer.FillLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.GeoJsonData
@@ -131,25 +130,6 @@ fun SelectableEarthquakes(onEarthquakeSelected: (JsonObject?) -> Unit) {
 }
 
 // #endregion layer-click
-
-// #region second-tap-gestures
-@Composable
-fun SelectableDistricts(districts: GeoJsonData, onDistrictSelected: (JsonObject?) -> Unit) {
-  val state = rememberMapState {
-    val source = rememberGeoJsonSource(districts)
-    FillLayer(id = "districts", source = source) {
-      interactions {
-        onClick(secondTapGestures = true) { event ->
-          onDistrictSelected(event.hits.first().feature.properties)
-          ClickResult.Consume
-        }
-      }
-    }
-  }
-  MaplibreMap(state = state)
-}
-
-// #endregion second-tap-gestures
 
 // #region feature-rows
 @Composable
