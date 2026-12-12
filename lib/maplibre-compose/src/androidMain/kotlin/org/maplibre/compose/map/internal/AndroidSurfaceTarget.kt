@@ -10,8 +10,8 @@ import org.maplibre.nativeffi.attachAndroidSurface
 import org.maplibre.nativeffi.setAndroidSurfaceTarget
 
 /**
- * An Android [Surface] that MapLibre presents to. The map creates the EGL or Vulkan context and
- * keeps its own reference to the surface's window.
+ * An Android [Surface] that MapLibre presents to. Each map holds its own window reference and uses
+ * either its own EGL context or the Vulkan device shared by Android maps.
  */
 internal data class AndroidSurfaceTarget(
   val surface: Surface,
@@ -20,8 +20,9 @@ internal data class AndroidSurfaceTarget(
   override val generation: Long,
 ) : PlatformWindowTarget {
   // One runtime carries both backends, so the device picks the one the map renders with.
-  override fun createDevice(): GpuDeviceHandle =
-    GpuDeviceHandle.create(GpuDeviceOptions(backend = backend.ffi))
+  override fun acquireDevice(): DeviceLease<GpuDeviceHandle> =
+    if (backend == MapRenderBackend.Vulkan) VulkanDevice.acquire()
+    else DeviceLease(GpuDeviceHandle.create(GpuDeviceOptions(backend = backend.ffi)))
 
   override fun attach(
     map: MapHandle,
@@ -32,4 +33,26 @@ internal data class AndroidSurfaceTarget(
 
   override fun replaceTarget(map: MapHandle, extent: MapExtent): Completion<*> =
     map.setAndroidSurfaceTarget(surface, extent.toLogicalSize())
+}
+
+private val VulkanDevice = SharedVulkanDevice {
+  GpuDeviceHandle.create(GpuDeviceOptions(backend = MapRenderBackend.Vulkan.ffi))
+}
+
+/** Android surface sessions acquire and release their devices on the main thread. */
+internal class SharedVulkanDevice<T : AutoCloseable>(private val create: () -> T) {
+  private class Entry<T>(val handle: T, var users: Int = 0)
+
+  private var current: Entry<T>? = null
+
+  fun acquire(): DeviceLease<T> {
+    val entry = current ?: Entry(create()).also { current = it }
+    entry.users++
+    return DeviceLease(entry.handle) { lost ->
+      entry.users--
+      // Another session may report the same loss after a replacement is already in use.
+      if (current === entry && (lost || entry.users == 0)) current = null
+      if (entry.users == 0) entry.handle.close()
+    }
+  }
 }

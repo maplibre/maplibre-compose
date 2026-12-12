@@ -72,11 +72,8 @@ internal class NonWebPresentationController(
     var demandPending = false
     /** The pacing that the map demands its frames with, when the host paces them. */
     var pacing: FramePacingOptions? = null
-    /**
-     * The host's GPU objects that [map] renders on, wrapped, or null for a device that the map
-     * created. It outlives the target attachment.
-     */
-    var device: GpuDeviceHandle? = null
+    /** Held across target replacements, or null when the session owns its device. */
+    var device: DeviceLease<GpuDeviceHandle>? = null
     /** The [MapRenderTarget.deviceKey] of [device]. */
     var deviceKey: Any? = null
     /** Whether the map let go of its window, and waits for the host's next one. */
@@ -175,7 +172,7 @@ internal class NonWebPresentationController(
     }
 
     /** Renderer thread. Finishes driver work before releasing the host's graphics objects. */
-    fun closeSession() {
+    fun closeSession(lost: Boolean = false) {
       val closing = map ?: return
       attachToken++
       map = null
@@ -184,14 +181,22 @@ internal class NonWebPresentationController(
       pacing = null
       targetReleased = false
       redrawRequested.store(false)
+      // The session may have failed before the host drained its last frame.
+      var deviceLost = lost
+      if (target.isVulkanWindow && !deviceLost) {
+        deviceLost =
+          runCatching { closing.getRenderSnapshot().failureStatus }.getOrNull() ==
+            Status.TARGET_LOST
+      }
       try {
         await(closing, closing.detachTarget())
       } catch (error: MaplibreException) {
-        if (error.status != Status.INVALID_STATE && error.status != Status.TARGET_LOST) throw error
+        if (error.isTargetLost) deviceLost = true
+        else if (error.status != Status.INVALID_STATE) throw error
       } finally {
         target = null
         // Released only once the map no longer renders on it.
-        device?.close()
+        device?.release(deviceLost)
         device = null
         deviceKey = null
       }
@@ -213,7 +218,7 @@ internal class NonWebPresentationController(
         await(current, current.releaseTarget())
       } catch (error: MaplibreException) {
         MapLog.d(error) { "The map could not release its target; detaching it" }
-        closeSession()
+        closeSession(lost = error.isTargetLost)
       }
     }
 
@@ -252,6 +257,9 @@ internal class NonWebPresentationController(
   }
 
   @Volatile private var rendererAttachment: RendererAttachment? = null
+
+  internal val deviceForTest: GpuDeviceHandle?
+    get() = rendererAttachment?.device?.handle
 
   /** Renderer-thread state, read by tests. */
   @Volatile
@@ -575,6 +583,9 @@ internal class NonWebPresentationController(
       try {
         attach(attachment, map, frame.target, extent)
       } catch (error: Throwable) {
+        if (frame.target.isVulkanWindow && error.isTargetLost) {
+          throw RecoverableFrameException(sessionFailureMessage, error)
+        }
         MapLog.e(error) { "Failed to attach a render target to the host" }
         throw error
       }
@@ -611,13 +622,13 @@ internal class NonWebPresentationController(
     val demands = attachment.host.frameDemands
     val options = attachment.attachOptions(driver, demands)
     (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
-    val device = wrapTargetDevice(target)
+    val device = acquireTargetDevice(target)
     val attachCompletion: Completion<Unit> =
       try {
         map.discarding.resize(extent.toLogicalExtent())
-        map.attachTarget(target, extent, device, options)
+        map.attachTarget(target, extent, device?.handle, options)
       } catch (error: Throwable) {
-        device?.close()
+        device?.release(error.isTargetLost)
         throw error
       }
     attachment.attachToken++
@@ -637,7 +648,9 @@ internal class NonWebPresentationController(
         RenderCapabilityFlag.FRAME_ACQUISITION in map.getRenderCapabilities().flags
     } catch (error: Throwable) {
       // A failed attachment still needs detach or abandon before another target can attach.
-      runCatching { attachment.closeSession() }.exceptionOrNull()?.let(error::addSuppressed)
+      runCatching { attachment.closeSession(lost = error.isTargetLost) }
+        .exceptionOrNull()
+        ?.let(error::addSuppressed)
       throw error
     }
   }
@@ -656,6 +669,7 @@ internal class NonWebPresentationController(
       attachment.await(map, map.replaceTarget(target, extent))
       attachment.targetReleased = false
     } catch (error: MaplibreException) {
+      if (target.isVulkanWindow && error.isTargetLost) throw sessionFailed(map, error)
       // A replacement belonging to another device or in another pixel format.
       if (error.status != Status.INVALID_ARGUMENT && error.status != Status.UNSUPPORTED) throw error
       return refusedTarget(error)
@@ -670,3 +684,9 @@ internal class NonWebPresentationController(
     return false
   }
 }
+
+private val MapRenderTarget?.isVulkanWindow: Boolean
+  get() = this is PlatformWindowTarget && backend == MapRenderBackend.Vulkan
+
+private val Throwable.isTargetLost: Boolean
+  get() = this is MaplibreException && status == Status.TARGET_LOST
