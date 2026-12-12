@@ -29,6 +29,12 @@ import platform.QuartzCore.CAMetalLayer
  * The render session outlives its layer: when the layer goes away or the host becomes inactive, the
  * session only releases its target, and the next layer becomes its new target, so the map keeps its
  * renderer and tiles.
+ *
+ * Where the platform takes the GPU from an app in the background, the controller also pauses
+ * rendering while the scene that shows its layer is inactive, as [observeSceneActivity] reports.
+ * The pause lets go of the layer before the scene's notification returns, which is before the app
+ * goes to the background, and is separate from the host's activation: the map renders only while
+ * both allow it.
  */
 internal class AppleSurfaceController(
   renderer: MapRenderer,
@@ -45,6 +51,8 @@ internal class AppleSurfaceController(
   private val cleanupFailures = mutableListOf<Throwable>()
   @Volatile private var closeRequested = false
   private var pacingView: Any? = null
+  private val sceneActivity =
+    observeSceneActivity({ pacingView ?: surface }) { active -> setPaused(!active) }
 
   override fun framePacingView(): NativePointer? = surface?.let {
     appleFramePacingView(it, pacingView)
@@ -58,6 +66,8 @@ internal class AppleSurfaceController(
         // The render session uses the old layer until it lets go of it.
         loseSurface()
         pacingView = view
+        // The new layer's scene may already be inactive, with no notification left to come.
+        sceneActivity?.let { setPaused(!it.isActive(view ?: layer)) }
         attachSurface(extent, layer)
       } else {
         pacingView = view
@@ -93,6 +103,7 @@ internal class AppleSurfaceController(
   override fun close() {
     if (closeRequested) return
     closeRequested = true
+    sceneActivity?.close()
     scope.launch {
       runCatching { detachSurface() }.exceptionOrNull()?.let(cleanupFailures::add)
       pacingView = null
