@@ -166,7 +166,7 @@ internal class MapSession(
           viewport.attach(map)
           cameraTransitions.viewportChanged(viewport.size)
           applyViewportInsets(map)
-          notifyViewportChanged()
+          lifecycleAuthority.attachments.synchronizeCamera(this)
         }
       },
     )
@@ -174,7 +174,9 @@ internal class MapSession(
   private val cameraTransitions =
     CameraTransitions(
       postToMain = owner::postToMain,
-      onRest = { if (presentationActive) callbacks.onCameraMotionChanged(this) },
+      onRest = {
+        if (presentationActive) lifecycleAuthority.attachments.synchronizeCameraMotion(this)
+      },
     )
 
   internal val canPresentFrames: Boolean
@@ -522,15 +524,14 @@ internal class MapSession(
 
   /** Runs on main, as do the callbacks it makes. */
   private fun handleEvent(map: MapHandle, event: RuntimeEvent) {
-    val mapEvent = event.toMapEvent()
     when (event.type) {
       RuntimeEventType.MAP_IDLE -> {
         // A glide that moves nothing raises no camera event.
         if (gestureReported) {
-          viewport.refresh(map)
+          refreshViewport(map)
           if (!viewport.gestureInProgress) reportGestureActive(false)
         }
-        mapEvent?.let { callbacks.onEvent(this, it) }
+        callbacks.onEvent(this, MapEvent.Idle)
       }
 
       RuntimeEventType.MAP_SOURCE_CHANGED -> {
@@ -544,14 +545,7 @@ internal class MapSession(
       RuntimeEventType.MAP_CAMERA_WILL_CHANGE,
       RuntimeEventType.MAP_CAMERA_IS_CHANGING,
       RuntimeEventType.MAP_CAMERA_DID_CHANGE -> {
-        if (event.generation > viewport.generation) {
-          val previousSize = viewport.size
-          viewport.refresh(map)
-          if (viewport.size != previousSize) {
-            cameraTransitions.viewportChanged(viewport.size)
-            if (viewport.hasViewport) notifyViewportChanged()
-          }
-        }
+        if (event.generation > viewport.generation) refreshViewport(map)
         // The start is reported before the gesture's first camera event, and the end after the
         // last one of its glide.
         val change = (event.payload as? RuntimeEventPayload.CameraChange)?.value
@@ -564,12 +558,18 @@ internal class MapSession(
           val moved = change.parts.toCameraComponents()
           if (moved.isNotEmpty()) callbacks.onGestureMoved(this, moved)
         }
-        if (presentationActive && mapEvent != null) callbacks.onEvent(this, mapEvent)
+        if (presentationActive) {
+          lifecycleAuthority.attachments.synchronizeCameraMotion(
+            this,
+            started = event.type == RuntimeEventType.MAP_CAMERA_WILL_CHANGE,
+          )
+          event.toMapEvent()?.let { callbacks.onEvent(this, it) }
+        }
         if (!gesturing && gestureReported) reportGestureActive(false)
       }
 
       RuntimeEventType.MAP_RENDER_FRAME_FINISHED ->
-        if (presentationActive && mapEvent != null) callbacks.onEvent(this, mapEvent)
+        if (presentationActive) event.toMapEvent()?.let { callbacks.onEvent(this, it) }
 
       RuntimeEventType.MAP_RENDER_ERROR ->
         MapLog.e { "MapLibre render error: ${event.message.ifBlank { "unknown" }}" }
@@ -596,13 +596,12 @@ internal class MapSession(
     map.discarding.updateCamera(update)
   }
 
-  /** Publishes newly available or changed viewport geometry. */
-  private fun notifyViewportChanged() {
-    // The first attach snapshot can land before presentation publication. Seed from the
-    // snapshot
-    // itself so a dropped camera callback cannot leave MapState.viewport null.
-    lifecycleAuthority.seedCurrentPresentationViewport(this)
-    if (presentationActive) callbacks.onViewportChanged(this)
+  private fun refreshViewport(map: MapHandle) {
+    val previousSize = viewport.size
+    if (!viewport.refresh(map)) return
+    if (viewport.size != previousSize) cameraTransitions.viewportChanged(viewport.size)
+    if (presentationActive && viewport.hasViewport)
+      lifecycleAuthority.attachments.synchronizeCamera(this)
   }
 
   // endregion
@@ -1132,8 +1131,7 @@ internal class MapSession(
           return@invokeOnCompletion
         }
         if (this@MapSession.map !== this@applyMapOptions || isClosing) return@invokeOnCompletion
-        viewport.refresh(this@applyMapOptions)
-        notifyViewportChanged()
+        refreshViewport(this@applyMapOptions)
       }
     } else {
       discarding.setOptions(options)
@@ -1149,8 +1147,7 @@ internal class MapSession(
     // the viewport refreshes then, in case they changed the transform without a camera event.
     owner.inEventOrder(map.getCamera()).invokeOnCompletion { error ->
       if (error == null && !isClosing && this.map === map) {
-        viewport.refresh(map)
-        notifyViewportChanged()
+        refreshViewport(map)
       }
     }
     return result
@@ -1247,8 +1244,7 @@ internal class MapSession(
 
   /**
    * The viewport the map last adopted, with every property read from the same transform, or null
-   * before the map has one. It answers from where the map's size actually lands, so a read made
-   * from [MapSessionCallbacks.onViewportChanged] already describes a finished resize.
+   * before the map has one.
    */
   fun getViewport() = viewport.getViewport()
 

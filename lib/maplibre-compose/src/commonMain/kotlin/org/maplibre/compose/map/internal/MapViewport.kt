@@ -155,9 +155,9 @@ internal class MapViewport {
   }
 
   /** Read once on attachment, then whenever a camera event reports a newer generation. */
-  fun refresh(map: MapHandle) {
+  fun refresh(map: MapHandle): Boolean {
     val next = map.getSnapshot()
-    if (next.generation == snapshot?.generation) return
+    if (next.generation == snapshot?.generation) return false
     cachedConverter?.close()
     cachedConverter = null
     this.map = map
@@ -165,6 +165,7 @@ internal class MapViewport {
     geometry = next.viewportGeometry(appliedViewportInsets)
     extents = null
     cachedViewport = null
+    return true
   }
 
   fun attach(map: MapHandle) {
