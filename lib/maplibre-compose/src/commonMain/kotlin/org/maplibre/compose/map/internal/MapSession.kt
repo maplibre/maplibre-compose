@@ -258,22 +258,31 @@ internal class MapSession(
 
   override fun onTargetLost(session: MapHostSession) = presentation.releaseTarget(session)
 
-  override fun render(
-    host: MapHostSession,
-    frame: MapFrame,
-    captureProjection: Boolean,
-  ): FrameResult {
-    if (isClosing) return FrameResult.AwaitUpdate
+  private fun mapForRendering(): MapHandle? {
+    if (isClosing) return null
     owner.failure?.let { error ->
       if (!failureReported) {
         failureReported = true
         close()
         throw IllegalStateException("The MapLibre map runtime failed", error)
       }
-      return FrameResult.AwaitUpdate
+      return null
     }
-    val map = map ?: return FrameResult.AwaitUpdate
-    if (styleLoadTracker.presentation == StylePresentation.Retained) return FrameResult.AwaitUpdate
+    if (styleLoadTracker.presentation == StylePresentation.Retained) return null
+    return map
+  }
+
+  override fun updateSurface(host: MapHostSession, target: MapRenderTarget) {
+    val map = mapForRendering() ?: return
+    presentation.updateSurface(host, map, target)
+  }
+
+  override fun render(
+    host: MapHostSession,
+    frame: MapFrame,
+    captureProjection: Boolean,
+  ): FrameResult {
+    val map = mapForRendering() ?: return FrameResult.AwaitUpdate
     return presentation.render(host, map, frame, captureProjection)
   }
 

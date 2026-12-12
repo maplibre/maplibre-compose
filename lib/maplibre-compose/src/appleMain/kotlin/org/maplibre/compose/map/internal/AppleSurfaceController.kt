@@ -23,8 +23,7 @@ import platform.QuartzCore.CAMetalLayer
  *
  * The render session demands its own frames at the display's refreshes, within [maximumFps]. When a
  * host supplies a `UIView` or `NSView` (or the layer's delegate is one), pacing follows that view's
- * window display instead of the main display. A frame wake queues a pass on main that only takes
- * the session's frame results.
+ * window display instead of the main display. A frame wake queues a result drain on main.
  *
  * The render session outlives its layer: when the layer goes away or the host becomes inactive, the
  * session only releases its target, and the next layer becomes its new target, so the map keeps its
@@ -34,7 +33,7 @@ internal class AppleSurfaceController(
   renderer: MapRenderer,
   maximumFps: Int? = null,
   private val onFailure: (Throwable) -> Unit,
-) : SurfaceRenderLoop<CAMetalLayer>(renderer, "Apple", maximumFps), AutoCloseable {
+) : SurfaceController<CAMetalLayer>(renderer, "Apple", maximumFps), AutoCloseable {
   override val isClosed: Boolean
     get() = closeRequested
 
@@ -45,24 +44,26 @@ internal class AppleSurfaceController(
   private val cleanupFailures = mutableListOf<Throwable>()
   @Volatile private var closeRequested = false
   private var pacingView: Any? = null
+  private var lastPacingView: NativePointer? = null
   private var sceneActivity: AutoCloseable? = null
 
   override fun framePacingView(): NativePointer? = surface?.let {
-    appleFramePacingView(it, pacingView)
+    appleFramePacingView(it, pacingView).also { pointer -> lastPacingView = pointer }
   }
 
   /** Retains the layer and optional pacing view until native teardown has released them. */
   fun surfaceLayoutChanged(layer: CAMetalLayer, extent: MapExtent, view: Any? = null) {
     enqueueRenderer {
       if (closeRequested) return@enqueueRenderer
+      pacingView = view
       if (layer !== surface) {
-        pacingView = view
         sceneActivity?.close()
         sceneActivity = observeSceneActivity(layer) { updateActivity(platformActive = it) }
         attachSurface(extent, layer)
       } else {
-        pacingView = view
-        resizeSurface(extent, reallocates = false)
+        resizeSurface(extent)
+        // A view can enter a window without changing the layer size.
+        if (appleFramePacingView(layer, view) != lastPacingView) requestFrame()
       }
     }
   }
@@ -109,14 +110,14 @@ internal class AppleSurfaceController(
 
   suspend fun awaitClosed() = completion.await().getOrThrow()
 
-  override fun enqueueRenderer(action: () -> Unit): Boolean = schedule(action) != null
+  override fun enqueueRenderer(action: () -> Unit): Boolean = schedule(action)
 
   override fun isRenderThread(): Boolean = NSThread.isMainThread
 
-  override fun schedule(action: () -> Unit): ScheduledAction? {
-    if (closeRequested) return null
+  override fun schedule(action: () -> Unit): Boolean {
+    if (closeRequested) return false
     // Dispatchers.Main always dispatches, so the action runs later even when called on main.
-    val job = scope.launch {
+    scope.launch {
       try {
         action()
       } catch (error: Throwable) {
@@ -126,7 +127,7 @@ internal class AppleSurfaceController(
         onFailure(error)
       }
     }
-    return ScheduledAction { job.cancel() }
+    return true
   }
 
   override fun <T> runAndWait(action: () -> T): T {

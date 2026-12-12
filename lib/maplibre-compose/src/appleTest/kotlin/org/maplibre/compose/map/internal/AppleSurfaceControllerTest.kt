@@ -9,8 +9,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -30,12 +28,12 @@ class AppleSurfaceControllerTest {
       controller.surfaceLayoutChanged(layer, MapExtent.fromLogical(32, 32, 1.0))
       controller.awaitActions()
       controller.surfaceDestroyed(oldLayer).await().getOrThrow()
-      assertEquals(listOf("available", "resized"), renderer.events)
+      assertEquals(listOf("available", "updated"), renderer.events)
       controller.surfaceDestroyed(layer).await().getOrThrow()
 
       controller.close()
       controller.awaitClosed()
-      assertEquals(listOf("available", "resized", "released", "lost"), renderer.events)
+      assertEquals(listOf("available", "updated", "released", "lost"), renderer.events)
     }
   }
 
@@ -50,8 +48,6 @@ class AppleSurfaceControllerTest {
         override fun onSurfaceAvailable(session: MapHostSession) {
           throw expected
         }
-
-        override fun onSurfaceChanged(extent: MapExtent) = Unit
 
         override fun onSurfaceLost(session: MapHostSession) = Unit
 
@@ -103,7 +99,7 @@ class AppleSurfaceControllerTest {
   }
 
   @Test
-  fun rendered_frames_do_not_replenish_recovery_attempts() {
+  fun successful_updates_do_not_replenish_recovery_attempts() {
     assertRecoveryLimit(replaceLayer = false)
   }
 
@@ -118,7 +114,7 @@ class AppleSurfaceControllerTest {
       renderer.nextError = IllegalStateException("Unrecoverable test failure")
       controller.requestFrame()
     }
-    renderer.awaitFrameOrFailure()
+    renderer.awaitUpdateOrFailure()
     controller.surfaceLayoutChanged(CAMetalLayer(), Extent)
     controller.withRendererAccess {
       assertEquals(1, renderer.attachments)
@@ -127,36 +123,18 @@ class AppleSurfaceControllerTest {
   }
 
   @Test
-  fun frame_passes_wait_for_frame_wakes_until_surface_loss() = runAppleSurfaceTest {
-    val frames = MutableStateFlow(0)
-    val renderer =
-      object : MapRenderer {
-        override val backend = MapRenderBackend.Metal
-
-        override fun render(
-          host: MapHostSession,
-          frame: MapFrame,
-          captureProjection: Boolean,
-        ): FrameResult {
-          frames.value++
-          return FrameResult.Rendered()
-        }
-
-        override fun close() = Unit
-      }
+  fun frame_wakes_drain_without_updating_the_surface() = runAppleSurfaceTest {
+    val renderer = RecordingRenderer()
     val controller = AppleSurfaceController(renderer, onFailure = { throw it })
     try {
-      val layer = attachLayer(controller)
-      withTimeout(5_000L) { frames.first { it >= 1 } }
+      attachLayer(controller)
+      var drains = 0
+      val wake = checkNotNull(controller.frameWake { drains++ }.callback)
+      wake()
+      assertEquals(0, drains, "A wake must never drain inline")
       controller.awaitActions()
-      // The frame pacer demands frames, so a rendered frame does not queue another pass by itself.
-      assertEquals(1, frames.value, "A frame pass ran without a frame wake")
-      controller.requestFrame()
-      withTimeout(5_000L) { frames.first { it >= 2 } }
-      controller.surfaceDestroyed(layer).await().getOrThrow()
-      controller.requestFrame()
-      controller.awaitActions()
-      assertEquals(2, frames.value, "A frame rendered after surface loss")
+      assertEquals(1, drains)
+      assertEquals(listOf("available", "updated"), renderer.events)
     } finally {
       controller.close()
       controller.awaitClosed()
@@ -165,20 +143,15 @@ class AppleSurfaceControllerTest {
 
   @Test
   fun a_frame_rate_change_reaches_the_session_pacing() = runAppleSurfaceTest {
-    val controller = AppleSurfaceController(RecordingRenderer(), onFailure = { throw it })
+    val renderer = RecordingRenderer()
+    val controller = AppleSurfaceController(renderer, onFailure = { throw it })
     try {
       attachLayer(controller)
-      // A render session reads its host's frame demands at every frame pass.
-      assertEquals(
-        FrameDemands.Paced(FramePacingOptions()),
-        controller.frameDemands,
-      )
+      assertEquals(FramePacingOptions(), controller.pacing)
       controller.setMaximumFps(30)
       controller.awaitActions()
-      assertEquals(
-        FrameDemands.Paced(FramePacingOptions(maximumFramesPerSecond = 30u)),
-        controller.frameDemands,
-      )
+      assertEquals(listOf("available", "updated", "updated"), renderer.events)
+      assertEquals(FramePacingOptions(maximumFramesPerSecond = 30u), controller.pacing)
     } finally {
       controller.close()
       controller.awaitClosed()
@@ -193,17 +166,16 @@ class AppleSurfaceControllerTest {
       val layer = attachLayer(controller)
       controller.setActive(false)
       controller.awaitActions()
-      assertEquals(listOf("available", "resized", "released"), renderer.events)
+      assertEquals(listOf("available", "updated", "released"), renderer.events)
       controller.setActive(true)
       controller.awaitActions()
-      // The kept session takes its layer back at the next frame pass.
-      assertEquals(listOf("available", "resized", "released"), renderer.events)
+      assertEquals(listOf("available", "updated", "released", "updated"), renderer.events)
       controller.surfaceDestroyed(layer).await().getOrThrow()
       assertEquals("released", renderer.events.last())
       controller.surfaceLayoutChanged(CAMetalLayer(), Extent)
       controller.awaitActions()
       assertEquals(
-        listOf("available", "resized", "released", "released", "resized"),
+        listOf("available", "updated", "released", "updated", "released", "updated"),
         renderer.events,
       )
     } finally {
@@ -221,7 +193,7 @@ class AppleSurfaceControllerTest {
           renderer.nextError = RecoverableFrameException("Test frame failure", null)
           controller.requestFrame()
         }
-        renderer.awaitFrameOrFailure()
+        renderer.awaitUpdateOrFailure()
         controller.withRendererAccess {
           assertEquals(if (attempt == 3) 1 else 0, renderer.failures.size)
           // A new layer keeps the session, so only recovery attaches the renderer again.
@@ -231,12 +203,12 @@ class AppleSurfaceControllerTest {
           controller.surfaceDestroyed(layer).await().getOrThrow()
           layer = CAMetalLayer()
           controller.surfaceLayoutChanged(layer, Extent)
-          renderer.awaitFrameOrFailure()
+          renderer.awaitUpdateOrFailure()
         }
       }
     }
 
-  /** Runs [action] after the controller rendered its first frame into a layer. */
+  /** Runs [action] after the controller configured a layer. */
   private fun withScriptedController(
     action: suspend (AppleSurfaceController, ScriptedRenderer) -> Unit,
   ) = runAppleSurfaceTest {
@@ -251,7 +223,7 @@ class AppleSurfaceControllerTest {
       )
     try {
       renderer.layer = attachLayer(controller)
-      renderer.awaitFrameOrFailure()
+      renderer.awaitUpdateOrFailure()
       controller.withRendererAccess {
         assertEquals(0, renderer.failures.size, "Surface initialization failed")
       }
@@ -275,43 +247,35 @@ class AppleSurfaceControllerTest {
     done.await()
   }
 
-  /** Renders successfully unless a test queued [nextError]; never touches the layer. */
+  /** Applies the surface update unless a test queued [nextError]; never touches the layer. */
   private class ScriptedRenderer : MapRenderer {
     override val backend = MapRenderBackend.Metal
     var layer: CAMetalLayer? = null
     var nextError: Throwable? = null
     var attachments = 0
-    private var rendered = false
     val failures = mutableListOf<Throwable>()
     val completed = Channel<Unit>(Channel.UNLIMITED)
 
-    suspend fun awaitFrameOrFailure() {
+    suspend fun awaitUpdateOrFailure() {
       withTimeout(5_000L) { completed.receive() }
     }
 
     override fun onSurfaceAvailable(session: MapHostSession) {
       attachments++
-      rendered = false
     }
 
-    override fun onTargetLost(session: MapHostSession) {
-      // The next layer gets a frame of its own.
-      rendered = false
+    override fun updateSurface(host: MapHostSession, target: MapRenderTarget) {
+      val error = nextError
+      nextError = null
+      if (error != null) throw error
+      completed.trySend(Unit)
     }
 
     override fun render(
       host: MapHostSession,
       frame: MapFrame,
       captureProjection: Boolean,
-    ): FrameResult {
-      val error = nextError
-      nextError = null
-      if (error != null) throw error
-      if (rendered) return FrameResult.AwaitUpdate
-      rendered = true
-      completed.trySend(Unit)
-      return FrameResult.Rendered()
-    }
+    ): FrameResult = error("A direct surface must not request a Kotlin frame")
 
     override fun close() = Unit
   }
@@ -324,8 +288,8 @@ class AppleSurfaceControllerTest {
       events += "available"
     }
 
-    override fun onSurfaceChanged(extent: MapExtent) {
-      events += "resized"
+    override fun updateSurface(host: MapHostSession, target: MapRenderTarget) {
+      events += "updated"
     }
 
     override fun onTargetLost(session: MapHostSession) {

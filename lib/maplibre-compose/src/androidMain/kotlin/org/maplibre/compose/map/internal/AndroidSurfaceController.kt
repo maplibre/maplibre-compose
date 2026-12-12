@@ -24,7 +24,7 @@ internal class AndroidSurfaceController(
   private val backend: MapRenderBackend,
   maximumFps: Int? = null,
   private val onFailure: (Throwable) -> Unit = {},
-) : SurfaceRenderLoop<Surface>(renderer, "Android", maximumFps), AutoCloseable {
+) : SurfaceController<Surface>(renderer, "Android", maximumFps), AutoCloseable {
   override val isClosed: Boolean
     get() = closed
 
@@ -39,7 +39,7 @@ internal class AndroidSurfaceController(
   fun surfaceChanged(width: Int, height: Int, scaleFactor: Double) {
     onMain {
       // The session resizes its window's surface itself.
-      resizeSurface(MapExtent.fromPhysical(width, height, scaleFactor), reallocates = false)
+      resizeSurface(MapExtent.fromPhysical(width, height, scaleFactor))
     }
   }
 
@@ -72,11 +72,7 @@ internal class AndroidSurfaceController(
 
   override fun isRenderThread(): Boolean = Looper.myLooper() == Looper.getMainLooper()
 
-  override fun schedule(action: () -> Unit): ScheduledAction? {
-    if (closed) return null
-    val runnable = Runnable { action() }
-    return if (main.post(runnable)) ScheduledAction { main.removeCallbacks(runnable) } else null
-  }
+  override fun schedule(action: () -> Unit): Boolean = !closed && main.post(action)
 
   override fun <T> runAndWait(action: () -> T): T = postToMain(action).get()
 
@@ -96,17 +92,13 @@ internal class AndroidSurfaceController(
     if (isRenderThread()) action() else schedule(action)
   }
 
-  /** Like [runAndWait], but drops a queued frame instead of drawing it while the caller waits. */
+  /** Like [runAndWait], but drops a queued surface update while the caller waits. */
   private fun <T> tearDownOnMain(action: () -> T): T {
-    val teardown = {
-      cancelFrame()
-      action()
-    }
-    if (isRenderThread()) return teardown()
-    holdFramesForTeardown()
+    if (isRenderThread()) return action()
+    holdUpdatesForTeardown()
     return postToMain {
-      resumeFramesAfterTeardown()
-      teardown()
+      resumeUpdatesAfterTeardown()
+      action()
     }
       .get()
   }

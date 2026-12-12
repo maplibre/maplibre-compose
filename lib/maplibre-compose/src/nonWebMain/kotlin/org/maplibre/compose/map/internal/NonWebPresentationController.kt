@@ -31,13 +31,13 @@ import org.maplibre.nativeffi.Wake
 /**
  * One host attachment owns its render session and every borrow of its GPU target.
  *
- * The session paces its own frames to the display, or its redraw wake asks the host for a frame
- * pass, which demands one, as [FrameDemands] describes. Acquired frames stay acquired until the
- * host has finished reading them.
+ * A direct surface uses native pacing and drains results on its renderer thread. For textures, the
+ * redraw wake asks the host to demand a frame. Acquired frames stay acquired until the host has
+ * finished reading them.
  *
  * A host that presents to a [PlatformWindowTarget] or a [MetalSurfaceTarget] can keep its session
  * when its window or layer goes away: [MapPresentationController.releaseTarget] lets go of it, and
- * the next frame gives the session the host's next one.
+ * the next surface update gives the session the host's next one.
  */
 internal actual fun createPresentationController(
   backend: MapRenderBackend,
@@ -70,7 +70,7 @@ internal class NonWebPresentationController(
     @Volatile var ready = false
     @Volatile var target: MapRenderTarget? = null
     var demandPending = false
-    /** The pacing that the map demands its frames with, when the host paces them. */
+    /** Last options given to the native frame pacer, if any. */
     var pacing: FramePacingOptions? = null
     /** Held across target replacements, or null when the session owns its device. */
     var device: DeviceLease<GpuDeviceHandle>? = null
@@ -95,18 +95,21 @@ internal class NonWebPresentationController(
     val callerDriven: Boolean
       get() = driver == RenderDriverKind.CALLER_GRAPHICS_THREAD
 
-    fun attachOptions(driver: RenderDriverKind, demands: FrameDemands) =
+    private val surface = host as? SurfaceController<*>
+
+    fun attachOptions(driver: RenderDriverKind) =
       RenderAttachOptions(
         driver = driver,
         producerSyncKinds = host.producerSyncKinds,
         frameWake =
-          Wake {
-            work.signal()
-            if (!releaseRequested) host.requestFrame()
-          },
+          surface?.frameWake { drainSurfaceResults() }
+            ?: Wake {
+              work.signal()
+              if (!releaseRequested) host.requestFrame()
+            },
         // A paced target can't have a redraw wake.
         redrawWake =
-          if (demands is FrameDemands.Paced) Wake()
+          if (surface != null) Wake()
           else
             Wake {
               redrawRequested.store(true)
@@ -133,6 +136,37 @@ internal class NonWebPresentationController(
               }
             },
       )
+
+    /** A wake is armed again only by a drain, even if the surface was released meanwhile. */
+    private fun drainSurfaceResults() {
+      val current = map ?: return
+      if (releaseRequested) return
+      try {
+        val results = current.drainFrameResults()
+        if (results.any { it.disposition == RenderResult.FAILED })
+          throw sessionFailed(current, null)
+        if (ready || targetReleased) return
+        val latest = results.lastOrNull { it.disposition == RenderResult.RENDERED } ?: return
+        // A queued result can belong to the window before a resize or replacement.
+        if (!rendersCurrentTarget(current, latest)) return
+        ready = true
+        recordFirstFrame(checkNotNull(target).extent)
+      } catch (error: MaplibreException) {
+        throw sessionFailed(current, error)
+      }
+    }
+
+    fun updatePacing(map: MapHandle) {
+      val options = surface?.pacing ?: return
+      if (options == pacing) return
+      try {
+        map.setFramePacing(options)
+      } catch (error: MaplibreException) {
+        throw sessionFailed(map, error)
+      }
+      pacing = options
+      lastPacing = options
+    }
 
     /** Renderer thread. Runs the map's queued driver work when the renderer thread drives it. */
     fun service() {
@@ -374,6 +408,11 @@ internal class NonWebPresentationController(
         attachment.map != null
     }
 
+  override fun updateSurface(host: MapHostSession, map: MapHandle, target: MapRenderTarget) {
+    val attachment = rendererAttachment?.takeIf { it.host === host } ?: return
+    if (ensureAttached(attachment, map, target)) attachment.updatePacing(map)
+  }
+
   override fun render(
     host: MapHostSession,
     map: MapHandle,
@@ -385,12 +424,8 @@ internal class NonWebPresentationController(
     if (frame.target.extent.isEmpty) return FrameResult.AwaitUpdate
 
     viewport.captureRenderPadding()
-    if (!ensureAttached(attachment, map, frame)) return FrameResult.AwaitUpdate
+    if (!ensureAttached(attachment, map, frame.target)) return FrameResult.AwaitUpdate
     val attachedMap = attachment.map ?: return FrameResult.AwaitUpdate
-    val demands = host.frameDemands
-    if (demands is FrameDemands.Paced) {
-      return takePacedFrames(attachment, attachedMap, demands, frame, captureProjection)
-    }
     val completed = drainCompletedFrame(attachedMap) { attachment.demandPending = false }
     val outcome =
       if (completed == null) FrameResult.AwaitUpdate
@@ -492,36 +527,6 @@ internal class NonWebPresentationController(
     return presented(map, frame, presentedView, captureProjection)
   }
 
-  /** Renderer thread. Takes the frames that the map's pacing demanded. */
-  private fun takePacedFrames(
-    attachment: RendererAttachment,
-    map: MapHandle,
-    demands: FrameDemands.Paced,
-    frame: MapFrame,
-    captureProjection: Boolean,
-  ): FrameResult {
-    val rendered =
-      try {
-        if (attachment.pacing != demands.options) {
-          map.setFramePacing(demands.options)
-          attachment.pacing = demands.options
-          lastPacing = demands.options
-        }
-        val results = map.drainFrameResults()
-        if (results.any { it.disposition == RenderResult.FAILED }) throw sessionFailed(map, null)
-        val latest =
-          results.lastOrNull { it.disposition == RenderResult.RENDERED }
-            ?: return FrameResult.AwaitUpdate
-        // A frame from before the map's last retarget showed the previous window.
-        if (!rendersCurrentTarget(map, latest)) return FrameResult.AwaitUpdate
-        latest
-      } catch (error: MaplibreException) {
-        throw sessionFailed(map, error)
-      }
-    attachment.ready = true
-    return presented(map, frame, rendered.view, captureProjection)
-  }
-
   /** A frame to ask for again, which this pass demands. */
   private fun retry(attachment: RendererAttachment): FrameResult {
     attachment.redrawRequested.store(true)
@@ -535,28 +540,28 @@ internal class NonWebPresentationController(
   private fun ensureAttached(
     attachment: RendererAttachment,
     map: MapHandle,
-    frame: MapFrame,
+    target: MapRenderTarget,
   ): Boolean {
-    val extent = frame.target.extent
+    val extent = target.extent
     if (!canRender() || attachment.releaseRequested) return false
     val attached = attachment.target
     val live = attachment.map
     val sameTarget =
-      live != null && !attachment.targetReleased && attached?.generation == frame.target.generation
+      live != null && !attachment.targetReleased && attached?.generation == target.generation
     if (sameTarget && attached.extent == extent) return true
 
     attachment.ready = false
     if (
       sameTarget &&
-        (frame.target is MetalSurfaceTarget ||
-          frame.target is ExportedRingTarget ||
-          frame.target is PlatformWindowTarget)
+        (target is MetalSurfaceTarget ||
+          target is ExportedRingTarget ||
+          target is PlatformWindowTarget)
     ) {
       // Window surfaces, Metal layers, and exported rings resize their targets and update scale
       // factor in place.
       try {
         attachment.await(live, live.resize(extent.toLogicalExtent()))
-        if (frame.target is PlatformWindowTarget) {
+        if (target is PlatformWindowTarget) {
           // The resized window has no image yet, but a Vulkan target has nothing new to draw until
           // the map changes, so paced frames would leave the window black.
           live.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
@@ -565,8 +570,8 @@ internal class NonWebPresentationController(
         throw sessionFailed(live, error)
       }
       resizeCount++
-      attachment.target = frame.target
-      if (frame.target is ExportedRingTarget) attachment.redrawRequested.store(true)
+      attachment.target = target
+      if (target is ExportedRingTarget) attachment.redrawRequested.store(true)
       onAttached()
       return true
     }
@@ -574,16 +579,16 @@ internal class NonWebPresentationController(
     // a borrowed ring reattaches the target (while keeping the map and its loaded tiles).
     val canRetarget =
       live != null && attached != null && attached.extent.scaleFactor == extent.scaleFactor
-    val retargeted = canRetarget && retarget(attachment, live, frame.target, extent)
+    val retargeted = canRetarget && retarget(attachment, live, target, extent)
     if (retargeted) {
       retargetCount++
     } else {
       // A map permits one target; detach it before borrowing the replacement target.
       attachment.closeSession()
       try {
-        attach(attachment, map, frame.target, extent)
+        attach(attachment, map, target, extent)
       } catch (error: Throwable) {
-        if (frame.target.isVulkanWindow && error.isTargetLost) {
+        if (target.isVulkanWindow && error.isTargetLost) {
           throw RecoverableFrameException(sessionFailureMessage, error)
         }
         MapLog.e(error) { "Failed to attach a render target to the host" }
@@ -591,7 +596,7 @@ internal class NonWebPresentationController(
       }
       attachCount++
     }
-    attachment.target = frame.target
+    attachment.target = target
     attachment.redrawRequested.store(true)
     onAttached()
     return true
@@ -619,8 +624,7 @@ internal class NonWebPresentationController(
   ) {
     val driver = driverFor(target)
     attachment.target = target
-    val demands = attachment.host.frameDemands
-    val options = attachment.attachOptions(driver, demands)
+    val options = attachment.attachOptions(driver)
     (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
     val device = acquireTargetDevice(target)
     val attachCompletion: Completion<Unit> =
@@ -638,11 +642,7 @@ internal class NonWebPresentationController(
     attachment.driver = driver
     attachment.target = target
     try {
-      if (demands is FrameDemands.Paced) {
-        map.setFramePacing(demands.options)
-        attachment.pacing = demands.options
-        lastPacing = demands.options
-      }
+      attachment.updatePacing(map)
       attachment.await(map, attachCompletion)
       attachment.acquiresFrames =
         RenderCapabilityFlag.FRAME_ACQUISITION in map.getRenderCapabilities().flags
