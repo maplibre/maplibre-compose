@@ -296,18 +296,42 @@ internal object WindowsSecurity {
     }
 
   /**
-   * Converts an absolute Windows [path] into an extended-length (`\\?\` / `\\?\UNC\`) Win32 path so
-   * direct Win32 calls handle paths beyond `MAX_PATH` without requiring host long-path opt-in.
+   * Converts an absolute Windows [path] into an extended-length (`\\?\` / `\\?\UNC\`) Win32 path
+   * after verifying that no path component has trailing dots or spaces (which standard Win32
+   * normalization strips while `\\?\` paths treat literally, preventing divergence between Java NIO
+   * and direct Win32 calls).
    */
   fun toWindowsExtendedPath(path: Path): String =
     toWindowsExtendedPathString(path.toAbsolutePath().normalize().toString())
 
   internal fun toWindowsExtendedPathString(normalizedPath: String): String {
     val windowsPath = normalizedPath.replace('/', '\\')
+    validateWindowsPathComponents(windowsPath)
     return when {
       windowsPath.startsWith("\\\\?\\") || windowsPath.startsWith("\\\\.\\") -> windowsPath
       windowsPath.startsWith("\\\\") -> "\\\\?\\UNC\\" + windowsPath.removePrefix("\\\\")
       else -> "\\\\?\\$windowsPath"
+    }
+  }
+
+  private fun validateWindowsPathComponents(windowsPath: String) {
+    val body =
+      when {
+        windowsPath.startsWith("\\\\?\\UNC\\") -> windowsPath.removePrefix("\\\\?\\UNC\\")
+        windowsPath.startsWith("\\\\?\\") -> windowsPath.removePrefix("\\\\?\\")
+        windowsPath.startsWith("\\\\.\\") -> windowsPath.removePrefix("\\\\.\\")
+        windowsPath.startsWith("\\\\") -> windowsPath.removePrefix("\\\\")
+        else -> windowsPath
+      }
+    for (segment in body.split('\\')) {
+      if (segment.isEmpty()) continue
+      if (segment.length == 2 && segment[1] == ':') continue
+      require(segment != "." && segment != "..") {
+        "Windows path must be normalized (contains '$segment'): '$windowsPath'"
+      }
+      require(!segment.endsWith('.') && !segment.endsWith(' ')) {
+        "Ambiguous Windows path component '$segment' (trailing dot or space): '$windowsPath'"
+      }
     }
   }
 
