@@ -52,10 +52,10 @@
   },
   // Digests are required on a bump; dprint reports the one it got.
   "plugins": [
-    "npm:@dprint/exec@0.9.0/plugin.json@d4f708dc00798b51013ca4e7c26a86656bfb31e7255cdcde28a487f86813e34d",
+    "npm:@dprint/exec@0.9.1/plugin.json@3d65dde97cc4ed73616d0d9c7c446cd2679e7064ff8c128b6a59cdb1a6d09863",
     "https://plugins.dprint.dev/sargunv/ktfmt-0.65.0.json@d355d4440dda00c0e315b5c39669f417bcfa76b64b68591fa1818f7a1f6b1005",
-    "npm:@dprint/ruff@0.12.4@077438f2d4a0c4261dce3bad29c65698018a4124fd54ba4b08d7d6ff3c7d2844",
-    "npm:@dprint/oxc@0.53.1@da33581b323a0516f9f9d71c3422175277de2be34cc7627c5f6816a3c09d422d",
+    "npm:@dprint/ruff@0.12.6@8a00b961b307e29d50e32db165fcc171e9c2000693ce719f374878865d8ec71f",
+    "npm:@dprint/oxc@0.55.0@68e7e48944881829473c9fc30a60122e2ceb340f97306582aa1b5a5db6c98f8b",
     "npm:dprint-plugin-markup@0.28.0@e011a6bdf3e84ca8870748478499f971d819022f62b48c6806aecdb3434a796c",
   ],
 }
