@@ -38,13 +38,21 @@ internal data class ExportedRingTarget(
   override val generation: Long,
 ) : MapRenderTarget
 
+/** One session's use of a device. Release it once, reporting whether the device was lost. */
+internal class DeviceLease<T : AutoCloseable>(
+  val handle: T,
+  private val onRelease: (lost: Boolean) -> Unit = { handle.close() },
+) {
+  fun release(lost: Boolean = false) = onRelease(lost)
+}
+
 /**
  * A platform window that MapLibre presents to with a graphics context that it creates, rendering on
  * its own worker.
  */
 internal interface PlatformWindowTarget : MapRenderTarget {
-  /** Creates a dedicated device for this window target, or null to let the session create one. */
-  fun createDevice(): GpuDeviceHandle? = null
+  /** Acquires the device the session renders on until it detaches. */
+  fun acquireDevice(): DeviceLease<GpuDeviceHandle>
 
   /** Attaches this platform window target directly to [map]. */
   fun attach(
