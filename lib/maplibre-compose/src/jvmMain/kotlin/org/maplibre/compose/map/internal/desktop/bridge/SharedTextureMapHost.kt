@@ -1,6 +1,8 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import org.maplibre.compose.internal.rethrowIfFatal
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.DesktopGpuContext
 import org.maplibre.compose.map.DesktopMapPresentationHostImpl
 import org.maplibre.compose.map.internal.MapDestination
@@ -118,12 +120,15 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
   }
 
   final override fun completeConsumerAccess() {
-    var completed = false
-    try {
-      completed = withPreparedContext {} != null
-    } finally {
-      if (!completed) presentationHost.onGpuThread { frameCompletion.abandon() }
-    }
+    val completed =
+      try {
+        withPreparedContext {} != null
+      } catch (error: Throwable) {
+        rethrowIfFatal(error)
+        MapLog.w(error) { "Could not finish Compose map reads; abandoning the held frame" }
+        false
+      }
+    if (!completed) presentationHost.onGpuThread { frameCompletion.abandon() }
   }
 
   final override fun draw(

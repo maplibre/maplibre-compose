@@ -3,6 +3,8 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import org.maplibre.compose.internal.rethrowIfFatal
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.DesktopGpuContext
 import org.maplibre.compose.map.DesktopMapPresentationHostImpl
 import org.maplibre.compose.map.internal.ExportedRingDevice
@@ -188,14 +190,22 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
   }
 
   final override fun completeConsumerAccess() {
-    var completed = false
-    try {
-      // Advance the generation before the session detaches its exported ring so a replacement ring
-      // that reuses closed FD numbers, handles, or pointers does not collide with retired slots,
-      // while keeping the last rendered generation presentable until the new generation draws.
-      completed = withPreparedContext { targetGeneration += 1 } != null
-    } finally {
-      if (!completed) presentationHost.onGpuThread { frameCompletion.abandon() }
+    // Advance the generation before the session detaches its exported ring so a replacement ring
+    // that reuses closed FD numbers, handles, or pointers does not collide with retired slots,
+    // while keeping the last rendered generation presentable until the new generation draws.
+    val completed =
+      try {
+        withPreparedContext { targetGeneration += 1 } != null
+      } catch (error: Throwable) {
+        rethrowIfFatal(error)
+        MapLog.w(error) { "Could not finish Compose map reads; abandoning the held frame" }
+        false
+      }
+    if (!completed) {
+      presentationHost.onGpuThread {
+        targetGeneration += 1
+        frameCompletion.abandon()
+      }
     }
   }
 

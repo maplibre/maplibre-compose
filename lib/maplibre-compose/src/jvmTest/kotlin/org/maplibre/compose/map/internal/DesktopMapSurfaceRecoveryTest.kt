@@ -93,24 +93,36 @@ class DesktopMapSurfaceRecoveryTest {
   }
 
   @Test
-  fun detaching_finishes_consumer_reads() {
+  fun detaching_disconnects_scheduling_without_touching_the_host_and_reattaching_resumes() {
+    val renderer = RecordingRenderer()
     val host = FakeMapHost()
-    var completed = 0
-    val readingHost =
+    var consumerAccesses = 0
+    val throwingHost =
       object : MapHost by host {
         override fun completeConsumerAccess() {
-          completed++
+          consumerAccesses++
+          throw MapHostException("Compose renderer does not match the map host")
         }
       }
-    val controller =
-      DesktopSurfaceController(
-        RecordingRenderer(),
-        MapHostResult.Created(readingHost),
-      )
-    controller.attach {}
+    val controller = DesktopSurfaceController(renderer, MapHostResult.Created(throwingHost))
+    var firstWakeCount = 0
+    controller.attach { firstWakeCount++ }
+    assertEquals(1, firstWakeCount)
+
     controller.detach()
-    assertEquals(1, completed)
+    assertEquals(0, consumerAccesses)
+    assertEquals(0, renderer.closeCount)
+    renderer.requestFrame()
+    assertEquals(1, firstWakeCount)
+
+    var secondWakeCount = 0
+    controller.attach { secondWakeCount++ }
+    assertEquals(1, secondWakeCount)
+    renderer.requestFrame()
+    assertEquals(2, secondWakeCount)
+
     controller.close()
+    assertTrue(host.closed)
   }
 
   @Test

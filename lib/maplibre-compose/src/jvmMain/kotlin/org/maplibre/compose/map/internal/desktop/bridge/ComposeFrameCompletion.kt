@@ -29,9 +29,10 @@ internal class ComposeFrameCompletion {
       context.submit(syncCpu = true)
       preserveFrame = null
     }
-    releaseFrame?.invoke(true)
-    releaseFrame = null
     currentContext = context
+    val release = releaseFrame
+    releaseFrame = null
+    release?.invoke(true)
   }
 
   /**
@@ -57,7 +58,8 @@ internal class ComposeFrameCompletion {
   fun abandon() {
     preserveFrame = null
     currentContext = null
-    releaseFrame?.invoke(false)
+    val release = releaseFrame
     releaseFrame = null
+    release?.invoke(false)
   }
 }

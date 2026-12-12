@@ -100,7 +100,6 @@ internal class DesktopSurfaceController(
 
   override fun detach() {
     requestFrame = {}
-    host?.completeConsumerAccess()
   }
 
   override fun prepare(extent: MapExtent): Boolean {
