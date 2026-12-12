@@ -46,11 +46,6 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
 
   override fun positionFromScreenLocation(offset: DpOffset): Position? = null
 
-  override fun observeInput(): Long = state.gestureAuthority.observeInput()
-
-  override val inputGeneration: Long
-    get() = state.gestureAuthority.generation
-
   override fun acquireGesture(): CameraInputToken =
     object : CameraInputToken {
       override var acceptsCommands = true
@@ -79,8 +74,6 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
     inputs += input
     return result(input)
   }
-
-  override fun tickGestures(timeMs: Double): GestureResult = NoResult
 
   companion object {
     val NoResult =

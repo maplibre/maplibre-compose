@@ -20,11 +20,6 @@ internal interface GestureInputTarget {
 
   fun positionFromScreenLocation(offset: DpOffset): Position?
 
-  /** Accepted input invalidates older asynchronous camera fallthrough, such as a tap's zoom. */
-  fun observeInput(): Long
-
-  val inputGeneration: Long
-
   /**
    * Takes the camera for new input: programmatic camera commands in flight end, and a later one
    * calls [onGestureCancelled]. Returns a token that never accepts commands while the map can't
@@ -55,9 +50,6 @@ internal interface GestureInputTarget {
 
   /** The recognizer's result for [input], or null while the map has none. */
   fun handleGesture(input: GestureInput, timeMs: Double): GestureResult?
-
-  /** The recognizer's result for a tick at [timeMs], or null while the map has none. */
-  fun tickGestures(timeMs: Double): GestureResult?
 }
 
 /** The middle of the map, around which input without a position zooms and turns. */

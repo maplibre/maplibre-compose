@@ -12,6 +12,8 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.nativeffi.GpuSync
+import org.maplibre.nativeffi.GpuSyncKindFlag
 
 /**
  * The node schedules preparation before overlay placement; the controller owns the presentation.
@@ -107,7 +109,6 @@ internal class DesktopSurfaceController(
     val frameId = nextFrameId++
     try {
       if (configuredExtent != extent) {
-        host.resize(extent)
         renderer.onSurfaceChanged(extent)
         configuredExtent = extent
       }
@@ -125,7 +126,13 @@ internal class DesktopSurfaceController(
           ) {
             is FrameResult.Rendered -> {
               // Own the handle before reading any properties or leaving producer access.
-              candidate = CompletedPresentation(frame.target, frame.slot, result.projection)
+              candidate =
+                CompletedPresentation(
+                  target = frame.target,
+                  extent = frame.renderedExtent ?: frame.target.extent,
+                  slot = frame.slot,
+                  projection = result.projection,
+                )
               candidate!!.anchor = result.projection?.anchor ?: renderer.presentationAnchor(extent)
             }
             FrameResult.AwaitUpdate -> Unit
@@ -165,14 +172,12 @@ internal class DesktopSurfaceController(
     val anchor = if (presentationExtent == extent) destinationAnchor else null
     val destination =
       presentationDestination(
-        completed.target.extent,
+        completed.extent,
         completed.anchor,
         anchor
           ?: MapPresentationAnchor(
-            extent.physicalWidth / 2 + completed.anchor.x -
-              completed.target.extent.physicalWidth / 2,
-            extent.physicalHeight / 2 + completed.anchor.y -
-              completed.target.extent.physicalHeight / 2,
+            extent.physicalWidth / 2 + completed.anchor.x - completed.extent.physicalWidth / 2,
+            extent.physicalHeight / 2 + completed.anchor.y - completed.extent.physicalHeight / 2,
           ),
       )
     this.destination = destination
@@ -255,10 +260,11 @@ internal class DesktopSurfaceController(
 
   private class CompletedPresentation(
     val target: MapRenderTarget,
+    val extent: MapExtent,
     val slot: Int,
     val projection: MapFrameProjection?,
   ) : AutoCloseable {
-    var anchor = target.extent.centerPresentationAnchor()
+    var anchor = extent.centerPresentationAnchor()
     var presented = false
 
     override fun close() {
@@ -278,8 +284,10 @@ private class MapHostSessionImpl(
   override val backends: RenderBackendPair
     get() = host.backends
 
-  override val frameDemands: FrameDemands
-    get() = host.frameDemands
+  override val producerSyncKinds: GpuSyncKindFlag
+    get() = host.producerSyncKinds
+
+  override fun awaitProducerSync(sync: GpuSync) = host.awaitProducerSync(sync)
 
   override fun requestFrame() {
     onRequestFrame()

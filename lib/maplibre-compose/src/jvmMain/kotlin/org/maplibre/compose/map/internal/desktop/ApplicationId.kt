@@ -15,7 +15,11 @@ internal fun inferredApplicationId(): String {
 internal fun applicationIdFromClassName(className: String): String? =
   className.substringBeforeLast('.', missingDelimiterValue = "").takeIf { it.isNotEmpty() }
 
-internal fun mainClassName(): String? = mainClassNameFromStackTraces(Thread.getAllStackTraces())
+private val cachedMainClassName: String? by lazy {
+  mainClassNameFromStackTraces(Thread.getAllStackTraces())
+}
+
+internal fun mainClassName(): String? = cachedMainClassName
 
 internal fun mainClassNameFromStackTraces(traces: Map<Thread, Array<StackTraceElement>>): String? {
   val preferred = traces.entries.firstOrNull { it.key.name == "main" }

@@ -902,7 +902,7 @@ class MapCameraTransitionTest {
       fixture.session.setCameraConstraints(
         CameraConstraints(TestConstraints) {
           maxZoom = 4.0
-          maxPitch = 45.0
+          maxPitch = org.maplibre.compose.camera.PitchLimit.Fixed(45.0)
         },
       )
       fixture.pump(frames = 3)
@@ -968,7 +968,7 @@ class MapCameraTransitionTest {
     }
     awaitCameraMoving()
     change()
-    pumpUntil("the anchored animation to cancel") { animation.isCompleted }
+    pumpUntil("the anchored animation to cancel") { animation.isCompleted && !state.isCameraMoving }
     assertTrue(animation.isCancelled)
     if (settledZoom != null) {
       pumpUntil("the camera to reach the new position") {
@@ -993,6 +993,7 @@ class MapCameraTransitionTest {
   private suspend fun MapFixture.startAtOrigin() = startAt(Start)
 
   private suspend fun MapFixture.startAt(position: CameraPosition) {
+    session.setCameraConstraints(TestConstraints)
     loadStyle(BaseStyle.Empty)
     state.setCameraPosition(position)
     // Render first: before the map exists, a camera read echoes back whatever was last set.
@@ -1037,7 +1038,7 @@ class MapCameraTransitionTest {
         southwest = Position(longitude = -5.0, latitude = -5.0),
         northeast = Position(longitude = 5.0, latitude = 5.0),
       )
-    val TestConstraints = CameraConstraints.Standard
+    val TestConstraints = CameraConstraints.Fixed
     val DisjointZoomConstraints =
       CameraConstraints(TestConstraints) {
         minZoom = 21.0

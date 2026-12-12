@@ -11,10 +11,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import org.maplibre.nativeffi.GpuSync
+import org.maplibre.nativeffi.GpuSyncKind
+import org.maplibre.nativeffi.GpuSyncKindFlag
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopMapSurfaceRecoveryTest {
@@ -750,6 +754,40 @@ class DesktopMapSurfaceRecoveryTest {
     waitUntil(timeoutMillis = TimeoutMillis) { renderer.closeCount == 1 }
     waitForIdle()
     assertEquals(1, renderer.closeCount)
+  }
+
+  @Test
+  fun host_producer_sync_kinds_and_waits_pass_through_surface_session() = runFfiComposeUiTest {
+    val expectedKinds = GpuSyncKindFlag.VULKAN_TIMELINE_SEMAPHORE or GpuSyncKindFlag.CPU_COMPLETE
+    val sync = GpuSync(kind = GpuSyncKind.VULKAN_TIMELINE_SEMAPHORE, handle = 42uL, value = 7uL)
+    var observedKinds: GpuSyncKindFlag? = null
+    val recording = RecordingRenderer()
+    val renderer =
+      object : MapRenderer by recording {
+        override fun render(
+          host: MapHostSession,
+          frame: MapFrame,
+          captureProjection: Boolean,
+        ): FrameResult {
+          observedKinds = host.producerSyncKinds
+          host.awaitProducerSync(sync)
+          return recording.render(host, frame, captureProjection)
+        }
+      }
+    val factory = FakeMapHostFactory(configureHost = { it.producerSyncKinds = expectedKinds })
+    setSurfaceContent(renderer, factory)
+    waitUntil(timeoutMillis = TimeoutMillis) { recording.renderedFrames > 0 }
+    waitForIdle()
+
+    assertEquals(expectedKinds, observedKinds)
+    assertEquals(
+      listOf(sync.kind to sync.value),
+      factory.created.single().awaitedProducerSyncs.map { it.kind to it.value },
+    )
+
+    val defaultHost = FakeMapHost()
+    defaultHost.awaitProducerSync(GpuSync(GpuSyncKind.CPU_COMPLETE))
+    assertFailsWith<IllegalStateException> { defaultHost.awaitProducerSync(sync) }
   }
 
   private fun ComposeUiTest.setSurfaceContent(

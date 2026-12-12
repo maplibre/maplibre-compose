@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureNextTick
 import org.maplibre.nativeffi.GestureResult
 
@@ -81,7 +82,7 @@ internal class GestureTicker(
   }
 
   private fun tick() {
-    val result = target.tickGestures(target.gestureTime())
+    val result = target.handleGesture(GestureInput.Tick, target.gestureTime())
     if (result == null) {
       next = GestureNextTick.NONE
       return

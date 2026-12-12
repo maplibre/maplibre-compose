@@ -109,7 +109,6 @@ internal class StyleNode(
         projection = options.projection?.toJson(),
         terrain = options.terrain?.let { TerrainOverride(it.toDefinition()) },
         transition = options.transition,
-        placementTransitions = options.placementTransitions,
         globalState = options.globalState,
       )
     images.retain(revision.images)

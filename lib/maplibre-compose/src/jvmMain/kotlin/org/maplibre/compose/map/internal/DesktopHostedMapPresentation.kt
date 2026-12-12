@@ -1,10 +1,12 @@
 package org.maplibre.compose.map.internal
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
 import org.maplibre.compose.internal.rethrowIfFatal
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapPresentationOwnerToken
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.RenderBackend
@@ -17,27 +19,36 @@ internal fun rememberEngineComposeMapPresentation(
   presentationOwner: MapPresentationOwnerToken,
   options: MapViewOptions,
 ): ComposeMapPresentation? {
-  val density = LocalDensity.current
   // Safe to call from any thread: it only inspects what the loaded library was built with.
   val runtimeBackends = remember { loadRuntimeBackends() }
-  val scaleFactor = density.density.toDouble()
   val requestedBackend = options.renderOptions.renderBackend
-  // A new backend choice re-creates the presentation, even when it selects the same bridge: a
-  // failed selection has closed the renderer it was reported against.
+  // A new backend choice re-creates the presentation, even when it selects the same bridge.
   return key(requestedBackend) {
     val hostSelection =
-      remember(hostFactory, runtimeBackends, scaleFactor) {
+      remember(hostFactory, runtimeBackends) {
         selectHost(runtimeBackends, requestedBackend, hostFactory)
       }
     rememberEngineComposeMapPresentation(
       renderBackend = hostSelection.backends.producer,
       surface = { renderer, surfaceModifier, presentFrames ->
-        DesktopMapSurface(
-          renderer = renderer,
-          hostResult = hostSelection.result,
-          modifier = surfaceModifier,
-          presentFrames = presentFrames,
-        )
+        when (val result = hostSelection.result) {
+          is MapHostResult.Failed -> {
+            DisposableEffect(result) {
+              MapLog.e(result.cause) {
+                "Desktop MapLibre Compose cannot present a map\n${result.diagnostic}"
+              }
+              onDispose {}
+            }
+            Box(surfaceModifier)
+          }
+          is MapHostResult.Created ->
+            DesktopMapSurface(
+              renderer = renderer,
+              hostResult = result,
+              modifier = surfaceModifier,
+              presentFrames = presentFrames,
+            )
+        }
       },
       state = state,
       presentationOwner = presentationOwner,

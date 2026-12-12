@@ -47,6 +47,7 @@ internal class CameraTransitions(
     private var left = false
 
     fun transitionEnded() {
+      if (ended) return
       if (anchor?.transition === this) anchor = null
       ended = true
       if (left) settle() else if (continuation.isActive) continuation.resume(Unit)
@@ -70,11 +71,6 @@ internal class CameraTransitions(
   /** Whether a transition started here hasn't settled, even if the camera already shows its end. */
   val isMoving: Boolean
     get() = moving > 0
-
-  /**
-   * A transition ID that no transition started here uses, for a camera change started elsewhere.
-   */
-  fun reserveId(): ULong = ++nextId
 
   /** Returns the started transition, or null if it didn't start. */
   fun start(
@@ -128,6 +124,6 @@ internal class CameraTransitions(
   fun cancelAnchor() {
     val current = anchor.also { anchor = null } ?: return
     current.transition.continuation.cancel(CancellationException("The anchor viewport changed"))
-    current.transition.map.discarding.cancelCameraTransitionsWithId(current.transition.id)
+    current.transition.map.discarding.cancelCameraTransitions(current.transition.id)
   }
 }

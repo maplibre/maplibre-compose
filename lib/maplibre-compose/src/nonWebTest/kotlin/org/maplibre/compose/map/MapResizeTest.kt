@@ -34,9 +34,11 @@ class MapResizeTest {
       }
 
       assertEquals(attaches, fixture.attachCount, "no resize should have re-attached")
+      val inPlaceUpdates =
+        fixture.session.presentation.retargetCount + fixture.session.presentation.resizeCount
       assertTrue(
-        fixture.session.presentation.retargetCount >= 3,
-        "each of the three sizes should have retargeted, got ${fixture.session.presentation.retargetCount}",
+        inPlaceUpdates >= 3,
+        "each of the three sizes should have resized or retargeted in session, got $inPlaceUpdates",
       )
     }
   }

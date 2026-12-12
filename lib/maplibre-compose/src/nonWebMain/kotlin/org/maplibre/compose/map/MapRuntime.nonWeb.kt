@@ -9,7 +9,6 @@ import kotlinx.io.files.Path
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.network.MapRequestInterceptor
-import org.maplibre.compose.network.MapRequestRules
 import org.maplibre.compose.network.MapResourceProvider
 
 @Immutable
@@ -29,8 +28,8 @@ internal constructor(
    */
   public val maximumCacheSizeBytes: Long?,
   /**
-   * The `User-Agent` header of the runtime's HTTP requests, unless a [MapRequestRules] header rule
-   * sets its own. Null names the application, its version, and the platform, such as
+   * The `User-Agent` header of the runtime's HTTP requests, unless a [MapRequestInterceptor] sets
+   * its own. Null names the application, its version, and the platform, such as
    * `com.example.app/1.2 (12) MapLibreCompose Android/14 (arm64-v8a)` on Android and
    * `com.example.app/1.2 MapLibreCompose iOS/18.6` on iOS. Some tile servers require one that names
    * the application.

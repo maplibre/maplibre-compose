@@ -60,7 +60,8 @@ class LayerKeyRoundTripTest {
       afterHandle.update(afterAttach.definition())
 
       val map = style.mapForTest
-      val before = assertNotNull(map.getStyleLayer("before").await())
+      val layers = map.listStyleLayers().await().associateBy { it.id }
+      val before = assertNotNull(layers["before"])
       assertEquals("places", before.sourceLayer)
       assertEquals(SourceId, before.sourceId)
       assertEquals(3.0, before.minZoom)
@@ -71,7 +72,7 @@ class LayerKeyRoundTripTest {
         map.getStyleLayerProperty("before", "filter").await()?.toJsonElement(),
       )
 
-      val after = assertNotNull(map.getStyleLayer("after").await())
+      val after = assertNotNull(layers["after"])
       assertEquals("roads", after.sourceLayer)
       assertEquals(4.0, after.minZoom)
       assertEquals(16.0, after.maxZoom)

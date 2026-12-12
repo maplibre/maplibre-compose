@@ -1,19 +1,61 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.runtime.Immutable
+import org.maplibre.nativeffi.Completion
+import org.maplibre.nativeffi.GpuDeviceDescriptor
+import org.maplibre.nativeffi.GpuDeviceHandle
+import org.maplibre.nativeffi.GpuDeviceOptions
+import org.maplibre.nativeffi.GpuExportKindFlag
+import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.NativePointer
-import org.maplibre.nativeffi.OpenGlContextDescriptor
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanContextDescriptor
 
+/** How an [ExportedRingTarget] obtains its FFI [GpuDeviceHandle]. */
+internal sealed interface ExportedRingDevice {
+  /** Wraps a host-owned GPU device (for example, Compose's Metal device on macOS). */
+  data class Wrapped(val descriptor: GpuDeviceDescriptor) : ExportedRingDevice
+
+  /** Creates a dedicated FFI GPU device matching the host's backend and adapter. */
+  data class Created(val options: GpuDeviceOptions) : ExportedRingDevice
+}
+
+/**
+ * A ring of textures allocated, resized, and exported by MapLibre Native FFI on its own worker.
+ *
+ * The host imports each acquired frame's texture (IOSurface/Metal texture, DXGI shared handle, or
+ * Vulkan opaque fd) in `completeProducerAccess` and lets FFI manage ring allocations across resizes
+ * and scale-factor changes.
+ */
+@Immutable
+internal data class ExportedRingTarget(
+  val device: ExportedRingDevice,
+  val exportKinds: GpuExportKindFlag,
+  val textureCount: UInt = 2u,
+  override val backend: MapRenderBackend,
+  override val extent: MapExtent,
+  override val generation: Long,
+) : MapRenderTarget
+
 /**
  * A platform window that MapLibre presents to with a graphics context that it creates, rendering on
- * its own worker. A platform source set defines each kind and attaches it through
- * `attachPlatformTarget`.
+ * its own worker.
  */
 internal interface PlatformWindowTarget : MapRenderTarget {
-  /** The platform's window object. A different one needs the session to present to it instead. */
-  val window: Any
+  /** Creates a dedicated device for this window target, or null to let the session create one. */
+  fun createDevice(): GpuDeviceHandle? = null
+
+  /** Attaches this platform window target directly to [map]. */
+  fun attach(
+    map: MapHandle,
+    extent: MapExtent,
+    device: GpuDeviceHandle?,
+    options: RenderAttachOptions,
+  ): Completion<Unit>
+
+  /** Replaces [map]'s target with this platform window target. */
+  fun replaceTarget(map: MapHandle, extent: MapExtent): Completion<*>
 }
 
 /** A `VkImage` MapLibre renders into. */
@@ -76,7 +118,7 @@ internal data class MetalSurfaceTarget(
 @Immutable
 internal data class OpenGlTextureTarget(
   /** The context [textureName] belongs to. */
-  val context: OpenGlContextDescriptor,
+  val context: GpuDeviceDescriptor,
   /** GL texture name. */
   val textureName: Int,
   /** GL texture target, such as `GL_TEXTURE_2D`. */
@@ -99,7 +141,7 @@ internal data class OpenGlTextureTarget(
 @Immutable
 internal data class OpenGlSurfaceTarget(
   /** The context for [surface]. */
-  val context: OpenGlContextDescriptor,
+  val context: GpuDeviceDescriptor,
   /** Provider-native surface handle. */
   val surface: NativePointer,
   override val extent: MapExtent,

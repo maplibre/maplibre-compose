@@ -11,17 +11,17 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.metersPerDpAtLatitude
-import org.maplibre.compose.map.extent
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.MapProjectionHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
+import org.maplibre.nativeffi.ViewConverterHandle
+import org.maplibre.nativeffi.ViewLocationInfoField
 import org.maplibre.spatialk.geojson.Position
 
-/** Main-thread snapshot cache, with a separate projection borrow for presented frames. */
+/** Main-thread snapshot cache, with a separate converter borrow for presented frames. */
 internal class MapViewport {
   private val insets = ViewportInsets()
   val appliedViewportInsets: EdgeInsets
@@ -36,14 +36,14 @@ internal class MapViewport {
   private var map: MapHandle? = null
   private var snapshot: MapSnapshot? = null
   @Volatile private var geometry = MapViewportGeometry(CameraPosition(), EdgeInsets(), DpSize.Zero)
-  private var cachedProjection: MapProjectionHandle? = null
-  private val projection: MapProjectionHandle?
+  private var cachedConverter: ViewConverterHandle? = null
+  private val converter: ViewConverterHandle?
     get() =
-      cachedProjection
+      cachedConverter
         ?: snapshot
           ?.view
-          ?.let { view -> map?.projectionCreate(view) }
-          ?.also { cachedProjection = it }
+          ?.let { view -> map?.viewConverterCreate(view) }
+          ?.also { cachedConverter = it }
 
   private var extents: MapViewportExtents? = null
   private var cachedViewport: Viewport? = null
@@ -87,7 +87,7 @@ internal class MapViewport {
     private val view: MapView,
   ) : MapFrameProjection {
     private val lock = reentrantLock()
-    private var projection: MapProjectionHandle? = null
+    private var converter: ViewConverterHandle? = null
     private var closed = false
 
     override val anchor: MapPresentationAnchor
@@ -101,16 +101,25 @@ internal class MapViewport {
         )
       }
 
-    override fun screenLocation(position: Position): DpOffset = lock.withLock {
+    private fun requireConverter(): ViewConverterHandle {
       check(!closed) { "Frame projection has been closed" }
-      val handle = projection ?: map.projectionCreate(view).also { projection = it }
-      handle.pixelForLatLng(position.toLatLng()).toDpOffset()
+      return converter ?: map.viewConverterCreate(view).also { converter = it }
+    }
+
+    override fun screenLocation(position: Position): DpOffset = lock.withLock {
+      requireConverter().pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
+    }
+
+    override fun isOccluded(position: Position): Boolean = lock.withLock {
+      requireConverter()
+        .getLocationInfo(position.toLatLng(), ViewLocationInfoField.OCCLUDED)
+        .occluded == true
     }
 
     override fun close() {
       val toClose = lock.withLock {
         closed = true
-        projection.also { projection = null }
+        converter.also { converter = null }
       }
       toClose?.close()
     }
@@ -149,8 +158,8 @@ internal class MapViewport {
   fun refresh(map: MapHandle) {
     val next = map.getSnapshot()
     if (next.generation == snapshot?.generation) return
-    cachedProjection?.close()
-    cachedProjection = null
+    cachedConverter?.close()
+    cachedConverter = null
     this.map = map
     snapshot = next
     geometry = next.viewportGeometry(appliedViewportInsets)
@@ -171,8 +180,8 @@ internal class MapViewport {
     viewportExtents()
     snapshot = null
     map = null
-    cachedProjection?.close()
-    cachedProjection = null
+    cachedConverter?.close()
+    cachedConverter = null
   }
 
   fun captureRenderPadding() {
@@ -200,7 +209,7 @@ internal class MapViewport {
 
   private fun viewportExtents(): MapViewportExtents =
     extents
-      ?: MapViewportExtents(projection?.let { unprojectedCorners(it, size) } ?: EmptyCorners).also {
+      ?: MapViewportExtents(converter?.let { unprojectedCorners(it, size) } ?: EmptyCorners).also {
         extents = it
       }
 
@@ -216,6 +225,7 @@ internal class MapViewport {
         visibleBounds = extents.bounds,
         visibleRegion = extents.region,
         metersPerDpAtCenter = metersPerDpAtLatitude(camera.center.latitude),
+        northDirection = geometry.northDirection,
       )
       .withProjection(
         map?.let { map -> snapshot?.view?.let { view -> MapViewProjection(map, view) } },
@@ -224,10 +234,13 @@ internal class MapViewport {
   }
 
   fun positionFromScreenLocation(offset: DpOffset): Position? =
-    projection?.latLngForPixelUnwrapped(offset.toScreenPoint())?.toPosition()
+    converter
+      ?.latLngsForPixels(listOf(offset.toScreenPoint()), wrapped = false)
+      ?.single()
+      ?.toPosition()
 
   fun screenLocationFromPosition(position: Position): DpOffset? =
-    projection?.pixelForLatLng(position.toLatLng())?.toDpOffset()
+    converter?.pixelsForLatLngs(listOf(position.toLatLng()))?.single()?.toDpOffset()
 
   fun overlayScreenLocationFromPosition(position: Position): DpOffset? {
     presentationRevision.longValue
@@ -236,7 +249,22 @@ internal class MapViewport {
     return screenLocationFromPosition(position)
   }
 
+  fun overlayIsPositionOccluded(position: Position): Boolean {
+    presentationRevision.longValue
+    val presented = presentedProjection
+    if (presented != null) return presented.frame.isOccluded(position)
+    return converter
+      ?.getLocationInfo(position.toLatLng(), ViewLocationInfoField.OCCLUDED)
+      ?.occluded == true
+  }
+
   private fun metersPerDpAtLatitude(latitude: Double): Double =
-    projection?.metersPerPixelAtLatitude(latitude.coerceIn(-90.0, 90.0))
-      ?: metersPerDpAtLatitude(camera.zoom, latitude)
+    converter
+      ?.getLocationInfo(
+        coordinate =
+          Position(longitude = camera.center.longitude, latitude = latitude.coerceIn(-90.0, 90.0))
+            .toLatLng(),
+        fields = ViewLocationInfoField.METERS_PER_PIXEL,
+      )
+      ?.metersPerPixel ?: metersPerDpAtLatitude(camera.zoom, latitude)
 }

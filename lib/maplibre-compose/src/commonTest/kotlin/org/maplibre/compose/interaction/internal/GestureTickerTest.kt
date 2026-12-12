@@ -108,22 +108,17 @@ class GestureTickerTest {
 
     override fun gestureTime(ageMillis: Double): Double = gestureNow() - ageMillis
 
-    override fun tickGestures(timeMs: Double): GestureResult {
+    override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult? {
+      if (input != GestureInput.Tick) return null
       tickTimes += timeMs - origin
       return answer(tickTimes.size)
     }
-
-    override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult? = null
 
     override val isGestureReady: Boolean = true
 
     override fun cancelGesture(token: CameraInputToken) = Unit
 
     override fun positionFromScreenLocation(offset: DpOffset): Position? = null
-
-    override fun observeInput(): Long = 0L
-
-    override val inputGeneration: Long = 0L
 
     override fun acquireGesture(): CameraInputToken = error("Not used by the ticker")
 

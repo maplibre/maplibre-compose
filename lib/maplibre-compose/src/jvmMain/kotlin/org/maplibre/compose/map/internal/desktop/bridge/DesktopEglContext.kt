@@ -40,8 +40,8 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.NULL
 import org.maplibre.compose.map.internal.MapHostException
 import org.maplibre.nativeffi.EglContextDescriptor
+import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.NativePointer
-import org.maplibre.nativeffi.OpenGlContextDescriptor
 
 /**
  * Owns a Linux EGL pbuffer and desktop OpenGL share context. Displays are shared with other maps
@@ -56,9 +56,9 @@ internal class DesktopEglContext private constructor(private val requiredDeviceU
   private var glCapabilities: GLCapabilities? = null
   private var eglGetProcAddress = NULL
 
-  val descriptor: OpenGlContextDescriptor
+  val descriptor: GpuDeviceDescriptor
     get() =
-      OpenGlContextDescriptor.Egl(
+      GpuDeviceDescriptor.Egl(
         EglContextDescriptor(
           display = NativePointer.ofAddress(display),
           config = NativePointer.ofAddress(config),

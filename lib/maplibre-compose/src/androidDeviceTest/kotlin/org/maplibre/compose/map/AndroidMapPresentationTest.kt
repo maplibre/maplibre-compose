@@ -165,12 +165,10 @@ class AndroidMapPresentationTest {
             checkNotNull(state.currentMapAttachment).session.presentation
           }
           // Session readiness is not Compose state, so poll it.
-          pollOnMain("the presented session") { presentation.readySession() != null }
+          pollOnMain("the presented session") { presentation.isReady }
 
           fixture.onMain { lifecycle.currentState = Lifecycle.State.CREATED }
-          pollOnMain("the stopped session to let go of its Surface") {
-            presentation.readySession() == null
-          }
+          pollOnMain("the stopped session to let go of its Surface") { !presentation.isReady }
           fixture.onMain { color = Color.Green }
           val beforeStart = first.frames
           fixture.onMain { lifecycle.currentState = Lifecycle.State.STARTED }

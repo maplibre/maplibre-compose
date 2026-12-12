@@ -15,13 +15,13 @@ actual fun RenderSettingsItems(settings: DemoSettings) {
   SectionHeader("Camera projection")
   SegmentedRow(
     options = listOf(false, true),
-    selected = options.cameraProjection is CameraProjection.Axonometric,
-    optionLabel = { if (it) "Axonometric" else "Perspective" },
-    onSelect = { axonometric ->
+    selected = options.cameraProjection is CameraProjection.Oblique,
+    optionLabel = { if (it) "Oblique" else "Perspective" },
+    onSelect = { oblique ->
       settings.renderOptions =
         RenderOptions(options) {
           cameraProjection =
-            if (axonometric) CameraProjection.Axonometric() else CameraProjection.Perspective
+            if (oblique) CameraProjection.Oblique() else CameraProjection.Perspective
         }
     },
   )

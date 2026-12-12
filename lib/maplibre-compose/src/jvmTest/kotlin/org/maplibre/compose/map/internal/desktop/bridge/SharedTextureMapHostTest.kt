@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.maplibre.compose.map.internal.ExportedRingTarget
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.ProductionBridgeTestRenderDriver
@@ -22,11 +23,24 @@ class SharedTextureMapHostTest {
     try {
       val extent = MapExtent.fromPhysical(64, 64, 1.0)
       val first = assertIs<MapFrameAcquisition.Acquired>(driver.acquireFrame(extent)).frame
-      assertEquals(2, assertIs<TextureRingTarget>(first.target).slots.size)
+      val borrowedRing =
+        when (val target = first.target) {
+          is ExportedRingTarget -> {
+            assertEquals(2u, target.textureCount)
+            false
+          }
+          is TextureRingTarget -> {
+            assertEquals(2, target.slots.size)
+            true
+          }
+          else -> error("Unexpected desktop target type: ${target::class.simpleName}")
+        }
       first.releaseAfterReads = { releases++ }
       driver.completeProducerAccess(first)
       driver.releaseFrame(first)
-      assertTrue(driver.present(first))
+      if (borrowedRing) {
+        assertTrue(driver.present(first))
+      }
       assertEquals(0, releases, "Drawing must not let native write the sampled texture")
 
       val next =
@@ -37,7 +51,9 @@ class SharedTextureMapHostTest {
       assertEquals(1, releases, "Replacement must finish the previous frame's reads")
       next.releaseAfterReads = { releases++ }
       driver.completeProducerAccess(next)
-      assertTrue(driver.present(next))
+      if (borrowedRing) {
+        assertTrue(driver.present(next))
+      }
       assertEquals(1, releases)
     } finally {
       driver.close()

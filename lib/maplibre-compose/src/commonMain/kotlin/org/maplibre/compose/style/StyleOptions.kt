@@ -1,8 +1,6 @@
 package org.maplibre.compose.style
 
 import androidx.compose.runtime.Immutable
-import kotlinx.library.watchdog.ExemptionReason
-import kotlinx.library.watchdog.IntentionallyNullableBoolean
 import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.MapOptionsDsl
@@ -29,8 +27,6 @@ import org.maplibre.compose.style.internal.InternalGlobalStatePrefix
  * @property light Global light source override, or `null` to inherit from the base style.
  * @property transition Global paint-property transition override, or `null` to inherit from the
  *   base style. Scaled by the platform's animator duration scale.
- * @property placementTransitions Whether symbol placement changes cross-fade, or `null` to inherit
- *   from the base style.
  * @property globalState Global expression state overrides keyed by property name. Names beginning
  *   with `maplibre-compose:` are reserved.
  */
@@ -42,11 +38,6 @@ private constructor(
   public val sky: Sky?,
   public val light: Light?,
   public val transition: TransitionOptions?,
-  @property:IntentionallyNullableBoolean(
-    reason = ExemptionReason.API_DESIGN,
-    description = "Null inherits the base style's placement transition setting.",
-  )
-  public val placementTransitions: Boolean?,
   public val globalState: Map<String, JsonElement>,
 ) {
   init {
@@ -65,7 +56,6 @@ private constructor(
     sky = builder.sky,
     light = builder.light,
     transition = builder.transition,
-    placementTransitions = builder.placementTransitions,
     globalState = builder.globalState.toMap(),
   )
 
@@ -86,7 +76,6 @@ private constructor(
       "sky" to sky,
       "light" to light,
       "transition" to transition,
-      "placementTransitions" to placementTransitions,
       "globalState" to globalState,
     )
 
@@ -107,13 +96,6 @@ private constructor(
 
     /** See [StyleOptions.transition]. */
     public var transition: TransitionOptions? = from?.transition
-
-    /** See [StyleOptions.placementTransitions]. */
-    @property:IntentionallyNullableBoolean(
-      reason = ExemptionReason.API_DESIGN,
-      description = "Null inherits the base style's placement transition setting.",
-    )
-    public var placementTransitions: Boolean? = from?.placementTransitions
 
     /** See [StyleOptions.globalState]. */
     public var globalState: Map<String, JsonElement> = from?.globalState.orEmpty()

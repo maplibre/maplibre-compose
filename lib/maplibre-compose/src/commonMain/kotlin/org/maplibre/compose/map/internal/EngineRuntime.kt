@@ -37,8 +37,8 @@ import org.maplibre.nativeffi.RuntimeHandle
 
 /**
  * One native runtime whose events and map callbacks run on main, together with its resource
- * provider and network monitor. Provider-owned request handles remain valid until the provider
- * releases them, even if a slow read outlasts the runtime.
+ * provider. Provider-owned request handles remain valid until the provider releases them, even if a
+ * slow read outlasts the runtime.
  */
 internal class EngineRuntime(
   options: EngineRuntimeOptions,
@@ -145,27 +145,19 @@ internal class EngineRuntime(
    */
   private suspend fun open(): Opened {
     val runtime = createEngineRuntimeHandle(options.cacheFile, options.userAgent)
-    val networkMonitor =
+    val provider =
       try {
         runtime
           .setEventHandler(
             RuntimeEventHandler { batch -> postToMain { batch.forEach(::dispatch) } },
           )
           .await()
-        acquireNetworkMonitor()
-      } catch (error: Throwable) {
-        runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
-        throw error
-      }
-    val provider =
-      try {
         options.resourceProviderFactory(resourceConfig)
       } catch (error: Throwable) {
         runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
-        runCatching { networkMonitor.close() }.exceptionOrNull()?.let(error::addSuppressed)
         throw error
       }
-    val native = Opened(runtime, provider, networkMonitor)
+    val native = Opened(runtime, provider)
     return try {
       // Installed with the runtime rather than with the map. Runtime work runs in submission
       // order, so nothing can request a resource before the provider that serves it exists.
@@ -237,11 +229,10 @@ internal class EngineRuntime(
       failures.throwCleanupFailures()
     }
 
-  /** The opened native runtime with the resource provider and network monitor that it uses. */
+  /** The opened native runtime with the resource provider that it uses. */
   private class Opened(
     val runtime: RuntimeHandle,
     private val provider: EngineResourceProvider,
-    private val networkMonitor: AutoCloseable,
   ) {
     /**
      * Stops the provider accepting reads, then releases the runtime and waits for its native
@@ -250,12 +241,8 @@ internal class EngineRuntime(
      */
     suspend fun close() =
       withContext(NonCancellable) {
-        try {
-          provider.close()
-          runtime.release().await()
-        } finally {
-          networkMonitor.close()
-        }
+        provider.close()
+        runtime.release().await()
       }
   }
 }

@@ -123,7 +123,7 @@ class SharedMapRuntimeTest {
           )
           first.awaitUntil("capture and offline update during a gesture") {
             // The pan's gesture ends once a tick finds it idle.
-            first.session.tickGestures(first.session.gestureTime())
+            first.session.handleGesture(GestureInput.Tick, first.session.gestureTime())
             gestureCapture.isCompleted &&
               metadata.isCompleted &&
               first.state.cameraPosition.center != beforeGesture &&

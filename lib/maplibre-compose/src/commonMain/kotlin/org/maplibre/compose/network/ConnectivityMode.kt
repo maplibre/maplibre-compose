@@ -7,7 +7,8 @@ package org.maplibre.compose.network
  */
 public sealed interface ConnectivityMode {
   /**
-   * Follows operating-system connectivity on Android, iOS, and macOS; permits requests otherwise.
+   * Follows operating-system connectivity while a runtime is open, and permits requests on
+   * platforms that do not report it.
    */
   public data object Automatic : ConnectivityMode
 

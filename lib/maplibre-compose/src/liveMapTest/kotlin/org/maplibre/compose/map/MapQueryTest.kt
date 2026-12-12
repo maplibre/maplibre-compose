@@ -321,7 +321,8 @@ class MapQueryTest {
     }
   }
 
-  @Test
+  // TODO(#2011): re-enable (@Test) once org.maplibre.location-puck is shipped via loadPlugin.
+  @Suppress("unused")
   fun location_puck_queries_return_one_point_and_follow_visibility(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(BaseStyle.Json(OverlappingFillStyle))

@@ -155,7 +155,9 @@ public class WebMapPresentation(
                 surface.connect(session)
                 onDispose { surface.disconnect(session) }
               }
-              SideEffect { surface.showFrames(canPresentFrames) }
+              SideEffect {
+                if (surface.showFrames(canPresentFrames)) session.requestRender(force = true)
+              }
             }
           }
         }

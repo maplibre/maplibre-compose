@@ -31,11 +31,6 @@ internal fun engineRuntimeOptions(cachePath: String, userAgent: String?): Runtim
   )
 
 /**
- * Acquires platform network monitoring for the lifetime of a runtime, or returns a no-op closeable.
- */
-internal expect fun acquireNetworkMonitor(): AutoCloseable
-
-/**
  * Creates the offline storage of [runtime], or returns null where the platform has none.
  * [requireRuntimeOpen] throws once the owning map runtime has closed.
  */

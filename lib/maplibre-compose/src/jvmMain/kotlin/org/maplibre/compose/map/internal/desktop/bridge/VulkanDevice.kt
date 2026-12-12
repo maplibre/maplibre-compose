@@ -1,6 +1,7 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import org.lwjgl.system.MemoryStack
+import org.lwjgl.vulkan.VK
 import org.lwjgl.vulkan.VK10.VK_STRUCTURE_TYPE_APPLICATION_INFO
 import org.lwjgl.vulkan.VK10.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO
 import org.lwjgl.vulkan.VK10.VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO
@@ -14,10 +15,17 @@ import org.lwjgl.vulkan.VK10.vkDestroyInstance
 import org.lwjgl.vulkan.VK10.vkDeviceWaitIdle
 import org.lwjgl.vulkan.VK10.vkEnumeratePhysicalDevices
 import org.lwjgl.vulkan.VK10.vkGetDeviceQueue
+import org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceProperties
 import org.lwjgl.vulkan.VK11.VK_API_VERSION_1_1
+import org.lwjgl.vulkan.VK11.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2
 import org.lwjgl.vulkan.VK11.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES
 import org.lwjgl.vulkan.VK11.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2
+import org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceFeatures2
 import org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceProperties2
+import org.lwjgl.vulkan.VK12.VK_API_VERSION_1_2
+import org.lwjgl.vulkan.VK12.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
+import org.lwjgl.vulkan.VK12.VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO
+import org.lwjgl.vulkan.VK12.vkWaitSemaphores
 import org.lwjgl.vulkan.VkApplicationInfo
 import org.lwjgl.vulkan.VkDevice
 import org.lwjgl.vulkan.VkDeviceCreateInfo
@@ -25,9 +33,13 @@ import org.lwjgl.vulkan.VkDeviceQueueCreateInfo
 import org.lwjgl.vulkan.VkInstance
 import org.lwjgl.vulkan.VkInstanceCreateInfo
 import org.lwjgl.vulkan.VkPhysicalDevice
+import org.lwjgl.vulkan.VkPhysicalDeviceFeatures2
 import org.lwjgl.vulkan.VkPhysicalDeviceIDProperties
+import org.lwjgl.vulkan.VkPhysicalDeviceProperties
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties2
+import org.lwjgl.vulkan.VkPhysicalDeviceVulkan12Features
 import org.lwjgl.vulkan.VkQueue
+import org.lwjgl.vulkan.VkSemaphoreWaitInfo
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.VulkanContextDescriptor
 
@@ -39,11 +51,15 @@ internal class VulkanDevice private constructor() : AutoCloseable {
   private var selected: VkDevice? = null
   private var queue: VkQueue? = null
   private var queueFamily = 0
+  private var timelineSemaphoresEnabled = false
   val device: VkDevice
     get() = checkNotNull(selected)
 
   val physicalDevice: VkPhysicalDevice
     get() = device.physicalDevice
+
+  val timelineSemaphores: Boolean
+    get() = timelineSemaphoresEnabled
 
   val descriptor: VulkanContextDescriptor
     get() =
@@ -62,17 +78,33 @@ internal class VulkanDevice private constructor() : AutoCloseable {
     selected?.let { checkVulkan(vkDeviceWaitIdle(it), "vkDeviceWaitIdle") }
   }
 
+  fun waitTimelineSemaphore(semaphore: Long, value: Long) {
+    require(semaphore != 0L) { "Timeline semaphore handle must not be null" }
+    MemoryStack.stackPush().use { stack ->
+      val waitInfo =
+        VkSemaphoreWaitInfo.calloc(stack)
+          .sType(VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO)
+          .semaphoreCount(1)
+          .pSemaphores(stack.longs(semaphore))
+          .pValues(stack.longs(value))
+      checkVulkan(vkWaitSemaphores(device, waitInfo, -1L), "vkWaitSemaphores")
+    }
+  }
+
   private fun initialize(
     extensions: Set<String>,
     accepts: (VkPhysicalDevice, VkDevice) -> Boolean,
   ) {
     ensureVulkanFunctionProvider()
+    val instanceVersion =
+      if (VK.getInstanceVersionSupported() >= VK_API_VERSION_1_2) VK_API_VERSION_1_2
+      else VK_API_VERSION_1_1
     MemoryStack.stackPush().use { stack ->
       val app =
         VkApplicationInfo.calloc(stack)
           .sType(VK_STRUCTURE_TYPE_APPLICATION_INFO)
           .pApplicationName(stack.UTF8("maplibre-compose"))
-          .apiVersion(VK_API_VERSION_1_1)
+          .apiVersion(instanceVersion)
       val info =
         VkInstanceCreateInfo.calloc(stack)
           .sType(VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
@@ -93,6 +125,8 @@ internal class VulkanDevice private constructor() : AutoCloseable {
         if (!supported.containsAll(extensions)) continue
         val family = stack.findVulkanGraphicsQueueFamily(physical)
         if (family < 0) continue
+        val supportsTimeline =
+          instanceVersion >= VK_API_VERSION_1_2 && supportsTimelineSemaphore(stack, physical)
         val queues =
           VkDeviceQueueCreateInfo.calloc(1, stack)
             .sType(VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO)
@@ -103,6 +137,13 @@ internal class VulkanDevice private constructor() : AutoCloseable {
             .sType(VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO)
             .pQueueCreateInfos(queues)
             .ppEnabledExtensionNames(stack.vulkanStringBuffer(extensions))
+        if (supportsTimeline) {
+          val vulkan12 =
+            VkPhysicalDeviceVulkan12Features.calloc(stack)
+              .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES)
+              .timelineSemaphore(true)
+          deviceInfo.pNext(vulkan12.address())
+        }
         if (vkCreateDevice(physical, deviceInfo, null, out) != VK_SUCCESS) continue
         val candidate = VkDevice(out[0], physical, deviceInfo)
         var accepted = false
@@ -111,6 +152,7 @@ internal class VulkanDevice private constructor() : AutoCloseable {
           if (accepted) {
             selected = candidate
             queueFamily = family
+            timelineSemaphoresEnabled = supportsTimeline
             vkGetDeviceQueue(candidate, family, 0, out)
             queue = VkQueue(out[0], candidate)
             return
@@ -123,6 +165,21 @@ internal class VulkanDevice private constructor() : AutoCloseable {
     }
   }
 
+  private fun supportsTimelineSemaphore(stack: MemoryStack, physical: VkPhysicalDevice): Boolean {
+    val properties = VkPhysicalDeviceProperties.calloc(stack)
+    vkGetPhysicalDeviceProperties(physical, properties)
+    if (properties.apiVersion() < VK_API_VERSION_1_2) return false
+    val vulkan12 =
+      VkPhysicalDeviceVulkan12Features.calloc(stack)
+        .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES)
+    val features =
+      VkPhysicalDeviceFeatures2.calloc(stack)
+        .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2)
+        .pNext(vulkan12.address())
+    vkGetPhysicalDeviceFeatures2(physical, features)
+    return vulkan12.timelineSemaphore()
+  }
+
   override fun close() {
     selected?.let {
       vkDeviceWaitIdle(it)
@@ -130,6 +187,7 @@ internal class VulkanDevice private constructor() : AutoCloseable {
     }
     selected = null
     queue = null
+    timelineSemaphoresEnabled = false
     instance?.let { vkDestroyInstance(it, null) }
     instance = null
   }

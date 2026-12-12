@@ -49,7 +49,6 @@ import org.maplibre.compose.map.extent
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.UnspecifiedBaseStyle
 import org.maplibre.compose.style.internal.LoadedStyleContents
-import org.maplibre.compose.style.internal.RenderSessions
 import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.style.internal.StyleLoadTracker
 import org.maplibre.compose.style.internal.StylePresentation
@@ -57,11 +56,15 @@ import org.maplibre.compose.style.internal.StyleReconciler
 import org.maplibre.compose.style.internal.StyleRequestId
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.nativeffi.AnimationOptions
-import org.maplibre.nativeffi.BoundOptions
 import org.maplibre.nativeffi.CameraChangePartFlag
 import org.maplibre.nativeffi.CameraChangeSource
+import org.maplibre.nativeffi.CameraFitArea
+import org.maplibre.nativeffi.CameraFitCoordinates
 import org.maplibre.nativeffi.CameraFitOptions
+import org.maplibre.nativeffi.CameraFitUpdate
 import org.maplibre.nativeffi.CameraOptions
+import org.maplibre.nativeffi.CameraTransitionEnd
+import org.maplibre.nativeffi.CameraTransitionOutcome
 import org.maplibre.nativeffi.CameraUpdate as FfiCameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.Completion
@@ -70,14 +73,12 @@ import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureRecognizerHandle
 import org.maplibre.nativeffi.GestureResult
+import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LogicalExtent
+import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapOptions
-import org.maplibre.nativeffi.MapTileOptions
-import org.maplibre.nativeffi.MapViewportOptions
 import org.maplibre.nativeffi.MaplibreException
-import org.maplibre.nativeffi.ProjectionModeOptions
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RenderedFeature
 import org.maplibre.nativeffi.RenderedQueryGeometry
 import org.maplibre.nativeffi.RuntimeEvent
@@ -116,7 +117,7 @@ internal class MapSession(
   scaleFactor: Double = 1.0,
   internal var layoutDirection: LayoutDirection,
   private val owner: EngineRuntime,
-) : MapRenderer, RenderSessions, GestureInputTarget {
+) : MapRenderer, GestureInputTarget {
 
   internal var callbacks: MapSessionCallbacks = callbacks
   internal var durableCallbacks: MapSessionCallbacks = EmptyMapSessionCallbacks
@@ -129,7 +130,14 @@ internal class MapSession(
   override var backend: MapRenderBackend = renderBackend
     private set
 
-  private var scaleFactor = scaleFactor
+  internal var scaleFactor: Double = scaleFactor
+    private set
+
+  internal fun setScaleFactor(value: Double) {
+    if (scaleFactor == value) return
+    scaleFactor = value
+    styleBinding?.let { styleReconciler.resyncImagesForScale(it) }
+  }
 
   /** The map, once created and until destroyed. */
   @Volatile private var map: MapHandle? = null
@@ -212,7 +220,7 @@ internal class MapSession(
       owner = owner,
       contents = LoadedStyleContents.read(map),
       sessionOpen = { !isClosing },
-      renderSessions = this,
+      isRenderReady = { presentation.isReady },
       sourceDataFailed = { bindingIdentity, sourceId, error ->
         owner.postToMain {
           if (styleBinding?.identity === bindingIdentity) {
@@ -228,9 +236,8 @@ internal class MapSession(
     private set
 
   private var cameraConstraints: CameraConstraints? = null
-  private var renderSettings: RenderOptions? = null
-  private var cameraProjection: CameraProjection = CameraProjection.Perspective
-  private var tileLodOptions: TileLodOptions = TileLodOptions.Standard
+  private var gestureSettings: GestureOptions = GestureOptions.Standard
+  private var renderSettings: RenderOptions = RenderOptions.Standard
 
   // region host surface lifecycle
 
@@ -238,6 +245,8 @@ internal class MapSession(
     presentation.onSurfaceAvailable(session)
 
   override fun onSurfaceChanged(extent: MapExtent) = presentation.requestRender()
+
+  internal fun requestRender(force: Boolean = false) = presentation.requestRender(force)
 
   override fun onSurfaceLost(session: MapHostSession) {
     presentation.onSurfaceLost(session)
@@ -330,8 +339,7 @@ internal class MapSession(
           if (isClosing) throw CancellationException("The map state is closed")
           backend = renderBackend
           presentation.backend = renderBackend
-          if (map != null && scaleFactor != density) stopMap(keepHost = true)
-          scaleFactor = density
+          setScaleFactor(density)
           if (map == null) createMap()
           presentationActive = true
           presentation.resume()
@@ -387,8 +395,8 @@ internal class MapSession(
     val runtime = owner.awaitRuntime()
     val created =
       runtime.createMap(
-        MapOptions(
-          // Bootstrap extent until a render target applies its own. Scale is fixed for the map.
+        MapCreateOptions(
+          // Bootstrap extent until a render target applies its own size and scale factor.
           initialExtent = LogicalExtent(1u, 1u, scaleFactor),
           eventMask = HandledMapEvents,
         ),
@@ -407,17 +415,43 @@ internal class MapSession(
       }
       throw error
     }
+    val initialGlobePanMode =
+      gestureSettings.pan.globeMode.takeIf { it != GestureOptions.Standard.pan.globeMode }
+    val initialElasticity =
+      gestureSettings
+        .takeIf { it.elasticityDiffersFrom(GestureOptions.Standard) }
+        ?.toFfiElasticity()
+    val initialTileLod = renderSettings.tileLod.takeIf { it != TileLodOptions.Standard }
+    val initialProjection =
+      renderSettings.cameraProjection.takeIf { it != CameraProjection.Perspective }
+    val initialPlacementTransitions = renderSettings.placementTransitions.takeIf { !it }
+    if (
+      cameraConstraints != null ||
+        initialGlobePanMode != null ||
+        initialElasticity != null ||
+        initialTileLod != null ||
+        initialProjection != null ||
+        initialPlacementTransitions != null
+    ) {
+      created.applyMapOptions(
+        mapOptions(
+          constraints = cameraConstraints,
+          globePanMode = initialGlobePanMode,
+          elasticity = initialElasticity,
+          tileLod = initialTileLod,
+          cameraProjection = initialProjection,
+          placementTransitions = initialPlacementTransitions,
+        ),
+        projectionChanged = initialProjection != null,
+      )
+    }
     viewport.prepareCamera(requestedCamera)?.let { created.discarding.updateCamera(it) }
-    cameraConstraints?.let { created.applyConstraints(it) }
-    renderSettings?.let { created.applyRenderSettings(it, projectionChanged = true) }
-    if (tileLodOptions != TileLodOptions.Standard)
-      created.discarding.setTileOptions(tileLodOptions.toFfi())
 
     requestedStyle?.let { applyRequestedStyle(created, it, styleLoadTracker.requestId) }
     presentation.requestRender()
   }
 
-  /** MapLibre refuses to release a map that still has a render session attached. */
+  /** MapLibre refuses to release a map that still has a render target attached. */
   internal suspend fun stopMap(keepHost: Boolean = false) {
     viewport.detach()
     if (styleBinding != null) {
@@ -432,7 +466,7 @@ internal class MapSession(
     presentation.release(keepHost = keepHost)
     viewport.retire()
     val stopping = map.also { map = null }
-    recognizer?.release()
+    recognizer?.dispose()
     recognizer = null
     styleCommandGroupOpen = false
     try {
@@ -628,8 +662,8 @@ internal class MapSession(
       try {
         styleBinding?.invalidate()
         when (style) {
-          is BaseStyle.Uri -> map.setStyleUrl(style.uri)
-          is BaseStyle.Json -> map.setStyleJson(style.json)
+          is BaseStyle.Uri -> map.setStyle(JsonDocument.Url(style.uri))
+          is BaseStyle.Json -> map.setStyle(JsonDocument.Text(style.json))
           UnspecifiedBaseStyle -> error("UnspecifiedBaseStyle is never created")
         }
       } catch (error: MaplibreException) {
@@ -754,7 +788,23 @@ internal class MapSession(
     val geoJson = geometry.toJson()
     val insets = viewport.appliedViewportInsets
     return fitCamera(map, bearing, pitch, cameraPadding, fitPadding, insets) {
-        map.cameraForGeometry(geoJson, it).await()
+        map.cameraForArea(CameraFitArea.GeometryJson(geoJson), it).await()
+      }
+      ?.toCameraPosition(insets)
+  }
+
+  suspend fun cameraForCoordinates(
+    coordinates: Collection<Position>,
+    bearing: Double,
+    pitch: Double,
+    cameraPadding: DpPadding?,
+    fitPadding: DpPadding,
+  ): CameraPosition? {
+    val map = checkNotNull(map) { "The map became unavailable during the coordinates query" }
+    val latLngs = coordinates.map { it.toLatLng() }
+    val insets = viewport.appliedViewportInsets
+    return fitCamera(map, bearing, pitch, cameraPadding, fitPadding, insets) {
+        map.cameraForArea(CameraFitArea.Coordinates(CameraFitCoordinates(latLngs)), it).await()
       }
       ?.toCameraPosition(insets)
   }
@@ -773,12 +823,22 @@ internal class MapSession(
       "A bounds fit requires the current presentation viewport"
     }
     val map = checkNotNull(map) { "The map became unavailable during the bounds fit" }
-    val camera =
-      cameraForBounds(map, boundingBox, bearing, pitch, cameraPadding, fitPadding)
-        ?: return logNoFittingCamera()
     if (guard?.isValid() == false) return
-    // Returns once main has handled the command's camera events.
-    owner.inEventOrder(map.updateCamera(FfiCameraUpdate(camera = camera))).await()
+    val fitOptions = cameraFitOptions(bearing, pitch, cameraPadding, fitPadding)
+    try {
+      // Returns once main has handled the command's camera events.
+      owner
+        .inEventOrder(
+          map.fitCamera(
+            area = CameraFitArea.Bounds(boundingBox.toLatLngBounds()),
+            update = CameraFitUpdate(mode = CameraUpdateMode.JUMP, fit = fitOptions),
+          ),
+        )
+        .await()
+    } catch (error: MaplibreException) {
+      if (error.status != Status.INVALID_ARGUMENT) throw error
+      logNoFittingCamera()
+    }
   }
 
   private suspend fun cameraForBounds(
@@ -791,8 +851,24 @@ internal class MapSession(
     insets: EdgeInsets = viewport.appliedViewportInsets,
   ): CameraOptions? =
     fitCamera(map, bearing, pitch, cameraPadding, fitPadding, insets) {
-      map.cameraForLatLngBounds(bounds = boundingBox.toLatLngBounds(), fitOptions = it).await()
+      map
+        .cameraForArea(area = CameraFitArea.Bounds(boundingBox.toLatLngBounds()), fitOptions = it)
+        .await()
     }
+
+  private fun cameraFitOptions(
+    bearing: Double,
+    pitch: Double,
+    cameraPadding: DpPadding?,
+    fitPadding: DpPadding,
+    insets: EdgeInsets = viewport.appliedViewportInsets,
+  ): CameraFitOptions =
+    CameraFitOptions(
+      margin = fitPadding.toEdgeInsets(),
+      padding = cameraPadding?.inside(insets),
+      bearing = bearing,
+      pitch = pitch,
+    )
 
   /**
    * The camera that [fit] finds for the area, with [cameraPadding] inside the viewport insets as
@@ -808,13 +884,7 @@ internal class MapSession(
     insets: EdgeInsets = viewport.appliedViewportInsets,
     fit: suspend (CameraFitOptions) -> CameraOptions,
   ): CameraOptions? {
-    val options =
-      CameraFitOptions(
-        margin = fitPadding.toEdgeInsets(),
-        padding = cameraPadding?.inside(insets),
-        bearing = bearing,
-        pitch = pitch,
-      )
+    val options = cameraFitOptions(bearing, pitch, cameraPadding, fitPadding, insets)
     val camera =
       try {
         fit(options)
@@ -870,12 +940,17 @@ internal class MapSession(
       val view = map.getSnapshot().view
       val size = view.extent
       val point =
-        map.projectionCreate(view).use { projection ->
+        map.viewConverterCreate(view).use { converter ->
           anchor.resolveScreenPoint(
             DpSize(size.width.toInt().dp, size.height.toInt().dp),
-            centerLongitude = projection.getCamera().camera.center.longitude,
-            project = { projection.pixelForLatLng(it.toLatLng()).toDpOffset() },
-            unproject = { projection.latLngForPixelUnwrapped(it.toScreenPoint()).toPosition() },
+            centerLongitude = converter.getCamera().camera.center.longitude,
+            project = { converter.pixelsForLatLngs(listOf(it.toLatLng())).single().toDpOffset() },
+            unproject = {
+              converter
+                .latLngsForPixels(listOf(it.toScreenPoint()), wrapped = false)
+                .single()
+                .toPosition()
+            },
           )
         }
       map.discarding.updateCamera(
@@ -906,20 +981,32 @@ internal class MapSession(
     check(viewport.hasViewport) {
       "A bounds animation requires the current presentation viewport"
     }
-    val map = map
-    val camera = map?.let {
-      cameraForBounds(it, boundingBox, bearing, pitch, cameraPadding, fitPadding)
-    }
-    if (map != null && camera == null) return logNoFittingCamera()
+    val fitOptions = cameraFitOptions(bearing, pitch, cameraPadding, fitPadding)
+    val bounds = boundingBox.toLatLngBounds()
     startTransitionAwaitingRelease(animation.toAnimationOptions(), guard = guard) { target, options
       ->
-      target.updateCamera(
-        FfiCameraUpdate(
-          mode = animation.updateMode,
-          camera = checkNotNull(camera),
-          animation = options,
-        ),
-      )
+      val completion =
+        target.fitCamera(
+          area = CameraFitArea.Bounds(bounds),
+          update =
+            CameraFitUpdate(
+              mode = animation.updateMode,
+              fit = fitOptions,
+              animation = options,
+            ),
+        )
+      completion.asDeferred().invokeOnCompletion { error ->
+        if (error != null) {
+          owner.completeOnMain {
+            if (error is MaplibreException && error.status == Status.INVALID_ARGUMENT) {
+              logNoFittingCamera()
+            }
+            options.endHandler.callback?.invoke(
+              CameraTransitionEnd(outcome = CameraTransitionOutcome.CANCELLED, generation = 0uL),
+            )
+          }
+        }
+      }
     }
   }
 
@@ -981,72 +1068,62 @@ internal class MapSession(
     }
   }
 
-  /** The constraints last applied with [setCameraConstraints], or the defaults before any. */
-  fun getCameraConstraints(): CameraConstraints = cameraConstraints ?: CameraConstraints.Standard
-
   fun setCameraConstraints(value: CameraConstraints) {
     if (value == cameraConstraints) return
 
     cameraConstraints = value
-    map?.applyConstraints(value)
+    map?.discarding?.setOptions(mapOptions(constraints = value))
   }
 
-  private fun MapHandle.applyConstraints(value: CameraConstraints) {
-    // Screen mode keeps the whole view inside the bounds, but without bounds it allows panning
-    // past the poles, which HeightOnly prevents.
-    discarding.setViewportOptions(
-      MapViewportOptions(
-        constrainMode =
-          if (value.boundingBox != null) ConstrainMode.SCREEN else ConstrainMode.HEIGHT_ONLY,
-      ),
-    )
-    discarding.setBounds(
-      BoundOptions(
-        // Unbounded is not world bounds: world bounds clamp longitude to ±180 and stop the map
-        // panning across the antimeridian.
-        bounds = value.boundingBox?.toLatLngBounds(),
-        unbounded = value.boundingBox == null,
-        minZoom = value.minZoom,
-        maxZoom = value.maxZoom,
-        minPitch = value.minPitch,
-        maxPitch = value.maxPitch,
-      ),
-    )
+  fun setGestureOptions(value: GestureOptions) {
+    val previous = gestureSettings
+    gestureSettings = value
+
+    val globePanMode = value.pan.globeMode.takeIf { it != previous.pan.globeMode }
+    val elasticity = value.takeIf { it.elasticityDiffersFrom(previous) }?.toFfiElasticity()
+    if (globePanMode != null || elasticity != null) {
+      map?.discarding?.setOptions(mapOptions(globePanMode = globePanMode, elasticity = elasticity))
+    }
   }
 
   fun setRenderSettings(value: RenderOptions) {
+    val previous = renderSettings
     if (maximumFps != value.maximumFps) {
       maximumFps = value.maximumFps
       presentation.requestRender()
     }
-
-    val projectionChanged = cameraProjection != value.cameraProjection
-    cameraProjection = value.cameraProjection
     renderSettings = value
-    map?.applyRenderSettings(value, projectionChanged)
+
+    val tileLod = value.tileLod.takeIf { it != previous.tileLod }
+    val projection = value.cameraProjection.takeIf { it != previous.cameraProjection }
+    val placement = value.placementTransitions.takeIf { it != previous.placementTransitions }
+    if (tileLod == null && projection == null && placement == null) return
+
+    map?.applyMapOptions(
+      mapOptions(
+        tileLod = tileLod,
+        cameraProjection = projection,
+        placementTransitions = placement,
+      ),
+      projectionChanged = projection != null,
+    )
   }
 
-  private fun MapHandle.applyRenderSettings(value: RenderOptions, projectionChanged: Boolean) {
+  private fun MapHandle.applyMapOptions(options: MapOptions, projectionChanged: Boolean) {
     if (projectionChanged) {
       // The projection reshapes the viewport without a camera event.
-      owner.inEventOrder(setProjectionMode(value.cameraProjection.toFfi())).invokeOnCompletion {
-        error ->
+      owner.inEventOrder(setOptions(options)).invokeOnCompletion { error ->
         if (error != null) {
-          MapLog.w(error) { "Could not set the projection mode" }
+          MapLog.w(error) { "Could not set the map options" }
           return@invokeOnCompletion
         }
-        if (this@MapSession.map !== this@applyRenderSettings || isClosing) return@invokeOnCompletion
-        viewport.refresh(this@applyRenderSettings)
+        if (this@MapSession.map !== this@applyMapOptions || isClosing) return@invokeOnCompletion
+        viewport.refresh(this@applyMapOptions)
         notifyViewportChanged()
       }
+    } else {
+      discarding.setOptions(options)
     }
-  }
-
-  fun setTileLodSettings(value: TileLodOptions) {
-    if (value == tileLodOptions) return
-
-    tileLodOptions = value
-    map?.discarding?.setTileOptions(value.toFfi())
   }
 
   @OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
@@ -1086,7 +1163,7 @@ internal class MapSession(
     offset: DpOffset,
     queries: Set<FeatureQuery>,
   ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> {
-    val session = presentation.readySession() ?: return queries.associateWith { emptyList() }
+    val map = map?.takeIf { presentation.isReady } ?: return queries.associateWith { emptyList() }
     val pending =
       queries
         .groupBy { it.hitPadding }
@@ -1096,7 +1173,7 @@ internal class MapSession(
             else
               DpRect(offset.x - padding, offset.y - padding, offset.x + padding, offset.y + padding)
                 .toQueryGeometry()
-          submitQuery(session, geometry, sameArea.map { it.layerId }.toSet(), null)
+          submitQuery(map, geometry, sameArea.map { it.layerId }.toSet(), null)
         }
     val results = pending.mapValues { (_, query) ->
       (query?.awaitQuery() ?: emptyList()).groupBy { it.layerId }
@@ -1119,28 +1196,27 @@ internal class MapSession(
       ),
     )
 
-  /** Rendered feature state belongs to the render session, so a query without one is empty. */
+  /** Rendered feature state belongs to the attached target, so a query without one is empty. */
   private suspend fun query(
     geometry: RenderedQueryGeometry,
     layerIds: Set<String>?,
     predicate: JsonElement?,
   ): List<Feature<Geometry, JsonObject?>> {
-    val session = presentation.readySession() ?: return emptyList()
-    val result =
-      submitQuery(session, geometry, layerIds, predicate)?.awaitQuery() ?: return emptyList()
+    val map = map?.takeIf { presentation.isReady } ?: return emptyList()
+    val result = submitQuery(map, geometry, layerIds, predicate)?.awaitQuery() ?: return emptyList()
     // Native returns the feature in front first, as MapState promises.
     return withContext(Dispatchers.Default) { result.toGeoJsonFeatures() }
   }
 
-  /** Null when the session closed or lost its target before it accepted the query. */
+  /** Null when the map closed or lost its target before it accepted the query. */
   private fun submitQuery(
-    session: RenderSessionHandle,
+    map: MapHandle,
     geometry: RenderedQueryGeometry,
     layerIds: Set<String>?,
     predicate: JsonElement?,
   ): Completion<List<RenderedFeature>>? =
     try {
-      session.queryRenderedFeatures(geometry, renderedQueryOptions(layerIds, predicate))
+      map.queryRenderedFeatures(geometry, renderedQueryOptions(layerIds, predicate))
     } catch (error: MaplibreException) {
       if (error.status != Status.INVALID_STATE && error.status != Status.TARGET_LOST) throw error
       null
@@ -1178,7 +1254,8 @@ internal class MapSession(
   fun overlayScreenLocationFromPosition(position: Position) =
     viewport.overlayScreenLocationFromPosition(position)
 
-  override fun readySession(): RenderSessionHandle? = presentation.readySession()
+  /** Reports whether the displayed globe frame hides [position] on its far side. */
+  fun overlayIsPositionOccluded(position: Position) = viewport.overlayIsPositionOccluded(position)
 
   // endregion
 
@@ -1189,11 +1266,6 @@ internal class MapSession(
 
   override val viewportSize: DpSize
     get() = viewport.size
-
-  override fun observeInput(): Long = lifecycleAuthority.gestureCamera.observeInput()
-
-  override val inputGeneration: Long
-    get() = lifecycleAuthority.gestureCamera.generation
 
   override fun acquireGesture(): CameraInputToken = lifecycleAuthority.gestureCamera.acquire(this)
 
@@ -1229,13 +1301,6 @@ internal class MapSession(
     return recognizer.handle(input, lastGestureTime)
   }
 
-  override fun tickGestures(timeMs: Double): GestureResult? {
-    val recognizer = recognizer ?: return null
-    recognizer.syncOptions()
-    lastGestureTime = maxOf(lastGestureTime, timeMs)
-    return recognizer.tick(lastGestureTime)
-  }
-
   /**
    * Reports whether a gesture holds the camera, from the camera events and snapshots that the
    * recognizer's commands raise. A report made before presentation attachment is dropped.
@@ -1264,15 +1329,45 @@ private fun CameraUpdate.fields(): Set<TransitionField> = buildSet {
   if (padding != null) add(TransitionField.Padding)
 }
 
-private fun TileLodOptions.toFfi(): MapTileOptions = algorithm.toFfi()
+private fun GestureOptions.elasticityDiffersFrom(other: GestureOptions): Boolean =
+  pan.elasticity != other.pan.elasticity ||
+    zoom.elasticity != other.zoom.elasticity ||
+    rotate.elasticity != other.rotate.elasticity ||
+    pitch.elasticity != other.pitch.elasticity
 
-@OptIn(ExperimentalMaplibreComposeApi::class)
-private fun CameraProjection.toFfi(): ProjectionModeOptions =
-  when (this) {
-    CameraProjection.Perspective -> ProjectionModeOptions(axonometric = false)
-    is CameraProjection.Axonometric ->
-      ProjectionModeOptions(axonometric = true, xSkew = xSkew, ySkew = ySkew)
-  }
+private fun mapOptions(
+  constraints: CameraConstraints? = null,
+  globePanMode: org.maplibre.compose.interaction.GlobePanMode? = null,
+  elasticity: org.maplibre.nativeffi.CameraElasticity? = null,
+  tileLod: TileLodOptions? = null,
+  cameraProjection: CameraProjection? = null,
+  placementTransitions: Boolean? = null,
+): MapOptions {
+  val lod = tileLod?.toFfi()
+  return MapOptions(
+    // Screen mode keeps the whole view inside the bounds, but without bounds it allows panning
+    // past the poles, which HeightOnly prevents.
+    constrainMode =
+      constraints?.let {
+        if (it.boundingBox != null) ConstrainMode.SCREEN else ConstrainMode.HEIGHT_ONLY
+      },
+    // Unbounded is not world bounds: world bounds clamp longitude to ±180 and stop the map
+    // panning across the antimeridian.
+    bounds = constraints?.boundingBox?.toLatLngBounds(),
+    unbounded = constraints != null && constraints.boundingBox == null,
+    minZoom = constraints?.minZoom,
+    maxZoom = constraints?.maxZoom,
+    minPitch = constraints?.minPitch,
+    maxPitch = constraints?.maxPitch?.toFfi(),
+    bearingLimit = constraints?.bearingLimit?.toFfi(),
+    globePanMode = globePanMode?.toFfi(),
+    elasticity = elasticity,
+    lodZoomTolerance = lod?.lodZoomTolerance,
+    lodZoomShift = lod?.lodZoomShift,
+    cameraProjection = cameraProjection?.toFfi(),
+    enablePlacementTransitions = placementTransitions,
+  )
+}
 
 private fun CameraChangePartFlag.toCameraComponents(): Set<CameraComponent> = buildSet {
   if (CameraChangePartFlag.PAN in this@toCameraComponents) add(CameraComponent.Pan)

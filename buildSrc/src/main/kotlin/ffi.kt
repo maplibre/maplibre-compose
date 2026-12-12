@@ -51,10 +51,10 @@ enum class DesktopHostPlatform(
   fun runtimeDependencies(ffiVersion: String, lwjglVersion: String): List<String> = buildList {
     add(runtimeDependency(ffiVersion))
     add("org.lwjgl:lwjgl:$lwjglVersion:$lwjglNativesClassifier")
-    // Compose presents through OpenGL on Linux, and Windows bridges the OpenGL backend into
-    // Direct3D 12 or ANGLE through desktop OpenGL.
-    if (os == "linux" || (os == "windows" && RenderBackend.OPENGL in supportedBackends))
+    // Compose presents through desktop OpenGL on Linux, and Windows OpenGL maps use WGL via LWJGL.
+    if (os == "linux" || os == "windows") {
       add("org.lwjgl:lwjgl-opengl:$lwjglVersion:$lwjglNativesClassifier")
+    }
   }
 
   companion object {

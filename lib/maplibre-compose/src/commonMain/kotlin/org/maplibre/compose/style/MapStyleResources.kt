@@ -1,8 +1,6 @@
 package org.maplibre.compose.style
 
 import androidx.compose.runtime.Stable
-import kotlinx.library.watchdog.ExemptionReason
-import kotlinx.library.watchdog.IntentionallyNullableBoolean
 import kotlinx.serialization.json.JsonElement
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.ProjectionType
@@ -178,8 +176,7 @@ public class StyleImages internal constructor(private val style: MapStyleState) 
  * Provides the global transition of the current loaded-style generation.
  *
  * A base-style reload replaces the transition with the one that the new style declares unless
- * [StyleOptions.transition] or [StyleOptions.placementTransitions] overrides it. A still snapshot
- * ignores the duration and delay.
+ * [StyleOptions.transition] overrides it. A still snapshot ignores the duration and delay.
  *
  * On Android, the system animator duration scale multiplies the transition that [set] writes. A
  * transition that the style JSON declares keeps its timing.
@@ -203,31 +200,6 @@ public class StyleTransition internal constructor(private val style: MapStyleSta
    */
   public fun set(options: TransitionOptions) {
     style.setTransitionOptions(options)
-  }
-
-  /**
-   * Returns whether symbol placement changes cross-fade, or null while no style is ready.
-   *
-   * The cross-fade is engine behavior outside the style spec.
-   */
-  @IntentionallyNullableBoolean(
-    reason = ExemptionReason.API_DESIGN,
-    description =
-      "Null indicates that no style is ready yet, matching the other StyleTransition queries.",
-  )
-  public suspend fun placementTransitions(): Boolean? = style.placementTransitions()
-
-  /**
-   * Sets whether symbol placement changes cross-fade. A cleared cross-fade applies placement
-   * changes to the next rendered frame, which suits features that move at pointer frequency.
-   *
-   * Does nothing and logs a warning while no style is ready.
-   *
-   * @throws IllegalStateException if [StyleOptions.placementTransitions] declares this setting or
-   *   the map state is closed.
-   */
-  public fun setPlacementTransitions(enabled: Boolean) {
-    style.setPlacementTransitions(enabled)
   }
 
   override fun toString(): String = "StyleTransition(style=$style)"

@@ -29,7 +29,6 @@ internal data class StyleSnapshot(
   val projection: JsonObject? = null,
   val terrain: TerrainOverride? = null,
   val transition: TransitionOptions? = null,
-  val placementTransitions: Boolean? = null,
   val globalState: Map<String, JsonElement> = emptyMap(),
 ) {
   init {

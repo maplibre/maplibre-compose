@@ -78,7 +78,6 @@ internal class RecognizedMapInput(
 
   fun click(offset: DpOffset) {
     offset.requireFinite()
-    target.observeInput()
     taps.dispatch(
       TapFamily.Tap,
       GesturePointerSample(
@@ -106,7 +105,6 @@ internal class RecognizedMapInput(
     val token = target.acquireGesture()
     if (!token.acceptsCommands) return
     try {
-      target.observeInput()
       target.handleGesture(input, target.gestureTime())?.let(ticker::schedule)
     } finally {
       token.complete()

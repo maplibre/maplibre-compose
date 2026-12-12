@@ -7,16 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import org.maplibre.compose.map.LocalDesktopMapPresentationHost
+import org.maplibre.compose.map.RenderBackend
 import org.maplibre.nativeffi.RenderBackendFlag
+import org.maplibre.nativeffi.getLibraryCapabilities
 import org.maplibre.nativeffi.loadNativeLibrary
-import org.maplibre.nativeffi.supportedRenderBackendMask
 
 @Composable
 actual fun PlatformRenderSettingsItems(settings: DemoSettings) {
   val mapBackends = remember {
     runCatching {
         loadNativeLibrary()
-        val supported = supportedRenderBackendMask()
+        val supported = getLibraryCapabilities().renderBackends
         listOf(
             RenderBackendFlag.METAL to "Metal",
             RenderBackendFlag.VULKAN to "Vulkan",
@@ -31,8 +32,14 @@ actual fun PlatformRenderSettingsItems(settings: DemoSettings) {
   val host = LocalDesktopMapPresentationHost.current
   ListItem(
     supportingContent = {
-      val backend = settings.renderOptions.renderBackend?.name ?: "default backend"
-      Text("MapLibre $backend of $mapBackends → ${host?.description ?: "no GPU context"}")
+      val backend =
+        when (settings.renderOptions.renderBackend) {
+          RenderBackend.Metal -> "Metal"
+          RenderBackend.Vulkan -> "Vulkan"
+          RenderBackend.OpenGl -> "OpenGL"
+          null -> "default"
+        }
+      Text("MapLibre $backend ($mapBackends) → ${host?.description ?: "no GPU context"}")
     },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   ) {

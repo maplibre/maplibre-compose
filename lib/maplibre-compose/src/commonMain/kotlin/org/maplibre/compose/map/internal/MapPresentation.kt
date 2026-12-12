@@ -32,7 +32,7 @@ import org.maplibre.compose.style.internal.toBaseStyleContext
  * and the session's attachment. [content] receives the session, the click dispatcher, and whether
  * the session can present frames. Returns null while [state] is closed or another map presents it.
  *
- * A change of [renderBackend] or of the density recreates the native map.
+ * A change of [renderBackend] recreates the native map.
  */
 @Composable
 internal fun <T> mapPresentation(
@@ -44,7 +44,7 @@ internal fun <T> mapPresentation(
 ): T? {
   if (state.isClosed) return null
   val scaleFactor = LocalDensity.current.density.toDouble()
-  return key(renderBackend to scaleFactor, presentationOwner) {
+  return key(renderBackend, presentationOwner) {
     val attachment =
       remember(state, presentationOwner) { MapStateAttachment(state, presentationOwner) }
     // The other map may be leaving in this same recomposition, and then this map takes over its
@@ -126,12 +126,15 @@ internal fun <T> mapPresentation(
             state.attachmentAuthority.synchronizeCamera(map)
           }
         }
-      val publish: (MapSession) -> Unit = publish@{ session ->
-        if (state.isClosed) return@publish
+      val applyOptions: (MapSession) -> Unit = { session ->
         session.setViewportInsets(options.viewportInsets)
         session.setCameraConstraints(options.cameraConstraints)
+        session.setGestureOptions(options.gestureOptions)
         session.setRenderSettings(options.renderOptions)
-        session.setTileLodSettings(options.renderOptions.tileLod)
+      }
+      val publish: (MapSession) -> Unit = publish@{ session ->
+        if (state.isClosed) return@publish
+        applyOptions(session)
         attachment.publish(session)
       }
       val reset: () -> Unit = {
@@ -171,7 +174,9 @@ internal fun <T> mapPresentation(
       // being replaced (see #269).
       SideEffect { session.setBaseStyle(baseStyle) }
       SideEffect {
-        if (!session.isPresentationPublished) {
+        session.setScaleFactor(scaleFactor)
+        if (!session.isPresentationPublished && !state.isClosed) {
+          applyOptions(session)
           session.setCameraPosition(Snapshot.withoutReadObservation { state.cameraPosition })
         }
         if (

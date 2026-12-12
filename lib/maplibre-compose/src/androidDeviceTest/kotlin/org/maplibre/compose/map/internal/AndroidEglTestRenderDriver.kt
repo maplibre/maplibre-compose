@@ -13,8 +13,8 @@ import java.nio.ByteOrder
 import kotlin.coroutines.EmptyCoroutineContext
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.nativeffi.EglContextDescriptor
+import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.NativePointer
-import org.maplibre.nativeffi.OpenGlContextDescriptor
 
 /** Deterministic offscreen GLES host for the shared real-map test corpus. */
 internal class AndroidEglTestRenderDriver
@@ -59,10 +59,6 @@ private constructor(
     return true
   }
 
-  override fun resize(extent: MapExtent) {
-    ensureSurface(extent)
-  }
-
   override fun acquireFrame(extent: MapExtent): MapFrameAcquisition {
     queuedFailure?.let { throw it }
     ensureSurface(extent)
@@ -71,7 +67,7 @@ private constructor(
         target =
           OpenGlSurfaceTarget(
             context =
-              OpenGlContextDescriptor.Egl(
+              GpuDeviceDescriptor.Egl(
                 EglContextDescriptor(
                   display = NativePointer.ofAddress(display.nativeHandle),
                   config = NativePointer.ofAddress(config.nativeHandle),

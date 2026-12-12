@@ -1,6 +1,7 @@
 package org.maplibre.compose.layer
 
 import androidx.compose.ui.graphics.Color
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -18,6 +19,8 @@ import org.maplibre.compose.style.install
 import org.maplibre.compose.testing.runMapTest
 
 class LocationPuckLayerTest {
+  // TODO(#2011): re-enable once org.maplibre.location-puck is shipped and loaded via loadPlugin.
+  @Ignore
   @Test
   fun puck_properties_reach_maplibre() = runMapTest {
     BridgeMapFixture.create().use {

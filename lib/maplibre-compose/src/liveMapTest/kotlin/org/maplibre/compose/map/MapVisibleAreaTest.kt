@@ -45,6 +45,7 @@ class MapVisibleAreaTest {
   @Test
   fun the_bounding_box_covers_a_proper_rotated_and_pitched_region(): MapTestResult = runMapTest {
     createMapFixture().use {
+      it.session.setCameraConstraints(CameraConstraints.Fixed)
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
       it.state.setCameraPosition(RotatedCamera)
@@ -145,6 +146,7 @@ class MapVisibleAreaTest {
   @Test
   fun a_viewport_keeps_projecting_its_frame_after_the_camera_moves(): MapTestResult = runMapTest {
     createMapFixture().use {
+      it.session.setCameraConstraints(CameraConstraints.Fixed)
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
       it.state.setCameraPosition(RotatedCamera)

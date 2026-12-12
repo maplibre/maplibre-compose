@@ -193,7 +193,7 @@ internal constructor(
    * that [content] declares. The caller must close the result.
    *
    * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
-   *   light, transition, placement transitions, and global state).
+   *   light, transition, and global state).
    * @param content Declares the map's sources, layers, and images. It reads the returned state
    *   through [LocalMapState] and its viewport through [LocalViewport]. It composes from the start
    *   for each style the map loads, so values it remembers reset when the base style changes.
@@ -213,7 +213,7 @@ internal constructor(
    * and images that [content] declares, for image capture. The caller must close the result.
    *
    * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
-   *   light, transition, placement transitions, and global state).
+   *   light, transition, and global state).
    * @param content Declares the snapshotter's sources, layers, and images. It reads the viewport of
    *   each capture request through [LocalViewport]. It has no [MapState], so [LocalMapState] is
    *   null. It composes from the start for each capture, so values it remembers do not carry over
@@ -307,7 +307,7 @@ internal constructor(
  * @param baseStyle The map's base style, updated on recomposition. Its [MapStyleState.asMutable] is
  *   null.
  * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
- *   light, transition, placement transitions, and global state), updated on recomposition.
+ *   light, transition, and global state), updated on recomposition.
  * @param initialCameraPosition Only seeds the camera; use [MapState.setCameraPosition] to move it.
  * @param content Declares the map's sources, layers, and images. Changes to it update the declared
  *   resources. It reads the returned state through [LocalMapState] and its viewport through
@@ -339,8 +339,10 @@ public fun rememberMapState(
         .also { it.style.styleDeclared = true }
     }
   SideEffect {
-    state.style.updateBaseStyle(baseStyle)
-    state.style.updateStyleOptions(styleOptions)
+    if (!state.isClosed) {
+      state.style.updateBaseStyle(baseStyle)
+      state.style.updateStyleOptions(styleOptions)
+    }
   }
   DisposableEffect(state) { onDispose { state.close() } }
   return state

@@ -11,8 +11,8 @@ import org.lwjgl.opengl.WGLARBCreateContext
 import org.lwjgl.system.MemoryStack
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapHostException
+import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.NativePointer
-import org.maplibre.nativeffi.OpenGlContextDescriptor
 import org.maplibre.nativeffi.WglContextDescriptor
 
 /** Owns a hidden Win32 drawable and WGL context on the map renderer thread. */
@@ -23,9 +23,9 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
 
   private var context = 0L
   private var capabilities: GLCapabilities? = null
-  val descriptor: OpenGlContextDescriptor
+  val descriptor: GpuDeviceDescriptor
     get() =
-      OpenGlContextDescriptor.Wgl(
+      GpuDeviceDescriptor.Wgl(
         WglContextDescriptor(
           deviceContext = NativePointer.ofAddress(dc),
           shareContext = NativePointer.ofAddress(context),

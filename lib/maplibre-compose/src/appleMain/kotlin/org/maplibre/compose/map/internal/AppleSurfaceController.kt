@@ -55,8 +55,6 @@ internal class AppleSurfaceController(
     enqueueRenderer {
       if (closeRequested) return@enqueueRenderer
       if (layer !== surface) {
-        // The render session uses the old layer until it lets go of it.
-        loseSurface()
         pacingView = view
         attachSurface(extent, layer)
       } else {

@@ -154,7 +154,8 @@ stop them zooming past the detail your map data has:
 
 <Code code={region(camera, "constraints")} lang="kotlin" title="App.kt" />
 
-Properties you leave out keep their defaults: zoom 0 to 20 and pitch 0 to 60.
-Setting `maxPitch` to 0 keeps the map flat. The limits apply to gestures and to
-camera movements from your code. `boundingBox` stops the user from panning away
-from that area.
+Properties you leave out keep their defaults: zoom 0 to 20, a zoom-curved pitch
+ceiling from 0° at low zoom to 60° at street zoom, and north-up bearing below
+zoom 5.5. Setting `maxPitch` to `PitchLimit.Fixed(0.0)` keeps the map flat. The
+limits apply to gestures and to camera movements from your code. `boundingBox`
+stops the user from panning away from that area.

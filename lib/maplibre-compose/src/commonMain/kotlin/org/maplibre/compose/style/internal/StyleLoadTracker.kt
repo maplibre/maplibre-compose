@@ -29,10 +29,10 @@ internal class StyleLoadTracker {
     get() = currentRequest
 
   val isReady: Boolean
-    get() = (load as? Load.Loaded)?.isReady == true
+    get() = (load as? Load.Loaded)?.contentReady == true
 
   val contentReady: Boolean
-    get() = (load as? Load.Loaded)?.contentReady == true
+    get() = isReady
 
   fun request(): StyleRequestId {
     currentRequest = StyleRequestId()
@@ -56,36 +56,19 @@ internal class StyleLoadTracker {
    * Records that [identity] loaded for [request], and returns false instead when [request] is no
    * longer current or has already finished. Requests and completions run on main.
    */
-  fun loaded(
-    request: StyleRequestId,
-    identity: StyleIdentity,
-    baseStyleReady: Boolean = true,
-  ): Boolean {
+  fun loaded(request: StyleRequestId, identity: StyleIdentity): Boolean {
     if (request !== currentRequest || load != Load.Loading) return false
-    load = Load.Loaded(identity, baseReady = baseStyleReady)
+    load = Load.Loaded(identity)
     return true
   }
 
-  /** Returns true once both the engine and the complete application revision are ready. */
+  /** Returns true once the complete application revision for [identity] has reconciled. */
   fun reconciled(identity: StyleIdentity): Boolean {
     val current = load as? Load.Loaded ?: return false
     if (current.identity !== identity || current.contentReady) return false
-    val next = current.copy(contentReady = true)
-    load = next
-    // Rendering must resume before engine readiness: source loading can depend on rendered frames.
-    if (presentation == StylePresentation.Retained || next.isReady) {
-      presentation = StylePresentation.Live
-    }
-    return next.isReady
-  }
-
-  fun baseStyleReady(identity: StyleIdentity): Boolean {
-    val current = load as? Load.Loaded ?: return false
-    if (current.identity !== identity || current.baseReady) return false
-    val next = current.copy(baseReady = true)
-    load = next
-    if (next.isReady) presentation = StylePresentation.Live
-    return next.isReady
+    load = current.copy(contentReady = true)
+    presentation = StylePresentation.Live
+    return true
   }
 
   fun failed(request: StyleRequestId): Boolean {
@@ -111,12 +94,8 @@ internal class StyleLoadTracker {
 
     data class Loaded(
       val identity: StyleIdentity,
-      val baseReady: Boolean,
       val contentReady: Boolean = false,
-    ) : Load {
-      val isReady: Boolean
-        get() = baseReady && contentReady
-    }
+    ) : Load
 
     data object Failed : Load
   }

@@ -15,31 +15,16 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 
 internal class BoxZoomPreview {
-  private var origin: DpOffset? = null
   var bounds: DpRect? by mutableStateOf(null)
     private set
 
-  fun start(origin: DpOffset, current: DpOffset) {
-    this.origin = origin
-    move(current)
-  }
-
-  fun move(current: DpOffset) {
-    val start = origin ?: return
+  fun update(min: DpOffset, max: DpOffset) {
     bounds =
-      DpRect(
-        minOf(start.x, current.x),
-        minOf(start.y, current.y),
-        maxOf(start.x, current.x),
-        maxOf(start.y, current.y),
-      )
+      DpRect(minOf(min.x, max.x), minOf(min.y, max.y), maxOf(min.x, max.x), maxOf(min.y, max.y))
   }
 
-  fun clear(): DpRect? {
-    val result = bounds
-    origin = null
+  fun clear() {
     bounds = null
-    return result
   }
 }
 

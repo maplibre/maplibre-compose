@@ -3,6 +3,7 @@ package org.maplibre.compose.network.internal
 import org.maplibre.compose.internal.redactUrl
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.network.MapRequestInterceptor
+import org.maplibre.compose.network.MapRequestTransform
 import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.network.MapResourceRequest
 
@@ -13,39 +14,22 @@ internal class MapResourceConfig(
 )
 
 /**
- * The URL to fetch for [request]. A null interceptor, a null or blank rewrite, and a non-fatal
- * exception all keep the incoming URL. The exception is logged as a warning.
+ * The transform for [request], or null when there is no interceptor, it leaves [request] unchanged,
+ * or it throws a non-fatal exception. The exception is logged as a warning.
  */
-internal fun MapRequestInterceptor?.rewrittenUrl(
+internal fun MapRequestInterceptor?.interceptOrNull(
   request: MapResourceRequest,
-): String {
-  val rewrite =
-    try {
-      this?.rewriteUrl(request)
-    } catch (error: Exception) {
-      MapLog.w(error) {
-        "The request interceptor failed to rewrite the URL of ${redactUrl(request.url)}"
-      }
-      null
-    }
-  return if (rewrite.isNullOrBlank()) request.url else rewrite
-}
-
-/**
- * The headers for [request]. A null interceptor and a non-fatal exception add no headers. The
- * exception is logged as a warning.
- */
-internal fun MapRequestInterceptor?.headersOrNone(
-  request: MapResourceRequest,
-): Map<String, String> =
+): MapRequestTransform? =
   try {
-    this?.headers(request) ?: emptyMap()
+    this?.intercept(request)
   } catch (error: Exception) {
-    MapLog.w(error) {
-      "The request interceptor failed to supply headers for ${redactUrl(request.url)}"
-    }
-    emptyMap()
+    MapLog.w(error) { "The request interceptor failed to transform ${redactUrl(request.url)}" }
+    null
   }
+
+/** The URL to fetch for [request], keeping [MapResourceRequest.url] on null or blank rewrites. */
+internal fun MapRequestInterceptor?.rewrittenUrl(request: MapResourceRequest): String =
+  interceptOrNull(request)?.url?.takeIf { it.isNotBlank() } ?: request.url
 
 /**
  * Returns false when [MapResourceProvider.accepts] throws, so an engine callback can still decide.

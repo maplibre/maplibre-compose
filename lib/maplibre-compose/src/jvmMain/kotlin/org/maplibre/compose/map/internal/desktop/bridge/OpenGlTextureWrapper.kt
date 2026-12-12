@@ -6,6 +6,7 @@ import org.jetbrains.skia.FramebufferFormat
 import org.jetbrains.skia.SurfaceColorFormat
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11.GL_NO_ERROR
+import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.lwjgl.opengl.GL11.glGetError
 import org.lwjgl.opengl.GL30.GL_COLOR_ATTACHMENT0
 import org.lwjgl.opengl.GL30.GL_FRAMEBUFFER
@@ -17,22 +18,31 @@ import org.lwjgl.opengl.GL30.glDeleteFramebuffers
 import org.lwjgl.opengl.GL30.glFramebufferTexture2D
 import org.lwjgl.opengl.GL30.glGenFramebuffers
 import org.lwjgl.opengl.GL30.glGetInteger
-import org.maplibre.compose.map.internal.OpenGlTextureTarget
-import org.maplibre.nativeffi.EglContextDescriptor
-import org.maplibre.nativeffi.NativePointer
-import org.maplibre.nativeffi.OpenGlContextDescriptor
+import org.maplibre.compose.map.internal.MapExtent
+
+/** An OpenGL texture imported into Compose's context, ready to wrap for Skia. */
+internal data class PresentableOpenGlTexture(
+  val textureName: Int,
+  val extent: MapExtent,
+  val textureTarget: Int = GL_TEXTURE_2D,
+  val colorFormat: SurfaceColorFormat = SurfaceColorFormat.RGBA_8888,
+  val framebufferFormat: Int = FramebufferFormat.GR_GL_RGBA8,
+)
 
 /**
  * Wraps an OpenGL texture for [SkiaTexturePresenter] by attaching it to a framebuffer Skia renders
  * through. Every call runs with Compose's GL context current.
  */
-internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTarget> {
-  override fun key(target: OpenGlTextureTarget): Long = target.textureName.toLong()
+internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<PresentableOpenGlTexture> {
+  override fun key(target: PresentableOpenGlTexture): Long = target.textureName.toLong()
 
-  override fun layout(target: OpenGlTextureTarget) =
-    SkiaTextureLayout(target.extent, SurfaceColorFormat.RGBA_8888)
+  override fun layout(target: PresentableOpenGlTexture) =
+    SkiaTextureLayout(target.extent, target.colorFormat)
 
-  override fun wrap(target: OpenGlTextureTarget, layout: SkiaTextureLayout): WrappedRenderTarget {
+  override fun wrap(
+    target: PresentableOpenGlTexture,
+    layout: SkiaTextureLayout,
+  ): WrappedRenderTarget {
     val framebuffer = createFramebuffer(target)
     try {
       return WrappedRenderTarget(
@@ -42,7 +52,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
           sampleCnt = 0,
           stencilBits = 0,
           fbId = framebuffer,
-          fbFormat = FramebufferFormat.GR_GL_RGBA8,
+          fbFormat = target.framebufferFormat,
         ),
         "OpenGL framebuffer $framebuffer for texture ${target.textureName}",
       ) {
@@ -62,7 +72,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
 
   protected abstract fun ensureUsable()
 
-  protected abstract fun createFramebuffer(target: OpenGlTextureTarget): Int
+  protected abstract fun createFramebuffer(target: PresentableOpenGlTexture): Int
 
   protected abstract fun deleteFramebuffer(framebuffer: Int)
 
@@ -72,7 +82,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
       ensureCapabilities()
     }
 
-    override fun createFramebuffer(target: OpenGlTextureTarget): Int {
+    override fun createFramebuffer(target: PresentableOpenGlTexture): Int {
       ensureUsable()
       val previous = glGetInteger(GL_FRAMEBUFFER_BINDING)
       val next = glGenFramebuffers()
@@ -112,7 +122,7 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
       check(AngleGl.isUsable()) { "Compose's ANGLE context has no usable GLES entry points" }
     }
 
-    override fun createFramebuffer(target: OpenGlTextureTarget): Int {
+    override fun createFramebuffer(target: PresentableOpenGlTexture): Int {
       ensureUsable()
       clearAngleGlErrors()
       val previous = AngleGl.getInteger(GL_FRAMEBUFFER_BINDING)
@@ -146,20 +156,6 @@ internal sealed class OpenGlTextureWrapper : SkiaTextureWrapper<OpenGlTextureTar
     }
   }
 }
-
-/**
- * The context of a texture that only Compose draws from. Its handles are zero since Compose's own
- * context is already current.
- */
-internal val ComposeOpenGlContext: OpenGlContextDescriptor =
-  OpenGlContextDescriptor.Egl(
-    EglContextDescriptor(
-      NativePointer.NULL_POINTER,
-      NativePointer.NULL_POINTER,
-      NativePointer.NULL_POINTER,
-      NativePointer.NULL_POINTER,
-    ),
-  )
 
 internal fun ensureCapabilities() =
   runCatching { GL.getCapabilities() }.getOrNull() ?: GL.createCapabilities()

@@ -20,12 +20,11 @@ import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.RenderAttachOptions
+import org.maplibre.nativeffi.RenderCapabilityFlag
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderFrameResult
 import org.maplibre.nativeffi.RenderResult
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionCapabilityFlag
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.Wake
 
@@ -60,38 +59,37 @@ internal class NonWebPresentationController(
 
   /** A host and every native borrow of its targets retire together on its renderer thread. */
   private inner class RendererAttachment(val host: MapHostSession) {
-    /** Renderer-thread state, except that any thread may read a ready [session]. */
-    @Volatile var session: RenderSessionHandle? = null
+    /** Renderer-thread state, except that any thread may check [isReady]. */
+    @Volatile var map: MapHandle? = null
+    /**
+     * Monotonic per target attachment so stale frame release callbacks cannot abandon a reattach.
+     */
+    var attachToken: Long = 0L
     var driver: RenderDriverKind = RenderDriverKind.CORE_WORKER
     var acquiresFrames = false
     @Volatile var ready = false
     @Volatile var target: MapRenderTarget? = null
     var demandPending = false
-    /** The pacing that the session demands its frames with, when the host paces them. */
+    /** The pacing that the map demands its frames with, when the host paces them. */
     var pacing: FramePacingOptions? = null
     /**
-     * The host's GPU objects that [session] renders on, wrapped, or null for a device that the
-     * session created. It outlives the session.
+     * The host's GPU objects that [map] renders on, wrapped, or null for a device that the map
+     * created. It outlives the target attachment.
      */
     var device: GpuDeviceHandle? = null
     /** The [MapRenderTarget.deviceKey] of [device]. */
     var deviceKey: Any? = null
-    /** Whether the session let go of its window, and waits for the host's next one. */
+    /** Whether the map let go of its window, and waits for the host's next one. */
     var targetReleased = false
     /**
-     * Cached `session.getSnapshot().generation` for the current target when known (updated on
-     * attach and target replacement; cleared on asynchronous resize or target release).
-     */
-    var targetGeneration: ULong? = null
-    /**
      * Set by the redraw wake, and for each new target, which has nothing on it until a demand. The
-     * next frame pass of a host that doesn't pace the session takes it and demands a frame.
+     * next frame pass of a host that doesn't pace the map takes it and demands a frame.
      */
     val redrawRequested = AtomicBoolean(false)
     @Volatile var releaseRequested = false
     val released = CompletableDeferred<Result<Unit>>()
 
-    /** Wakes the renderer thread while it waits on the session. */
+    /** Wakes the renderer thread while it waits on the target. */
     val work = ThreadSignal()
 
     /** Set while service of driver work that arrived outside a frame is queued. */
@@ -101,14 +99,15 @@ internal class NonWebPresentationController(
       get() = driver == RenderDriverKind.CALLER_GRAPHICS_THREAD
 
     fun attachOptions(driver: RenderDriverKind, demands: FrameDemands) =
-      RenderSessionAttachOptions(
+      RenderAttachOptions(
         driver = driver,
+        producerSyncKinds = host.producerSyncKinds,
         frameWake =
           Wake {
             work.signal()
             if (!releaseRequested) host.requestFrame()
           },
-        // A paced session can't have a redraw wake.
+        // A paced target can't have a redraw wake.
         redrawWake =
           if (demands is FrameDemands.Paced) Wake()
           else
@@ -132,41 +131,39 @@ internal class NonWebPresentationController(
                     serviceQueued.store(false)
                 } catch (error: Exception) {
                   serviceQueued.store(false)
-                  MapLog.d(error) { "Could not queue render session driver work" }
+                  MapLog.d(error) { "Could not queue render target driver work" }
                 }
               }
             },
       )
 
-    /**
-     * Renderer thread. Runs the session's queued driver work when the renderer thread drives it.
-     */
+    /** Renderer thread. Runs the map's queued driver work when the renderer thread drives it. */
     fun service() {
-      val current = session ?: return
-      if (!callerDriven) return
+      val current = map ?: return
+      if (!callerDriven || releaseRequested) return
       try {
         (target?.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
         current.serviceDriverWork()
       } catch (error: MaplibreException) {
-        // A session closing on this thread has nothing left to service.
-        MapLog.d(error) { "Render session driver service failed" }
+        // A target closing on this thread has nothing left to service.
+        MapLog.d(error) { "Render target driver service failed" }
       }
     }
 
     /**
-     * Renderer thread. Waits for [work], driving the session meanwhile when it needs this thread. A
-     * released session still needs its driver work serviced until the release completes.
+     * Renderer thread. Waits for [completion], driving [map] meanwhile when it needs this thread. A
+     * detaching target still needs its driver work serviced until the detach completes.
      */
-    fun <T> await(session: RenderSessionHandle, completion: Completion<T>): T {
+    fun <T> await(map: MapHandle, completion: Completion<T>): T {
       val work = completion.asDeferred()
       work.invokeOnCompletion { this.work.signal() }
       while (!work.isCompleted) {
         if (callerDriven) {
           (target?.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
           try {
-            session.serviceDriverWork()
+            map.serviceDriverWork()
           } catch (error: MaplibreException) {
-            // A release that finished meanwhile no longer takes service; its completion follows.
+            // A detach that finished meanwhile no longer takes service; its completion follows.
             if (error.status != Status.INVALID_STATE) throw error
           }
         }
@@ -177,23 +174,23 @@ internal class NonWebPresentationController(
       return work.getCompleted()
     }
 
-    /**
-     * Renderer thread. Finishes driver work before releasing the host's graphics objects. The
-     * release detaches an attached session first, and abandons one that failed or was abandoned.
-     */
+    /** Renderer thread. Finishes driver work before releasing the host's graphics objects. */
     fun closeSession() {
-      val closing = session ?: return
-      session = null
+      val closing = map ?: return
+      attachToken++
+      map = null
       ready = false
       demandPending = false
       pacing = null
       targetReleased = false
       redrawRequested.store(false)
       try {
-        await(closing, closing.release())
+        await(closing, closing.detachTarget())
+      } catch (error: MaplibreException) {
+        if (error.status != Status.INVALID_STATE && error.status != Status.TARGET_LOST) throw error
       } finally {
         target = null
-        // Released only once the session no longer renders on it.
+        // Released only once the map no longer renders on it.
         device?.close()
         device = null
         deviceKey = null
@@ -201,26 +198,21 @@ internal class NonWebPresentationController(
     }
 
     /**
-     * Renderer thread. Lets the session go of its target and keeps the session, its renderer, and
-     * its tiles for the host's next target. The host may destroy the target once this returns, so
-     * it waits until the session has stopped using it. That holds for a Metal layer, and for an
-     * Android window too: the session keeps its own reference to the window, but `SurfaceView`
-     * destroys the window's surface once `surfaceDestroyed` returns, and Android 8.0 crashes if the
-     * session still draws into it then. A session that can't let go of its target is released
-     * whole, and the next target attaches a new one.
+     * Renderer thread. Lets the map go of its target and keeps its renderer and tiles for the
+     * host's next target. The host may destroy the target once this returns, so it waits until the
+     * map has stopped using it.
      */
     fun releaseTarget() {
-      val current = session ?: return
+      val current = map ?: return
       if (targetReleased || releaseRequested) return
       targetReleased = true
-      targetGeneration = null
       if (pacing?.view != null) pacing = null
       ready = false
       releaseCount++
       try {
         await(current, current.releaseTarget())
       } catch (error: MaplibreException) {
-        MapLog.d(error) { "The render session could not release its target; releasing it" }
+        MapLog.d(error) { "The map could not release its target; detaching it" }
         closeSession()
       }
     }
@@ -273,7 +265,10 @@ internal class NonWebPresentationController(
   override val sessionFailureMessage: String
     get() = "The MapLibre render session failed"
 
-  override fun describeRenderer(): String = "$backend on ${currentThreadName()}"
+  override fun describeRenderer(): String {
+    val thread = currentThreadName()
+    return if (thread.isNotEmpty()) "$backend on $thread" else "$backend"
+  }
 
   override fun onSurfaceAvailable(session: MapHostSession) {
     while (!isClosing() && !session.isClosed) {
@@ -300,6 +295,7 @@ internal class NonWebPresentationController(
     MapLog.i { "Host surface lost; closing the render session and waiting for a new one" }
     val attachment =
       stateLock.withLock { rendererAttachment?.takeIf { it.host === session } } ?: return
+    attachment.releaseRequested = true
     try {
       attachment.host.completeConsumerAccess()
     } finally {
@@ -352,7 +348,7 @@ internal class NonWebPresentationController(
   }
 
   /** Host and extent changes schedule work on either kind of target. */
-  override fun requestRender() {
+  override fun requestRender(force: Boolean) {
     val attachment = rendererAttachment ?: return
     attachment.host.requestFrame()
   }
@@ -361,12 +357,14 @@ internal class NonWebPresentationController(
   override val host: MapHostSession?
     get() = rendererAttachment?.host
 
-  /** The attached render session, once it has drawn a frame, for queries from any thread. */
-  override fun readySession(): RenderSessionHandle? {
-    val attachment = rendererAttachment ?: return null
-    if (isClosing() || attachment.releaseRequested || !attachment.ready) return null
-    return attachment.session
-  }
+  override val isReady: Boolean
+    get() {
+      val attachment = rendererAttachment ?: return false
+      return !isClosing() &&
+        !attachment.releaseRequested &&
+        attachment.ready &&
+        attachment.map != null
+    }
 
   override fun render(
     host: MapHostSession,
@@ -380,67 +378,100 @@ internal class NonWebPresentationController(
 
     viewport.captureRenderPadding()
     if (!ensureAttached(attachment, map, frame)) return FrameResult.AwaitUpdate
-    val session = attachment.session ?: return FrameResult.AwaitUpdate
+    val attachedMap = attachment.map ?: return FrameResult.AwaitUpdate
     val demands = host.frameDemands
     if (demands is FrameDemands.Paced) {
-      return takePacedFrames(attachment, map, session, demands, frame, captureProjection)
+      return takePacedFrames(attachment, attachedMap, demands, frame, captureProjection)
     }
-    val completed = drainCompletedFrame(session) { attachment.demandPending = false }
+    val completed = drainCompletedFrame(attachedMap) { attachment.demandPending = false }
     val outcome =
       if (completed == null) FrameResult.AwaitUpdate
-      else presentResult(attachment, map, session, frame, completed, captureProjection)
+      else presentResult(attachment, attachedMap, frame, completed, captureProjection)
     // After the acquisition, so that a single borrowed texture keeps the completed frame until the
     // host holds it.
-    demandAfterRedraw(attachment, session)
+    demandAfterRedraw(attachment, attachedMap)
     return outcome
   }
 
   /**
-   * Demands a frame once the session has asked for a redraw. One demand at a time keeps rendering
-   * at the pace of the host's frame passes.
+   * Demands a frame once the map has asked for a redraw. One demand at a time keeps rendering at
+   * the pace of the host's frame passes.
    */
-  private fun demandAfterRedraw(attachment: RendererAttachment, session: RenderSessionHandle) {
+  private fun demandAfterRedraw(attachment: RendererAttachment, map: MapHandle) {
     if (attachment.demandPending || !attachment.redrawRequested.exchange(false)) return
     attachment.demandPending = true
-    demandFrame(session)
+    demandFrame(map)
   }
 
   private fun presentResult(
     attachment: RendererAttachment,
     map: MapHandle,
-    session: RenderSessionHandle,
     frame: MapFrame,
     result: RenderFrameResult,
     captureProjection: Boolean,
   ): FrameResult {
-    when (checkFrameResult(session, result, attachment.targetGeneration)) {
+    when (checkFrameResult(map, result)) {
       FrameCheck.Present -> Unit
       FrameCheck.Retry -> return retry(attachment)
       FrameCheck.AwaitUpdate -> return FrameResult.AwaitUpdate
     }
+    if (
+      frame.target is ExportedRingTarget &&
+        result.view.extent != frame.target.extent.toLogicalExtent()
+    ) {
+      return retry(attachment)
+    }
     var presentedView = result.view
     try {
       if (attachment.acquiresFrames) {
-        val acquired = session.acquireFrame() ?: return retry(attachment)
+        val acquired = map.acquireFrame() ?: return retry(attachment)
         try {
           presentedView = acquired.getResult().view
-          frame.slot = acquired.textureSlot(frame.target)
-          acquired.withProducerSync { sync ->
-            check(sync.kind == GpuSyncKind.CPU_COMPLETE) {
-              "The host draws only frames whose producer work is complete, not ${sync.kind}"
-            }
+          val info = acquired.getInfo()
+          frame.slot = info.slot.toInt()
+          val renderedExtent =
+            MapExtent.fromPhysical(info.width.toInt(), info.height.toInt(), info.scaleFactor)
+          frame.renderedExtent = renderedExtent
+          val target = frame.target
+          if (target is ExportedRingTarget && target.extent != renderedExtent) {
+            frame.target = target.copy(extent = renderedExtent)
           }
+          frame.acquiredFrame = acquired
+          acquired.withProducerSync { sync -> attachment.host.awaitProducerSync(sync) }
         } catch (error: Throwable) {
+          frame.acquiredFrame = null
           acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
           throw error
         }
+        val token = attachment.attachToken
         frame.releaseAfterReads = { consumerCompleted ->
-          if (!consumerCompleted)
-            attachment.host.withRendererAccess {
-              if (attachment.session === session) session.abandon()
+          if (consumerCompleted) {
+            // The host's reads have finished on the CPU timeline by now.
+            acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
+          } else if (attachment.callerDriven) {
+            var releasedFrame = false
+            try {
+              attachment.host.withRendererAccess {
+                // Release and detach together on the renderer thread so no draw reuses this slot
+                // and OpenGL frees its graphics objects instead of leaking them on abandon.
+                acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
+                releasedFrame = true
+                if (attachment.attachToken == token && attachment.map != null) {
+                  attachment.closeSession()
+                }
+              }
+            } finally {
+              if (!releasedFrame) acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
             }
-          // The host's reads have finished on the CPU timeline by now.
-          acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
+          } else {
+            attachment.host.withRendererAccess {
+              if (attachment.attachToken == token && attachment.map != null) {
+                map.abandonTarget(keepGraphics = false)
+              }
+            }
+            // The host's reads have finished on the CPU timeline by now.
+            acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
+          }
         }
         // The next pass lets the host release this frame once it has drawn it. A ring whose every
         // texture holds an acquired frame renders nothing more until then.
@@ -453,11 +484,10 @@ internal class NonWebPresentationController(
     return presented(map, frame, presentedView, captureProjection)
   }
 
-  /** Renderer thread. Takes the frames that the session's pacing demanded. */
+  /** Renderer thread. Takes the frames that the map's pacing demanded. */
   private fun takePacedFrames(
     attachment: RendererAttachment,
     map: MapHandle,
-    session: RenderSessionHandle,
     demands: FrameDemands.Paced,
     frame: MapFrame,
     captureProjection: Boolean,
@@ -465,22 +495,20 @@ internal class NonWebPresentationController(
     val rendered =
       try {
         if (attachment.pacing != demands.options) {
-          session.setFramePacing(demands.options)
+          map.setFramePacing(demands.options)
           attachment.pacing = demands.options
           lastPacing = demands.options
         }
-        val results = session.drainFrameResults()
-        if (results.any { it.disposition == RenderResult.FAILED })
-          throw sessionFailed(session, null)
+        val results = map.drainFrameResults()
+        if (results.any { it.disposition == RenderResult.FAILED }) throw sessionFailed(map, null)
         val latest =
           results.lastOrNull { it.disposition == RenderResult.RENDERED }
             ?: return FrameResult.AwaitUpdate
-        // A frame from before the session's last retarget showed the previous window.
-        if (!rendersCurrentTarget(session, latest, attachment.targetGeneration))
-          return FrameResult.AwaitUpdate
+        // A frame from before the map's last retarget showed the previous window.
+        if (!rendersCurrentTarget(map, latest)) return FrameResult.AwaitUpdate
         latest
       } catch (error: MaplibreException) {
-        throw sessionFailed(session, error)
+        throw sessionFailed(map, error)
       }
     attachment.ready = true
     return presented(map, frame, rendered.view, captureProjection)
@@ -494,7 +522,7 @@ internal class NonWebPresentationController(
 
   /**
    * Renderer thread only. Re-reads the lifecycle: teardown marks the session closing before it
-   * queues its release on this thread, and a session attached behind that release is never closed.
+   * queues its release on this thread, and a target attached behind that release is never closed.
    */
   private fun ensureAttached(
     attachment: RendererAttachment,
@@ -504,7 +532,7 @@ internal class NonWebPresentationController(
     val extent = frame.target.extent
     if (!canRender() || attachment.releaseRequested) return false
     val attached = attachment.target
-    val live = attachment.session
+    val live = attachment.map
     val sameTarget =
       live != null && !attachment.targetReleased && attached?.generation == frame.target.generation
     if (sameTarget && attached.extent == extent) return true
@@ -512,43 +540,42 @@ internal class NonWebPresentationController(
     attachment.ready = false
     if (
       sameTarget &&
-        attached.extent.scaleFactor == extent.scaleFactor &&
-        frame.target is MetalSurfaceTarget
+        (frame.target is MetalSurfaceTarget ||
+          frame.target is ExportedRingTarget ||
+          frame.target is PlatformWindowTarget)
     ) {
-      // A Metal session resizes its layer itself, keeping the same layer.
+      // Window surfaces, Metal layers, and exported rings resize their targets and update scale
+      // factor in place.
       try {
-        live.discarding.resize(extent.toLogicalExtent())
+        attachment.await(live, live.resize(extent.toLogicalExtent()))
+        if (frame.target is PlatformWindowTarget) {
+          // The resized window has no image yet, but a Vulkan target has nothing new to draw until
+          // the map changes, so paced frames would leave the window black.
+          live.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
+        }
       } catch (error: MaplibreException) {
         throw sessionFailed(live, error)
       }
-      attachment.targetGeneration = null
       resizeCount++
       attachment.target = frame.target
+      if (frame.target is ExportedRingTarget) attachment.redrawRequested.store(true)
       onAttached()
       return true
     }
-    // A renderer compiles its shaders for one pixel ratio, so a scale-factor change needs a new
-    // one.
-    val retargeted =
-      live != null &&
-        attached != null &&
-        attached.extent.scaleFactor == extent.scaleFactor &&
-        retarget(
-          attachment,
-          live,
-          previous = attached.takeUnless { attachment.targetReleased },
-          target = frame.target,
-          extent = extent,
-        )
+    // Borrowed texture rings do not carry a scale factor in setTarget, so a scale-factor change on
+    // a borrowed ring reattaches the target (while keeping the map and its loaded tiles).
+    val canRetarget =
+      live != null && attached != null && attached.extent.scaleFactor == extent.scaleFactor
+    val retargeted = canRetarget && retarget(attachment, live, frame.target, extent)
     if (retargeted) {
       retargetCount++
     } else {
-      // A map permits one render session; release it before borrowing the replacement target.
+      // A map permits one target; detach it before borrowing the replacement target.
       attachment.closeSession()
       try {
         attach(attachment, map, frame.target, extent)
       } catch (error: Throwable) {
-        MapLog.e(error) { "Failed to attach a render session to the host target" }
+        MapLog.e(error) { "Failed to attach a render target to the host" }
         throw error
       }
       attachCount++
@@ -561,12 +588,14 @@ internal class NonWebPresentationController(
 
   private fun driverFor(target: MapRenderTarget): RenderDriverKind =
     when (target.firstSlot) {
-      // Metal queues are thread-safe, so the session renders on its own worker.
+      // Exported rings always run on FFI's worker thread.
+      is ExportedRingTarget -> RenderDriverKind.CORE_WORKER
+      // Metal queues are thread-safe, so the target renders on its own worker.
       is MetalTextureTarget,
       is MetalSurfaceTarget -> RenderDriverKind.CORE_WORKER
-      // The session renders with the graphics context that it creates for the window.
+      // The target renders with the graphics context that it creates for the window.
       is PlatformWindowTarget -> RenderDriverKind.CORE_WORKER
-      // OpenGL requires the thread whose context the host made current. A Vulkan session shares
+      // OpenGL requires the thread whose context the host made current. A Vulkan target shares
       // its queue with the host's own submissions on this thread.
       else -> RenderDriverKind.CALLER_GRAPHICS_THREAD
     }
@@ -583,68 +612,48 @@ internal class NonWebPresentationController(
     val options = attachment.attachOptions(driver, demands)
     (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
     val device = wrapTargetDevice(target)
-    val started: RenderSessionHandle =
+    val attachCompletion: Completion<Unit> =
       try {
+        map.discarding.resize(extent.toLogicalExtent())
         map.attachTarget(target, extent, device, options)
       } catch (error: Throwable) {
         device?.close()
         throw error
       }
+    attachment.attachToken++
     attachment.device = device
     attachment.deviceKey = target.deviceKey
-    attachment.session = started
+    attachment.map = map
     attachment.driver = driver
     attachment.target = target
     try {
       if (demands is FrameDemands.Paced) {
-        started.setFramePacing(demands.options)
+        map.setFramePacing(demands.options)
         attachment.pacing = demands.options
         lastPacing = demands.options
       }
-      attachment.await(started, started.ready)
-      attachment.targetGeneration = started.getSnapshot().generation
+      attachment.await(map, attachCompletion)
       attachment.acquiresFrames =
-        RenderSessionCapabilityFlag.FRAME_ACQUISITION in started.getCapabilities().flags
+        RenderCapabilityFlag.FRAME_ACQUISITION in map.getRenderCapabilities().flags
     } catch (error: Throwable) {
-      // A failed attachment still needs detach or abandon before the session can retire.
+      // A failed attachment still needs detach or abandon before another target can attach.
       runCatching { attachment.closeSession() }.exceptionOrNull()?.let(error::addSuppressed)
       throw error
     }
   }
 
-  /**
-   * Whether [session] took the replacement; a refusal leaves it rendering into its old target.
-   * [previous] is the target that the session renders into, or null after [releaseTarget].
-   */
+  /** Whether [map] took the replacement; a refusal leaves it rendering into its old target. */
   private fun retarget(
     attachment: RendererAttachment,
-    session: RenderSessionHandle,
-    previous: MapRenderTarget?,
+    map: MapHandle,
     target: MapRenderTarget,
     extent: MapExtent,
   ): Boolean {
-    // A session renders on the device it attached with.
+    // An attached target renders on the device it attached with.
     if (target.deviceKey != attachment.deviceKey) return false
     try {
-      val replacement: Completion<*>? =
-        when (target) {
-          is PlatformWindowTarget ->
-            if (previous is PlatformWindowTarget && previous.window === target.window) {
-              // The session resizes its window's surface and the map in order with its frames.
-              session.discarding.resize(extent.toLogicalExtent())
-              // The resized window has no image yet, but a Vulkan session has nothing new to draw
-              // until the map changes, so paced frames would leave the window black.
-              session.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
-              null
-            } else session.replaceTarget(target, extent)
-          else -> {
-            (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
-            session.replaceTarget(target, extent)
-          }
-        }
-      replacement?.let { attachment.await(session, it) }
-      attachment.targetGeneration =
-        if (replacement != null) session.getSnapshot().generation else null
+      (target.firstSlot as? OpenGlTextureTarget)?.makeContextCurrent?.invoke()
+      attachment.await(map, map.replaceTarget(target, extent))
       attachment.targetReleased = false
     } catch (error: MaplibreException) {
       // A replacement belonging to another device or in another pixel format.

@@ -15,7 +15,10 @@ internal suspend fun MapFixture.readLayerIds(): List<String> =
   state.withMapHandle { map.listStyleLayers() }.await().map { it.id }
 
 internal suspend fun MapFixture.readSourceIds(): List<String> =
-  state.withMapHandle { map.listStyleSources() }.await().map { it.id }
+  Json.parseToJsonElement(state.withMapHandle { map.listStyleSources() }.await())
+    .jsonObject
+    .keys
+    .toList()
 
 internal suspend fun MapFixture.readLayerProperty(
   layerId: String,
@@ -24,7 +27,8 @@ internal suspend fun MapFixture.readLayerProperty(
   when (name) {
     "minzoom",
     "maxzoom" -> {
-      val layer = state.withMapHandle { map.getStyleLayer(layerId) }.await()
+      val layer =
+        state.withMapHandle { map.listStyleLayers() }.await().firstOrNull { it.id == layerId }
       (if (name == "minzoom") layer?.minZoom else layer?.maxZoom)
         ?.takeIf(Double::isFinite)
         ?.let(::JsonPrimitive)

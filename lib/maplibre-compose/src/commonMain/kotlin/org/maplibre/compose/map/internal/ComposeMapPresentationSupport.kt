@@ -10,8 +10,8 @@ import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapPresentationOwnerToken
 import org.maplibre.compose.map.MapState
+import org.maplibre.nativeffi.getLibraryCapabilities
 import org.maplibre.nativeffi.loadNativeLibrary
-import org.maplibre.nativeffi.supportedRenderBackendMask
 
 /** Test tag for the color shown until the first style has loaded. */
 internal const val MapLoadPlaceholderTag = "maplibre-map-load-placeholder"
@@ -76,7 +76,7 @@ internal fun loadRuntimeBackends(): Set<MapRenderBackend> =
 internal fun tryLoadRuntimeBackends(): Result<Set<MapRenderBackend>> =
   try {
     loadNativeLibrary()
-    val supported = supportedRenderBackendMask()
+    val supported = getLibraryCapabilities().renderBackends
     // WebGPU is currently supported only by the browser FFI runtime, which no host here uses.
     Result.success(MapRenderBackend.entries.filterTo(mutableSetOf()) { it.flag in supported })
   } catch (error: Throwable) {

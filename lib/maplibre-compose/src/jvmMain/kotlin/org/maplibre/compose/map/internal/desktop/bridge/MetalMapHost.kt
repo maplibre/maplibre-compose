@@ -3,189 +3,178 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import java.util.concurrent.ConcurrentLinkedQueue
+import java.lang.foreign.Arena
+import java.lang.foreign.FunctionDescriptor
+import java.lang.foreign.Linker
+import java.lang.foreign.MemorySegment
+import java.lang.foreign.SymbolLookup
+import java.lang.foreign.ValueLayout
+import org.jetbrains.skia.SurfaceOrigin
 import org.maplibre.compose.map.DesktopMetalGpuContext
 import org.maplibre.compose.map.MetalPresentationHost
 import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.ExportedRingDevice
 import org.maplibre.compose.map.internal.MapDestination
 import org.maplibre.compose.map.internal.MapExtent
-import org.maplibre.compose.map.internal.MapFrame
-import org.maplibre.compose.map.internal.MapFrameAcquisition
-import org.maplibre.compose.map.internal.MapHostException
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MetalTextureTarget
 import org.maplibre.compose.map.internal.RenderBackendPair
-import org.maplibre.compose.map.internal.TextureRingTarget
+import org.maplibre.nativeffi.AcquiredFrameTexture
+import org.maplibre.nativeffi.AcquiredFrameTextureKind
+import org.maplibre.nativeffi.GpuDeviceDescriptor
+import org.maplibre.nativeffi.GpuExportKindFlag
+import org.maplibre.nativeffi.GpuSync
+import org.maplibre.nativeffi.GpuSyncKind
+import org.maplibre.nativeffi.GpuSyncKindFlag
+import org.maplibre.nativeffi.MetalDeviceDescriptor
 import org.maplibre.nativeffi.NativePointer
 
-/** MapLibre renders with Metal into a ring of textures that Compose draws with Metal. */
+/** MapLibre renders with Metal into an FFI-managed IOSurface ring that Compose draws with Metal. */
 internal class MetalMapHost(presentationHost: MetalPresentationHost) :
-  SharedTextureMapHost<DesktopMetalGpuContext, TextureRingTarget>(
-    presentationHost,
-    RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal),
-    "maplibre-metal-host-renderer",
+  ExportedRingMapHost<DesktopMetalGpuContext, MetalTextureTarget>(
+    presentationHost = presentationHost,
+    backends = RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal),
+    exportKinds = GpuExportKindFlag.IO_SURFACE,
+    textureKind = AcquiredFrameTextureKind.METAL,
+    rendererThreadName = "maplibre-metal-host-renderer",
   ) {
-  private val presenter =
-    SkiaTexturePresenter(MetalTextureWrapper, MapRenderBackend.Metal.surfaceOrigin)
-
-  /** `MTLTexture`s from [release], waiting for the GPU thread to drop their Skia wrappers. */
-  private val pendingMetalDisposals = ConcurrentLinkedQueue<Long>()
+  private val presenter = SkiaTexturePresenter(MetalTextureWrapper, SurfaceOrigin.TOP_LEFT)
   private val deviceChange =
     DeviceChangeRecovery<NativePointer>(
       "Compose changed Metal devices; recreating the map renderer",
     )
   private var device = NativePointer.NULL_POINTER
 
-  override fun acquireFrame(extent: MapExtent): MapFrameAcquisition =
-    withPreparedContext { context ->
-      if (deviceChange.changed(device.takeUnless { it.isNull }, context.device)) {
-        // Recovery closes the FFI session before we release its borrowed device and images.
-        textures.releaseAll()
-      }
-      device = context.device
-      val previous = textures.current
-      if (previous == null || previous.extent != extent) {
-        val nextGeneration = textures.generation + 1
-        textures.replaceCurrent(rendererThread.run { allocate(extent, nextGeneration) })
-      }
-      MapFrameAcquisition.Acquired(MapFrame(checkNotNull(textures.current)))
-    } ?: MapFrameAcquisition.NotReady
+  override val producerSyncKinds: GpuSyncKindFlag
+    get() = GpuSyncKindFlag.METAL_SHARED_EVENT or GpuSyncKindFlag.CPU_COMPLETE
 
-  private fun allocate(extent: MapExtent, generation: Long): TextureRingTarget {
-    val textures = ArrayList<NativePointer>(SharedTextureRingSize)
-    try {
-      repeat(SharedTextureRingSize) {
-        textures +=
-          NativePointer.ofAddress(
-            MetalTexture.create(device.address, extent.physicalWidth, extent.physicalHeight),
-          )
-      }
-    } catch (error: Throwable) {
-      textures.forEach { MetalTexture.dispose(it.address) }
-      throw error
+  override fun awaitProducerSync(sync: GpuSync) {
+    when (sync.kind) {
+      GpuSyncKind.CPU_COMPLETE -> Unit
+      GpuSyncKind.METAL_SHARED_EVENT ->
+        MacosObjcInterop.waitForSharedEvent(sync.handle.toLong(), sync.value.toLong())
+      else -> super.awaitProducerSync(sync)
     }
-    return TextureRingTarget(
-      textures.map { texture ->
-        MetalTextureTarget(
-          device,
-          texture,
-          extent,
-          generation,
-        )
-      },
+  }
+
+  override fun resolveDevice(context: DesktopMetalGpuContext): ExportedRingDevice {
+    if (deviceChange.changed(device.takeUnless { it.isNull }, context.device)) {
+      clearSlots()
+    }
+    device = context.device
+    return ExportedRingDevice.Wrapped(
+      GpuDeviceDescriptor.Metal(
+        MetalDeviceDescriptor(
+          device = context.device,
+          commandQueue = NativePointer.NULL_POINTER,
+        ),
+      ),
     )
   }
 
-  override fun <R> onRendererThread(action: () -> R): R = ObjectiveC.runInAutoreleasePool(action)
+  override fun frameNativeKey(texture: AcquiredFrameTexture): Long =
+    (texture as AcquiredFrameTexture.Metal).value.texture.address
+
+  override fun importFrame(
+    context: DesktopMetalGpuContext,
+    texture: AcquiredFrameTexture,
+    extent: MapExtent,
+  ): MetalTextureTarget {
+    val frame = (texture as AcquiredFrameTexture.Metal).value
+    return MetalTextureTarget(
+      device = context.device,
+      texture = MacosObjcInterop.retain(frame.texture),
+      extent = extent,
+      generation = 0L,
+    )
+  }
 
   override fun present(
     scope: DrawScope,
     context: DesktopMetalGpuContext,
-    texture: TextureRingTarget,
-    slot: Int,
-    generation: Long,
+    texture: MetalTextureTarget,
     destination: MapDestination,
-  ): Boolean {
-    disposePendingMetalTextures(keepAlive = texture.metalTextures().toHashSet())
-    return presenter.draw(
-      scope,
-      context.skiaContext,
-      texture.slots[slot] as MetalTextureTarget,
-      destination,
-      frameCompletion,
-    )
+  ): Boolean = presenter.draw(scope, context.skiaContext, texture, destination, frameCompletion)
+
+  override fun releaseSlot(texture: MetalTextureTarget) {
+    presenter.forget(texture.texture.address)
+    MacosObjcInterop.release(texture.texture)
   }
 
-  /** Hands a ring back once nothing will render into it again. Safe from any thread. */
-  override fun release(texture: TextureRingTarget) {
-    for (metalTexture in texture.metalTextures()) {
-      if (metalTexture != 0L) pendingMetalDisposals.add(metalTexture)
-    }
-  }
-
-  /** The `MTLTexture` address of each slot. */
-  private fun TextureRingTarget.metalTextures() = slots.map {
-    (it as MetalTextureTarget).texture.address
-  }
-
-  /**
-   * Frees pending textures, except those of the ring the caller is about to draw: a ring handed
-   * back inside `acquireFrame` can be presented again in the same frame, and freeing it early makes
-   * `BackendRenderTarget.makeMetal` `CFRetain` a released `MTLTexture` and trap. Runs with the
-   * host's exclusive GPU access.
-   */
-  private fun disposePendingMetalTextures(keepAlive: Set<Long>) {
-    if (pendingMetalDisposals.isEmpty()) return
-    val deferred = mutableListOf<Long>()
-    while (true) {
-      val address = pendingMetalDisposals.poll() ?: break
-      if (address in keepAlive) {
-        deferred += address
-        continue
-      }
-      // Order matters: Skia holds a surface wrapping this texture, so that has to go first.
-      presenter.forget(address)
-      MetalTexture.dispose(address)
-    }
-    pendingMetalDisposals.addAll(deferred)
-  }
-
-  override fun contextReplaced() {
+  override fun onContextReplaced(textures: List<MetalTextureTarget>) {
     presenter.closeAll()
-    textures.retireCurrent()
+    textures.forEach { MacosObjcInterop.release(it.texture) }
   }
 
-  override fun closeTextures() {
-    textures.releaseAll()
+  override fun onCloseSlots(textures: List<MetalTextureTarget>) {
     presentationHost.runOnGpuThread {
-      disposePendingMetalTextures(keepAlive = emptySet())
       presenter.closeAll()
+      textures.forEach { MacosObjcInterop.release(it.texture) }
     }
   }
-
-  override fun closeProducers() = Unit
 }
 
-/**
- * The `MTLTexture` MapLibre renders into. Every entry point opens an autorelease pool, since these
- * run on threads that have none of their own.
- */
-internal object MetalTexture {
-  private const val MTLTextureType2D = 2L
-  private const val MTLPixelFormatBGRA8Unorm = 80L
-  private const val MTLTextureUsageShaderRead = 1L
-  private const val MTLTextureUsageRenderTarget = 4L
-  private const val MTLStorageModePrivate = 2L
+private object MacosObjcInterop {
+  private const val SharedEventWaitTimeoutMs = 10_000L
 
-  /**
-   * Allocates a texture of [width] by [height] physical pixels on [device]. The returned address is
-   * owned by the caller.
-   */
-  fun create(device: Long, width: Int, height: Int): Long =
-    ObjectiveC.autoreleasePool().use {
-      val descriptor = ObjectiveC.allocInit("MTLTextureDescriptor")
-      try {
-        ObjectiveC.sendVoid(descriptor, "setTextureType:", MTLTextureType2D)
-        ObjectiveC.sendVoid(descriptor, "setPixelFormat:", MTLPixelFormatBGRA8Unorm)
-        ObjectiveC.sendVoid(descriptor, "setWidth:", width.toLong())
-        ObjectiveC.sendVoid(descriptor, "setHeight:", height.toLong())
-        ObjectiveC.sendVoid(
-          descriptor,
-          "setUsage:",
-          MTLTextureUsageShaderRead or MTLTextureUsageRenderTarget,
-        )
-        ObjectiveC.sendVoid(descriptor, "setStorageMode:", MTLStorageModePrivate)
-        val texture = ObjectiveC.sendPointer(device, "newTextureWithDescriptor:", descriptor)
-        if (texture == 0L) {
-          throw MapHostException("Metal texture allocation returned null")
-        }
-        texture
-      } finally {
-        ObjectiveC.release(descriptor)
-      }
+  private val linker = Linker.nativeLinker()
+  private val libobjc = SymbolLookup.libraryLookup("/usr/lib/libobjc.A.dylib", Arena.global())
+  private val retainHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_retain").orElseThrow(),
+      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS),
+    )
+  private val releaseHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_release").orElseThrow(),
+      FunctionDescriptor.ofVoid(ValueLayout.ADDRESS),
+    )
+  private val selRegisterNameHandle =
+    linker.downcallHandle(
+      libobjc.find("sel_registerName").orElseThrow(),
+      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS),
+    )
+  private val waitUntilSignaledValueSelector: MemorySegment =
+    Arena.ofConfined().use { arena ->
+      selRegisterNameHandle.invokeExact(
+        arena.allocateFrom("waitUntilSignaledValue:timeoutMS:"),
+      ) as MemorySegment
     }
+  private val waitUntilSignaledHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_msgSend").orElseThrow(),
+      FunctionDescriptor.of(
+        ValueLayout.JAVA_BYTE,
+        ValueLayout.ADDRESS,
+        ValueLayout.ADDRESS,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+      ),
+    )
 
-  fun dispose(texture: Long) {
-    ObjectiveC.autoreleasePool().use { ObjectiveC.release(texture) }
+  fun retain(pointer: NativePointer): NativePointer {
+    if (pointer.isNull) return NativePointer.NULL_POINTER
+    val retained =
+      retainHandle.invokeExact(MemorySegment.ofAddress(pointer.address)) as MemorySegment
+    return NativePointer.ofAddress(retained.address())
+  }
+
+  fun release(pointer: NativePointer) {
+    if (pointer.isNull) return
+    releaseHandle.invokeExact(MemorySegment.ofAddress(pointer.address))
+  }
+
+  fun waitForSharedEvent(eventAddress: Long, value: Long) {
+    require(eventAddress != 0L) { "Metal shared event pointer must not be null" }
+    val signaled =
+      waitUntilSignaledHandle.invokeExact(
+        MemorySegment.ofAddress(eventAddress),
+        waitUntilSignaledValueSelector,
+        value,
+        SharedEventWaitTimeoutMs,
+      ) as Byte
+    check(signaled != 0.toByte()) {
+      "Timed out waiting for Metal shared event value $value after ${SharedEventWaitTimeoutMs}ms"
+    }
   }
 }

@@ -53,7 +53,6 @@ import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
-import org.maplibre.spatialk.geojson.MultiPoint
 import org.maplibre.spatialk.geojson.Position
 
 /** Connects a [MapState] to one map surface for the lifetime of one render lease. */
@@ -109,6 +108,16 @@ internal constructor(
     session.cameraForGeometry(geometry, bearing, pitch, cameraPadding, fitPadding)
   }
 
+  suspend fun cameraForCoordinates(
+    coordinates: Collection<Position>,
+    bearing: Double,
+    pitch: Double,
+    cameraPadding: DpPadding?,
+    fitPadding: DpPadding,
+  ): CameraPosition? = afterViewport {
+    session.cameraForCoordinates(coordinates, bearing, pitch, cameraPadding, fitPadding)
+  }
+
   suspend fun fitCameraToBounds(
     boundingBox: BoundingBox,
     bearing: Double,
@@ -162,6 +171,9 @@ internal constructor(
   fun overlayScreenLocationFromPosition(position: Position): DpOffset? = withViewport {
     it.overlayScreenLocationFromPosition(position)
   }
+
+  fun overlayIsPositionOccluded(position: Position): Boolean =
+    withViewport { it.overlayIsPositionOccluded(position) } == true
 
   suspend fun queryRenderedFeatures(
     offset: DpOffset,
@@ -466,7 +478,9 @@ internal constructor(
     fit: CameraFit = CameraFit(),
   ): CameraPosition? {
     require(coordinates.isNotEmpty()) { "The coordinates are empty" }
-    return cameraForGeometry(MultiPoint(coordinates.toList()), fit)
+    return attachmentAuthority
+      .awaitAttachment()
+      .cameraForCoordinates(coordinates, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
   }
 
   /**
@@ -646,6 +660,12 @@ internal constructor(
     val attachment =
       currentMapAttachment ?: return viewportForTest?.screenLocationFromPosition(position)
     return attachment.overlayScreenLocationFromPosition(position)
+  }
+
+  internal fun overlayIsPositionOccluded(position: Position): Boolean {
+    val attachment =
+      currentMapAttachment ?: return viewportForTest?.isPositionOccluded(position) == true
+    return attachment.overlayIsPositionOccluded(position)
   }
 
   /**

@@ -352,6 +352,8 @@
 					"-framework",
 					"\"Metal\"",
 					"-framework",
+					"\"Network\"",
+					"-framework",
 					"\"QuartzCore\"",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "${BUNDLE_ID}${TEAM_ID}";
@@ -401,6 +403,8 @@
 					"\"ImageIO\"",
 					"-framework",
 					"\"Metal\"",
+					"-framework",
+					"\"Network\"",
 					"-framework",
 					"\"QuartzCore\"",
 				);

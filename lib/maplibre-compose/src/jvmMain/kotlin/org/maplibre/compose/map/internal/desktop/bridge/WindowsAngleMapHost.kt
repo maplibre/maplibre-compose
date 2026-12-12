@@ -13,7 +13,6 @@ import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderTarget
-import org.maplibre.compose.map.internal.OpenGlTextureTarget
 import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.TextureRingTarget
 
@@ -66,7 +65,7 @@ internal class WindowsAngleMapHost(
     return presenter.draw(
       scope,
       context.skiaContext,
-      imported.target(generation),
+      imported.presentable,
       destination,
       frameCompletion,
     )
@@ -234,15 +233,13 @@ private constructor(private val extent: MapExtent, private var binding: AngleBou
   val textureName: Int
     get() = binding?.textureName ?: 0
 
-  fun target(generation: Long): OpenGlTextureTarget =
-    OpenGlTextureTarget(
-      context = ComposeOpenGlContext,
-      textureName = textureName,
-      textureTarget = GL_TEXTURE_2D,
-      makeContextCurrent = {},
-      extent = extent,
-      generation = generation,
-    )
+  val presentable: PresentableOpenGlTexture
+    get() =
+      PresentableOpenGlTexture(
+        textureName = textureName,
+        extent = extent,
+        textureTarget = GL_TEXTURE_2D,
+      )
 
   override fun close() {
     val closing = binding ?: return

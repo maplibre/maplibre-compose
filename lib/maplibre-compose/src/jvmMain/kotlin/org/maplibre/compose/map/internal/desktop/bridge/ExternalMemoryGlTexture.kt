@@ -7,6 +7,7 @@ import org.lwjgl.opengl.EXTMemoryObject.glCreateMemoryObjectsEXT
 import org.lwjgl.opengl.EXTMemoryObject.glDeleteMemoryObjectsEXT
 import org.lwjgl.opengl.EXTMemoryObject.glMemoryObjectParameteriEXT
 import org.lwjgl.opengl.EXTMemoryObject.glTexStorageMem2DEXT
+import org.lwjgl.opengl.GL11.GL_FALSE
 import org.lwjgl.opengl.GL11.GL_LINEAR
 import org.lwjgl.opengl.GL11.GL_RGBA8
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
@@ -43,13 +44,21 @@ internal class ExternalMemoryGlTexture {
    * [importMemory] must check its own GL errors, so that it alone knows whether the import took
    * ownership of the memory handle. On failure, deletes whatever this created and rethrows.
    */
-  fun import(extent: MapExtent, importMemory: (memoryObject: Int) -> Unit) {
+  fun import(
+    extent: MapExtent,
+    dedicated: Boolean = true,
+    importMemory: (memoryObject: Int) -> Unit,
+  ) {
     try {
       // The context's error flag is sticky and may hold errors from earlier users. Clear it so that
       // every error checked below is ours.
       clearGlErrors()
       memoryObject = glCreateMemoryObjectsEXT()
-      glMemoryObjectParameteriEXT(memoryObject, GL_DEDICATED_MEMORY_OBJECT_EXT, GL_TRUE)
+      glMemoryObjectParameteriEXT(
+        memoryObject,
+        GL_DEDICATED_MEMORY_OBJECT_EXT,
+        if (dedicated) GL_TRUE else GL_FALSE,
+      )
       checkGl("glMemoryObjectParameteriEXT")
       importMemory(memoryObject)
 

@@ -3,7 +3,6 @@ package org.maplibre.compose.source
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
-import org.maplibre.compose.network.internal.appendPercentEncoded
 
 /**
  * Returns the `mbtiles:` URL of the MBTiles file at [uri], for the `tiles` list of a
@@ -48,3 +47,23 @@ internal expect suspend fun localMbtilesPath(uri: String): String
  */
 internal fun mbtilesUrlForPath(path: String): String =
   "mbtiles://" + path.split('/').joinToString("/") { buildString { appendPercentEncoded(it) } }
+
+private const val HexDigits = "0123456789ABCDEF"
+private const val UnreservedPunctuation = "-._~"
+
+/**
+ * Appends [text], percent-encoding every UTF-8 byte except letters, digits, `-`, `.`, `_`, and `~`.
+ */
+private fun StringBuilder.appendPercentEncoded(text: String) {
+  for (byte in text.encodeToByteArray()) {
+    val value = byte.toInt() and 0xFF
+    val char = value.toChar()
+    if (char in 'A'..'Z' || char in 'a'..'z' || char in '0'..'9' || char in UnreservedPunctuation) {
+      append(char)
+    } else {
+      append('%')
+      append(HexDigits[value ushr 4])
+      append(HexDigits[value and 0x0F])
+    }
+  }
+}

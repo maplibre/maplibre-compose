@@ -132,6 +132,7 @@ class MapStateRecreationActivity : ComponentActivity() {
       MaplibreMap(
         state = state,
         modifier = Modifier.fillMaxSize(),
+        cameraConstraints = CameraConstraints.Fixed,
       )
     }
   }
