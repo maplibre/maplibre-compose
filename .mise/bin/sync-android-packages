@@ -59,11 +59,18 @@ if [[ -z "$build_tools" ]]; then
   exit 1
 fi
 
+ndk_version="$(catalog_version android-ndk)"
+if [[ -z "$ndk_version" ]]; then
+  echo "${0##*/}: could not read android-ndk from gradle/libs.versions.toml" >&2
+  exit 1
+fi
+
 # Paired with the directory that proves each is installed, so a rerun starts no
 # JVM and reaches no network.
 packages=(
   "platforms;android-${compile_sdk}.${compile_sdk_minor}|platforms/android-${compile_sdk}.${compile_sdk_minor}"
   "build-tools;${build_tools}|build-tools/${build_tools}"
+  "ndk;${ndk_version}|ndk/${ndk_version}"
   "platform-tools|platform-tools"
 )
 

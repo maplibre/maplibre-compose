@@ -70,6 +70,9 @@ abstract fun interface org.maplibre.compose.logging/MapLogger { // org.maplibre.
 }
 
 abstract fun interface org.maplibre.compose.map/MapPlugin { // org.maplibre.compose.map/MapPlugin|null[0]
+    open val isReusable // org.maplibre.compose.map/MapPlugin.isReusable|{}isReusable[0]
+        open fun <get-isReusable>(): kotlin/Boolean // org.maplibre.compose.map/MapPlugin.isReusable.<get-isReusable>|<get-isReusable>(){}[0]
+
     abstract suspend fun install(org.maplibre.nativeffi/RegistryBuilderHandle) // org.maplibre.compose.map/MapPlugin.install|install(org.maplibre.nativeffi.RegistryBuilderHandle){}[0]
 }
 

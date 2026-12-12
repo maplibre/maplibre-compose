@@ -3143,6 +3143,11 @@ public abstract interface annotation class org/maplibre/compose/map/MapOptionsDs
 
 public abstract interface class org/maplibre/compose/map/MapPlugin {
 	public abstract fun install (Lorg/maplibre/nativeffi/RegistryBuilderHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun isReusable ()Z
+}
+
+public final class org/maplibre/compose/map/MapPlugin$DefaultImpls {
+	public static fun isReusable (Lorg/maplibre/compose/map/MapPlugin;)Z
 }
 
 public final class org/maplibre/compose/map/MapRuntime {

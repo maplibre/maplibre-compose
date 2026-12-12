@@ -22,9 +22,20 @@ public fun interface MapPlugin {
   /**
    * Registers this plugin against [builder].
    *
-   * Called once per runtime while opening it, on a background thread outside the browser and on the
-   * page thread in the browser. Implementations typically load a compiled module through
-   * [RegistryBuilderHandle.loadPlugin].
+   * Called once per registry build while opening a runtime, on a background thread outside the
+   * browser and on the page thread in the browser. Implementations typically load a compiled module
+   * through [RegistryBuilderHandle.loadPlugin].
    */
   @DelicateMaplibreComposeApi public suspend fun install(builder: RegistryBuilderHandle)
+
+  /**
+   * Whether a registry built with this plugin may be cached and reused across runtimes configured
+   * with an equal plugin list.
+   *
+   * Stateless singleton plugins (such as `LocationPuckPlugin`) should return `true` so repeated
+   * runtimes share one native registry instead of re-registering process-lifetime plugin metadata.
+   * Defaults to `false` so arbitrary stateful plugin lambdas are never silently cached.
+   */
+  public val isReusable: Boolean
+    get() = false
 }

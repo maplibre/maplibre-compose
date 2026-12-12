@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.CancellationException
 import org.maplibre.compose.benchmark.*
-import org.maplibre.compose.map.DefaultMapRuntime
+import org.maplibre.compose.demoapp.demoMapRuntime
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.rememberMapState
@@ -80,10 +80,11 @@ private fun BenchmarkPresentation(
       }
     } else
       remember(fixture) {
-        DefaultMapRuntime.instance.createMapState(
-          baseStyle = driver.baseStyle,
-          cameraPosition = benchmarkCamera(-1.0),
-        )
+        demoMapRuntime()
+          .createMapState(
+            baseStyle = driver.baseStyle,
+            cameraPosition = benchmarkCamera(-1.0),
+          )
       }
   driver.state = state
   driver.density = LocalDensity.current.density

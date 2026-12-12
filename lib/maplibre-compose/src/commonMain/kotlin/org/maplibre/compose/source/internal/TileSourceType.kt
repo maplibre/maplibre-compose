@@ -2,6 +2,10 @@ package org.maplibre.compose.source.internal
 
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -34,6 +38,8 @@ internal object TileSourceType {
   private val lock = reentrantLock()
   private var nextKey = 0L
   private val coordinators = mutableMapOf<Long, TileRequestCoordinator<TileRequestHandle, *>>()
+  private val reusableRegistries =
+    mutableMapOf<List<MapPlugin>, CompletableDeferred<RegistryHandle>>()
 
   /** The registry every runtime without plugins shares: the built-ins and this source type. */
   val registry: RegistryHandle by lazy {
@@ -45,22 +51,64 @@ internal object TileSourceType {
 
   /**
    * Calls [use] with a registry containing the built-ins, this source type, and every plugin in
-   * [plugins]. Reuses [registry] when [plugins] is empty; otherwise releases the built registry
-   * once [use] returns (the created runtime holds its own reference).
+   * [plugins]. Reuses [registry] when [plugins] is empty, caches and reuses one registry when every
+   * plugin reports [MapPlugin.isReusable], and otherwise builds and releases a fresh registry once
+   * [use] returns (the created runtime holds its own reference).
    */
   @OptIn(DelicateMaplibreComposeApi::class)
   suspend fun <R> withRegistry(plugins: List<MapPlugin>, use: (RegistryHandle) -> R): R {
     if (plugins.isEmpty()) return use(registry)
-    val built =
-      RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
-        registerSourceType(builder)
-        for (plugin in plugins) {
-          plugin.install(builder)
-        }
-        builder.build()
-      }
+    if (plugins.all { it.isReusable }) {
+      val cached = getOrBuildReusableRegistry(plugins.toList())
+      return use(cached)
+    }
+    val built = buildRegistry(plugins)
     return built.use(use)
   }
+
+  @OptIn(DelicateMaplibreComposeApi::class)
+  private suspend fun getOrBuildReusableRegistry(key: List<MapPlugin>): RegistryHandle {
+    while (true) {
+      var owner = false
+      val deferred = lock.withLock {
+        reusableRegistries[key]
+          ?: CompletableDeferred<RegistryHandle>().also {
+            reusableRegistries[key] = it
+            owner = true
+          }
+      }
+      if (!owner) {
+        return try {
+          deferred.await()
+        } catch (_: CancellationException) {
+          currentCoroutineContext().ensureActive()
+          continue
+        }
+      }
+      val built =
+        try {
+          buildRegistry(key)
+        } catch (error: Throwable) {
+          lock.withLock {
+            if (reusableRegistries[key] === deferred) reusableRegistries.remove(key)
+          }
+          deferred.completeExceptionally(error)
+          throw error
+        }
+      deferred.complete(built)
+      return built
+    }
+  }
+
+  @OptIn(DelicateMaplibreComposeApi::class)
+  private suspend fun buildRegistry(plugins: List<MapPlugin>): RegistryHandle =
+    RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
+      registerSourceType(builder)
+      for (plugin in plugins) {
+        plugin.install(builder)
+      }
+      builder.build()
+    }
 
   private fun registerSourceType(builder: RegistryBuilderHandle) {
     builder.registerSourceType(

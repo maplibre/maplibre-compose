@@ -19,6 +19,9 @@ import org.maplibre.nativeffi.RegistryBuilderHandle
  */
 @Immutable
 public object LocationPuckPlugin : MapPlugin {
+  override val isReusable: Boolean
+    get() = true
+
   @DelicateMaplibreComposeApi
   override suspend fun install(builder: RegistryBuilderHandle) {
     installLocationPuckPlugin(builder)

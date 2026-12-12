@@ -3,9 +3,10 @@
 # Compile against API 37.2; targetSdk retains Android 16 behavior.
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
-# The Build-Tools release the current AGP consumes. Read by
-# .mise/bin/sync-android-packages, not by Gradle.
+# The Build-Tools and NDK releases the build consumes. Read by
+# .mise/bin/sync-android-packages, not only by Gradle.
 android-buildTools = "36.0.0"
+android-ndk = "29.0.14206865"
 android-minSdk = "24"
 # Wear Compose requires API 25.
 android-wearMinSdk = "25"

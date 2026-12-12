@@ -2,6 +2,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Base64
 import java.util.Properties
+import java.util.zip.ZipFile
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
@@ -18,6 +19,20 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
+
+/** Desktop platforms bundled inside `:lib:location`'s JVM artifact. */
+val AllLocationPuckDesktopTargets: List<String> =
+  listOf("macos-arm64", "linux-x64", "linux-arm64", "windows-x64", "windows-arm64")
+
+internal fun locationPuckDesktopTargetSpec(platform: String): Pair<String, String> =
+  when (platform) {
+    "macos-arm64" -> "aarch64-apple-darwin" to "libmln_location_puck.dylib"
+    "linux-x64" -> "x86_64-unknown-linux-gnu" to "libmln_location_puck.so"
+    "linux-arm64" -> "aarch64-unknown-linux-gnu" to "libmln_location_puck.so"
+    "windows-x64" -> "x86_64-pc-windows-msvc" to "mln_location_puck.dll"
+    "windows-arm64" -> "aarch64-pc-windows-msvc" to "mln_location_puck.dll"
+    else -> error("Unsupported desktop target for location-puck plugin: '$platform'")
+  }
 
 private fun resolveCargoExecutable(): String {
   System.getenv("CARGO")
@@ -63,6 +78,7 @@ private fun runCargoBuild(
       manifestFile.absolutePath,
       "--target-dir",
       cargoTargetDir.absolutePath,
+      "--locked",
       "--release",
       "--target",
       rustTarget,
@@ -89,6 +105,10 @@ abstract class BuildLocationPuckJvmTask : DefaultTask() {
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val lockFile: RegularFileProperty
 
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val toolchainFile: RegularFileProperty
+
   @get:InputDirectory
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val sourceDir: DirectoryProperty
@@ -97,6 +117,22 @@ abstract class BuildLocationPuckJvmTask : DefaultTask() {
 
   /** Target entries in the form `<os>-<arch>` (e.g. `macos-arm64`). */
   @get:Input abstract val desktopTargets: ListProperty<String>
+
+  /**
+   * Optional directory containing prebuilt desktop binaries staged under `<platform>/<artifact>` or
+   * `org/maplibre/compose/location/native/<platform>/<artifact>`. Used during release publishing so
+   * every desktop OS/architecture is packaged into the JVM JAR.
+   */
+  @get:InputDirectory
+  @get:Optional
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val prebuiltDir: DirectoryProperty
+
+  /**
+   * When true, fails unless every supported desktop target in [AllLocationPuckDesktopTargets] is
+   * staged.
+   */
+  @get:Input abstract val requireAllDesktopTargets: Property<Boolean>
 
   @get:Input @get:Optional abstract val rustupToolchain: Property<String>
 
@@ -108,24 +144,76 @@ abstract class BuildLocationPuckJvmTask : DefaultTask() {
     outRoot.deleteRecursively()
     outRoot.mkdirs()
 
+    val prebuilt = prebuiltDir.orNull?.asFile
+    val requireAll = requireAllDesktopTargets.get()
+    val targets =
+      if (requireAll && prebuilt != null) {
+        AllLocationPuckDesktopTargets
+      } else {
+        desktopTargets.get()
+      }
+    if (requireAll) {
+      val missing = AllLocationPuckDesktopTargets - targets.toSet()
+      check(missing.isEmpty()) {
+        "Release JVM artifact requires all desktop targets ($AllLocationPuckDesktopTargets); " +
+          "missing $missing. Stage prebuilt binaries and pass -Pmaplibre.locationPuck.desktopPrebuiltDir=<dir>."
+      }
+    }
+
     val manifest = manifestFile.get().asFile
     val targetDir = cargoTargetDir.get().asFile
 
-    for (platform in desktopTargets.get()) {
-      val (rustTarget, artifactName) =
-        when (platform) {
-          "macos-arm64" -> "aarch64-apple-darwin" to "libmln_location_puck.dylib"
-          "linux-x64" -> "x86_64-unknown-linux-gnu" to "libmln_location_puck.so"
-          "linux-arm64" -> "aarch64-unknown-linux-gnu" to "libmln_location_puck.so"
-          "windows-x64" -> "x86_64-pc-windows-msvc" to "mln_location_puck.dll"
-          "windows-arm64" -> "aarch64-pc-windows-msvc" to "mln_location_puck.dll"
-          else -> error("Unsupported desktop target for location-puck plugin: '$platform'")
-        }
-      runCargoBuild(execOperations, manifest, targetDir, rustTarget, rustupToolchain.orNull)
-      val built = targetDir.resolve("$rustTarget/release/$artifactName")
+    for (platform in targets) {
+      val (rustTarget, artifactName) = locationPuckDesktopTargetSpec(platform)
       val dest = outRoot.resolve("org/maplibre/compose/location/native/$platform/$artifactName")
       dest.parentFile.mkdirs()
-      built.copyTo(dest, overwrite = true)
+      if (prebuilt != null) {
+        val candidates =
+          listOf(
+            prebuilt.resolve("org/maplibre/compose/location/native/$platform/$artifactName"),
+            prebuilt.resolve("$platform/$artifactName"),
+          )
+        val staged =
+          candidates.firstOrNull { it.isFile && it.length() > 0L }
+            ?: error(
+              "Prebuilt location-puck binary for '$platform' not found under " +
+                "'${prebuilt.absolutePath}' (checked ${candidates.map { it.relativeTo(prebuilt).path }}).",
+            )
+        staged.copyTo(dest, overwrite = true)
+      } else {
+        runCargoBuild(execOperations, manifest, targetDir, rustTarget, rustupToolchain.orNull)
+        val built = targetDir.resolve("$rustTarget/release/$artifactName")
+        built.copyTo(dest, overwrite = true)
+      }
+    }
+  }
+}
+
+/** Verifies that `:lib:location`'s JVM JAR packages every expected desktop native binary. */
+abstract class VerifyLocationPuckJvmJarTask : DefaultTask() {
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val jarFile: RegularFileProperty
+
+  @get:Input abstract val expectedDesktopTargets: ListProperty<String>
+
+  @TaskAction
+  fun verify() {
+    val jar = jarFile.get().asFile
+    check(jar.isFile) { "Location JVM JAR not found at ${jar.absolutePath}" }
+    ZipFile(jar).use { zip ->
+      val missing = mutableListOf<String>()
+      for (platform in expectedDesktopTargets.get()) {
+        val (_, artifactName) = locationPuckDesktopTargetSpec(platform)
+        val entryName = "org/maplibre/compose/location/native/$platform/$artifactName"
+        val entry = zip.getEntry(entryName)
+        if (entry == null || entry.size <= 0L) {
+          missing += entryName
+        }
+      }
+      check(missing.isEmpty()) {
+        "Location JVM JAR '${jar.name}' is missing required native plugin binaries: $missing"
+      }
     }
   }
 }
@@ -144,6 +232,10 @@ abstract class BuildLocationPuckAppleTask : DefaultTask() {
   @get:InputFile
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val lockFile: RegularFileProperty
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val toolchainFile: RegularFileProperty
 
   @get:InputDirectory
   @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -264,6 +356,10 @@ abstract class BuildLocationPuckAndroidTask : DefaultTask() {
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val lockFile: RegularFileProperty
 
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val toolchainFile: RegularFileProperty
+
   @get:InputDirectory
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val sourceDir: DirectoryProperty
@@ -276,6 +372,8 @@ abstract class BuildLocationPuckAndroidTask : DefaultTask() {
 
   @get:Input abstract val minSdk: Property<Int>
 
+  @get:Input abstract val ndkVersion: Property<String>
+
   @get:Input @get:Optional abstract val rustupToolchain: Property<String>
 
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
@@ -286,7 +384,7 @@ abstract class BuildLocationPuckAndroidTask : DefaultTask() {
     outRoot.deleteRecursively()
     outRoot.mkdirs()
 
-    val clangBin = resolveAndroidNdkClangBin(rootProjectDir.get().asFile)
+    val clangBin = resolveAndroidNdkClangBin(rootProjectDir.get().asFile, ndkVersion.get())
     val manifest = manifestFile.get().asFile
     val targetDir = cargoTargetDir.get().asFile
     val apiLevel = minSdk.get()
@@ -341,23 +439,19 @@ abstract class BuildLocationPuckAndroidTask : DefaultTask() {
     }
   }
 
-  private fun resolveAndroidNdkClangBin(rootDir: File): File {
+  private fun resolveAndroidNdkClangBin(rootDir: File, expectedNdkVersion: String): File {
+    val sdkDir = resolveAndroidSdkDir(rootDir)
+    val pinnedNdk = sdkDir.resolve("ndk/$expectedNdkVersion")
     val explicitNdk = System.getenv("ANDROID_NDK_HOME") ?: System.getenv("ANDROID_NDK_ROOT")
     val ndkDir =
-      if (explicitNdk != null && File(explicitNdk).isDirectory) {
-        File(explicitNdk)
-      } else {
-        val sdkDir = resolveAndroidSdkDir(rootDir)
-        val ndkRoot = sdkDir.resolve("ndk")
-        val installed =
-          ndkRoot
-            .listFiles()
-            ?.filter { it.isDirectory }
-            ?.sortedWith(compareBy { it.name })
-            ?.lastOrNull()
-        checkNotNull(installed) {
-          "Android NDK not found under ${ndkRoot.absolutePath}. Set ANDROID_NDK_HOME or install an NDK."
-        }
+      when {
+        pinnedNdk.isDirectory -> pinnedNdk
+        explicitNdk != null && File(explicitNdk).isDirectory -> File(explicitNdk)
+        else ->
+          error(
+            "Pinned Android NDK '$expectedNdkVersion' not found at '${pinnedNdk.absolutePath}'. " +
+              "Run `mise run android-sdk-packages` to install it or set ANDROID_NDK_HOME.",
+          )
       }
     val prebuiltRoot = ndkDir.resolve("toolchains/llvm/prebuilt")
     val hostDir =
@@ -400,6 +494,10 @@ abstract class GenerateLocationPuckWasmKotlinTask : DefaultTask() {
   @get:InputFile
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val lockFile: RegularFileProperty
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val toolchainFile: RegularFileProperty
 
   @get:InputDirectory
   @get:PathSensitive(PathSensitivity.RELATIVE)

@@ -135,6 +135,21 @@ internal data class StyleLoad(val count: Int, val base: BaseStyle?)
 // The Nucleus window host needs a UI target.
 private var defaultRuntimeConfigured = false
 
+/**
+ * Configures [DefaultMapRuntime] once before any demo entry point (phone UI, CarPlay, benchmarks)
+ * reads [DefaultMapRuntime.instance].
+ */
+internal fun ensureDemoMapRuntimeConfigured() {
+  if (defaultRuntimeConfigured) return
+  defaultRuntimeConfigured = true
+  DefaultMapRuntime.configure { plugins += LocationPuckPlugin }
+}
+
+internal fun demoMapRuntime(): MapRuntime {
+  ensureDemoMapRuntimeConfigured()
+  return DefaultMapRuntime.instance
+}
+
 @UiComposable
 @Composable
 /**
@@ -145,11 +160,7 @@ fun rememberDemoAppState(
   initialCameraPosition: CameraPosition? = null,
   launchRenderOptions: RenderOptions = RenderOptions.Standard,
 ): DemoAppState {
-  if (!defaultRuntimeConfigured) {
-    defaultRuntimeConfigured = true
-    DefaultMapRuntime.configure { plugins += LocationPuckPlugin }
-  }
-  val mapRuntime = DefaultMapRuntime.instance
+  val mapRuntime = demoMapRuntime()
   val settings = rememberDemoSettings(launchRenderOptions)
   val location = remember { DemoLocationUi() }
   val engine = location.engine

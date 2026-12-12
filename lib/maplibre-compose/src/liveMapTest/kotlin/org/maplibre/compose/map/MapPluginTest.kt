@@ -4,12 +4,15 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import org.maplibre.compose.DelicateMaplibreComposeApi
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.withTestMapRuntime
+import org.maplibre.nativeffi.RegistryBuilderHandle
 
 class MapPluginTest {
 
@@ -31,6 +34,79 @@ class MapPluginTest {
         }
       }
       assertEquals(listOf("first", "second"), calls)
+    }
+  }
+
+  @Test
+  fun reusable_plugin_shares_one_registry_across_runtimes_while_lambdas_do_not(): MapTestResult =
+    runMapTest {
+      var reusableInstalls = 0
+      val reusable =
+        object : MapPlugin {
+          override val isReusable: Boolean
+            get() = true
+
+          @DelicateMaplibreComposeApi
+          override suspend fun install(builder: RegistryBuilderHandle) {
+            reusableInstalls++
+          }
+        }
+      repeat(2) {
+        withTestMapRuntime(plugins = listOf(reusable)) { runtime ->
+          val snapshotter = runtime.createSnapshotter(backgroundStyle("#0000ff"))
+          try {
+            snapshotter.capture(DpSize(32.dp, 32.dp))
+          } finally {
+            withContext(NonCancellable) {
+              snapshotter.close()
+              snapshotter.awaitClosed()
+            }
+          }
+        }
+      }
+      assertEquals(1, reusableInstalls)
+
+      var lambdaInstalls = 0
+      val nonReusable = MapPlugin { lambdaInstalls++ }
+      repeat(2) {
+        withTestMapRuntime(plugins = listOf(nonReusable)) { runtime ->
+          val snapshotter = runtime.createSnapshotter(backgroundStyle("#0000ff"))
+          try {
+            snapshotter.capture(DpSize(32.dp, 32.dp))
+          } finally {
+            withContext(NonCancellable) {
+              snapshotter.close()
+              snapshotter.awaitClosed()
+            }
+          }
+        }
+      }
+      assertEquals(2, lambdaInstalls)
+    }
+
+  @Test
+  fun failing_plugin_preserves_install_exception_for_callers(): MapTestResult = runMapTest {
+    val failing = MapPlugin { throw IllegalStateException("plugin boom") }
+    withTestMapRuntime(plugins = listOf(failing)) { runtime ->
+      val snapshotter = runtime.createSnapshotter(backgroundStyle("#0000ff"))
+      try {
+        val error =
+          assertFailsWith<MapSnapshotException> {
+            snapshotter.capture(DpSize(32.dp, 32.dp))
+          }
+        val cause =
+          generateSequence(error.cause) { it.cause }
+            .firstOrNull { it is IllegalStateException && it.message == "plugin boom" }
+        assertTrue(
+          cause != null,
+          "Expected IllegalStateException(\"plugin boom\") in cause chain of $error",
+        )
+      } finally {
+        withContext(NonCancellable) {
+          snapshotter.close()
+          snapshotter.awaitClosed()
+        }
+      }
     }
   }
 
