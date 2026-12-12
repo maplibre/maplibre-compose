@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import org.maplibre.compose.benchmark.*
-import org.maplibre.compose.demoapp.demoMapRuntime
+import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.RenderOptions
 
@@ -34,12 +34,11 @@ internal fun BenchmarkReturn(
         mount = {
           ComposeBenchmarkDriver(fixture).also { driver ->
             driver.state =
-              demoMapRuntime()
-                .createMapState(
-                  baseStyle = driver.baseStyle,
-                  cameraPosition = benchmarkCamera(-1.0),
-                  content = { driver.Content() },
-                )
+              DefaultMapRuntime.instance.createMapState(
+                baseStyle = driver.baseStyle,
+                cameraPosition = benchmarkCamera(-1.0),
+                content = { driver.Content() },
+              )
             request = driver
           }
         },

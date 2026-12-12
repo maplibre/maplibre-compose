@@ -6,8 +6,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.DelicateMaplibreComposeApi
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest
@@ -128,6 +133,29 @@ class MapPluginTest {
           .any { it is IllegalStateException && it.message == "plugin boom" },
         "Expected plugin failure cause on post-failure createMapState, got $postFailureMap",
       )
+    }
+  }
+
+  @Test
+  fun closing_runtime_cancels_suspended_plugin_install(): MapTestResult = runMapTest {
+    val started = CompletableDeferred<Unit>()
+    val cancelled = CompletableDeferred<Unit>()
+    val hanging = MapPlugin {
+      started.complete(Unit)
+      try {
+        awaitCancellation()
+      } catch (error: CancellationException) {
+        cancelled.complete(Unit)
+        throw error
+      }
+    }
+    withTestMapRuntime(plugins = listOf(hanging)) { runtime ->
+      withTimeout(10.seconds) {
+        started.await()
+        runtime.close()
+        runtime.awaitClosed()
+        cancelled.await()
+      }
     }
   }
 
