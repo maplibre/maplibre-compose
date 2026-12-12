@@ -95,7 +95,7 @@ enum class QuickZoomDirection {
 
 val pitch: Double // style spec term
 
-object LocationPuckDefaults
+object ScaleBarDefaults
 
 @Composable fun BasicCompassButton() // overlay
 

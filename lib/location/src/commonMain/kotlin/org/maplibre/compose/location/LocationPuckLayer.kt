@@ -29,7 +29,7 @@ import org.maplibre.spatialk.units.extensions.inDegrees
 import org.maplibre.spatialk.units.extensions.inMeters
 
 /**
- * The click handlers and hit padding of a [BasicLocationPuckLayer].
+ * The click handlers and hit padding of a [LocationPuckLayer].
  *
  * Click handlers target the puck and the bearing arrow where they show, but not the shadow, the
  * accuracy circle, or the bearing's accuracy sector. Each block describes the complete set of
@@ -89,7 +89,7 @@ internal data class PuckInteractions(
   val onLongClick: FeatureClickHandler? = null,
 )
 
-/** Builder for styling, visibility, and interaction properties of [BasicLocationPuckLayer]. */
+/** Builder for styling, visibility, and interaction properties of [LocationPuckLayer]. */
 @MapLayerDsl
 public class LocationPuckLayerBuilder internal constructor() : LayerBuilder() {
   /** The puck's sizes and colors. */
@@ -153,14 +153,14 @@ public class LocationPuckLayerBuilder internal constructor() : LayerBuilder() {
  */
 @Composable
 @MaplibreComposable
-public fun BasicLocationPuckLayer(
+public fun LocationPuckLayer(
   id: String,
   locationState: LocationState =
     rememberLocationState(headingProvider = rememberDefaultHeadingProvider()),
   block: LocationPuckLayerBuilder.() -> Unit = {},
 ) {
   val measurement = locationState.mostAccurateBearingMeasurement()
-  BasicLocationPuckLayer(
+  LocationPuckLayer(
     id = id,
     location = locationState.lastLocation?.position,
     bearing = measurement?.bearing,
@@ -197,7 +197,7 @@ public fun BasicLocationPuckLayer(
  */
 @Composable
 @MaplibreComposable
-public fun BasicLocationPuckLayer(
+public fun LocationPuckLayer(
   id: String,
   location: Position?,
   bearing: Bearing? = null,

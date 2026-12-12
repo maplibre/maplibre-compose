@@ -31,7 +31,7 @@ import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.LineJoin
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.LineLayer
-import org.maplibre.compose.location.BasicLocationPuckLayer
+import org.maplibre.compose.location.LocationPuckLayer
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.source.GeoJsonData
@@ -203,7 +203,7 @@ object LiveTrackingDemo : Demo {
     }
 
     // Position and route share the frame clock, so the puck must not add another animation.
-    BasicLocationPuckLayer(
+    LocationPuckLayer(
       id = "ferry-vehicle",
       location = vehiclePosition,
       bearing = bearingAt(crossing.distance, crossing.outbound),

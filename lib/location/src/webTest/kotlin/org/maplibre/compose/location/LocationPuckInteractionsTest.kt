@@ -81,7 +81,7 @@ class LocationPuckInteractionsTest {
                   null
                 },
             ) {
-              BasicLocationPuckLayer(
+              LocationPuckLayer(
                 id = PuckId,
                 location = location,
                 bearing = bearing,
@@ -203,7 +203,7 @@ class LocationPuckInteractionsTest {
             initialCameraPosition = CameraPosition(center = Position(11.0, 48.0), zoom = 12.0),
             baseStyle = BaseStyle.Empty,
           ) {
-            BasicLocationPuckLayer(id = PuckId, locationState = state)
+            LocationPuckLayer(id = PuckId, locationState = state)
           }
         MaplibreMap(state = mapState, modifier = Modifier.fillMaxSize())
       }
@@ -269,7 +269,7 @@ class LocationPuckInteractionsTest {
             initialCameraPosition = CameraPosition(center = Position(0.0, 0.0), zoom = 14.0),
             baseStyle = BaseStyle.Empty,
           ) {
-            BasicLocationPuckLayer(id = PuckId, locationState = locationState) {
+            LocationPuckLayer(id = PuckId, locationState = locationState) {
               style =
                 LocationPuckStyle(
                   color = Color.Red,

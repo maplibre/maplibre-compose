@@ -193,7 +193,6 @@ fun rememberDemoAppState(
       DemoLocationMapContent(
         location,
         locationState,
-        settings.useMaterial3Controls,
         settings.flightAnimation,
       )
     }

@@ -22,7 +22,7 @@ class LocationPuckPluginTest {
     withLocationTestRuntime(plugins = listOf(LocationPuckPlugin)) { runtime ->
       val snapshotter =
         runtime.createSnapshotter(BlueBackgroundStyle) {
-          BasicLocationPuckLayer(
+          LocationPuckLayer(
             id = "puck",
             location = Position(0.0, 0.0),
             bearing = Bearing.North,
@@ -69,7 +69,7 @@ class LocationPuckPluginTest {
     withLocationTestRuntime(plugins = listOf(LocationPuckPlugin)) { runtime ->
       val snapshotter =
         runtime.createSnapshotter(BlueBackgroundStyle) {
-          BasicLocationPuckLayer(id = "puck", location = null) {
+          LocationPuckLayer(id = "puck", location = null) {
             style = LocationPuckStyle(color = Color.Red, radius = 24.dp)
           }
         }

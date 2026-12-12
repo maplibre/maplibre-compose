@@ -18,17 +18,6 @@ public final class org/maplibre/compose/material3/CompassButtonKt {
 	public static final fun DisappearingCompassButton-Z9OfhpE (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/material3/ButtonColors;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/graphics/painter/Painter;JLandroidx/compose/animation/EnterTransition;Landroidx/compose/animation/ExitTransition;Lkotlin/jvm/functions/Function1;DLandroidx/compose/runtime/Composer;III)V
 }
 
-public final class org/maplibre/compose/material3/LocationPuckDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/material3/LocationPuckDefaults;
-	public final fun style (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/location/LocationPuckStyle;
-}
-
-public final class org/maplibre/compose/material3/LocationPuckLayerKt {
-	public static final fun LocationPuckLayer (Ljava/lang/String;Lorg/maplibre/compose/location/LocationState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-	public static final fun LocationPuckLayer-srHKJBI (Ljava/lang/String;Lorg/maplibre/spatialk/geojson/Position;Lorg/maplibre/spatialk/units/Bearing;Lorg/maplibre/spatialk/units/Length;Lorg/maplibre/spatialk/units/Rotation;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
-}
-
 public final class org/maplibre/compose/material3/MapOverlayKt {
 	public static final fun getMaterial3 (Lorg/maplibre/compose/overlay/MapOverlay$Companion;)Lorg/maplibre/compose/overlay/MapOverlay;
 	public static final fun getMaterial3AttributionOnly (Lorg/maplibre/compose/overlay/MapOverlay$Companion;)Lorg/maplibre/compose/overlay/MapOverlay;
