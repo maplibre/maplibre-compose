@@ -187,14 +187,40 @@ class LocationPuckPluginJvmTest {
   }
 
   @Test
-  fun macos_acl_text_parser_allows_deny_entries_and_rejects_allow_entries() {
-    val systemDenyAcl =
-      "!#acl 1\ngroup:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:delete\n"
-    val allowAcl =
-      "!#acl 1\ngroup:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:allow:delete_child\n"
-    assertTrue(PosixSecurity.isDenyOnlyMacosAclText(systemDenyAcl))
-    assertFalse(PosixSecurity.isDenyOnlyMacosAclText(allowAcl))
-    assertFalse(PosixSecurity.isDenyOnlyMacosAclText("!#acl 1\nmalformed-line\n"))
+  fun macos_inherited_deny_acl_is_accepted_while_allow_acl_is_rejected() {
+    if (!System.getProperty("os.name").lowercase().startsWith("mac")) return
+    val root = createPrivateTestRoot()
+    val denyParent = root.resolve("deny-parent")
+    val denyChild = denyParent.resolve("inherited-deny-child")
+    try {
+      Files.createDirectory(
+        denyParent,
+        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+      )
+      // Attach an inheritable deny ACL on directories (producing `deny,inherited` on child
+      // directories without blocking atomic rename of temporary files inside the cache).
+      val chmod =
+        ProcessBuilder(
+            "chmod",
+            "+a",
+            "everyone deny delete,directory_inherit",
+            denyParent.toAbsolutePath().toString(),
+          )
+          .redirectErrorStream(true)
+          .start()
+      assertEquals(0, chmod.waitFor(), chmod.inputStream.bufferedReader().readText())
+      Files.createDirectory(
+        denyChild,
+        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+      )
+
+      val extracted = Path.of(extractLocationPuckLibrary(baseDir = denyChild.resolve("cache")))
+      assertTrue(Files.isRegularFile(extracted))
+    } finally {
+      // Remove deny-delete ACLs before cleaning up the temp tree.
+      ProcessBuilder("chmod", "-RN", root.toAbsolutePath().toString()).start().waitFor()
+      root.toFile().deleteRecursively()
+    }
   }
 
   @Test

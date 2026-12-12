@@ -144,16 +144,18 @@ internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
     } catch (_: Throwable) {}
   }
 
-  check(
-    isVerifiedCachedFile(
-      path = destination,
-      expectedSize = bytes.size.toLong(),
-      expectedDigest = expectedDigest,
-      posixUid = posixUid,
-      isPosix = isPosix,
-      windowsOwnerSid = windowsOwnerSid,
-    ),
-  ) {
+  val verified =
+    (1..3).any {
+      isVerifiedCachedFile(
+        path = destination,
+        expectedSize = bytes.size.toLong(),
+        expectedDigest = expectedDigest,
+        posixUid = posixUid,
+        isPosix = isPosix,
+        windowsOwnerSid = windowsOwnerSid,
+      )
+    }
+  check(verified) {
     "Extracted location puck library failed verification at '${destination.toAbsolutePath()}'."
   }
   return destination.toAbsolutePath().toString()
