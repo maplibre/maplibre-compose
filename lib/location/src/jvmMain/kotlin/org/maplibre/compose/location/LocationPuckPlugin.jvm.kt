@@ -1,18 +1,21 @@
 package org.maplibre.compose.location
 
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.AclEntry
 import java.nio.file.attribute.AclEntryPermission
 import java.nio.file.attribute.AclEntryType
-import java.nio.file.attribute.AclFileAttributeView
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileAttribute
 import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.attribute.PosixFilePermissions
 import java.nio.file.attribute.UserPrincipal
+import java.security.MessageDigest
 import org.maplibre.nativeffi.PluginLibraryPathModule
 import org.maplibre.nativeffi.PluginModule
 import org.maplibre.nativeffi.RegistryBuilderHandle
@@ -30,18 +33,21 @@ internal actual suspend fun installLocationPuckPlugin(builder: RegistryBuilderHa
 
 private val ExtractedLocationPuckLibraryPath: String by lazy { extractLocationPuckLibrary() }
 
-private const val RunDirPrefix = "run-"
-
 private val OwnerOnlyPosixPermissions: Set<PosixFilePermission> =
   PosixFilePermissions.fromString("rwx------")
 
-private val TrustedWindowsPrincipals: Set<String> =
-  setOf("nt authority\\system", "builtin\\administrators")
+private val OwnerOnlyFilePosixPermissions: Set<PosixFilePermission> =
+  PosixFilePermissions.fromString("rw-------")
 
-internal fun extractLocationPuckLibrary(
-  baseDir: Path? = null,
-  registerDeleteOnExit: (Path) -> Unit = { it.toFile().deleteOnExit() },
-): String {
+private val TrustedWindowsSids: Set<String> = setOf("sy", "s-1-5-18", "ba", "s-1-5-32-544")
+
+/**
+ * Extracts the bundled `mln_location_puck` native library into a verified private content-addressed
+ * cache directory (`<baseDir>/<platform>/<sha256>/<library>`). Reusing the verified
+ * content-addressed path avoids leaving unbounded copies behind on Windows (where mapped DLLs stay
+ * locked through shutdown) and eliminates cross-process directory sweep races.
+ */
+internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
   val (platformDir, fileName) = resolveHostLibraryDescriptor()
   val resourcePath = "org/maplibre/compose/location/native/$platformDir/$fileName"
   val bytes =
@@ -53,28 +59,96 @@ internal fun extractLocationPuckLibrary(
           "for platform '$platformDir'.",
       )
 
-  val parentDir = resolvePrivateBaseDirectory(baseDir)
-  cleanStaleExtractions(parentDir)
-  val runDir = createVerifiedPrivateRunDirectory(parentDir)
-  val targetFile = runDir.resolve(fileName)
+  val expectedDigest = sha256Bytes(bytes)
+  val digestHex = expectedDigest.toHexString()
+
+  val rootDir = resolvePrivateBaseDirectory(baseDir)
+  val isPosix = isPosixFilesystem()
+  val windowsOwnerSid = if (isPosix) null else currentWindowsOwnerSid()
+  val platformCacheDir = ensurePrivateChildDirectory(rootDir, platformDir, isPosix, windowsOwnerSid)
+  val versionDir =
+    ensurePrivateChildDirectory(platformCacheDir, digestHex, isPosix, windowsOwnerSid)
+
+  val destination = versionDir.resolve(fileName)
+  if (isVerifiedCachedFile(destination, bytes.size.toLong(), expectedDigest)) {
+    return destination.toAbsolutePath().toString()
+  }
+
+  val temporary =
+    if (isPosix) {
+      Files.createTempFile(
+        versionDir,
+        ".$fileName.",
+        ".tmp",
+        PosixFilePermissions.asFileAttribute(OwnerOnlyFilePosixPermissions),
+      )
+    } else {
+      Files.createTempFile(versionDir, ".$fileName.", ".tmp")
+    }
   try {
-    Files.write(targetFile, bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
+    Files.write(temporary, bytes)
+    moveIntoCache(temporary, destination, bytes.size.toLong(), expectedDigest)
+  } finally {
+    try {
+      Files.deleteIfExists(temporary)
+    } catch (_: Throwable) {}
+  }
+
+  check(isVerifiedCachedFile(destination, bytes.size.toLong(), expectedDigest)) {
+    "Extracted location puck library failed verification at '${destination.toAbsolutePath()}'."
+  }
+  return destination.toAbsolutePath().toString()
+}
+
+private fun moveIntoCache(
+  temporary: Path,
+  destination: Path,
+  expectedSize: Long,
+  expectedDigest: ByteArray,
+) {
+  try {
+    try {
+      Files.move(
+        temporary,
+        destination,
+        StandardCopyOption.ATOMIC_MOVE,
+        StandardCopyOption.REPLACE_EXISTING,
+      )
+    } catch (_: AtomicMoveNotSupportedException) {
+      Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING)
+    }
   } catch (error: Throwable) {
-    try {
-      Files.deleteIfExists(targetFile)
-    } catch (_: Throwable) {}
-    try {
-      Files.deleteIfExists(runDir)
-    } catch (_: Throwable) {}
+    // Another process running the same plugin hash may already have the DLL mapped on Windows,
+    // which prevents replacing it. Reuse it only if it is a verified real file with matching hash.
+    if (isVerifiedCachedFile(destination, expectedSize, expectedDigest)) {
+      return
+    }
     throw error
   }
-  // JVM deleteOnExit runs in reverse registration order, so register the directory first so the
-  // extracted library file is deleted before the directory itself. On Windows, a mapped DLL stays
-  // locked through shutdown and is swept on a later launch by cleanStaleExtractions.
-  registerDeleteOnExit(runDir)
-  registerDeleteOnExit(targetFile)
-  return targetFile.toAbsolutePath().toString()
 }
+
+private fun isVerifiedCachedFile(
+  path: Path,
+  expectedSize: Long,
+  expectedDigest: ByteArray,
+): Boolean {
+  val attrs =
+    try {
+      Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+    } catch (_: Throwable) {
+      return false
+    }
+  if (attrs.isSymbolicLink || attrs.isOther || !attrs.isRegularFile) return false
+  if (attrs.size() != expectedSize) return false
+  return try {
+    MessageDigest.isEqual(sha256File(path), expectedDigest)
+  } catch (_: Throwable) {
+    false
+  }
+}
+
+private fun isPosixFilesystem(): Boolean =
+  FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
 
 private fun resolvePrivateBaseDirectory(explicitBaseDir: Path?): Path {
   val views = FileSystems.getDefault().supportedFileAttributeViews()
@@ -84,6 +158,7 @@ private fun resolvePrivateBaseDirectory(explicitBaseDir: Path?): Path {
     "Cannot create a private extraction directory for LocationPuckPlugin: " +
       "filesystem supports neither POSIX nor ACL permissions ($views)."
   }
+  val windowsOwnerSid = if (isPosix) null else currentWindowsOwnerSid()
 
   val candidates =
     if (explicitBaseDir != null) {
@@ -95,7 +170,7 @@ private fun resolvePrivateBaseDirectory(explicitBaseDir: Path?): Path {
   var lastFailure: Throwable? = null
   for (candidate in candidates) {
     try {
-      return ensurePrivateBaseDirectory(candidate, isPosix = isPosix)
+      return ensurePrivateDirectory(candidate, isPosix = isPosix, windowsOwnerSid = windowsOwnerSid)
     } catch (error: Throwable) {
       lastFailure = error
       if (explicitBaseDir != null) throw error
@@ -139,11 +214,12 @@ private fun defaultBaseDirectoryCandidates(isPosix: Boolean): List<Path> {
       }
     }
     // On POSIX, creating an rwx------ directory under java.io.tmpdir is safe as a fallback when
-    // $HOME is read-only (e.g. sandboxed CI). Never fall back to a shared temp dir on Windows,
-    // where inherited ACLs from java.io.tmpdir could grant other users access.
+    // $HOME is read-only (e.g. sandboxed CI). Never fall back to a shared temp dir on Windows.
     if (isPosix) {
       val tmpDir = System.getProperty("java.io.tmpdir")?.takeIf { it.isNotBlank() }
-      val userName = System.getProperty("user.name")?.takeIf { it.isNotBlank() } ?: "user"
+      val userName =
+        System.getProperty("user.name")?.replace(Regex("[^A-Za-z0-9._-]"), "_")?.ifBlank { null }
+          ?: "user"
       if (tmpDir != null) {
         add(Path.of(tmpDir, "maplibre-compose-location-puck-$userName"))
       }
@@ -151,23 +227,43 @@ private fun defaultBaseDirectoryCandidates(isPosix: Boolean): List<Path> {
   }
 }
 
-private fun ensurePrivateBaseDirectory(dir: Path, isPosix: Boolean): Path {
-  val created = !Files.exists(dir, LinkOption.NOFOLLOW_LINKS)
-  if (created) {
+private fun ensurePrivateChildDirectory(
+  parent: Path,
+  childName: String,
+  isPosix: Boolean,
+  windowsOwnerSid: String?,
+): Path = ensurePrivateDirectory(parent.resolve(childName), isPosix, windowsOwnerSid)
+
+private fun ensurePrivateDirectory(
+  dir: Path,
+  isPosix: Boolean,
+  windowsOwnerSid: String?,
+): Path {
+  var created = false
+  if (!Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
     val parent = dir.parent
     if (parent != null && !Files.exists(parent, LinkOption.NOFOLLOW_LINKS)) {
       Files.createDirectories(parent)
     }
-    if (isPosix) {
-      Files.createDirectories(dir, PosixFilePermissions.asFileAttribute(OwnerOnlyPosixPermissions))
-    } else {
-      val owner = currentProcessOwner(parent ?: dir)
-      Files.createDirectories(dir, ownerOnlyAclAttribute(owner))
+    try {
+      if (isPosix) {
+        Files.createDirectory(dir, PosixFilePermissions.asFileAttribute(OwnerOnlyPosixPermissions))
+      } else {
+        val owner = currentProcessOwner(parent ?: dir)
+        Files.createDirectory(dir, ownerOnlyAclAttribute(owner))
+      }
+      created = true
+    } catch (_: FileAlreadyExistsException) {
+      // Another process created the directory concurrently; fall through to full verification.
     }
   }
-  val owner = currentProcessOwner(dir)
+
   try {
-    verifyPrivateDirectory(dir, owner, isPosix = isPosix)
+    if (!isPosix && created) {
+      hardenWindowsDirectory(dir, requireNotNull(windowsOwnerSid))
+    }
+    val owner = currentProcessOwner(dir)
+    verifyPrivateDirectory(dir, owner, isPosix = isPosix, windowsOwnerSid = windowsOwnerSid)
   } catch (error: Throwable) {
     if (created) {
       try {
@@ -179,33 +275,16 @@ private fun ensurePrivateBaseDirectory(dir: Path, isPosix: Boolean): Path {
   return dir
 }
 
-private fun createVerifiedPrivateRunDirectory(parentDir: Path): Path {
-  val isPosix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
-  val owner = currentProcessOwner(parentDir)
-  val runDir =
-    if (isPosix) {
-      Files.createTempDirectory(
-        parentDir,
-        RunDirPrefix,
-        PosixFilePermissions.asFileAttribute(OwnerOnlyPosixPermissions),
-      )
-    } else {
-      Files.createTempDirectory(parentDir, RunDirPrefix, ownerOnlyAclAttribute(owner))
-    }
-  try {
-    verifyPrivateDirectory(runDir, owner, isPosix = isPosix)
-  } catch (error: Throwable) {
-    try {
-      Files.deleteIfExists(runDir)
-    } catch (_: Throwable) {}
-    throw error
-  }
-  return runDir
-}
-
-private fun verifyPrivateDirectory(dir: Path, expectedOwner: UserPrincipal, isPosix: Boolean) {
-  check(!Files.isSymbolicLink(dir) && Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
-    "Extraction directory is not a real directory: $dir"
+private fun verifyPrivateDirectory(
+  dir: Path,
+  expectedOwner: UserPrincipal,
+  isPosix: Boolean,
+  windowsOwnerSid: String?,
+) {
+  val attrs = Files.readAttributes(dir, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+  // Reject symlinks AND non-symlink reparse points (such as Windows NTFS directory junctions).
+  check(!attrs.isSymbolicLink && !attrs.isOther && attrs.isDirectory) {
+    "Extraction directory is not a regular directory: $dir"
   }
   val actualOwner = Files.getOwner(dir, LinkOption.NOFOLLOW_LINKS)
   check(actualOwner == expectedOwner) {
@@ -218,59 +297,25 @@ private fun verifyPrivateDirectory(dir: Path, expectedOwner: UserPrincipal, isPo
         "expected 'rwx------'."
     }
   } else {
-    val aclView =
-      Files.getFileAttributeView(dir, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
-        ?: error("Extraction directory '$dir' does not expose an ACL view.")
-    check(hasOnlyTrustedAclEntries(aclView.acl, expectedOwner)) {
-      "Extraction directory '$dir' grants ACL access to an untrusted principal: ${aclView.acl}"
-    }
-  }
-}
-
-internal fun cleanStaleExtractions(baseDir: Path) {
-  val entries =
-    try {
-      Files.list(baseDir).use { stream -> stream.toList() }
-    } catch (_: Throwable) {
-      return
-    }
-  for (entry in entries) {
-    val name = entry.fileName?.toString() ?: continue
-    if (!name.startsWith(RunDirPrefix)) continue
-    if (Files.isSymbolicLink(entry) || !Files.isDirectory(entry, LinkOption.NOFOLLOW_LINKS)) {
-      continue
-    }
-    try {
-      val children = Files.list(entry).use { stream -> stream.toList() }
-      var allDeleted = true
-      for (child in children) {
-        if (Files.isSymbolicLink(child) || !Files.isRegularFile(child, LinkOption.NOFOLLOW_LINKS)) {
-          allDeleted = false
-          continue
-        }
-        try {
-          Files.deleteIfExists(child)
-        } catch (_: Throwable) {
-          // On Windows, a DLL mapped by another live JVM process stays locked; skip it.
-          allDeleted = false
-        }
-      }
-      if (allDeleted) {
-        Files.deleteIfExists(entry)
-      }
-    } catch (_: Throwable) {
-      // Best-effort cleanup of stale directories from exited processes.
+    val ownerSid = requireNotNull(windowsOwnerSid)
+    val sddl = readWindowsDaclSddl(dir)
+    check(isProtectedTrustedSddl(sddl, ownerSid)) {
+      "Extraction directory '$dir' does not have a protected owner-only DACL (SDDL: '$sddl')."
     }
   }
 }
 
 private fun currentProcessOwner(anchorDir: Path): UserPrincipal {
-  // Probe a freshly created file in the target directory to obtain the exact UserPrincipal of the
-  // current process token (works for local, domain, and cloud-joined Windows accounts).
   val probeDir =
-    if (Files.isDirectory(anchorDir, LinkOption.NOFOLLOW_LINKS)) anchorDir
-    else Path.of(System.getProperty("java.io.tmpdir"))
-  val probe = Files.createTempFile(probeDir, "maplibre-location-puck-owner-", ".tmp")
+    try {
+      val attrs =
+        Files.readAttributes(anchorDir, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+      if (!attrs.isSymbolicLink && !attrs.isOther && attrs.isDirectory) anchorDir
+      else Path.of(System.getProperty("java.io.tmpdir"))
+    } catch (_: Throwable) {
+      Path.of(System.getProperty("java.io.tmpdir"))
+    }
+  val probe = Files.createTempFile(probeDir, ".maplibre-location-puck-owner-", ".tmp")
   return try {
     Files.getOwner(probe, LinkOption.NOFOLLOW_LINKS)
   } finally {
@@ -280,39 +325,223 @@ private fun currentProcessOwner(anchorDir: Path): UserPrincipal {
   }
 }
 
-internal fun ownerOnlyAclEntries(owner: UserPrincipal): List<AclEntry> =
-  listOf(
-    AclEntry.newBuilder()
-      .setType(AclEntryType.ALLOW)
-      .setPrincipal(owner)
-      .setPermissions(AclEntryPermission.entries.toSet())
-      .build(),
-  )
+private fun windowsSystemExecutable(name: String): String {
+  val systemRoot = System.getenv("SystemRoot")?.takeIf { it.isNotBlank() } ?: "C:\\Windows"
+  return Path.of(systemRoot, "System32", name).toString()
+}
 
-internal fun hasOnlyTrustedAclEntries(acl: List<AclEntry>, owner: UserPrincipal): Boolean {
-  var ownerAllowed = false
-  for (entry in acl) {
-    if (entry.type() != AclEntryType.ALLOW) continue
-    val principal = entry.principal()
-    if (principal == owner) {
-      ownerAllowed = true
-      continue
+private fun currentWindowsOwnerSid(): String {
+  val process =
+    ProcessBuilder(windowsSystemExecutable("whoami.exe"), "/user", "/fo", "csv", "/nh")
+      .redirectErrorStream(true)
+      .start()
+  val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+  val exit = process.waitFor()
+  check(exit == 0) { "Failed to resolve Windows user SID via whoami.exe (exit $exit): $output" }
+  return parseWhoamiCsvSid(output)
+    ?: error("Could not parse Windows user SID from whoami.exe output: '$output'")
+}
+
+internal fun parseWhoamiCsvSid(output: String): String? {
+  val line = output.lineSequence().map(String::trim).firstOrNull { it.isNotEmpty() } ?: return null
+  val parts = line.split(",").map { it.trim().removeSurrounding("\"") }
+  val sid = parts.lastOrNull() ?: return null
+  return sid.takeIf { it.startsWith("S-1-", ignoreCase = true) }
+}
+
+private fun hardenWindowsDirectory(dir: Path, ownerSid: String) {
+  // Replace inherited ACLs with a protected DACL granting full control only to the current user,
+  // SYSTEM (S-1-5-18), and Administrators (S-1-5-32-544) via locale-independent SIDs.
+  val process =
+    ProcessBuilder(
+        windowsSystemExecutable("icacls.exe"),
+        dir.toAbsolutePath().toString(),
+        "/inheritance:r",
+        "/grant:r",
+        "*$ownerSid:(OI)(CI)F",
+        "/grant:r",
+        "*S-1-5-18:(OI)(CI)F",
+        "/grant:r",
+        "*S-1-5-32-544:(OI)(CI)F",
+      )
+      .redirectErrorStream(true)
+      .start()
+  val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+  val exit = process.waitFor()
+  check(exit == 0) {
+    "Failed to set protected DACL on '${dir.toAbsolutePath()}' via icacls.exe (exit $exit): $output"
+  }
+}
+
+private fun readWindowsDaclSddl(dir: Path): String {
+  val sddlTempDir = Files.createTempDirectory("mlc-sddl-")
+  val sddlFile = sddlTempDir.resolve("acl.txt")
+  try {
+    val process =
+      ProcessBuilder(
+          windowsSystemExecutable("icacls.exe"),
+          dir.toAbsolutePath().toString(),
+          "/save",
+          sddlFile.toAbsolutePath().toString(),
+        )
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+    val exit = process.waitFor()
+    check(exit == 0) {
+      "Failed to read DACL SDDL for '${dir.toAbsolutePath()}' via icacls.exe (exit $exit): $output"
     }
-    if (principal.name.lowercase() !in TrustedWindowsPrincipals) {
-      return false
+    val text = Files.readString(sddlFile, Charsets.UTF_16LE).removePrefix("\uFEFF")
+    val lines = text.lineSequence().map(String::trim).filter { it.isNotEmpty() }.toList()
+    check(lines.size >= 2) {
+      "Unexpected icacls /save output for '${dir.toAbsolutePath()}': $lines"
+    }
+    return lines[1]
+  } finally {
+    try {
+      Files.deleteIfExists(sddlFile)
+    } catch (_: Throwable) {}
+    try {
+      Files.deleteIfExists(sddlTempDir)
+    } catch (_: Throwable) {}
+  }
+}
+
+/**
+ * Verifies a Windows SDDL string declares a protected DACL (`D:P...`) whose allow entries are all
+ * unconditional, non-inherited plain allow ACEs (`A`) restricted to [ownerSid], `SY` (`S-1-5-18`),
+ * or `BA` (`S-1-5-32-544`). Unrecognized or conditional ACE types (such as `XA`, `OA`, `ZA`) are
+ * rejected.
+ */
+internal fun isProtectedTrustedSddl(sddl: String, ownerSid: String): Boolean {
+  val daclSection = extractSddlDaclSection(sddl) ?: return false
+  val firstParen = daclSection.indexOf('(')
+  if (firstParen < 0) return false
+  val daclFlags = daclSection.substring(0, firstParen)
+  if (!daclFlags.contains('P')) return false
+
+  val aces = parseSddlAces(daclSection.substring(firstParen)) ?: return false
+  if (aces.isEmpty()) return false
+
+  val normalizedOwnerSid = ownerSid.lowercase()
+  var ownerAllowed = false
+  for (ace in aces) {
+    val fields = ace.split(';')
+    // Standard unconditional ACEs have exactly 6 fields: type;flags;rights;objGuid;inhObjGuid;sid.
+    // Conditional ACEs (XA/XD) carry an extra 7th expression field and are rejected here.
+    if (fields.size != 6) return false
+    val aceType = fields[0].uppercase()
+    val aceFlags = fields[1].uppercase()
+    val sid = fields[5].lowercase()
+    when (aceType) {
+      "D" -> continue
+      "A" -> {
+        if ("ID" in splitAceFlags(aceFlags)) return false
+        if (sid == normalizedOwnerSid) {
+          ownerAllowed = true
+        } else if (sid !in TrustedWindowsSids) {
+          return false
+        }
+      }
+      else -> return false
     }
   }
   return ownerAllowed
 }
 
+private fun extractSddlDaclSection(sddl: String): String? {
+  var depth = 0
+  var daclStart = -1
+  var i = 0
+  while (i < sddl.length) {
+    when (val ch = sddl[i]) {
+      '(' -> depth++
+      ')' -> {
+        depth--
+        if (depth < 0) return null
+      }
+      else ->
+        if (depth == 0 && i + 1 < sddl.length && sddl[i + 1] == ':') {
+          if (ch == 'D') {
+            if (daclStart >= 0) return null
+            daclStart = i + 2
+          } else if (daclStart >= 0 && (ch == 'S' || ch == 'O' || ch == 'G')) {
+            return sddl.substring(daclStart, i)
+          }
+        }
+    }
+    i++
+  }
+  if (depth != 0 || daclStart < 0) return null
+  return sddl.substring(daclStart)
+}
+
+private fun parseSddlAces(acesText: String): List<String>? {
+  val result = mutableListOf<String>()
+  var i = 0
+  while (i < acesText.length) {
+    if (acesText[i] != '(') return null
+    val start = i + 1
+    var depth = 1
+    i++
+    while (i < acesText.length && depth > 0) {
+      when (acesText[i]) {
+        '(' -> depth++
+        ')' -> depth--
+      }
+      i++
+    }
+    if (depth != 0) return null
+    result += acesText.substring(start, i - 1)
+  }
+  return result
+}
+
+private fun splitAceFlags(flags: String): Set<String> {
+  if (flags.length % 2 != 0) return setOf(flags)
+  return buildSet {
+    var i = 0
+    while (i + 1 < flags.length) {
+      add(flags.substring(i, i + 2))
+      i += 2
+    }
+  }
+}
+
 private fun ownerOnlyAclAttribute(owner: UserPrincipal): FileAttribute<List<AclEntry>> {
-  val entries = ownerOnlyAclEntries(owner)
+  val entries =
+    listOf(
+      AclEntry.newBuilder()
+        .setType(AclEntryType.ALLOW)
+        .setPrincipal(owner)
+        .setPermissions(AclEntryPermission.entries.toSet())
+        .build(),
+    )
   return object : FileAttribute<List<AclEntry>> {
     override fun name(): String = "acl:acl"
 
     override fun value(): List<AclEntry> = entries
   }
 }
+
+private fun sha256Bytes(bytes: ByteArray): ByteArray =
+  MessageDigest.getInstance("SHA-256").digest(bytes)
+
+private fun sha256File(path: Path): ByteArray {
+  val digest = MessageDigest.getInstance("SHA-256")
+  Files.newInputStream(path).use { input ->
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+      val read = input.read(buffer)
+      if (read < 0) break
+      digest.update(buffer, 0, read)
+    }
+  }
+  return digest.digest()
+}
+
+private fun ByteArray.toHexString(): String =
+  joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
 private fun resolveHostLibraryDescriptor(): Pair<String, String> {
   val osName = System.getProperty("os.name").lowercase()
