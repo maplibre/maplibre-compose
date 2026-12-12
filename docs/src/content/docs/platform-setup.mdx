@@ -128,6 +128,9 @@ The OpenGL backend needs more from the graphics driver:
 - On Linux, the machine also needs a Vulkan driver, because the library uses
   Vulkan to allocate the memory that the map and Compose share.
 
+With the Vulkan backend, a map that cannot share GPU memory with Compose is
+copied through system memory instead. It logs a warning and renders more slowly.
+
 ### Java and native access
 
 Desktop apps run on Java 25 or later. The map engine calls native code through
