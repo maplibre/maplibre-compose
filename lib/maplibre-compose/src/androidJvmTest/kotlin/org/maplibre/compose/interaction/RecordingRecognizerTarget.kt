@@ -26,11 +26,14 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
 
   var result: (GestureInput) -> GestureResult = { NoResult }
 
+  var isInstantClick: suspend (ClickEvent) -> Boolean = { false }
+
   init {
     state.inputAttachment =
       MapInputAttachment(
         target = this,
         captureClickPath = { null },
+        isInstantClick = { isInstantClick(it) },
         gestureOptions = { GestureOptions.Standard },
         interactions = { MapInteractions.None },
         setEngaged = {},

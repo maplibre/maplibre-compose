@@ -50,9 +50,11 @@ import org.maplibre.compose.map.internal.runPlainComposeUiTest
 import org.maplibre.compose.map.mapRuntimeForTest
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.nativeffi.GestureDragAction
+import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureMode
 import org.maplibre.nativeffi.GesturePointerFlag
+import org.maplibre.nativeffi.GestureTap
 import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.nativeffi.ScreenPoint
 
@@ -101,6 +103,38 @@ class MapInputModifierTest {
     waitForIdle()
     assertEquals(touchSlop.toDouble(), target.slops?.touch)
   }
+
+  @Test
+  fun a_tap_that_is_an_instant_click_is_confirmed_without_waiting_for_a_second_tap() =
+    runPlainComposeUiTest {
+      // The recognizer reports each lift as a tap that a second tap may still pair with.
+      target.result = { input ->
+        RecordingRecognizerTarget.NoResult.copy(
+          events =
+            if (input is GestureInput.PointerUp) {
+              listOf(GestureEvent.Tap(GestureTap(input.value.id, input.value.position)))
+            } else {
+              emptyList()
+            },
+        )
+      }
+      setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state)) }
+      waitForIdle()
+      for (instant in listOf(false, true)) {
+        target.inputs.clear()
+        target.isInstantClick = { instant }
+        mapNode().performTouchInput {
+          down(center)
+          up()
+        }
+        waitForIdle()
+        assertEquals(
+          instant,
+          target.inputs.any { it is GestureInput.ConfirmTap },
+          "inputs: ${target.inputs}",
+        )
+      }
+    }
 
   @Test
   fun the_modifier_does_nothing_while_no_map_is_presented() = runPlainComposeUiTest {

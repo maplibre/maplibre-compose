@@ -19,6 +19,15 @@ public annotation class MapInteractionDsl
  * matching unhandled handler. Returning [ClickResult.Consume] from any of them stops the remaining
  * ones.
  *
+ * A second tap that quickly follows a tap makes a double tap or starts a quick zoom, not a second
+ * click. So the click handlers of a tap wait for the double-tap interval, about 300 ms, and run
+ * only if no second tap follows. They run at once, when the pointer lifts, in two cases:
+ * - A second tap could do nothing: [GestureOptions.doubleTap] and [GestureOptions.quickZoom] are
+ *   disabled, or [GestureOptions.zoom] is, and no double-click handler is set.
+ * - The frontmost feature row with features at the tap has a click handler with
+ *   [ClickTiming.Instant], which is the default for feature rows. A second tap after it is another
+ *   click.
+ *
  * [MapInteractions] updates without restarting input in progress. To control which gestures move
  * the camera and how they feel, see [GestureOptions].
  */
@@ -79,6 +88,9 @@ private constructor(
     /**
      * Runs for each click or tap before any feature row. Return [ClickResult.Pass] to let feature
      * rows receive the click. Null removes the handler.
+     *
+     * [MapInteractions] describes which taps are clicks at once and which wait for the double-tap
+     * interval.
      */
     public fun onClick(handler: ClickHandler?) {
       click = handler

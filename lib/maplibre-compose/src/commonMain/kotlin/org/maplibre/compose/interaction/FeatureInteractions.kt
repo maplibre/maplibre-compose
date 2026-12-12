@@ -98,15 +98,26 @@ public class FeatureInteractionsBuilder internal constructor() {
     }
 
   private var click: FeatureClickHandler? = null
+  private var clickTiming = ClickTiming.Instant
   private var doubleClick: FeatureClickHandler? = null
   private var longClick: FeatureClickHandler? = null
 
-  /** Responds to a click or tap. Null removes the handler. */
-  public fun onClick(handler: FeatureClickHandler?) {
+  /**
+   * Responds to a click or tap. Null removes the handler.
+   *
+   * @param timing whether the handler runs when the pointer lifts, or waits to learn that the tap
+   *   is not the first tap of a double tap or quick zoom. A row with an [onDoubleClick] handler
+   *   always waits.
+   */
+  public fun onClick(timing: ClickTiming = ClickTiming.Instant, handler: FeatureClickHandler?) {
     click = handler
+    clickTiming = timing
   }
 
-  /** Responds to a double click or double tap. Null removes the handler. */
+  /**
+   * Responds to a double click or double tap. Null removes the handler. While the row has this
+   * handler, its [onClick] handler waits like [ClickTiming.Deferred].
+   */
   public fun onDoubleClick(handler: FeatureClickHandler?) {
     doubleClick = handler
   }
@@ -117,7 +128,7 @@ public class FeatureInteractionsBuilder internal constructor() {
   }
 
   internal fun build(): FeatureInteractions =
-    FeatureInteractions(hitPadding, click, doubleClick, longClick)
+    FeatureInteractions(hitPadding, click, doubleClick, longClick, clickTiming)
 }
 
 /**

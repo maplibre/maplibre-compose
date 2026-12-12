@@ -25,6 +25,7 @@ import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.map
 import org.maplibre.compose.generated.map_engaged
 import org.maplibre.compose.generated.map_not_engaged
+import org.maplibre.compose.interaction.ClickEvent
 
 /** The composition locals that one [mapInput] node reads, resolved where the node is composed. */
 internal class InputEnvironment(
@@ -54,6 +55,7 @@ internal fun inputEnvironment(): InputEnvironment =
 internal fun Modifier.mapInput(
   target: GestureInputTarget,
   captureClickPath: (TapFamily) -> ClickPath?,
+  isInstantClick: suspend (ClickEvent) -> Boolean,
   options: InputConfiguration,
   focusRequester: FocusRequester,
   focus: InputFocus,
@@ -77,6 +79,7 @@ internal fun Modifier.mapInput(
         boxZoom,
         { currentOptions.value },
         captureClickPath,
+        isInstantClick,
         { haptics.value(it) },
       )
     }

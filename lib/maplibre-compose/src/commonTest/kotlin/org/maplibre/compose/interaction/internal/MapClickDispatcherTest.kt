@@ -2,6 +2,7 @@ package org.maplibre.compose.interaction.internal
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -17,8 +18,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.FeatureInteractionsBuilder
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.TestLayer
@@ -45,7 +48,7 @@ class MapClickDispatcherTest {
                 ClickResult.Pass
               }
               fixture.nodeWith(id) {
-                onClick(handler)
+                onClick(handler = handler)
                 onDoubleClick(handler)
                 onLongClick(handler)
               }
@@ -150,6 +153,65 @@ class MapClickDispatcherTest {
       assertFalse(path.isValid())
       assertEquals(0, handled)
       assertEquals(0, unhandled)
+    }
+  }
+
+  @Test
+  fun a_tap_is_an_instant_click_when_a_second_tap_could_do_nothing() = runTest {
+    Fixture().use { fixture ->
+      val touch = fixture.sample.copy(pointerTypes = setOf(PointerType.Touch)).toClickEvent()
+      val mouse = fixture.sample.copy(pointerTypes = setOf(PointerType.Mouse)).toClickEvent()
+      assertFalse(fixture.dispatcher.isInstantClick(touch), "a second tap zooms")
+
+      fixture.gestureOptions.value = GestureOptions { doubleTap { enabled = false } }
+      assertFalse(fixture.dispatcher.isInstantClick(touch), "a second touch quick zooms")
+      assertTrue(fixture.dispatcher.isInstantClick(mouse), "a mouse does not quick zoom")
+
+      fixture.gestureOptions.value = GestureOptions.None
+      assertTrue(fixture.dispatcher.isInstantClick(touch), "no gesture zooms")
+
+      fixture.configure(MapInteractions { onUnhandledDoubleClick { ClickResult.Pass } })
+      assertFalse(fixture.dispatcher.isInstantClick(touch), "a second tap is a double click")
+
+      fixture.configure(MapInteractions.None)
+      val layer = fixture.nodeWith("front") { onDoubleClick { ClickResult.Pass } }
+      fixture.revision.value = StyleSnapshot(emptyList(), listOf(layer), emptyList())
+      assertFalse(fixture.dispatcher.isInstantClick(touch), "a layer takes double clicks")
+    }
+  }
+
+  @Test
+  fun the_front_row_with_hits_decides_whether_a_tap_is_an_instant_click() = runTest {
+    Fixture().use { fixture ->
+      val click = FeatureClickHandler { ClickResult.Consume }
+      val instant: FeatureInteractionsBuilder.() -> Unit = { onClick(handler = click) }
+      val deferred: FeatureInteractionsBuilder.() -> Unit = {
+        onClick(ClickTiming.Deferred, click)
+      }
+
+      suspend fun isInstant(
+        front: FeatureInteractionsBuilder.() -> Unit,
+        back: FeatureInteractionsBuilder.() -> Unit,
+      ): Boolean {
+        val layers = listOf(fixture.nodeWith("back", back), fixture.nodeWith("front", front))
+        fixture.revision.value = StyleSnapshot(emptyList(), layers, emptyList())
+        return fixture.dispatcher.isInstantClick(fixture.event)
+      }
+
+      assertTrue(isInstant(front = instant, back = deferred))
+      assertFalse(isInstant(front = deferred, back = instant))
+      val withDoubleClick: FeatureInteractionsBuilder.() -> Unit = {
+        onClick(handler = click)
+        onDoubleClick(click)
+      }
+      assertFalse(isInstant(front = withDoubleClick, back = instant), "the row takes double clicks")
+
+      // The front layer has no feature at the tap, so the back row is the front row with hits.
+      fixture.target.featureOffsets["front"] = DpOffset(100.dp, 100.dp)
+      assertTrue(isInstant(front = deferred, back = instant))
+      assertFalse(isInstant(front = instant, back = deferred))
+      fixture.target.featureOffsets["back"] = DpOffset(100.dp, 100.dp)
+      assertFalse(isInstant(front = instant, back = instant), "the tap hits no feature")
     }
   }
 
@@ -509,7 +571,7 @@ class MapClickDispatcherTest {
         MapInteractions {
           features {
             layers("missing") {
-              onClick(handler)
+              onClick(handler = handler)
               onDoubleClick(handler)
               onLongClick(handler)
             }
@@ -560,7 +622,7 @@ class MapClickDispatcherTest {
             emptyList(),
             listOf(
               fixture.nodeWith("front") {
-                onClick(layerHandler)
+                onClick(handler = layerHandler)
                 onDoubleClick(layerHandler)
                 onLongClick(layerHandler)
               },
@@ -577,7 +639,7 @@ class MapClickDispatcherTest {
             onUnhandledLongClick(unhandled)
             features {
               layers("front") {
-                onClick(rowHandler)
+                onClick(handler = rowHandler)
                 onDoubleClick(rowHandler)
                 onLongClick(rowHandler)
               }
@@ -599,6 +661,7 @@ class MapClickDispatcherTest {
     val target = FakeClickTarget(layerIds)
     var presented = true
     val gestures = mutableStateOf(MapInteractions.None)
+    val gestureOptions = mutableStateOf(GestureOptions.Standard)
 
     fun configure(options: MapInteractions) {
       gestures.value = options
@@ -610,6 +673,7 @@ class MapClickDispatcherTest {
         { target.takeIf { presented } },
         mutableStateOf<State<StyleSnapshot?>>(revision),
         gestures,
+        gestureOptions,
       )
     val sample =
       GesturePointerSample(
@@ -622,7 +686,7 @@ class MapClickDispatcherTest {
       )
     val event = sample.toClickEvent()
 
-    fun node(id: String, handler: FeatureClickHandler) = nodeWith(id) { onClick(handler) }
+    fun node(id: String, handler: FeatureClickHandler) = nodeWith(id) { onClick(handler = handler) }
 
     fun nodeWith(id: String, block: FeatureInteractionsBuilder.() -> Unit) =
       StyleSnapshot.Layer(

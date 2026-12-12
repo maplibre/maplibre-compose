@@ -15,6 +15,7 @@ import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.MapInteractionDsl
 import org.maplibre.compose.layer.Layer
@@ -51,15 +52,26 @@ public class LocationPuckInteractionsBuilder internal constructor() {
     }
 
   private var click: ClickHandler? = null
+  private var clickTiming = ClickTiming.Instant
   private var doubleClick: ClickHandler? = null
   private var longClick: ClickHandler? = null
 
-  /** Responds to a click or tap on the puck or arrow. Null removes the handler. */
-  public fun onClick(handler: ClickHandler?) {
+  /**
+   * Responds to a click or tap on the puck or arrow. Null removes the handler.
+   *
+   * @param timing whether the handler runs when the pointer lifts, or waits to learn that the tap
+   *   is not the first tap of a double tap or quick zoom. A puck with an [onDoubleClick] handler
+   *   always waits.
+   */
+  public fun onClick(timing: ClickTiming = ClickTiming.Instant, handler: ClickHandler?) {
     click = handler
+    clickTiming = timing
   }
 
-  /** Responds to a double click or double tap on the puck or arrow. Null removes the handler. */
+  /**
+   * Responds to a double click or double tap on the puck or arrow. Null removes the handler. While
+   * the puck has this handler, its [onClick] handler waits like [ClickTiming.Deferred].
+   */
   public fun onDoubleClick(handler: ClickHandler?) {
     doubleClick = handler
   }
@@ -78,6 +90,7 @@ public class LocationPuckInteractionsBuilder internal constructor() {
       onClick = click?.asFeatureClickHandler(),
       onDoubleClick = doubleClick?.asFeatureClickHandler(),
       onLongClick = longClick?.asFeatureClickHandler(),
+      clickTiming = clickTiming,
     )
 }
 

@@ -29,6 +29,7 @@ import org.maplibre.compose.expression.value.StringValue
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.FeatureHit
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.FeatureClickDispatcher
 import org.maplibre.compose.interaction.internal.TapFamily
@@ -270,6 +271,7 @@ class MapQueryTest {
           { it.state.captureClickTarget(loadedStyle) },
           mutableStateOf<State<StyleSnapshot?>>(mutableStateOf(null)),
           mutableStateOf(interactions),
+          mutableStateOf(GestureOptions.Standard),
         )
       val event = ClickEvent(10, Center, Position(0.0, 0.0), emptySet())
 

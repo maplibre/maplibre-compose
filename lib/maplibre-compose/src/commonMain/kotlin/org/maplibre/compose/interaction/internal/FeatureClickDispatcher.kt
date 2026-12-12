@@ -10,11 +10,13 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.FeatureClickEvent
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.FeatureHit
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.internal.FeatureQuery
 import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.style.internal.StyleSnapshot
+import org.maplibre.nativeffi.PointerKind
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.Geometry
 
@@ -48,82 +50,128 @@ internal class FeatureClickDispatcher(
   private val captureTarget: () -> MapClickTarget?,
   private val desiredRevision: State<State<StyleSnapshot?>>,
   private val interactions: State<MapInteractions>,
+  private val gestureOptions: State<GestureOptions>,
 ) {
   fun capture(family: TapFamily): ClickPath? {
     val target = captureTarget() ?: return null
-    // Map rows come first so that, among rows with the same topmost layer, they run before the
-    // layer's own row.
-    val rows =
-      mapRows().mapNotNull { (key, row) ->
-        if (row.interactions.handler(family) == null) null
-        else Row(row.layerIds, row.interactions.hitPadding) { mapRows()[key]?.interactions }
-      } +
-        desiredRevision.value.value?.layers.orEmpty().mapNotNull { node ->
-          if (node.interactions.handler(family) == null) null
-          else
-            Row(setOf(node.definition.id), node.interactions.hitPadding) {
-              desiredRevision.value.value
-                ?.layers
-                ?.firstOrNull {
-                  it.definition.id == node.definition.id && it.registration === node.registration
-                }
-                ?.interactions
-            }
-        }
+    val rows = rows(family)
 
     // The same click must not query a replacement map or style.
     fun valid(): Boolean = target.isCurrent
 
     return ClickPath(::valid) { event ->
       if (!valid()) return@ClickPath ClickResult.Consume
-      // The published handles carry the engine's layer order, including base-style layers, so a tap
-      // makes no engine call. They appear one owner read after the style loads; a tap in that
-      // window waits for them rather than reading the unpublished set as an empty layer stack. A
-      // presentation that ends first drops the tap.
-      val frontFirst =
-        if (rows.isEmpty()) emptyList()
-        else {
-          val order = target.layerOrder()
-          if (!valid()) return@ClickPath ClickResult.Consume
-          order.asReversed()
-        }
-      val stackIndex = frontFirst.withIndex().associate { (index, id) -> id to index }
-      // Each row runs at the position of its topmost layer; the stable sort keeps declaration
-      // order for ties.
-      val targets =
-        rows
-          .mapNotNull { row ->
-            val ids = row.layerIds.filter { it in stackIndex }.sortedBy { stackIndex[it] }
-            if (ids.isEmpty() || row.current()?.handler(family) == null) null else row to ids
-          }
-          .sortedBy { (_, ids) -> stackIndex.getValue(ids.first()) }
-      if (targets.isEmpty()) return@ClickPath unhandled(family, event)
-
-      // Only rows with a handler for this click are queried, all in one engine visit. Repeated rows
-      // with growing padding query the same layer more than once.
-      val hits =
-        target.queryRenderedFeaturesByLayer(
-          event.screenOffset,
-          targets.flatMapTo(mutableSetOf()) { (row, ids) ->
-            ids.map { FeatureQuery(it, row.hitPadding) }
-          },
-        )
-
-      for ((row, ids) in targets) {
+      val hitRows = target.hitRows(rows, family, event) ?: return@ClickPath ClickResult.Consume
+      for ((row, hits) in hitRows) {
         // A query suspends, and a handler can change the map: check again before entering app code.
         if (!valid()) return@ClickPath ClickResult.Consume
         val handler = row.current()?.handler(family) ?: continue
-        val rowHits = ids.flatMap { id ->
-          hits[FeatureQuery(id, row.hitPadding)].orEmpty().map { FeatureHit(id, it) }
-        }
-        if (rowHits.isEmpty()) continue
-        if (handler.onClick(FeatureClickEvent(event, rowHits)).consumed) {
+        if (handler.onClick(FeatureClickEvent(event, hits)).consumed) {
           return@ClickPath ClickResult.Consume
         }
       }
       if (!valid()) return@ClickPath ClickResult.Consume
 
       unhandled(family, event)
+    }
+  }
+
+  /**
+   * Whether a tap at [event] is a click at once, with no wait for a second tap: when a second tap
+   * could neither zoom the map nor reach a double-click handler, or when the frontmost row with
+   * features at the tap [clicks instantly][FeatureInteractions.clicksInstantly].
+   */
+  suspend fun isInstantClick(event: ClickEvent): Boolean {
+    if (!secondTapZooms(event) && !hasDoubleClickHandler()) return true
+    val target = captureTarget() ?: return false
+    val hitRows = target.hitRows(rows(TapFamily.Tap), TapFamily.Tap, event) ?: return false
+    if (!target.isCurrent) return false
+    val front = hitRows.firstNotNullOfOrNull { (row, _) ->
+      row.current()?.takeIf { it.onClick != null }
+    }
+    return front?.clicksInstantly == true
+  }
+
+  /** Whether a second tap after the tap at [event] makes a double-tap zoom or a quick zoom. */
+  private fun secondTapZooms(event: ClickEvent): Boolean {
+    val gestures = gestureOptions.value
+    // Only a touch quick zooms.
+    val quickZooms =
+      gestures.quickZoom.enabled && event.pointerTypes.any { it.toKind() == PointerKind.TOUCH }
+    return gestures.zoom.enabled && (gestures.doubleTap.enabled || quickZooms)
+  }
+
+  private fun hasDoubleClickHandler(): Boolean {
+    val callbacks = interactions.value.callbacks
+    return callbacks.doubleClick != null ||
+      callbacks.unhandledDoubleClick != null ||
+      callbacks.features.any { it.interactions.onDoubleClick != null } ||
+      desiredRevision.value.value?.layers.orEmpty().any { it.interactions.onDoubleClick != null }
+  }
+
+  /** The rows with a handler for [family], each reading its latest handlers. */
+  private fun rows(family: TapFamily): List<Row> =
+    // Map rows come first so that, among rows with the same topmost layer, they run before the
+    // layer's own row.
+    mapRows().mapNotNull { (key, row) ->
+      if (row.interactions.handler(family) == null) null
+      else Row(row.layerIds, row.interactions.hitPadding) { mapRows()[key]?.interactions }
+    } +
+      desiredRevision.value.value?.layers.orEmpty().mapNotNull { node ->
+        if (node.interactions.handler(family) == null) null
+        else
+          Row(setOf(node.definition.id), node.interactions.hitPadding) {
+            desiredRevision.value.value
+              ?.layers
+              ?.firstOrNull {
+                it.definition.id == node.definition.id && it.registration === node.registration
+              }
+              ?.interactions
+          }
+      }
+
+  /**
+   * The rows of [rows] that have features at [event], front first, each with its hits. Null once
+   * this map is no longer current.
+   */
+  private suspend fun MapClickTarget.hitRows(
+    rows: List<Row>,
+    family: TapFamily,
+    event: ClickEvent,
+  ): List<Pair<Row, List<FeatureHit>>>? {
+    if (rows.isEmpty()) return emptyList()
+    // The published handles carry the engine's layer order, including base-style layers, so a tap
+    // makes no engine call. They appear one owner read after the style loads; a tap in that
+    // window waits for them rather than reading the unpublished set as an empty layer stack. A
+    // presentation that ends first drops the tap.
+    val order = layerOrder()
+    if (!isCurrent) return null
+    val stackIndex = order.asReversed().withIndex().associate { (index, id) -> id to index }
+    // Each row runs at the position of its topmost layer; the stable sort keeps declaration
+    // order for ties.
+    val targets =
+      rows
+        .mapNotNull { row ->
+          val ids = row.layerIds.filter { it in stackIndex }.sortedBy { stackIndex[it] }
+          if (ids.isEmpty() || row.current()?.handler(family) == null) null else row to ids
+        }
+        .sortedBy { (_, ids) -> stackIndex.getValue(ids.first()) }
+    if (targets.isEmpty()) return emptyList()
+
+    // Only rows with a handler for this click are queried, all in one engine visit. Repeated rows
+    // with growing padding query the same layer more than once.
+    val hits =
+      queryRenderedFeaturesByLayer(
+        event.screenOffset,
+        targets.flatMapTo(mutableSetOf()) { (row, ids) ->
+          ids.map { FeatureQuery(it, row.hitPadding) }
+        },
+      )
+    return targets.mapNotNull { (row, ids) ->
+      val rowHits = ids.flatMap { id ->
+        hits[FeatureQuery(id, row.hitPadding)].orEmpty().map { FeatureHit(id, it) }
+      }
+      if (rowHits.isEmpty()) null else row to rowHits
     }
   }
 

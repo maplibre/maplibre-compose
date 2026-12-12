@@ -32,7 +32,10 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.internal.CameraInputToken
+import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.HapticNotchTrigger
 import org.maplibre.compose.interaction.PointerButton
@@ -70,6 +73,7 @@ internal class EngineGestureInput(
   private val boxZoom: BoxZoomPreview,
   private val options: () -> InputConfiguration,
   captureClickPath: (TapFamily) -> ClickPath?,
+  private val isInstantClick: suspend (ClickEvent) -> Boolean,
   private val onHaptic: (HapticFeedbackType) -> Unit,
 ) {
   private val taps = TapDispatcher(scope, captureClickPath) { options().callbacks }
@@ -153,11 +157,20 @@ internal class EngineGestureInput(
       when (event) {
         is GestureEvent.Tap ->
           downs[event.value.id]?.let { down ->
+            val id = event.value.id
             val sample = down.at(event.value.position)
-            unconfirmedTaps[event.value.id] = sample
+            unconfirmedTaps[id] = sample
             // Secondary clicks never pair into a double tap; confirm them immediately.
             if (PointerButton.Secondary in sample.buttons) {
-              handle(GestureInput.ConfirmTap(GestureConfirmTap(event.value.id)), time())
+              handle(GestureInput.ConfirmTap(GestureConfirmTap(id)), time())
+            } else {
+              // An instant click doesn't wait for a second tap. The answer can take a feature
+              // query; the recognizer ignores a confirmation that comes after the second press.
+              scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                if (isInstantClick(sample.toClickEvent()) && id in unconfirmedTaps) {
+                  handle(GestureInput.ConfirmTap(GestureConfirmTap(id)), time())
+                }
+              }
             }
           }
         is GestureEvent.SingleTap ->
@@ -651,7 +664,7 @@ private const val KeyPanStep = 100.0
 private const val KeyBearingStep = 15.0
 private const val KeyPitchStep = 10.0
 
-private fun PointerType.toKind(): PointerKind =
+internal fun PointerType.toKind(): PointerKind =
   when (this) {
     PointerType.Mouse -> PointerKind.MOUSE
     PointerType.Stylus,
