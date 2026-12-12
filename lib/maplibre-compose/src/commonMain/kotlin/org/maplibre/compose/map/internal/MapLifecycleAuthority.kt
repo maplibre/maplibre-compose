@@ -29,6 +29,9 @@ internal class MapLifecycleAuthority(
   private val mainDispatcher: CoroutineDispatcher,
   private val mainThread: MainThreadGuard,
 ) {
+  internal val attachments: MapAttachmentAuthority
+    get() = owner.attachmentAuthority
+
   internal val gestureCamera: CameraInputAuthority
     get() = owner.gestureAuthority
 
@@ -52,7 +55,7 @@ internal class MapLifecycleAuthority(
     if (!closeRequested.compareAndSet(expectedValue = false, newValue = true)) return
     postToMain {
       attachment = null
-      owner.attachmentAuthority.commitClosed()
+      attachments.commitClosed()
       val map = session
       map?.close()
       val pending = releases.toList()
@@ -135,15 +138,14 @@ internal class MapLifecycleAuthority(
     if (owner.currentMapAttachment?.session === session) return
     if (!selectSessionForPresentation(session)) return
     try {
-      owner.attachmentAuthority.configurePresentationSession(session)
+      attachments.configurePresentationSession(session)
     } catch (error: CancellationException) {
       throw error
     } catch (error: Exception) {
       owner.styleAuthority.markStyleFailed(session, error.message)
     }
     if (isClosed || attachment !== current || current.releasing) return
-    owner.attachmentAuthority.commitPresentation(token, session)
-    owner.attachmentAuthority.seedPresentationViewport(token, session)
+    attachments.commitPresentation(token, session)
   }
 
   fun releasePresentation(token: MapPresentationToken, session: MapSession?) {
@@ -152,7 +154,7 @@ internal class MapLifecycleAuthority(
     if (current.token != token || current.releasing) return
     if (session != null && current.session !== session) return
     current.releasing = true
-    owner.attachmentAuthority.clearPresentation()
+    attachments.clearPresentation()
     val map = current.session
     if (map == null) {
       attachment = null
@@ -166,12 +168,6 @@ internal class MapLifecycleAuthority(
       if (result.isSuccess) releases.remove(completion)
       completion.complete(result)
     }
-  }
-
-  fun seedCurrentPresentationViewport(session: MapSession) = postToMain {
-    val token =
-      attachment?.takeIf { it.session === session && !it.releasing }?.token ?: return@postToMain
-    owner.attachmentAuthority.seedPresentationViewport(token, session)
   }
 
   fun acceptsSession(candidate: MapSession): Boolean = !isClosed && session === candidate

@@ -352,10 +352,6 @@ class LinuxOpenGlInteropTest {
         override fun onGestureActive(map: MapSession, active: Boolean) {}
 
         override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) {}
-
-        override fun onViewportChanged(map: MapSession) {}
-
-        override fun onCameraMotionChanged(map: MapSession) {}
       }
 
     private val runtime =

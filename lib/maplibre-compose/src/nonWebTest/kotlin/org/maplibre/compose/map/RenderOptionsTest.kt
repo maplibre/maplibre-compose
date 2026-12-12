@@ -18,7 +18,7 @@ class RenderOptionsTest {
   fun camera_projection_reaches_the_map_and_returns_to_perspective() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
-      val movedBefore = fixture.events.count { it == "viewportChanged" }
+      val before = fixture.state.awaitViewport().visibleRegion
       fixture.session.setRenderSettings(
         RenderOptions { cameraProjection = CameraProjection.Oblique() },
       )
@@ -29,10 +29,8 @@ class RenderOptionsTest {
         )
       assertEquals(0.0, defaultOblique.value.heightOffset.x)
       assertEquals(-1.0, defaultOblique.value.heightOffset.y)
-      fixture.awaitUntil(
-        "a projection change to report viewportChanged so overlays re-read the projection",
-      ) {
-        fixture.events.count { it == "viewportChanged" } > movedBefore
+      fixture.awaitUntil("the viewport to reflect the oblique projection") {
+        fixture.state.viewport?.visibleRegion != before
       }
 
       fixture.session.setRenderSettings(

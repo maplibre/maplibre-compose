@@ -123,10 +123,7 @@ internal fun <T> mapPresentation(
       }
       val callbacks =
         remember(attachment, mapAttachment) {
-          MapStateCallbacks(state) { map, style ->
-            rememberedStyle = style
-            state.attachmentAuthority.synchronizeCamera(map)
-          }
+          MapStateCallbacks(state) { rememberedStyle = it }
         }
       val applyOptions: (MapSession) -> Unit = { session ->
         session.setViewportInsets(options.viewportInsets)

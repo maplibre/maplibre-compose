@@ -138,6 +138,36 @@ class MapViewportTest {
   }
 
   @Test
+  fun a_later_event_for_the_same_snapshot_keeps_a_new_camera_request() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitSettled()
+      fixture.renderingPaused = true
+      val state = fixture.state
+      val next = CameraPosition(zoom = 7.0)
+      var requested = false
+      var atEnd: CameraPosition? = null
+      val collector =
+        launch(Dispatchers.Unconfined) {
+          state.events.collect { event ->
+            if (!requested && event is MapEvent.CameraMoveStarted) {
+              requested = true
+              state.setCameraPosition(next)
+            }
+            if (event is MapEvent.CameraMoveEnded && atEnd == null) atEnd = state.cameraPosition
+          }
+        }
+
+      state.setCameraPosition(CameraPosition(zoom = 4.0))
+      fixture.awaitUntil("the second camera to apply without rendering", timeout = 3.seconds) {
+        state.viewport?.cameraPosition?.zoom == next.zoom
+      }
+      collector.cancel()
+      assertEquals(next, atEnd)
+    }
+  }
+
+  @Test
   fun camera_events_describe_the_snapshot_camera() = runMapTest {
     if (systemAnimatorDurationScale() == 0f) skipMapTest("System animations are disabled")
     BridgeMapFixture.create().use { fixture ->

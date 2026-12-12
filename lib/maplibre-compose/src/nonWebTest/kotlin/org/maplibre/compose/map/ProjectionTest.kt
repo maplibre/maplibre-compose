@@ -157,19 +157,13 @@ class ProjectionTest {
           projected.isNear(ScreenCenter)
       }
 
-      val movedBefore = fixture.events.count { it == "viewportChanged" }
       fixture.extent = WideExtent
       fixture.awaitUntil("the viewport to report the resized map") {
-        fixture.session.getViewport()?.size == DpSize(640.dp, 512.dp)
+        fixture.state.viewport?.size == DpSize(640.dp, 512.dp)
       }
       fixture.awaitUntil("the camera target to land on the resized screen center") {
         fixture.session.screenLocationFromPosition(StartCamera.center).isNear(WideScreenCenter)
       }
-
-      assertTrue(
-        fixture.events.count { it == "viewportChanged" } > movedBefore,
-        "a resize should report viewportChanged so Compose overlays re-read the projection",
-      )
     }
   }
 
