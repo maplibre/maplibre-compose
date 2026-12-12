@@ -57,7 +57,7 @@ internal class FallbackMapHost(
   @Volatile private var preferredPresented = false
 
   /** Why [preferred] was replaced, until the fallback has a frame to show for it. */
-  private var unannounced: BridgeUnavailableException? = null
+  @Volatile private var unannounced: BridgeUnavailableException? = null
 
   /** Whether the fallback has replaced [preferred]. */
   val fellBack: Boolean

@@ -220,6 +220,32 @@ class LinuxOpenGlInteropTest {
     }
 
   @Test
+  fun `a host has a presentable frame only once Compose has imported one`() =
+    onLinux("the Linux OpenGL bridge exists only on Linux") {
+      runMapTest {
+        EglTestContext.create().use { egl ->
+          val host = LinuxOpenGlMapHost(EglPresentationHost(egl).host, testProducer())
+          try {
+            assertFalse(host.hasPresentableFrame)
+            egl.withCurrent {
+              host.releaseFrame(
+                assertIs<MapFrameAcquisition.Acquired>(host.acquireFrame(FirstExtent)).frame,
+              )
+            }
+            // A frame that was acquired and never rendered has brought Compose nothing.
+            assertFalse(host.hasPresentableFrame)
+
+            InteropMap(host).use { map -> map.renderStyle(egl, FirstStyle, FirstExtent) }
+
+            assertTrue(host.hasPresentableFrame)
+          } finally {
+            host.close()
+          }
+        }
+      }
+    }
+
+  @Test
   fun `a resize can still present the last completed generation`() =
     onLinux("the Linux OpenGL bridge this resizes exists only on Linux") {
       runMapTest {

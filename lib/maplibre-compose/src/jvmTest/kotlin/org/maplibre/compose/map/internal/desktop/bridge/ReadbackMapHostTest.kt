@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.jetbrains.skia.Surface
 import org.jetbrains.skiko.OS
@@ -187,6 +188,12 @@ class ReadbackMapHostTest {
           }
 
           val copied = checkNotNull(driver.copiedSize)
+          assertNotEquals(
+            1001 to 601,
+            copied,
+            "MapLibre rendered the size it was asked for, so this no longer shows a frame drawn at " +
+              "the size of its pixels. Ask for a size it rounds.",
+          )
           val drawn = checkNotNull(driver.presentedExtent)
           // The surface draws a frame at the size it reports, so any other size resamples it.
           assertEquals(copied, drawn.physicalWidth to drawn.physicalHeight)

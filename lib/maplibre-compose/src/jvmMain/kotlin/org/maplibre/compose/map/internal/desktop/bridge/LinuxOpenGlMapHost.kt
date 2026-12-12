@@ -49,6 +49,9 @@ import org.maplibre.nativeffi.RenderBackend
 
 private const val VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR = 1000074002
 
+// What the OpenGL-producer host shares: an image it allocates itself, with its own Vulkan device.
+private const val SharedImage = "the map's shared Vulkan image"
+
 /**
  * Shares Linux external memory between a Vulkan or EGL map producer and Compose OpenGL.
  *
@@ -317,6 +320,8 @@ private class LinuxOpenGlBorrowedMapHost(presentationHost: OpenGlPresentationHos
           memorySize = newExported.memorySize,
           dedicated = true,
           extent = extent,
+          importer = "MapLibre's OpenGL context",
+          image = SharedImage,
         )
       }
       val newImported =
@@ -325,6 +330,7 @@ private class LinuxOpenGlBorrowedMapHost(presentationHost: OpenGlPresentationHos
           memorySize = newExported.memorySize,
           dedicated = true,
           extent = extent,
+          image = SharedImage,
         )
       return LinuxSharedTexture(extent, newExported, newImported, producerImport)
     } catch (error: RuntimeException) {
@@ -495,6 +501,8 @@ private constructor(
   private val memorySize: Long,
   private val dedicated: Boolean,
   private val extent: MapExtent,
+  private val importer: String,
+  private val image: String,
 ) : AutoCloseable {
   private val texture = ExternalMemoryGlTexture()
 
@@ -511,14 +519,12 @@ private constructor(
       val capabilities = ensureCapabilities()
       if (!capabilities.GL_EXT_memory_object) {
         throw BridgeUnavailableException(
-          "Compose's OpenGL context does not expose GL_EXT_memory_object, which is required to " +
-            "import MapLibre's Vulkan image",
+          "$importer does not expose GL_EXT_memory_object, which is required to import $image",
         )
       }
       if (!capabilities.GL_EXT_memory_object_fd) {
         throw BridgeUnavailableException(
-          "Compose's OpenGL context does not expose GL_EXT_memory_object_fd, which is required " +
-            "to import MapLibre's Vulkan image",
+          "$importer does not expose GL_EXT_memory_object_fd, which is required to import $image",
         )
       }
       texture.import(extent, dedicated = dedicated) { memoryObject ->
@@ -526,7 +532,7 @@ private constructor(
         val importError = glGetError()
         if (importError != GL_NO_ERROR) {
           throw BridgeUnavailableException(
-            "Compose's OpenGL context cannot import MapLibre's Vulkan memory: " +
+            "$importer cannot import $image: " +
               "glImportMemoryFdEXT failed with GL error 0x${importError.toString(16)}",
           )
         }
@@ -551,14 +557,21 @@ private constructor(
   fun abandon() = texture.abandon()
 
   companion object {
-    /** Imports [fd], which this takes ownership of even when the import fails. */
+    /**
+     * Imports [fd], which this takes ownership of even when the import fails. A failure names
+     * [importer], the current context, and [image], what the memory holds.
+     */
     fun create(
       fd: Int,
       memorySize: Long,
       dedicated: Boolean = true,
       extent: MapExtent,
+      importer: String = "Compose's OpenGL context",
+      image: String = "MapLibre's Vulkan image",
     ): LinuxOpenGlImportedTexture =
-      LinuxOpenGlImportedTexture(fd, memorySize, dedicated, extent).apply { create() }
+      LinuxOpenGlImportedTexture(fd, memorySize, dedicated, extent, importer, image).apply {
+        create()
+      }
   }
 }
 
