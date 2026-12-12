@@ -32,28 +32,41 @@ renderer. One warning is logged per map when this happens.
 
 **Where a bridge fails.** Since the move to MapLibre Native FFI's exported
 rings, a Linux Vulkan host no longer owns a Vulkan device. It learns that it
-cannot share memory in three places, all within its first frame:
+cannot share memory in these places, all within its first frame:
 
-| Case                                                             | Where it shows                                                                | Typed by                                                               |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Compose draws with another renderer                              | `acquireFrame`, in `SkikoReflection.requireRenderer`                          | us, at the throw                                                       |
-| No Vulkan device on the window's GPU (Linux)                     | attaching the render session: `GpuDeviceHandle.create` fails with `NOT_FOUND` | FFI raises it; `wrapTargetDevice` turns that status into the exception |
-| OpenGL lacks the memory object extensions, or refuses the import | `completeProducerAccess`, importing the first frame                           | us, in `LinuxVulkanExportedMapHost.importFrame`                        |
-| No Vulkan device for the Direct3D 12 resource (Windows)          | `acquireFrame`, in `VulkanDevice.create`                                      | us, at the throw                                                       |
-| No memory type for the Direct3D 12 resource (Windows)            | `acquireFrame`, in `VulkanImage`                                              | us, at the throw                                                       |
+| Case                                                          | Where it shows                                                                | Typed by                                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Compose draws with another renderer                           | `acquireFrame`, in `SkikoReflection.requireRenderer`                          | us, at the throw                                                       |
+| No Vulkan device on the window's GPU (Linux)                  | attaching the render session: `GpuDeviceHandle.create` fails with `NOT_FOUND` | FFI raises it; `wrapTargetDevice` turns that status into the exception |
+| OpenGL lacks the memory object extensions or names no GPU     | `acquireFrame`, choosing MapLibre's device, before FFI is asked for one       | us, in `OpenGlMemoryImport.requireDeviceUuid`                          |
+| OpenGL refuses the memory at `glImportMemoryFdEXT`            | `completeProducerAccess`, importing the first frame                           | us, at the check                                                       |
+| OpenGL takes the memory and makes no texture on it (llvmpipe) | `completeProducerAccess`, importing the first frame                           | us, in `LinuxVulkanExportedMapHost.importFrame`, first import only     |
+| No Vulkan device for the Direct3D 12 resource (Windows)       | `acquireFrame`, in `VulkanDevice.create`                                      | us, at the throw                                                       |
+| No memory type for the Direct3D 12 resource (Windows)         | `acquireFrame`, in `VulkanImage`                                              | us, at the throw                                                       |
 
-Each raises `BridgeUnavailableException`. The Windows host still allocates the
-shared texture and imports it with its own Vulkan device, so its two cases are
-where they were.
+Each raises `BridgeUnavailableException`, which is a recoverable frame failure:
+a host with no fallback retries it as it retries any other. The Windows host
+still allocates the shared texture and imports it with its own Vulkan device, so
+its two cases are where they were.
+
+llvmpipe refuses another driver's memory at `glTexStorageMem2DEXT` with
+`GL_OUT_OF_MEMORY`, which is also what exhausted memory looks like. So that
+error counts as an unavailable bridge only on a host's first import.
 
 **Decision.** `FallbackMapHost` wraps the host that
 `DesktopMapPresentationHostImpl` creates for a Vulkan map. Until that host has
-completed one frame, a `BridgeUnavailableException` from acquiring the frame,
-rendering it, or completing it closes the host and continues with
+brought one frame to Compose, a `BridgeUnavailableException` from acquiring the
+frame, rendering it, or completing it closes the host and continues with
 `ReadbackMapHost`. Any other failure is reported as before, and a host that has
-completed a frame is never replaced. A failure while rendering has to reach the
-surface, which rebuilds its render session and draws the next frame through the
-fallback; the other two are absorbed.
+brought a frame to Compose is never replaced. A host that completes a frame
+while Compose has no context yet has imported nothing, so it is still undecided.
+
+A failure while rendering has to reach the surface, because the render session
+is attached to the replaced host's target. It arrives as
+`MapHostReplacedException`: the surface rebuilds the session without a warning
+and without spending its recovery budget, and draws the next frame through the
+fallback. The other two are absorbed. When the import fails, that frame draws
+nothing and the surface asks for the next one.
 
 **Renderer thread.** The session is offered its surface, and runs work on the
 host's renderer thread, before the first frame. The readback host therefore
@@ -75,9 +88,26 @@ lock. Each frame gets its own image because Skiko records the draw on the event
 thread and, with Direct3D or Metal, replays it later on another one. Compose
 redrawing without a new map frame reuses the image; nothing is copied again.
 
-**Cost.** Each map frame costs FFI's GPU-to-memory copy, one copy of width x
-height x 4 bytes into the Skia image, and on a GPU-backed Compose renderer
-Skia's upload of it. The calling thread waits for the readback.
+A fractional scale factor can make MapLibre's texture a pixel larger than the
+surface asked for (1002 x 602 for 1001 x 601 at 1.5). The frame reports the size
+of the pixels that came back, and the surface draws it at that size, unscaled.
+
+**Cost.** Each map frame of width x height x 4 bytes is copied three times:
+FFI's GPU-to-memory copy, the Kotlin binding's copy of that native buffer into a
+`ByteArray` (`readTexture` returns one), and Skia's copy into the image
+(`Image.makeRaster`). A GPU-backed Compose renderer then uploads it. The calling
+thread waits for the readback.
+
+Measured on a GeForce GTX 1080, medians over about 135 frames each, with and
+without an X display (two runs per size):
+
+| Size        | `readTexture`, both copies | `Image.makeRaster` |
+| ----------- | -------------------------- | ------------------ |
+| 1200 x 800  | 2.6 ms and 3.8 ms          | 0.5 ms             |
+| 1920 x 1080 | 3.2 ms and 3.4 ms          | 0.7 ms and 0.8 ms  |
+
+Skia's draw of the image, and its upload on a GPU renderer, are not in these
+numbers.
 
 ## Limits
 
@@ -90,3 +120,6 @@ Skia's upload of it. The calling thread waits for the readback.
   tell that Compose draws with another renderer, so it falls back only for the
   driver cases.
 - A machine with no usable Vulkan device still gets no map.
+- A Vulkan device that matches the window's GPU and cannot export memory fails
+  the session with FFI's `NATIVE_ERROR`, which says nothing about why. That case
+  gets no fallback.
