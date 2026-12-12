@@ -198,9 +198,10 @@ internal constructor(
     session.queryRenderedFeaturesByLayer(offset, queries)
   }
 
-  internal fun updateViewport(value: Viewport?) {
+  internal fun updateViewport(value: Viewport) {
+    val first = viewportState == null
     viewportState = value
-    owner.viewportPublished(this, value)
+    if (first) owner.viewportReady(this)
   }
 
   /**
