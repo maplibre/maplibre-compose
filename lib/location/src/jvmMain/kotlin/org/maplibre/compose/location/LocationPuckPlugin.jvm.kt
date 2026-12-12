@@ -129,6 +129,20 @@ internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
     }
   try {
     Files.write(temporary, bytes)
+    // Verify the staged temporary file's security and digest before publishing it atomically so
+    // concurrent first-launch workers do not race against each other's post-move verification.
+    check(
+      isVerifiedCachedFile(
+        path = temporary,
+        expectedSize = bytes.size.toLong(),
+        expectedDigest = expectedDigest,
+        posixUid = posixUid,
+        isPosix = isPosix,
+        windowsOwnerSid = windowsOwnerSid,
+      ),
+    ) {
+      "Staged location puck library failed verification at '${temporary.toAbsolutePath()}'."
+    }
     moveIntoCache(
       temporary = temporary,
       destination = destination,
@@ -144,20 +158,6 @@ internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
     } catch (_: Throwable) {}
   }
 
-  val verified =
-    (1..3).any {
-      isVerifiedCachedFile(
-        path = destination,
-        expectedSize = bytes.size.toLong(),
-        expectedDigest = expectedDigest,
-        posixUid = posixUid,
-        isPosix = isPosix,
-        windowsOwnerSid = windowsOwnerSid,
-      )
-    }
-  check(verified) {
-    "Extracted location puck library failed verification at '${destination.toAbsolutePath()}'."
-  }
   return destination.toAbsolutePath().toString()
 }
 
@@ -223,7 +223,7 @@ private fun isVerifiedCachedFile(
         val perms = Files.getPosixFilePermissions(path, LinkOption.NOFOLLOW_LINKS)
         uid == requireNotNull(posixUid) &&
           perms.none { it in NonOwnerPosixPermissions } &&
-          PosixSecurity.hasNoExtendedAllowAcl(path)
+          PosixSecurity.hasNoExtendedAllowAcl(path, isDirectory = false)
       } else {
         val ownerSid = requireNotNull(windowsOwnerSid)
         val sddl = WindowsSecurity.readOwnerAndDaclSddl(path)
@@ -415,7 +415,7 @@ internal fun verifyTrustedPosixAnchorChain(
       "Ancestor directory '$current' is replaceable by another user " +
         "(uid=$uid, mode=0${(mode and 0xFFF).toString(8)})."
     }
-    check(PosixSecurity.hasNoExtendedAllowAcl(current)) {
+    check(PosixSecurity.hasNoExtendedAllowAcl(current, isDirectory = true)) {
       "Ancestor directory '$current' has an extended allow ACL that can override mode/sticky checks."
     }
     current = current.parent
@@ -554,7 +554,7 @@ private fun verifyPrivateDirectory(
       "Extraction directory '$dir' has permissions '${PosixFilePermissions.toString(perms)}', " +
         "expected 'rwx------'."
     }
-    check(PosixSecurity.hasNoExtendedAllowAcl(dir)) {
+    check(PosixSecurity.hasNoExtendedAllowAcl(dir, isDirectory = true)) {
       "Extraction directory '$dir' has an extended allow ACL."
     }
   } else {
