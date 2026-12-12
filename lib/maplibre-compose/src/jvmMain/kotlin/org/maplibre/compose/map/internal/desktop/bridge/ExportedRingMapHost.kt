@@ -130,7 +130,6 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
     val acquired = frame.acquiredFrame
     frame.acquiredFrame = null
     val release = frame.releaseAfterReads
-    frame.releaseAfterReads = null
 
     val imported =
       if (acquired != null) {
@@ -168,13 +167,22 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
               if (existing != null) releaseSlot(existing.texture)
             }
           }
-          if (release != null) frameCompletion.holdFrame(release)
+          if (release != null) {
+            frame.releaseAfterReads = null
+            frameCompletion.holdFrame(release)
+          }
         } != null
       } else {
-        presentationHost.onGpuThread { if (release != null) frameCompletion.holdFrame(release) }
+        presentationHost.onGpuThread {
+          if (release != null) {
+            frame.releaseAfterReads = null
+            frameCompletion.holdFrame(release)
+          }
+        }
         true
       }
     if (!imported && release != null) {
+      frame.releaseAfterReads = null
       presentationHost.onGpuThread { release(false) }
     }
   }
