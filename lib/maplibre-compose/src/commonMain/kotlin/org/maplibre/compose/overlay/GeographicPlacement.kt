@@ -196,6 +196,9 @@ public fun GeographicLayout(
               height == 0
           )
             return false
+          if (data.alignment != null && mapState.overlayIsPositionOccluded(data.position)) {
+            return false
+          }
           val screen = mapState.overlayScreenLocationFromPosition(data.position) ?: return false
           val target = local.localPositionOf(map, Offset(screen.x.toPx(), screen.y.toPx()))
           val topLeft =

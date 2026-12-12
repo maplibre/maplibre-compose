@@ -455,7 +455,7 @@ class MapCompositionTest {
         minZoom = 2.0
         maxZoom = 18.0
         minPitch = 3.0
-        maxPitch = 45.0
+        maxPitch = org.maplibre.compose.camera.PitchLimit.Fixed(45.0)
       }
 
       constraints = updated

@@ -2,6 +2,7 @@ package org.maplibre.compose.map
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -20,19 +21,27 @@ import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.VisibleRegion
+import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.toPosition
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.Projection
 import org.maplibre.compose.style.internal.systemAnimatorDurationScale
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.skipMapTest
+import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapOptions
+import org.maplibre.nativeffi.ObliqueProjection
 import org.maplibre.nativeffi.ScreenPoint
+import org.maplibre.nativeffi.ViewLocationInfoField
 import org.maplibre.spatialk.geojson.Position
+import org.maplibre.spatialk.units.Bearing
+import org.maplibre.spatialk.units.extensions.degrees
 
 class MapViewportTest {
   @Test
@@ -68,10 +77,14 @@ class MapViewportTest {
       val expected =
         assertNotNull(
           session.readMap { map ->
-            map.projectionCreate(map.getSnapshot().view).use { projection ->
+            map.viewConverterCreate(map.getSnapshot().view).use { converter ->
               val lon = viewport.cameraPosition.center.longitude
               listOf(viewport.cameraPosition.center.latitude, -90.0, 90.0).map { lat ->
-                projection.getMetersPerPixel(LatLng(lat, lon))
+                assertNotNull(
+                  converter
+                    .getLocationInfo(LatLng(lat, lon), ViewLocationInfoField.METERS_PER_PIXEL)
+                    .metersPerPixel,
+                )
               }
             }
           },
@@ -220,7 +233,12 @@ class MapViewportTest {
       // A projection mode change moves the viewport's corners without a camera event.
       state
         .withMapHandle {
-          map.setOptions(MapOptions(axonometric = true, xSkew = 0.5, ySkew = 0.5))
+          map.setOptions(
+            MapOptions(
+              cameraProjection =
+                FfiCameraProjection.Oblique(ObliqueProjection(ScreenPoint(0.5, -0.5))),
+            ),
+          )
         }
         .await()
       val engineRegion = fixture.session.readMap { map -> map.visibleRegion() }
@@ -233,13 +251,53 @@ class MapViewportTest {
     }
   }
 
+  @Test
+  fun viewport_reports_north_direction_bearing_for_heading_and_globe_occlusion() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyle(BaseStyle.Empty)
+      val rotated = CameraPosition(center = Position(0.0, 0.0), zoom = 6.0, bearing = 30.0)
+      fixture.session.setCameraPosition(rotated)
+      fixture.awaitUntil("the rotated viewport") {
+        val bearing = fixture.session.getViewport()?.cameraPosition?.bearing
+        bearing != null && abs(bearing - 30.0) < 0.01
+      }
+
+      val mercatorViewport = assertNotNull(fixture.session.getViewport())
+      val north = mercatorViewport.northDirection as? NorthDirection.Angle
+      assertNotNull(north)
+      assertEquals(-30.0, north.angleDegrees, 0.01)
+      val northAtCenter = mercatorViewport.northDirectionAt(rotated.center) as? NorthDirection.Angle
+      assertNotNull(northAtCenter)
+      assertEquals(-30.0, northAtCenter.angleDegrees, 0.01)
+      assertEquals(0.0, assertNotNull(mercatorViewport.bearingForHeading(Bearing.North)), 0.01)
+      assertEquals(
+        90.0,
+        assertNotNull(mercatorViewport.bearingForHeading(Bearing.North + 90.degrees)),
+        0.01,
+      )
+      assertFalse(mercatorViewport.isPositionOccluded(Position(180.0, 0.0)))
+      assertEquals(null, mercatorViewport.terrainElevation(rotated.center))
+
+      fixture.style?.setProjection(Projection(ProjectionType.VerticalPerspective).toJson())
+      fixture.session.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 1.0))
+      fixture.awaitUntil("the globe viewport") {
+        val vp = fixture.session.getViewport()
+        vp != null && vp.cameraPosition.zoom == 1.0 && vp.isPositionOccluded(Position(180.0, 0.0))
+      }
+      val globeViewport = assertNotNull(fixture.session.getViewport())
+      assertFalse(globeViewport.isPositionOccluded(Position(0.0, 0.0)))
+      assertTrue(globeViewport.isPositionOccluded(Position(180.0, 0.0)))
+    }
+  }
+
   private suspend fun MapHandle.visibleRegion(): VisibleRegion {
     val extent = size()
     val width = extent.width.toDouble()
     val height = extent.height.toDouble()
     val corners =
-      projectionCreate(getSnapshot().view).use { projection ->
-        projection
+      viewConverterCreate(getSnapshot().view).use { converter ->
+        converter
           .latLngsForPixels(
             listOf(
               ScreenPoint(0.0, 0.0),

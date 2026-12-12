@@ -75,6 +75,7 @@ internal class WebPresentationController(
     var deviceKey: Any? = null
     var demandPending: Boolean = false
     var redrawRequested: Boolean = false
+    var forceRedraw: Boolean = false
     var releaseRequested: Boolean = false
     var serviceQueued: Boolean = false
     var servicing: Boolean = false
@@ -159,6 +160,7 @@ internal class WebPresentationController(
       ready = false
       demandPending = false
       redrawRequested = false
+      forceRedraw = false
       val done = CompletableDeferred<Unit>()
       pendingClose = done
       if (onClosed != null) done.invokeOnCompletion { onClosed() }
@@ -238,9 +240,10 @@ internal class WebPresentationController(
   /** Browser hosts keep their target until they lose their surface, so none calls this. */
   override fun releaseTarget(session: MapHostSession) = Unit
 
-  override fun requestRender() {
+  override fun requestRender(force: Boolean) {
     val current = attachment ?: return
     current.redrawRequested = true
+    if (force) current.forceRedraw = true
     if (
       !current.rendering &&
         current.phase == Phase.Ready &&
@@ -464,6 +467,7 @@ internal class WebPresentationController(
         resizeCount++
         onAttached()
         current.redrawRequested = false
+        current.forceRedraw = false
         current.demandPending = true
         demandFrame(map, FrameDemand(flags = FrameDemandFlag.FORCE)) {
           current.demandPending = false
@@ -552,9 +556,12 @@ internal class WebPresentationController(
   private fun queueDemand(current: WebAttachment) {
     val map = current.map ?: return
     if (current.demandPending || !current.redrawRequested) return
+    val demand =
+      if (current.forceRedraw) FrameDemand(flags = FrameDemandFlag.FORCE) else FrameDemand()
     current.redrawRequested = false
+    current.forceRedraw = false
     current.demandPending = true
-    demandFrame(map) { current.demandPending = false }
+    demandFrame(map, demand) { current.demandPending = false }
   }
 
   private inline fun <T> WebGlBorrowedRenderTarget.withFfiTarget(block: (RenderTarget) -> T): T =

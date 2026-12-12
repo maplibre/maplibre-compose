@@ -348,7 +348,7 @@ internal class NonWebPresentationController(
   }
 
   /** Host and extent changes schedule work on either kind of target. */
-  override fun requestRender() {
+  override fun requestRender(force: Boolean) {
     val attachment = rendererAttachment ?: return
     attachment.host.requestFrame()
   }

@@ -3,6 +3,7 @@ package org.maplibre.compose.interaction.internal
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CubicBezier
+import org.maplibre.compose.interaction.GestureDetent
 import org.maplibre.compose.interaction.GestureSnapping
 import org.maplibre.compose.interaction.MomentumDecay
 
@@ -37,6 +38,10 @@ internal object MomentumDefaults {
   val ZoomSnapping = GestureSnapping(false, 1.0, 0.0, 0.5, SnapDuration)
   val BearingSnapping = GestureSnapping(true, 360.0, 0.0, 7.0, SnapDuration)
   val PitchSnapping = GestureSnapping(false, 90.0, 0.0, 7.0, SnapDuration)
+
+  val ZoomDetent = GestureDetent(false, 1.0, 0.0, 0.15, 0.5)
+  val BearingDetent = GestureDetent(true, 360.0, 0.0, 12.0, 0.5)
+  val PitchDetent = GestureDetent(false, 90.0, 0.0, 10.0, 0.5)
 }
 
 /** How pans slow on this platform by default. */

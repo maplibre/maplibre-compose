@@ -18,6 +18,7 @@ import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.PitchLimit
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
@@ -134,7 +135,7 @@ fun CityMap(mapState: MapState) {
       CameraConstraints {
         minZoom = 10.0
         maxZoom = 18.0
-        maxPitch = 0.0
+        maxPitch = PitchLimit.Fixed(0.0)
         boundingBox = BoundingBox(west = -122.84, south = 45.43, east = -122.47, north = 45.65)
       },
   )

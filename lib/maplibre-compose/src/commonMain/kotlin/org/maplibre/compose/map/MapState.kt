@@ -172,6 +172,9 @@ internal constructor(
     it.overlayScreenLocationFromPosition(position)
   }
 
+  fun overlayIsPositionOccluded(position: Position): Boolean =
+    withViewport { it.overlayIsPositionOccluded(position) } == true
+
   suspend fun queryRenderedFeatures(
     offset: DpOffset,
     layerIds: Set<String>? = null,
@@ -657,6 +660,12 @@ internal constructor(
     val attachment =
       currentMapAttachment ?: return viewportForTest?.screenLocationFromPosition(position)
     return attachment.overlayScreenLocationFromPosition(position)
+  }
+
+  internal fun overlayIsPositionOccluded(position: Position): Boolean {
+    val attachment =
+      currentMapAttachment ?: return viewportForTest?.isPositionOccluded(position) == true
+    return attachment.overlayIsPositionOccluded(position)
   }
 
   /**

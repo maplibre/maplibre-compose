@@ -49,6 +49,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.camera.NorthDirection
+import org.maplibre.compose.camera.UnspecifiedNorthDirection
 import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.compass
 import org.maplibre.compose.generated.compass_needle
@@ -118,7 +120,14 @@ public fun BasicCompassButton(
       contentDescription = contentDescription,
       modifier =
         Modifier.fillMaxSize().graphicsLayer {
-          rotationZ = -currentMapState.cameraPosition.bearing.toFloat()
+          rotationZ =
+            when (val north = currentMapState.viewport?.northDirection) {
+              is NorthDirection.Angle -> north.angleDegrees.toFloat()
+              null -> -currentMapState.cameraPosition.bearing.toFloat()
+              is NorthDirection.AtPole,
+              NorthDirection.Unavailable,
+              UnspecifiedNorthDirection -> 0f
+            }
           rotationX = currentMapState.cameraPosition.pitch.toFloat()
         },
     )

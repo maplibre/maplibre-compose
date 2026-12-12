@@ -84,38 +84,41 @@ private constructor(
     }
 
     /**
-     * Configures zoom permission, release momentum, settling, and haptic notches. Release momentum
-     * applies to touch pinches, quick zoom, and platform scale gestures. Scroll input uses the
-     * inertia that the host supplies.
+     * Configures zoom permission, release momentum, settling, detents, and haptic notches. Release
+     * momentum applies to touch pinches, quick zoom, and platform scale gestures. Scroll input uses
+     * the inertia that the host supplies.
      *
      * By default, zoom slows by friction with a half-life of 140 ms, stops at 0.01 levels per
      * second, and moves at most 2.5 levels. Snapping is off by default; a block starts from whole
-     * levels, within half a level, over 300 ms.
+     * levels, within half a level, over 300 ms. Detents are off by default; a block starts from
+     * whole levels with a ±0.15 level well at 0.5 strength.
      */
     public fun zoom(block: AxisGestureOptions.Builder.() -> Unit) {
       zoomBuilder.apply(block)
     }
 
     /**
-     * Configures bearing permission, release momentum, settling, and haptic notches. Release
-     * momentum applies to recognized two-pointer rotation; single-pointer rotate/pitch drags and
-     * keys add no rotation momentum.
+     * Configures bearing permission, release momentum, settling, detents, and haptic notches.
+     * Release momentum applies to recognized two-pointer rotation; single-pointer rotate/pitch
+     * drags and keys add no rotation momentum.
      *
      * By default, rotation slows by friction with a half-life of 140 ms, stops at 1 degree per
      * second, and needs a release of at least 60. Snapping is on by default (north within 7° over
-     * 300 ms), and haptics tick at north with [HapticFeedbackType.SegmentTick].
+     * 300 ms), detents are on by default (±12° around north at 0.5 strength), and haptics tick at
+     * north with [HapticFeedbackType.SegmentTick].
      */
     public fun rotate(block: AxisGestureOptions.Builder.() -> Unit) {
       rotateBuilder.apply(block)
     }
 
     /**
-     * Configures pitch permission, release momentum, settling, and haptic notches. Release momentum
-     * applies to pointer pitch drags and two-finger tilts.
+     * Configures pitch permission, release momentum, settling, detents, and haptic notches. Release
+     * momentum applies to pointer pitch drags and two-finger tilts.
      *
      * By default, pitch slows by friction with a half-life of 140 ms, stops at 1 degree per second,
      * and needs a release of at least 5. Snapping is off by default; a block starts from flat,
-     * within 7°, over 300 ms.
+     * within 7°, over 300 ms. Detents are off by default; a block starts from flat with a ±10° well
+     * at 0.5 strength.
      */
     public fun pitch(block: AxisGestureOptions.Builder.() -> Unit) {
       pitchBuilder.apply(block)
@@ -167,6 +170,7 @@ private constructor(
             momentum = GestureMomentum(enabled = true, decay = MomentumDefaults.ZoomFriction),
             snapping = MomentumDefaults.ZoomSnapping,
             haptics = emptyList(),
+            detent = MomentumDefaults.ZoomDetent,
           ),
         rotate =
           AxisGestureOptions(
@@ -174,6 +178,7 @@ private constructor(
             momentum = GestureMomentum(enabled = true, decay = MomentumDefaults.BearingFriction),
             snapping = MomentumDefaults.BearingSnapping,
             haptics = listOf(HapticNotch(360.0, 0.0, HapticFeedbackType.SegmentTick)),
+            detent = MomentumDefaults.BearingDetent,
           ),
         pitch =
           AxisGestureOptions(
@@ -181,6 +186,7 @@ private constructor(
             momentum = GestureMomentum(enabled = true, decay = MomentumDefaults.PitchFriction),
             snapping = MomentumDefaults.PitchSnapping,
             haptics = emptyList(),
+            detent = MomentumDefaults.PitchDetent,
           ),
         drag = DragGestureOptions(),
         pinch = PinchGestureOptions(),

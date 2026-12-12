@@ -38,6 +38,7 @@ import org.maplibre.nativeffi.RuntimeEvent
 import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.TextureReadbackResult
+import org.maplibre.nativeffi.ViewLocationInfoField
 
 /**
  * Creates the engine side of a snapshotter on [owner].
@@ -249,9 +250,14 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
     val snapshot = current.map.getSnapshot()
     val geometry = snapshot.viewportGeometry(EdgeInsets())
     val (extents, metersPerDpAtCenter) =
-      current.map.projectionCreate(snapshot.view).use { projection ->
-        MapViewportExtents(unprojectedCorners(projection, geometry.size)) to
-          projection.getMetersPerPixel(geometry.camera.center.toLatLng())
+      current.map.viewConverterCreate(snapshot.view).use { converter ->
+        val info =
+          converter.getLocationInfo(
+            coordinate = geometry.camera.center.toLatLng(),
+            fields = ViewLocationInfoField.METERS_PER_PIXEL,
+          )
+        MapViewportExtents(unprojectedCorners(converter, geometry.size)) to
+          (info.metersPerPixel ?: 0.0)
       }
     check(
       geometry.size.width.value.toInt() == extent.width &&
@@ -266,6 +272,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
         visibleBounds = extents.bounds,
         visibleRegion = extents.region,
         metersPerDpAtCenter = metersPerDpAtCenter,
+        northDirection = geometry.northDirection,
       )
       .withProjection(MapViewProjection(current.map, snapshot.view))
   }

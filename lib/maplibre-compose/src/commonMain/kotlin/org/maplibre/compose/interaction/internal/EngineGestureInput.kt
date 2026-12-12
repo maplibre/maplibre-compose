@@ -34,7 +34,9 @@ import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.HapticNotchTrigger
 import org.maplibre.compose.interaction.PointerButton
+import org.maplibre.compose.interaction.UnspecifiedHapticNotchTrigger
 import org.maplibre.compose.map.internal.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis
 import org.maplibre.nativeffi.GestureConfirmTap
@@ -44,6 +46,7 @@ import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureMode
+import org.maplibre.nativeffi.GestureNotchSource
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GesturePointerFlag
@@ -181,7 +184,16 @@ internal class EngineGestureInput(
               GestureAxis.PITCH -> gestureOptions.pitch.haptics
               else -> emptyList()
             }
-          notches.getOrNull(event.value.kind.toInt())?.let { onHaptic(it.type) }
+          notches
+            .getOrNull(event.value.kind.toInt())
+            ?.takeIf { notch ->
+              when (notch.trigger) {
+                HapticNotchTrigger.Active -> event.value.source == GestureNotchSource.ACTIVE
+                HapticNotchTrigger.ActiveAndMomentum -> true
+                UnspecifiedHapticNotchTrigger -> false
+              }
+            }
+            ?.let { onHaptic(it.type) }
         }
         else -> Unit
       }

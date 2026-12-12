@@ -50,7 +50,7 @@ internal abstract class MapPresentationController(
 
   abstract fun releaseTarget(session: MapHostSession)
 
-  abstract fun requestRender()
+  abstract fun requestRender(force: Boolean = false)
 
   /** Whether the attached render target has drawn a frame and is ready for rendered queries. */
   abstract val isReady: Boolean

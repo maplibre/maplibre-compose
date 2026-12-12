@@ -11,12 +11,12 @@ import kotlinx.serialization.json.jsonObject
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.nativeffi.Camera
 import org.maplibre.nativeffi.CameraBounds
+import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
 import org.maplibre.nativeffi.ImageStretch
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapTileSettings
-import org.maplibre.nativeffi.ProjectionMode
 import org.maplibre.nativeffi.StyleImageInfo
 import org.maplibre.nativeffi.StyleLayerInfo
 import org.maplibre.nativeffi.StyleLayerVisibility
@@ -39,8 +39,8 @@ internal suspend fun MapHandle.size(): LogicalExtent = snapshotAfterCommands().v
 
 internal suspend fun MapHandle.tileOptions(): MapTileSettings = snapshotAfterCommands().tile
 
-internal suspend fun MapHandle.projectionMode(): ProjectionMode =
-  snapshotAfterCommands().view.projectionMode
+internal suspend fun MapHandle.cameraProjection(): FfiCameraProjection =
+  snapshotAfterCommands().view.viewport.cameraProjection
 
 internal suspend fun MapHandle.bounds(): CameraBounds = snapshotAfterCommands().bounds
 

@@ -100,4 +100,6 @@ internal interface MapFrameProjection : AutoCloseable {
   val anchor: MapPresentationAnchor
 
   fun screenLocation(position: Position): DpOffset
+
+  fun isOccluded(position: Position): Boolean = false
 }

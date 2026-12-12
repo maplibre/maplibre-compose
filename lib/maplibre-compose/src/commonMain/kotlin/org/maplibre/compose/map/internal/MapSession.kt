@@ -238,6 +238,8 @@ internal class MapSession(
 
   override fun onSurfaceChanged(extent: MapExtent) = presentation.requestRender()
 
+  internal fun requestRender(force: Boolean = false) = presentation.requestRender(force)
+
   override fun onSurfaceLost(session: MapHostSession) {
     presentation.onSurfaceLost(session)
   }
@@ -920,13 +922,13 @@ internal class MapSession(
       val view = map.getSnapshot().view
       val size = view.extent
       val point =
-        map.projectionCreate(view).use { projection ->
+        map.viewConverterCreate(view).use { converter ->
           anchor.resolveScreenPoint(
             DpSize(size.width.toInt().dp, size.height.toInt().dp),
-            centerLongitude = projection.getCamera().camera.center.longitude,
-            project = { projection.pixelsForLatLngs(listOf(it.toLatLng())).single().toDpOffset() },
+            centerLongitude = converter.getCamera().camera.center.longitude,
+            project = { converter.pixelsForLatLngs(listOf(it.toLatLng())).single().toDpOffset() },
             unproject = {
-              projection
+              converter
                 .latLngsForPixels(listOf(it.toScreenPoint()), wrapped = false)
                 .single()
                 .toPosition()
@@ -1223,6 +1225,9 @@ internal class MapSession(
   fun overlayScreenLocationFromPosition(position: Position) =
     viewport.overlayScreenLocationFromPosition(position)
 
+  /** Reports whether the displayed globe frame hides [position] on its far side. */
+  fun overlayIsPositionOccluded(position: Position) = viewport.overlayIsPositionOccluded(position)
+
   // endregion
 
   // region input, called from Compose
@@ -1295,15 +1300,13 @@ private fun CameraUpdate.fields(): Set<TransitionField> = buildSet {
   if (padding != null) add(TransitionField.Padding)
 }
 
-@OptIn(ExperimentalMaplibreComposeApi::class)
 private fun mapOptions(
   constraints: CameraConstraints? = null,
   tileLod: TileLodOptions? = null,
   cameraProjection: CameraProjection? = null,
   placementTransitions: Boolean? = null,
 ): MapOptions {
-  val lod = tileLod?.algorithm?.toFfi()
-  val axonometric = cameraProjection as? CameraProjection.Axonometric
+  val lod = tileLod?.toFfi()
   return MapOptions(
     // Screen mode keeps the whole view inside the bounds, but without bounds it allows panning
     // past the poles, which HeightOnly prevents.
@@ -1318,15 +1321,13 @@ private fun mapOptions(
     minZoom = constraints?.minZoom,
     maxZoom = constraints?.maxZoom,
     minPitch = constraints?.minPitch,
-    maxPitch = constraints?.maxPitch,
-    lodMode = lod?.lodMode,
-    lodMinRadius = lod?.lodMinRadius,
-    lodScale = lod?.lodScale,
-    lodPitchThreshold = lod?.lodPitchThreshold,
+    maxPitch = constraints?.maxPitch?.toFfi(),
+    bearingLimit = constraints?.bearingLimit?.toFfi(),
+    globePanMode = constraints?.globePanMode?.toFfi(),
+    elasticity = constraints?.elasticity?.toFfi(),
+    lodZoomTolerance = lod?.lodZoomTolerance,
     lodZoomShift = lod?.lodZoomShift,
-    axonometric = cameraProjection?.let { axonometric != null },
-    xSkew = axonometric?.xSkew,
-    ySkew = axonometric?.ySkew,
+    cameraProjection = cameraProjection?.toFfi(),
     enablePlacementTransitions = placementTransitions,
   )
 }

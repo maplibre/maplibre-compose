@@ -2,13 +2,15 @@ package org.maplibre.compose.map
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
+import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
 
 class RenderOptionsTest {
 
@@ -18,13 +20,15 @@ class RenderOptionsTest {
       fixture.loadStyle(BaseStyle.Empty)
       val movedBefore = fixture.events.count { it == "viewportChanged" }
       fixture.session.setRenderSettings(
-        RenderOptions { cameraProjection = CameraProjection.Axonometric() },
+        RenderOptions { cameraProjection = CameraProjection.Oblique() },
       )
 
-      val defaultAxonometric = assertNotNull(fixture.session.readMap { it.projectionMode() })
-      assertTrue(assertNotNull(defaultAxonometric.axonometric))
-      assertEquals(0.0, defaultAxonometric.xSkew)
-      assertEquals(1.0, defaultAxonometric.ySkew)
+      val defaultOblique =
+        assertIs<FfiCameraProjection.Oblique>(
+          assertNotNull(fixture.session.readMap { it.cameraProjection() }),
+        )
+      assertEquals(0.0, defaultOblique.value.heightOffset.x)
+      assertEquals(-1.0, defaultOblique.value.heightOffset.y)
       fixture.awaitUntil(
         "a projection change to report viewportChanged so overlays re-read the projection",
       ) {
@@ -33,19 +37,33 @@ class RenderOptionsTest {
 
       fixture.session.setRenderSettings(
         RenderOptions {
-          cameraProjection = CameraProjection.Axonometric(xSkew = 0.25, ySkew = 0.5)
+          cameraProjection = CameraProjection.Oblique(heightOffsetX = 0.25, heightOffsetY = -0.5)
         },
       )
 
-      val axonometric = assertNotNull(fixture.session.readMap { it.projectionMode() })
-      assertTrue(assertNotNull(axonometric.axonometric))
-      assertEquals(0.25, axonometric.xSkew)
-      assertEquals(0.5, axonometric.ySkew)
+      val oblique =
+        assertIs<FfiCameraProjection.Oblique>(
+          assertNotNull(fixture.session.readMap { it.cameraProjection() }),
+        )
+      assertEquals(0.25, oblique.value.heightOffset.x)
+      assertEquals(-0.5, oblique.value.heightOffset.y)
 
       fixture.session.setRenderSettings(RenderOptions.Standard)
 
-      val perspective = assertNotNull(fixture.session.readMap { it.projectionMode() })
-      assertFalse(assertNotNull(perspective.axonometric))
+      val perspective = assertNotNull(fixture.session.readMap { it.cameraProjection() })
+      assertTrue(perspective is FfiCameraProjection.Perspective)
+    }
+  }
+
+  @Test
+  fun non_finite_oblique_offsets_are_rejected() {
+    for (invalid in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+      assertFailsWith<IllegalArgumentException> {
+        CameraProjection.Oblique(heightOffsetX = invalid)
+      }
+      assertFailsWith<IllegalArgumentException> {
+        CameraProjection.Oblique(heightOffsetY = invalid)
+      }
     }
   }
 }

@@ -108,12 +108,13 @@ internal class WebMapSurface(
     updateVisibility()
   }
 
-  fun showFrames(value: Boolean) {
-    if (presentFrames == value) return
+  fun showFrames(value: Boolean): Boolean {
+    if (presentFrames == value) return false
     presentFrames = value
     if (!value) hasPresentedFrame = false
     updateVisibility()
     requestFrame()
+    return value && !hasPresentedFrame
   }
 
   private fun park() {
