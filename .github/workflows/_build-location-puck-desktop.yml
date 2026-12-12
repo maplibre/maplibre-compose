@@ -68,7 +68,11 @@ jobs:
           if [[ -n "$ZIG_TARGET" ]]; then
             linker_wrapper="$(mktemp)"
             trap 'rm -f "$linker_wrapper"' EXIT
-            zig_bin="$(command -v zig)"
+            zig_bin="$(mise which --tool core:zig@0.17.1 zig)"
+            if [[ ! -x "$zig_bin" ]]; then
+              echo "error: pinned zig executable not found at '$zig_bin'" >&2
+              exit 1
+            fi
             cat > "$linker_wrapper" <<EOF
           #!/usr/bin/env bash
           args=()
