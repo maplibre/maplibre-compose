@@ -1,7 +1,8 @@
 package org.maplibre.compose.map.internal
 
-/** A macOS app keeps the GPU while it is in the background. */
+import platform.QuartzCore.CAMetalLayer
+
 internal actual fun observeSceneActivity(
-  target: () -> Any?,
+  layer: CAMetalLayer,
   onChange: (active: Boolean) -> Unit,
-): SceneActivity? = null
+): AutoCloseable? = null

@@ -18,12 +18,8 @@ class UiKitMapHost : AutoCloseable {
     ) {
       // Sources and layers, as in rememberMapState
     }
-  val presentation = AppleMapPresentation(state, isActive = false)
+  val presentation = AppleMapPresentation(state)
   val view: UIView = MaplibreMapView(presentation)
-
-  fun onSceneActivationChanged(active: Boolean) {
-    presentation.isActive = active
-  }
 
   override fun close() {
     view.removeFromSuperview()

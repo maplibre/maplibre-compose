@@ -24,13 +24,13 @@ internal const val MaxRenderRecoveryAttempts = 3
  * `Surface` or an Apple `CAMetalLayer`.
  *
  * Subclasses supply the host thread and the render target for their surface type [S]. All render
- * state belongs to the render thread. [requestFrame], [setActive], [setPaused], [setMaximumFps],
+ * state belongs to the render thread. [requestFrame], [setActive], [setMaximumFps],
  * [withRendererAccess], and [enqueueRenderer] may be called from any thread.
  *
  * The render session demands its own frames, paced to at most [maximumFps]; a frame pass only takes
- * the session's frame results. The session outlives each surface: losing the surface, becoming
- * inactive, or pausing only releases the session's target through [MapRenderer.onTargetLost], and
- * the next surface replaces it. Only closing or a failure ends the session.
+ * the session's frame results. The session outlives each surface: losing the surface or becoming
+ * inactive only releases the session's target through [MapRenderer.onTargetLost], and the next
+ * surface replaces it. Only closing or a failure ends the session.
  *
  * A failure that is not recoverable, or a recoverable one after [MaxRenderRecoveryAttempts]
  * rebuilds, is terminal: the controller ends the session, reports the failure through
@@ -88,17 +88,16 @@ internal abstract class SurfaceRenderLoop<S : Any>(
   /** Teardowns queued from other threads; frames that run before them draw nothing. */
   private val queuedTeardowns = AtomicInt(0)
   private var maximumFps = maximumFps
-  private var active = true
-  private var paused = false
+  private var hostActive = true
+  private var platformActive = true
+  private val active: Boolean
+    get() = hostActive && platformActive
+
   private var rendererAttached = false
   /** Set by the subclass once its teardown released the surface. */
   @Volatile protected var closed = false
   private var terminalFailure = false
   private var recoveryAttempts = 0
-
-  /** Whether frames render: the host is active and the platform has not paused rendering. */
-  private val rendering: Boolean
-    get() = active && !paused
 
   /** The platform view whose display frame pacing should follow, or null for the main display. */
   protected open fun framePacingView(): NativePointer? = null
@@ -123,37 +122,26 @@ internal abstract class SurfaceRenderLoop<S : Any>(
     }
   }
 
-  /** Whether the host shows the map. Takes effect on the render thread after this returns. */
   fun setActive(active: Boolean) {
-    schedule { updateRendering { this.active = active } }
+    schedule { updateActivity(hostActive = active) }
   }
 
-  /**
-   * Pauses rendering for the platform, independently of [setActive]: frames render only while the
-   * host is active and rendering is not paused. Called on the render thread, this takes effect
-   * before it returns, so a paused render session has let go of its target and submits no more GPU
-   * work; from another thread, it is queued. Ignored once closed or failed.
-   */
-  fun setPaused(paused: Boolean) {
-    if (isRenderThread()) {
-      if (!isClosed) updateRendering { this.paused = paused }
-    } else {
-      schedule { updateRendering { this.paused = paused } }
-    }
-  }
-
-  /** Applies [change] to the activity flags, then starts or stops rendering to match them. */
-  private fun updateRendering(change: () -> Unit) {
+  /** Applies a host or platform activity change synchronously on the render thread. */
+  protected fun updateActivity(
+    hostActive: Boolean = this.hostActive,
+    platformActive: Boolean = this.platformActive,
+  ) {
     checkRenderThread()
     if (closed || terminalFailure) return
-    val wasRendering = rendering
-    change()
-    if (rendering == wasRendering) return
+    val wasActive = active
+    this.hostActive = hostActive
+    this.platformActive = platformActive
+    if (active == wasActive) return
     cancelFrame()
     try {
       // The session only lets go of its target, and the next frame gives it back.
       if (surface != null) {
-        if (rendering) {
+        if (active) {
           if (!rendererAttached) {
             rendererAttached = true
             renderer.onSurfaceAvailable(this)
@@ -162,7 +150,7 @@ internal abstract class SurfaceRenderLoop<S : Any>(
           renderer.onTargetLost(this)
         }
       }
-      if (rendering) requestFrameOnRenderThread()
+      if (active) requestFrameOnRenderThread()
     } catch (error: Throwable) {
       fail("Failed to change the $platformName map surface activity", error)
     }
@@ -197,7 +185,7 @@ internal abstract class SurfaceRenderLoop<S : Any>(
       this.surface = surface
       this.extent = extent
       generation++
-      if (rendering && !rendererAttached) {
+      if (active && !rendererAttached) {
         rendererAttached = true
         renderer.onSurfaceAvailable(this)
       }
@@ -302,7 +290,7 @@ internal abstract class SurfaceRenderLoop<S : Any>(
     if (
       closed ||
         terminalFailure ||
-        !rendering ||
+        !active ||
         surface == null ||
         extent.isEmpty ||
         scheduledFrame != null
@@ -320,7 +308,7 @@ internal abstract class SurfaceRenderLoop<S : Any>(
       isClosed ||
         closed ||
         terminalFailure ||
-        !rendering ||
+        !active ||
         currentSurface == null ||
         currentExtent.isEmpty ||
         queuedTeardowns.load() > 0

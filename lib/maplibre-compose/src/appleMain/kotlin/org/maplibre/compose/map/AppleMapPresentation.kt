@@ -49,9 +49,8 @@ import platform.darwin.dispatch_get_main_queue
  * Presents [state] on a caller-owned `CAMetalLayer`, without a Compose UI hierarchy.
  *
  * On iOS, use `MaplibreMapView` to host this presentation in UIKit; it supplies the layer, size,
- * and display scale. Custom layer hosts on iOS and macOS use [attachLayer]. Rendering runs while
- * [isActive] is true. The host must update activation from its own scene lifecycle and [close] when
- * it no longer needs the map.
+ * and display scale. Custom layer hosts on iOS and macOS use [attachLayer]. Use [isActive] to pause
+ * rendering and [close] when the host no longer needs the map.
  *
  * One presentation or [MaplibreMap] presents a state at a time. Closing the presentation disposes
  * style effects but keeps the state and its camera. Closing the state closes the presentation.
@@ -136,11 +135,9 @@ internal constructor(
    * presentation lets go of its layer but keeps its renderer and tiles, so the map shows again
    * without reloading when it becomes active.
    *
-   * On iOS, the map also stops rendering on its own while the scene that shows its layer is
-   * inactive, because iOS doesn't let an app in the background use the GPU. It stops when the scene
-   * is about to resign active, and renders again once the scene is active and this property is
-   * true. A layer whose window has no scene, or that isn't a view's layer, follows the app's
-   * activation instead. This property keeps the value that the host set.
+   * On iOS, the map also pauses when its scene is about to become inactive. It resumes once the
+   * scene is active and [isActive] is true. A layer without a scene follows the app's activation.
+   * These changes leave the value set by the host intact.
    */
   public var isActive: Boolean
     get() = active
@@ -208,6 +205,10 @@ internal constructor(
    * [LayerBinding.awaitClosed] before repurposing the layer. Closing returns immediately; the
    * renderer retains the layer until it has stopped using it, so the host may release its reference
    * without waiting.
+   *
+   * On iOS, attach a view's layer once the view is in a window so the map follows that window's
+   * scene. Reattach the layer if the view moves to another scene. A layer without a scene at
+   * attachment follows the app's activation until detached.
    *
    * @param width The width in physical pixels.
    * @param height The height in physical pixels.
