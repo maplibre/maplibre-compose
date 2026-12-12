@@ -6,6 +6,7 @@ import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.GpuSyncKindFlag
+import org.maplibre.nativeffi.TextureReadbackResult
 
 /** Pixel-aligned destination for a completed render target in a Compose draw scope. */
 internal data class MapDestination(
@@ -47,6 +48,9 @@ internal class MapFrame(target: MapRenderTarget) {
    * [MapHost.completeProducerAccess]. Valid until [releaseAfterReads] runs.
    */
   var acquiredFrame: AcquiredFrameHandle? = null
+
+  /** The frame's pixels in system memory, for a host that draws from a readback. */
+  var pixels: TextureReadbackResult? = null
 
   /**
    * Native ownership, transferred to the host after rendering. The argument reports whether the

@@ -11,8 +11,11 @@ import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.desktop.bridge.AngleGl
 import org.maplibre.compose.map.internal.desktop.bridge.Direct3D12MapHost
+import org.maplibre.compose.map.internal.desktop.bridge.FallbackMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.LinuxOpenGlMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.MetalMapHost
+import org.maplibre.compose.map.internal.desktop.bridge.ReadbackMapHost
+import org.maplibre.compose.map.internal.desktop.bridge.ReplaceableMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsAngleMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.ensureCapabilities
 import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
@@ -49,7 +52,7 @@ internal abstract class DesktopMapPresentationHostImpl<C : DesktopGpuContext>(
       if (backends !in bridges) {
         return MapHostResult.Failed("$description cannot bridge $backends")
       }
-      MapHostResult.Created(createMapHost(backends.producer))
+      MapHostResult.Created(withReadbackFallback(createMapHost(backends.producer)))
     } catch (error: Throwable) {
       rethrowIfFatal(error)
       MapHostResult.Failed(
@@ -57,6 +60,17 @@ internal abstract class DesktopMapPresentationHostImpl<C : DesktopGpuContext>(
         error,
       )
     }
+
+  /**
+   * Lets a Vulkan map fall back to copying its frames through system memory when [host] cannot
+   * share them with this window. The readback needs a Vulkan producer, so other hosts stay as they
+   * are.
+   */
+  private fun withReadbackFallback(host: MapHost): MapHost {
+    if (host !is ReplaceableMapHost) return host
+    if (host.backends.producer != MapRenderBackend.Vulkan) return host
+    return FallbackMapHost(host, description) { thread -> ReadbackMapHost(host.backends, thread) }
+  }
 
   protected abstract fun createMapHost(producer: MapRenderBackend): MapHost
 }

@@ -13,7 +13,6 @@ import org.maplibre.compose.map.internal.MapDestination
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
-import org.maplibre.compose.map.internal.MapHost
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderTarget
 import org.maplibre.compose.map.internal.RenderBackendPair
@@ -34,11 +33,11 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
   private val exportKinds: GpuExportKindFlag,
   private val textureKind: AcquiredFrameTextureKind,
   rendererThreadName: String,
-) : MapHost {
+) : ReplaceableMapHost {
   protected val producer: MapRenderBackend
     get() = backends.producer
 
-  private val rendererThread = MapRendererThread(rendererThreadName)
+  final override val rendererThread = MapRendererThread(rendererThreadName)
   protected val frameCompletion = ComposeFrameCompletion()
   private var targetGeneration = 1L
   private val slots = mutableMapOf<SlotKey, ImportedSlot<T>>()
@@ -247,21 +246,25 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
 
   final override fun close() {
     try {
-      try {
-        completeConsumerAccess()
-      } finally {
-        try {
-          presentationHost.onGpuThread { frameCompletion.abandon() }
-        } finally {
-          val existing = slots.values.map { it.texture }
-          slots.clear()
-          activeGeneration = null
-          retiredGeneration = null
-          onCloseSlots(existing)
-        }
-      }
+      closeKeepingRendererThread()
     } finally {
       rendererThread.close()
+    }
+  }
+
+  final override fun closeKeepingRendererThread() {
+    try {
+      completeConsumerAccess()
+    } finally {
+      try {
+        presentationHost.onGpuThread { frameCompletion.abandon() }
+      } finally {
+        val existing = slots.values.map { it.texture }
+        slots.clear()
+        activeGeneration = null
+        retiredGeneration = null
+        onCloseSlots(existing)
+      }
     }
   }
 

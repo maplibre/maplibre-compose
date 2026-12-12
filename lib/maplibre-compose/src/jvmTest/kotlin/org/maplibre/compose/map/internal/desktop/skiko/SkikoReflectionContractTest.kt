@@ -8,6 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.maplibre.compose.map.internal.BridgeUnavailableException
 import org.maplibre.compose.map.internal.MapHostException
 
 /**
@@ -26,6 +27,17 @@ class SkikoReflectionContractTest {
       assertEquals("initial", target.getField("context"))
       target.replaceContext("replacement")
       assertEquals("replacement", target.getField("context"))
+    }
+  }
+
+  @Test
+  fun `a renderer of another class than the host expects makes the bridge unavailable`() {
+    val renderer = StringBuilder()
+    val layer = FakeLayer(FakeDriverManager(FakeDriver(FakeProducer(renderer))))
+
+    assertSame(renderer, SkikoReflection.requireRenderer(layer, "java.lang.CharSequence"))
+    assertFailsWith<BridgeUnavailableException> {
+      SkikoReflection.requireRenderer(layer, "java.lang.Number")
     }
   }
 
@@ -187,4 +199,13 @@ class SkikoReflectionContractTest {
   private class ExpectedRenderer(private val drawLock: Any?)
 
   private class OtherRenderer
+
+  // The chain of fields Skiko keeps between a layer and its renderer.
+  class FakeLayer(val frameDriverManager: Any)
+
+  class FakeDriverManager(val current: Any)
+
+  class FakeDriver(val producer: Any)
+
+  class FakeProducer(val renderer: Any)
 }

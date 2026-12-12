@@ -5,14 +5,17 @@ import org.maplibre.nativeffi.ExportedRingTarget as FfiExportedRingTarget
 import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.MapHandle
+import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.MetalBorrowedTexturesTarget
 import org.maplibre.nativeffi.MetalDeviceDescriptor
 import org.maplibre.nativeffi.MetalLayerTarget
 import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.OffscreenTarget
 import org.maplibre.nativeffi.OpenGlBorrowedTexturesTarget
 import org.maplibre.nativeffi.OpenGlSurfaceTarget as FfiOpenGlSurfaceTarget
 import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderTarget
+import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget
 import org.maplibre.nativeffi.VulkanDeviceDescriptor
 
@@ -51,7 +54,16 @@ private fun wrapTargetDevice(target: MapRenderTarget): GpuDeviceHandle? =
     is ExportedRingTarget ->
       when (val spec = slot.device) {
         is ExportedRingDevice.Wrapped -> GpuDeviceHandle.wrap(spec.descriptor)
-        is ExportedRingDevice.Created -> GpuDeviceHandle.create(spec.options)
+        is ExportedRingDevice.Created ->
+          try {
+            GpuDeviceHandle.create(spec.options)
+          } catch (error: MaplibreException) {
+            if (error.status != Status.NOT_FOUND) throw error
+            throw BridgeUnavailableException(
+              "MapLibre has no graphics device that matches the window's",
+              error,
+            )
+          }
       }
     is VulkanImageTarget ->
       GpuDeviceHandle.wrap(
@@ -105,6 +117,7 @@ private fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget =
           exportKinds = exportKinds,
         ),
       )
+    is ReadbackTarget -> RenderTarget.Offscreen(OffscreenTarget(extent.toLogicalSize()))
     is TextureRingTarget -> borrowedRing(slots, extent)
     is VulkanImageTarget,
     is MetalTextureTarget,

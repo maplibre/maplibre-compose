@@ -47,6 +47,17 @@ internal class DeviceLease<T : AutoCloseable>(
 }
 
 /**
+ * A texture MapLibre allocates and keeps to itself. After each frame the renderer reads it back
+ * into [MapFrame.pixels], for a host that shares no GPU memory with MapLibre.
+ */
+@Immutable
+internal data class ReadbackTarget(
+  override val backend: MapRenderBackend,
+  override val extent: MapExtent,
+  override val generation: Long,
+) : MapRenderTarget
+
+/**
  * A platform window that MapLibre presents to with a graphics context that it creates, rendering on
  * its own worker.
  */

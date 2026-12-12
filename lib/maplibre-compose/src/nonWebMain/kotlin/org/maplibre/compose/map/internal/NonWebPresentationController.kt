@@ -424,7 +424,7 @@ internal class NonWebPresentationController(
       FrameCheck.AwaitUpdate -> return FrameResult.AwaitUpdate
     }
     if (
-      frame.target is ExportedRingTarget &&
+      (frame.target is ExportedRingTarget || frame.target is ReadbackTarget) &&
         result.view.extent != frame.target.extent.toLogicalExtent()
     ) {
       return retry(attachment)
@@ -484,6 +484,9 @@ internal class NonWebPresentationController(
         // The next pass lets the host release this frame once it has drawn it. A ring whose every
         // texture holds an acquired frame renders nothing more until then.
         attachment.host.requestFrame()
+      }
+      if (frame.target is ReadbackTarget) {
+        frame.pixels = attachment.await(map, map.readTexture())
       }
     } catch (error: MaplibreException) {
       throw RecoverableFrameException(sessionFailureMessage, error)
@@ -550,10 +553,11 @@ internal class NonWebPresentationController(
       sameTarget &&
         (frame.target is MetalSurfaceTarget ||
           frame.target is ExportedRingTarget ||
+          frame.target is ReadbackTarget ||
           frame.target is PlatformWindowTarget)
     ) {
-      // Window surfaces, Metal layers, and exported rings resize their targets and update scale
-      // factor in place.
+      // Window surfaces, Metal layers, exported rings, and readback textures resize their targets
+      // and update scale factor in place.
       try {
         attachment.await(live, live.resize(extent.toLogicalExtent()))
         if (frame.target is PlatformWindowTarget) {
@@ -566,7 +570,9 @@ internal class NonWebPresentationController(
       }
       resizeCount++
       attachment.target = frame.target
-      if (frame.target is ExportedRingTarget) attachment.redrawRequested.store(true)
+      if (frame.target is ExportedRingTarget || frame.target is ReadbackTarget) {
+        attachment.redrawRequested.store(true)
+      }
       onAttached()
       return true
     }
@@ -583,10 +589,13 @@ internal class NonWebPresentationController(
       try {
         attach(attachment, map, frame.target, extent)
       } catch (error: Throwable) {
-        if (frame.target.isVulkanWindow && error.isTargetLost) {
-          throw RecoverableFrameException(sessionFailureMessage, error)
+        // The host answers an unavailable bridge by rendering another way.
+        if (error !is BridgeUnavailableException) {
+          if (frame.target.isVulkanWindow && error.isTargetLost) {
+            throw RecoverableFrameException(sessionFailureMessage, error)
+          }
+          MapLog.e(error) { "Failed to attach a render target to the host" }
         }
-        MapLog.e(error) { "Failed to attach a render target to the host" }
         throw error
       }
       attachCount++
@@ -601,6 +610,8 @@ internal class NonWebPresentationController(
     when (target.firstSlot) {
       // Exported rings always run on FFI's worker thread.
       is ExportedRingTarget -> RenderDriverKind.CORE_WORKER
+      // MapLibre owns the texture and the device it is on.
+      is ReadbackTarget -> RenderDriverKind.CORE_WORKER
       // Metal queues are thread-safe, so the target renders on its own worker.
       is MetalTextureTarget,
       is MetalSurfaceTarget -> RenderDriverKind.CORE_WORKER

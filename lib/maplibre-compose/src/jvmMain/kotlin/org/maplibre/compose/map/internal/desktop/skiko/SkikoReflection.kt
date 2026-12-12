@@ -7,6 +7,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 import javax.swing.SwingUtilities
+import org.maplibre.compose.map.internal.BridgeUnavailableException
 import org.maplibre.compose.map.internal.MapHostException
 
 /**
@@ -59,7 +60,7 @@ internal object SkikoReflection {
       producer.getField("renderer")
         ?: throw MapHostException("$FrameProducerClass.renderer was null")
     if (!Class.forName(expectedClass).isAssignableFrom(renderer.javaClass)) {
-      throw MapHostException(
+      throw BridgeUnavailableException(
         "Skiko renderer was ${renderer.javaClass.name}, expected $expectedClass. " +
           "Compose is probably rendering with a different backend than the map host assumed.",
       )

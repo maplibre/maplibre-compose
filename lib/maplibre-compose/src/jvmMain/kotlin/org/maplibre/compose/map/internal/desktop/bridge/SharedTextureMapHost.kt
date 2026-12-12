@@ -7,7 +7,6 @@ import org.maplibre.compose.map.DesktopGpuContext
 import org.maplibre.compose.map.DesktopMapPresentationHostImpl
 import org.maplibre.compose.map.internal.MapDestination
 import org.maplibre.compose.map.internal.MapFrame
-import org.maplibre.compose.map.internal.MapHost
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderTarget
 import org.maplibre.compose.map.internal.RecoverableFrameException
@@ -52,11 +51,11 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
   protected val presentationHost: DesktopMapPresentationHostImpl<C>,
   final override val backends: RenderBackendPair,
   rendererThreadName: String,
-) : MapHost {
+) : ReplaceableMapHost {
   protected val producer: MapRenderBackend
     get() = backends.producer
 
-  protected val rendererThread = MapRendererThread(rendererThreadName)
+  final override val rendererThread = MapRendererThread(rendererThreadName)
   // TODO: replace the CPU wait with GPU consumer synchronization.
   protected val frameCompletion = ComposeFrameCompletion()
   protected val textures = SharedTextures<T> { release(it) }
@@ -149,6 +148,14 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
 
   final override fun close() {
     try {
+      closeKeepingRendererThread()
+    } finally {
+      rendererThread.close()
+    }
+  }
+
+  final override fun closeKeepingRendererThread() {
+    try {
       try {
         completeConsumerAccess()
       } finally {
@@ -159,11 +166,7 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
         }
       }
     } finally {
-      try {
-        rendererThread.run(::closeProducers)
-      } finally {
-        rendererThread.close()
-      }
+      rendererThread.run(::closeProducers)
     }
   }
 }

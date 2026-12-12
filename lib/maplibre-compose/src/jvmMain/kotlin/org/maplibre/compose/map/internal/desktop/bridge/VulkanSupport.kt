@@ -68,8 +68,7 @@ internal fun MemoryStack.findVulkanGraphicsQueueFamily(device: VkPhysicalDevice)
 internal fun findVulkanDeviceLocalMemoryType(
   device: VkPhysicalDevice,
   typeBits: Int,
-  errorMessage: String,
-): Int {
+): Int? {
   MemoryStack.stackPush().use { stack ->
     val properties = VkPhysicalDeviceMemoryProperties.calloc(stack)
     vkGetPhysicalDeviceMemoryProperties(device, properties)
@@ -81,7 +80,7 @@ internal fun findVulkanDeviceLocalMemoryType(
       if (supported && deviceLocal) return index
     }
   }
-  error(errorMessage)
+  return null
 }
 
 internal fun ByteBuffer.toUuidHex(length: Int): String =

@@ -26,6 +26,7 @@ import org.lwjgl.vulkan.VK11.VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT
 import org.lwjgl.vulkan.VkMemoryGetFdInfoKHR
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.OpenGlPresentationHost
+import org.maplibre.compose.map.internal.BridgeUnavailableException
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.ExportedRingDevice
 import org.maplibre.compose.map.internal.ExportedRingTarget
@@ -33,7 +34,6 @@ import org.maplibre.compose.map.internal.MapDestination
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
-import org.maplibre.compose.map.internal.MapHost
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderTarget
 import org.maplibre.compose.map.internal.OpenGlTextureTarget
@@ -54,8 +54,8 @@ private const val VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR = 1000074002
  * allocation). OpenGL (EGL) keeps a borrowed-texture path because FFI's Linux GL exported rings use
  * dmabufs, which Compose's GLX context cannot import.
  */
-internal class LinuxOpenGlMapHost private constructor(private val delegate: MapHost) :
-  MapHost by delegate {
+internal class LinuxOpenGlMapHost private constructor(delegate: ReplaceableMapHost) :
+  ReplaceableMapHost by delegate {
   constructor(
     presentationHost: OpenGlPresentationHost,
     producer: MapRenderBackend = MapRenderBackend.Vulkan,
@@ -102,12 +102,20 @@ private class LinuxVulkanExportedMapHost(presentationHost: OpenGlPresentationHos
     val frame = (texture as AcquiredFrameTexture.OpaqueFd).value
     // The session owns frame.fd, while glImportMemoryFdEXT consumes the descriptor it receives.
     val dup = dupFd(frame.fd)
-    return LinuxOpenGlImportedTexture.create(
-      fd = dup,
-      memorySize = frame.allocationSize.toLong(),
-      dedicated = frame.dedicated,
-      extent = extent,
-    )
+    return try {
+      LinuxOpenGlImportedTexture.create(
+        fd = dup,
+        memorySize = frame.allocationSize.toLong(),
+        dedicated = frame.dedicated,
+        extent = extent,
+      )
+    } catch (error: IllegalStateException) {
+      // Compose's driver lacks the memory object extensions, or refuses this driver's memory.
+      throw BridgeUnavailableException(
+        "Compose's OpenGL context cannot import MapLibre's Vulkan image: ${error.message}",
+        error,
+      )
+    }
   }
 
   override fun completeProducerAccess(frame: MapFrame) {

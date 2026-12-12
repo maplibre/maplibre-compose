@@ -17,6 +17,13 @@ import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
  *
  * A host belongs to one window. Each map in the window gets its own GPU resources. To change the
  * window or graphics API, create a new host and install it instead.
+ *
+ * On Linux and Windows, a Vulkan map shares GPU memory with the window's context. When the graphics
+ * drivers cannot share that memory, the map logs a warning and copies each frame through system
+ * memory instead, which costs time in proportion to the map's size. The host from
+ * [rememberDesktopAwtMapPresentationHost] does the same when Compose draws its window with another
+ * renderer than the host's graphics API. A host from one of the factories has no way to notice
+ * that.
  */
 public sealed interface DesktopMapPresentationHost {
   /** A short description of this host, shown in logs and error messages. */

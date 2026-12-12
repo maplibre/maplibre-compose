@@ -517,15 +517,19 @@ private constructor(
     /**
      * Creates a fixture for the one native runtime packaged into this test process. Call it from a
      * `runMapTest` body, on [TestMapMain].
+     *
+     * @param createDriver makes the driver the fixture renders through and closes, for a test of a
+     *   bridge other than the platform's default.
      */
     fun create(
       initialExtent: MapExtent = DefaultExtent,
       resourceConfig: MapResourceConfig = MapResourceConfig(),
       runtime: MapRuntime? = null,
       present: Boolean = true,
+      createDriver: () -> FfiTestRenderDriver = FfiTestPlatform::createRenderDriver,
     ): BridgeMapFixture {
       FfiTestPlatform.initialize()
-      val driver = FfiTestPlatform.createRenderDriver()
+      val driver = createDriver()
       val cacheFile =
         runtime?.engineRuntime?.options?.cacheFile ?: FfiTestPlatform.createCacheFile()
       return try {

@@ -39,6 +39,7 @@ import org.lwjgl.vulkan.VkMemoryAllocateInfo
 import org.lwjgl.vulkan.VkMemoryDedicatedAllocateInfo
 import org.lwjgl.vulkan.VkMemoryRequirements
 import org.lwjgl.vulkan.VkMemoryWin32HandlePropertiesKHR
+import org.maplibre.compose.map.internal.BridgeUnavailableException
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.VulkanImageTarget
 import org.maplibre.nativeffi.VulkanBorrowedTexture
@@ -194,7 +195,12 @@ private constructor(
         .pNext(allocateNext)
         .allocationSize(requirements.size())
         .memoryTypeIndex(
-          findVulkanDeviceLocalMemoryType(vulkan.physicalDevice, memoryTypeBits, noMemoryType),
+          findVulkanDeviceLocalMemoryType(vulkan.physicalDevice, memoryTypeBits)
+            ?: throw when (source) {
+              // The driver can open the resource but has no memory type to bind it with.
+              is VulkanImageMemory.ImportedWin32 -> BridgeUnavailableException(noMemoryType)
+              else -> IllegalStateException(noMemoryType)
+            },
         )
     val memoryOut = stack.mallocLong(1)
     checkVulkan(vkAllocateMemory(vulkan.device, allocateInfo, null, memoryOut), "vkAllocateMemory")

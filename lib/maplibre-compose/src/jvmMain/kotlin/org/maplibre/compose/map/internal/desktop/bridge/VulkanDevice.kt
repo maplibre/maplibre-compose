@@ -40,6 +40,7 @@ import org.lwjgl.vulkan.VkPhysicalDeviceProperties2
 import org.lwjgl.vulkan.VkPhysicalDeviceVulkan12Features
 import org.lwjgl.vulkan.VkQueue
 import org.lwjgl.vulkan.VkSemaphoreWaitInfo
+import org.maplibre.compose.map.internal.BridgeUnavailableException
 import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.VulkanContextDescriptor
 
@@ -161,7 +162,9 @@ internal class VulkanDevice private constructor() : AutoCloseable {
           if (!accepted) vkDestroyDevice(candidate, null)
         }
       }
-      error("No Vulkan device supports $extensions and matches the Compose graphics device")
+      throw BridgeUnavailableException(
+        "No Vulkan device supports $extensions and matches the Compose graphics device",
+      )
     }
   }
 

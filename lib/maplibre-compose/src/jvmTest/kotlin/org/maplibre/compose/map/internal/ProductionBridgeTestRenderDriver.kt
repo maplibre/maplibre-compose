@@ -73,6 +73,7 @@ import org.maplibre.compose.map.DesktopMapPresentationHostImpl
 import org.maplibre.compose.map.DesktopMetalGpuContext
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.Direct3D12PresentationHost
+import org.maplibre.compose.map.internal.desktop.bridge.FallbackMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.MapRendererThread
 import org.maplibre.compose.map.internal.desktop.bridge.ObjectiveC
 import org.maplibre.compose.map.internal.desktop.skiko.AwtMapPresentationHost
@@ -87,8 +88,22 @@ private constructor(
 ) : FfiTestRenderDriver, MapHost by bridge {
   fun <T> withComposeContext(action: (DesktopGpuContext) -> T): T = environment.withContext(action)
 
-  override fun acquireFrame(extent: MapExtent): MapFrameAcquisition = environment.withContext {
-    bridge.acquireFrame(extent)
+  override fun acquireFrame(extent: MapExtent): MapFrameAcquisition {
+    val acquisition = environment.withContext { bridge.acquireFrame(extent) }
+    checkSharesMemory()
+    return acquisition
+  }
+
+  override fun completeProducerAccess(frame: MapFrame) {
+    bridge.completeProducerAccess(frame)
+    checkSharesMemory()
+  }
+
+  // These tests cover the shared-memory bridge, which a map on the readback would not exercise.
+  private fun checkSharesMemory() {
+    check((bridge as? FallbackMapHost)?.fellBack != true) {
+      "The map fell back to the CPU readback, so this test no longer covers the GPU bridge"
+    }
   }
 
   override fun present(frame: MapFrame): Boolean =
