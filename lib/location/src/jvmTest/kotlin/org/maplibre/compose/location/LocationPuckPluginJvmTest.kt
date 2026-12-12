@@ -88,27 +88,42 @@ class LocationPuckPluginJvmTest {
   }
 
   @Test
-  fun extraction_rejects_shared_parent_path_on_posix_and_windows() {
+  fun extraction_rejects_shared_parent_and_private_anchor_below_shared_ancestor() {
     val views = FileSystems.getDefault().supportedFileAttributeViews()
     val root = createPrivateTestRoot()
-    val sharedParent = root.resolve("shared")
+    val sharedAncestor = root.resolve("shared")
+    val privateAnchor = sharedAncestor.resolve("private-anchor")
     try {
-      Files.createDirectories(sharedParent)
+      Files.createDirectories(sharedAncestor)
       if (views.contains("posix")) {
-        Files.setPosixFilePermissions(sharedParent, PosixFilePermissions.fromString("rwxrwxrwx"))
+        Files.setPosixFilePermissions(sharedAncestor, PosixFilePermissions.fromString("rwxrwxrwx"))
+        Files.createDirectory(
+          privateAnchor,
+          PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+        )
+        // Non-sticky shared directory must also be rejected as a POSIX sticky temp fallback.
+        assertFailsWith<IllegalStateException> {
+          verifyTrustedPosixAnchorChain(sharedAncestor, allowStickyRootAnchor = true)
+        }
       } else if (views.contains("acl")) {
-        // Grant inheritable access to BUILTIN\Users via its locale-independent SID (S-1-5-32-545).
-        grantWindowsUsersAccess(sharedParent, "(OI)(CI)M")
+        // Grant inheritable modify access to BUILTIN\Users via its locale-independent SID.
+        grantWindowsUsersAccess(sharedAncestor, "(OI)(CI)M")
+        val ownerSid = WindowsSecurity.currentProcessOwnerSid()
+        assertTrue(WindowsSecurity.createProtectedDirectory(privateAnchor, ownerSid))
       } else {
         return
       }
-      // Both extracting directly into the shared parent and extracting into a child beneath it
-      // must be rejected (a shared parent can hold DELETE_CHILD / rename control over children).
+
+      // Extracting directly into the shared ancestor or its child is rejected.
       assertFailsWith<IllegalStateException> {
-        extractLocationPuckLibrary(baseDir = sharedParent)
+        extractLocationPuckLibrary(baseDir = sharedAncestor)
       }
       assertFailsWith<IllegalStateException> {
-        extractLocationPuckLibrary(baseDir = sharedParent.resolve("child"))
+        extractLocationPuckLibrary(baseDir = sharedAncestor.resolve("child"))
+      }
+      // Extracting into a private anchor beneath a replaceable shared ancestor is ALSO rejected.
+      assertFailsWith<IllegalStateException> {
+        extractLocationPuckLibrary(baseDir = privateAnchor.resolve("cache"))
       }
     } finally {
       root.toFile().deleteRecursively()
@@ -116,7 +131,42 @@ class LocationPuckPluginJvmTest {
   }
 
   @Test
-  fun sddl_validation_canonicalizes_sids_and_rejects_untrusted_conditional_or_inherited_aces() {
+  fun posix_ancestor_mode_check_requires_sticky_root_for_shared_writes() {
+    val currentUid = 501
+    assertTrue(isTrustedPosixAncestorMode(currentUid, 0b111_000_000, currentUid, false))
+    assertTrue(isTrustedPosixAncestorMode(currentUid, 0b111_101_101, currentUid, false))
+    assertTrue(isTrustedPosixAncestorMode(0, 0b111_101_101, currentUid, false))
+    // Root-owned sticky /tmp (01777) is allowed only when sticky shared writes are permitted.
+    assertTrue(isTrustedPosixAncestorMode(0, 0b001_111_111_111, currentUid, true))
+    assertFalse(isTrustedPosixAncestorMode(0, 0b001_111_111_111, currentUid, false))
+    // Non-sticky world/group-writable directories are always rejected.
+    assertFalse(isTrustedPosixAncestorMode(0, 0b111_111_111, currentUid, true))
+    assertFalse(isTrustedPosixAncestorMode(currentUid, 0b111_111_111, currentUid, true))
+    assertFalse(isTrustedPosixAncestorMode(currentUid, 0b001_111_111_111, currentUid, true))
+    // Foreign non-root owner is always rejected.
+    assertFalse(isTrustedPosixAncestorMode(999, 0b111_000_000, currentUid, true))
+  }
+
+  @Test
+  fun windows_extended_path_prefixes_drive_and_unc_paths() {
+    assertEquals(
+      "\\\\?\\C:\\Users\\alice\\AppData\\Local\\MapLibreCompose",
+      WindowsSecurity.toWindowsExtendedPathString(
+        "C:\\Users\\alice\\AppData\\Local\\MapLibreCompose",
+      ),
+    )
+    assertEquals(
+      "\\\\?\\UNC\\server\\share\\profiles\\alice",
+      WindowsSecurity.toWindowsExtendedPathString("\\\\server\\share\\profiles\\alice"),
+    )
+    assertEquals(
+      "\\\\?\\C:\\already\\extended",
+      WindowsSecurity.toWindowsExtendedPathString("\\\\?\\C:\\already\\extended"),
+    )
+  }
+
+  @Test
+  fun sddl_validation_enforces_owner_sids_protected_flags_and_ancestor_rights() {
     val ownerSid = "S-1-5-21-123456-789012-345678-1001"
 
     assertTrue(
@@ -151,42 +201,95 @@ class LocationPuckPluginJvmTest {
       ),
     )
 
+    // Missing O: section must be rejected even with an otherwise valid DACL.
+    assertFalse(isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)", ownerSid, true))
+    assertFalse(isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)", ownerSid, false))
+
     // Protected DACL checks reject unprotected DACLs and inherited allow OR deny ACEs.
-    assertFalse(isTrustedSecuritySddl("D:AI(A;OICI;FA;;;$ownerSid)", ownerSid, true))
-    assertFalse(isTrustedSecuritySddl("D:(A;OICI;FA;;;$ownerSid)", ownerSid, true))
-    assertFalse(isTrustedSecuritySddl("D:P(A;OICIID;FA;;;$ownerSid)", ownerSid, true))
+    assertFalse(isTrustedSecuritySddl("O:${ownerSid}D:AI(A;OICI;FA;;;$ownerSid)", ownerSid, true))
+    assertFalse(isTrustedSecuritySddl("O:${ownerSid}D:(A;OICI;FA;;;$ownerSid)", ownerSid, true))
     assertFalse(
-      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(D;ID;FW;;;WD)", ownerSid, true),
+      isTrustedSecuritySddl("O:${ownerSid}D:P(A;OICIID;FA;;;$ownerSid)", ownerSid, true),
+    )
+    assertFalse(
+      isTrustedSecuritySddl(
+        "O:${ownerSid}D:P(A;OICI;FA;;;$ownerSid)(D;ID;FW;;;WD)",
+        ownerSid,
+        true,
+      ),
     )
 
     // Untrusted owner or principals (BUILTIN\Users = BU / S-1-5-32-545, Everyone = WD) are
     // rejected.
     assertFalse(isTrustedSecuritySddl("O:BUD:P(A;OICI;FA;;;$ownerSid)", ownerSid, true))
     assertFalse(
-      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;BU)", ownerSid, true),
+      isTrustedSecuritySddl(
+        "O:${ownerSid}D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;BU)",
+        ownerSid,
+        true,
+      ),
     )
     assertFalse(
-      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;S-1-5-32-545)", ownerSid, true),
+      isTrustedSecuritySddl(
+        "O:${ownerSid}D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;S-1-5-32-545)",
+        ownerSid,
+        true,
+      ),
     )
     assertFalse(
-      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FR;;;WD)", ownerSid, false),
+      isTrustedSecuritySddl(
+        "O:${ownerSid}D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FR;;;WD)",
+        ownerSid,
+        false,
+      ),
     )
 
     // Conditional allow ACEs (XA) and object allow ACEs (OA) are rejected.
     assertFalse(
       isTrustedSecuritySddl(
-        """D:P(A;OICI;FA;;;$ownerSid)(XA;OICI;FA;;;WD;(WIN://SYSAPPID == "x"))""",
+        """O:${ownerSid}D:P(A;OICI;FA;;;$ownerSid)(XA;OICI;FA;;;WD;(WIN://SYSAPPID == "x"))""",
         ownerSid,
         false,
       ),
     )
     assertFalse(
-      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(OA;OICI;FA;;;BU;;)", ownerSid, false),
+      isTrustedSecuritySddl(
+        "O:${ownerSid}D:P(A;OICI;FA;;;$ownerSid)(OA;OICI;FA;;;BU;;)",
+        ownerSid,
+        false,
+      ),
     )
 
-    // Missing owner entry or missing DACL is rejected.
-    assertFalse(isTrustedSecuritySddl("D:P(A;OICI;FA;;;SY)", ownerSid, true))
+    // Missing owner allow entry or missing DACL is rejected.
+    assertFalse(isTrustedSecuritySddl("O:${ownerSid}D:P(A;OICI;FA;;;SY)", ownerSid, true))
     assertFalse(isTrustedSecuritySddl("O:$ownerSid", ownerSid, true))
+
+    // Windows ancestor SDDL check accepts read-only Users (e.g. C:\Users) and rejects
+    // write/delete/modify grants to untrusted principals.
+    assertTrue(
+      isTrustedWindowsAncestorSddl(
+        "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)",
+        ownerSid,
+      ),
+    )
+    assertFalse(
+      isTrustedWindowsAncestorSddl(
+        "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;BU)",
+        ownerSid,
+      ),
+    )
+    assertFalse(
+      isTrustedWindowsAncestorSddl(
+        "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FW;;;BU)",
+        ownerSid,
+      ),
+    )
+    assertFalse(
+      isTrustedWindowsAncestorSddl(
+        "D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+        ownerSid,
+      ),
+    )
   }
 
   private fun grantWindowsUsersAccess(path: Path, permission: String) {

@@ -45,10 +45,28 @@ private val NonOwnerPosixPermissions: Set<PosixFilePermission> =
     PosixFilePermission.OTHERS_EXECUTE,
   )
 
-private val NonOwnerWritePosixPermissions: Set<PosixFilePermission> =
-  setOf(PosixFilePermission.GROUP_WRITE, PosixFilePermission.OTHERS_WRITE)
+private const val PosixGroupWriteBit = 0b000_010_000
+private const val PosixOtherWriteBit = 0b000_000_010
+private const val PosixStickyBit = 0b001_000_000_000
 
 private val TrustedWindowsCanonicalSids: Set<String> = setOf("S-1-5-18", "S-1-5-32-544")
+
+private val TrustedWindowsAncestorOwners: Set<String> =
+  TrustedWindowsCanonicalSids +
+    "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" // NT SERVICE\TrustedInstaller
+
+private val SafeWindowsAncestorRightTokens: Set<String> =
+  setOf("FR", "FX", "GR", "GX", "RC", "LC", "RP", "LO")
+
+// Bits that allow replacing, renaming, deleting, or altering permissions on a child/ancestor.
+private const val WindowsReplacementRightsMask: Long =
+  0x0000_0002L or // FILE_WRITE_DATA / FILE_ADD_FILE
+    0x0000_0040L or // FILE_DELETE_CHILD
+    0x0001_0000L or // DELETE
+    0x0004_0000L or // WRITE_DAC
+    0x0008_0000L or // WRITE_OWNER
+    0x1000_0000L or // GENERIC_ALL
+    0x4000_0000L // GENERIC_WRITE
 
 /**
  * Extracts the bundled `mln_location_puck` native library into a verified private content-addressed
@@ -225,7 +243,7 @@ private fun isPosixFilesystem(): Boolean =
 private data class BaseDirectoryCandidate(
   val anchor: Path,
   val relativeSegments: List<String>,
-  val allowSharedStickyPosixAnchor: Boolean = false,
+  val allowStickyRootPosixAnchor: Boolean = false,
 )
 
 private fun resolvePrivateBaseDirectory(
@@ -312,8 +330,9 @@ private fun defaultBaseDirectoryCandidates(isPosix: Boolean): List<BaseDirectory
         }
       }
     }
-    // On POSIX, creating an rwx------ directory under java.io.tmpdir is safe as a fallback when
-    // $HOME is read-only (e.g. sandboxed CI). Never fall back to a shared temp dir on Windows.
+    // On POSIX, creating an rwx------ directory under a verified sticky root-owned or owner-only
+    // java.io.tmpdir is safe as a fallback when $HOME is read-only. Never fall back to a shared
+    // temp directory on Windows.
     if (isPosix) {
       val tmpDir = System.getProperty("java.io.tmpdir")?.takeIf { it.isNotBlank() }
       val userName =
@@ -324,7 +343,7 @@ private fun defaultBaseDirectoryCandidates(isPosix: Boolean): List<BaseDirectory
           BaseDirectoryCandidate(
             Path.of(tmpDir),
             listOf("maplibre-compose-location-puck-$userName"),
-            allowSharedStickyPosixAnchor = true,
+            allowStickyRootPosixAnchor = true,
           ),
         )
       }
@@ -337,16 +356,17 @@ private fun prepareAnchoredBaseDirectory(
   isPosix: Boolean,
   windowsOwnerSid: String?,
 ): Path {
-  val anchor = candidate.anchor.toAbsolutePath().normalize()
-  val expectedOwner = if (isPosix) currentProcessOwner(anchor) else null
-  verifyTrustedAnchorDirectory(
-    dir = anchor,
-    expectedOwner = expectedOwner,
-    isPosix = isPosix,
-    windowsOwnerSid = windowsOwnerSid,
-    allowSharedStickyPosixAnchor = candidate.allowSharedStickyPosixAnchor,
-  )
-  var current = anchor
+  val rawAnchor = candidate.anchor.toAbsolutePath().normalize()
+  val expectedOwner = if (isPosix) currentProcessOwner(rawAnchor) else null
+  val verifiedAnchor =
+    verifyTrustedAnchorChain(
+      dir = rawAnchor,
+      expectedOwner = expectedOwner,
+      isPosix = isPosix,
+      windowsOwnerSid = windowsOwnerSid,
+      allowStickyRootPosixAnchor = candidate.allowStickyRootPosixAnchor,
+    )
+  var current = verifiedAnchor
   for (segment in candidate.relativeSegments) {
     current =
       ensurePrivateDirectory(current.resolve(segment), expectedOwner, isPosix, windowsOwnerSid)
@@ -354,54 +374,105 @@ private fun prepareAnchoredBaseDirectory(
   return current
 }
 
-private fun verifyTrustedAnchorDirectory(
+internal fun verifyTrustedPosixAnchorChain(
+  dir: Path,
+  allowStickyRootAnchor: Boolean,
+): Path {
+  val probeUid = currentPosixUid(dir)
+  if (!allowStickyRootAnchor) {
+    val rawAttrs =
+      Files.readAttributes(dir, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+    check(!rawAttrs.isSymbolicLink && !rawAttrs.isOther && rawAttrs.isDirectory) {
+      "Anchor directory is not a regular directory: $dir"
+    }
+  }
+  val resolvedAnchor = dir.toRealPath()
+  var current: Path? = resolvedAnchor
+  while (current != null) {
+    val attrs =
+      Files.readAttributes(current, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+    check(!attrs.isSymbolicLink && !attrs.isOther && attrs.isDirectory) {
+      "Ancestor directory is not a regular directory: $current"
+    }
+    val uid = Files.getAttribute(current, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Int
+    val mode = Files.getAttribute(current, "unix:mode", LinkOption.NOFOLLOW_LINKS) as Int
+    val isStickyCandidate = current == resolvedAnchor && allowStickyRootAnchor
+    check(
+      isTrustedPosixAncestorMode(
+        uid = uid,
+        mode = mode,
+        currentUid = probeUid,
+        allowStickyRootSharedWrite = isStickyCandidate || current.parent == null || uid == 0,
+      ),
+    ) {
+      "Ancestor directory '$current' is replaceable by another user " +
+        "(uid=$uid, mode=0${(mode and 0xFFF).toString(8)})."
+    }
+    current = current.parent
+  }
+  return resolvedAnchor
+}
+
+internal fun isTrustedPosixAncestorMode(
+  uid: Int,
+  mode: Int,
+  currentUid: Int,
+  allowStickyRootSharedWrite: Boolean,
+): Boolean {
+  if (uid != currentUid && uid != 0) return false
+  val groupOrOtherWritable = (mode and (PosixGroupWriteBit or PosixOtherWriteBit)) != 0
+  if (!groupOrOtherWritable) return true
+  val isSticky = (mode and PosixStickyBit) != 0
+  return allowStickyRootSharedWrite && uid == 0 && isSticky
+}
+
+private fun verifyTrustedAnchorChain(
   dir: Path,
   expectedOwner: UserPrincipal?,
   isPosix: Boolean,
   windowsOwnerSid: String?,
-  allowSharedStickyPosixAnchor: Boolean,
-) {
-  if (isPosix && allowSharedStickyPosixAnchor) {
-    // Standard OS temp dirs (e.g. /var/folders/... on macOS or /tmp on Linux) may live behind an
-    // OS symlink (/var -> /private/var) or have sticky-bit shared permissions (1777). Verify it
-    // resolves to a real directory; the child directory created inside it is verified rwx------.
-    check(Files.isDirectory(dir)) { "Temporary anchor directory does not exist: $dir" }
-    return
+  allowStickyRootPosixAnchor: Boolean,
+): Path {
+  if (isPosix) {
+    val resolved =
+      verifyTrustedPosixAnchorChain(dir, allowStickyRootAnchor = allowStickyRootPosixAnchor)
+    if (!allowStickyRootPosixAnchor) {
+      val actualOwner = Files.getOwner(resolved, LinkOption.NOFOLLOW_LINKS)
+      check(actualOwner == expectedOwner) {
+        "Anchor directory '$resolved' is owned by '$actualOwner', expected '$expectedOwner'."
+      }
+    }
+    return resolved
   }
 
+  val ownerSid = requireNotNull(windowsOwnerSid)
   val attrs = Files.readAttributes(dir, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
   check(!attrs.isSymbolicLink && !attrs.isOther && attrs.isDirectory) {
     "Anchor directory is not a regular directory: $dir"
   }
-  if (isPosix) {
-    val actualOwner = Files.getOwner(dir, LinkOption.NOFOLLOW_LINKS)
-    val perms = Files.getPosixFilePermissions(dir, LinkOption.NOFOLLOW_LINKS)
-    check(actualOwner == expectedOwner) {
-      "Anchor directory '$dir' is owned by '$actualOwner', expected '$expectedOwner'."
-    }
-    check(perms.none { it in NonOwnerWritePosixPermissions }) {
-      "Anchor directory '$dir' is writable by group or others " +
-        "('${PosixFilePermissions.toString(perms)}')."
-    }
-  } else {
-    val ownerSid = requireNotNull(windowsOwnerSid)
-    // Verify the anchor directory AND every ancestor component up to the volume root are real
-    // non-reparse directories and that the anchor itself grants access only to trusted principals
-    // (preventing DELETE_CHILD or junction attacks on the parent path).
-    var ancestor: Path? = dir
-    while (ancestor != null && ancestor.parent != null) {
+  val anchorSddl = WindowsSecurity.readOwnerAndDaclSddl(dir)
+  check(isTrustedSecuritySddl(anchorSddl, ownerSid, requireProtected = false)) {
+    "Anchor directory '$dir' does not have a trusted owner and DACL (SDDL: '$anchorSddl')."
+  }
+
+  // Verify every ancestor above the anchor up to the volume root cannot be replaced by an untrusted
+  // principal and contains no symlinks or NTFS junctions.
+  var ancestor = dir.parent
+  while (ancestor != null) {
+    if (ancestor.parent != null) {
       val aAttrs =
         Files.readAttributes(ancestor, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
       check(!aAttrs.isSymbolicLink && !aAttrs.isOther && aAttrs.isDirectory) {
         "Ancestor directory '$ancestor' is not a regular directory."
       }
-      ancestor = ancestor.parent
     }
-    val sddl = WindowsSecurity.readOwnerAndDaclSddl(dir)
-    check(isTrustedSecuritySddl(sddl, ownerSid, requireProtected = false)) {
-      "Anchor directory '$dir' does not have a trusted owner and DACL (SDDL: '$sddl')."
+    val ancestorSddl = WindowsSecurity.readOwnerAndDaclSddl(ancestor)
+    check(isTrustedWindowsAncestorSddl(ancestorSddl, ownerSid)) {
+      "Ancestor directory '$ancestor' allows untrusted replacement rights (SDDL: '$ancestorSddl')."
     }
+    ancestor = ancestor.parent
   }
+  return dir
 }
 
 private fun ensurePrivateDirectory(
@@ -472,7 +543,15 @@ private fun verifyPrivateDirectory(
   }
 }
 
-private fun currentProcessOwner(anchorDir: Path): UserPrincipal {
+private fun currentProcessOwner(anchorDir: Path): UserPrincipal =
+  withOwnerProbeFile(anchorDir) { probe -> Files.getOwner(probe, LinkOption.NOFOLLOW_LINKS) }
+
+private fun currentPosixUid(anchorDir: Path): Int =
+  withOwnerProbeFile(anchorDir) { probe ->
+    Files.getAttribute(probe, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Int
+  }
+
+private inline fun <T> withOwnerProbeFile(anchorDir: Path, read: (Path) -> T): T {
   val probeDir =
     try {
       if (Files.isDirectory(anchorDir)) anchorDir else Path.of(System.getProperty("java.io.tmpdir"))
@@ -481,7 +560,7 @@ private fun currentProcessOwner(anchorDir: Path): UserPrincipal {
     }
   val probe = Files.createTempFile(probeDir, ".maplibre-location-puck-owner-", ".tmp")
   return try {
-    Files.getOwner(probe, LinkOption.NOFOLLOW_LINKS)
+    read(probe)
   } finally {
     try {
       Files.deleteIfExists(probe)
@@ -497,9 +576,9 @@ internal fun canonicalizeWindowsSid(trustee: String): String =
   }
 
 /**
- * Verifies a Windows SDDL string declares a trusted owner (`O:`, when present) and a DACL (`D:`)
- * whose allow entries are all unconditional plain allow ACEs (`A`) restricted to [ownerSid],
- * `SYSTEM` (`S-1-5-18` / `SY`), or `Administrators` (`S-1-5-32-544` / `BA`).
+ * Verifies a Windows SDDL string declares a trusted owner (`O:`, required) and a DACL (`D:`) whose
+ * allow entries are all unconditional plain allow ACEs (`A`) restricted to [ownerSid], `SYSTEM`
+ * (`S-1-5-18` / `SY`), or `Administrators` (`S-1-5-32-544` / `BA`).
  *
  * When [requireProtected] is true, the DACL must also declare the `P` (`SE_DACL_PROTECTED`) flag
  * and contain no `ID` (inherited) ACE of any type (allow or deny). Unrecognized, conditional
@@ -513,14 +592,12 @@ internal fun isTrustedSecuritySddl(
   val canonicalOwner = canonicalizeWindowsSid(ownerSid)
   val sections = parseSddlSections(sddl) ?: return false
 
-  val ownerSection = sections['O']
-  if (ownerSection != null) {
-    val canonicalActualOwner = canonicalizeWindowsSid(ownerSection)
-    if (
-      canonicalActualOwner != canonicalOwner && canonicalActualOwner !in TrustedWindowsCanonicalSids
-    ) {
-      return false
-    }
+  val ownerSection = sections['O'] ?: return false
+  val canonicalActualOwner = canonicalizeWindowsSid(ownerSection)
+  if (
+    canonicalActualOwner != canonicalOwner && canonicalActualOwner !in TrustedWindowsCanonicalSids
+  ) {
+    return false
   }
 
   val daclSection = sections['D'] ?: return false
@@ -555,6 +632,66 @@ internal fun isTrustedSecuritySddl(
     }
   }
   return ownerAllowed
+}
+
+/**
+ * Verifies a Windows ancestor directory above the private anchor (e.g. `C:\Users`, `C:\`) is owned
+ * by a trusted principal and grants no replacement/write/delete/DACL-modification rights to any
+ * untrusted principal.
+ */
+internal fun isTrustedWindowsAncestorSddl(sddl: String, ownerSid: String): Boolean {
+  val canonicalOwner = canonicalizeWindowsSid(ownerSid)
+  val sections = parseSddlSections(sddl) ?: return false
+
+  val ownerSection = sections['O'] ?: return false
+  val canonicalActualOwner = canonicalizeWindowsSid(ownerSection)
+  if (
+    canonicalActualOwner != canonicalOwner && canonicalActualOwner !in TrustedWindowsAncestorOwners
+  ) {
+    return false
+  }
+
+  val daclSection = sections['D'] ?: return false
+  val firstParen = daclSection.indexOf('(')
+  if (firstParen < 0) return false
+  val aces = parseSddlAces(daclSection.substring(firstParen)) ?: return false
+  if (aces.isEmpty()) return false
+
+  for (ace in aces) {
+    val fields = ace.split(';')
+    if (fields.size != 6) return false
+    val aceType = fields[0].uppercase()
+    val aceFlags = splitAceFlags(fields[1].uppercase())
+    val rights = fields[2].uppercase()
+    val sid = canonicalizeWindowsSid(fields[5])
+    when (aceType) {
+      "D" -> continue
+      "A" -> {
+        if (sid == canonicalOwner || sid in TrustedWindowsCanonicalSids) continue
+        // Inherit-only ACEs do not grant effective access on this ancestor directory itself.
+        if ("IO" in aceFlags) continue
+        if (!isReadOnlyWindowsAncestorRights(rights)) return false
+      }
+      else -> return false
+    }
+  }
+  return true
+}
+
+private fun isReadOnlyWindowsAncestorRights(rights: String): Boolean {
+  if (rights.isEmpty()) return false
+  if (rights.startsWith("0X")) {
+    val mask = rights.substring(2).toLongOrNull(16) ?: return false
+    return (mask and WindowsReplacementRightsMask) == 0L
+  }
+  if (rights.length % 2 != 0) return false
+  var i = 0
+  while (i + 1 < rights.length) {
+    val token = rights.substring(i, i + 2)
+    if (token !in SafeWindowsAncestorRightTokens) return false
+    i += 2
+  }
+  return true
 }
 
 private fun parseSddlSections(sddl: String): Map<Char, String>? {
