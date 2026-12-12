@@ -22,9 +22,9 @@ import platform.UIKit.UIViewMeta
  * display.
  *
  * The view attaches its Metal layer while it has a window and a positive size, and detaches when
- * removed or given an empty size. It does not own the presentation: the host controls activation
- * and closes the presentation when finished. One view or layer can attach to a presentation at a
- * time.
+ * removed or given an empty size. Rendering pauses while the window's scene is inactive. The host
+ * can also pause rendering through [AppleMapPresentation.isActive] and must close the presentation
+ * when finished. One view or layer can attach to a presentation at a time.
  *
  * This view only renders. It installs no gesture recognizers; forward host gestures through
  * [AppleMapPresentation.state]. Compose's [MaplibreMap] supplies its own input handling. Create and
@@ -53,6 +53,8 @@ public class MaplibreMapView(
 
   override fun didMoveToWindow() {
     super.didMoveToWindow()
+    // A different window can belong to another scene on the same screen.
+    detach()
     updateLayer()
   }
 

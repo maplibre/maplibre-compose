@@ -45,6 +45,7 @@ internal class AppleSurfaceController(
   private val cleanupFailures = mutableListOf<Throwable>()
   @Volatile private var closeRequested = false
   private var pacingView: Any? = null
+  private var sceneActivity: AutoCloseable? = null
 
   override fun framePacingView(): NativePointer? = surface?.let {
     appleFramePacingView(it, pacingView)
@@ -56,6 +57,8 @@ internal class AppleSurfaceController(
       if (closeRequested) return@enqueueRenderer
       if (layer !== surface) {
         pacingView = view
+        sceneActivity?.close()
+        sceneActivity = observeSceneActivity(layer) { updateActivity(platformActive = it) }
         attachSurface(extent, layer)
       } else {
         pacingView = view
@@ -73,6 +76,8 @@ internal class AppleSurfaceController(
     val accepted = enqueueRenderer {
       val result = runCatching {
         if (surface === layer) {
+          sceneActivity?.close()
+          sceneActivity = null
           loseSurface()
           pacingView = null
         }
@@ -91,6 +96,8 @@ internal class AppleSurfaceController(
   override fun close() {
     if (closeRequested) return
     closeRequested = true
+    sceneActivity?.close()
+    sceneActivity = null
     scope.launch {
       runCatching { detachSurface() }.exceptionOrNull()?.let(cleanupFailures::add)
       pacingView = null

@@ -88,7 +88,11 @@ internal abstract class SurfaceRenderLoop<S : Any>(
   /** Teardowns queued from other threads; frames that run before them draw nothing. */
   private val queuedTeardowns = AtomicInt(0)
   private var maximumFps = maximumFps
-  private var active = true
+  private var hostActive = true
+  private var platformActive = true
+  private val active: Boolean
+    get() = hostActive && platformActive
+
   private var rendererAttached = false
   /** Set by the subclass once its teardown released the surface. */
   @Volatile protected var closed = false
@@ -119,27 +123,36 @@ internal abstract class SurfaceRenderLoop<S : Any>(
   }
 
   fun setActive(active: Boolean) {
-    schedule {
-      checkRenderThread()
-      if (closed || terminalFailure || this.active == active) return@schedule
-      this.active = active
-      cancelFrame()
-      try {
-        // The session only lets go of its target, and the next frame gives it back.
-        if (surface != null) {
-          if (active) {
-            if (!rendererAttached) {
-              rendererAttached = true
-              renderer.onSurfaceAvailable(this)
-            }
-          } else if (rendererAttached) {
-            renderer.onTargetLost(this)
+    schedule { updateActivity(hostActive = active) }
+  }
+
+  /** Applies a host or platform activity change synchronously on the render thread. */
+  protected fun updateActivity(
+    hostActive: Boolean = this.hostActive,
+    platformActive: Boolean = this.platformActive,
+  ) {
+    checkRenderThread()
+    if (closed || terminalFailure) return
+    val wasActive = active
+    this.hostActive = hostActive
+    this.platformActive = platformActive
+    if (active == wasActive) return
+    cancelFrame()
+    try {
+      // The session only lets go of its target, and the next frame gives it back.
+      if (surface != null) {
+        if (active) {
+          if (!rendererAttached) {
+            rendererAttached = true
+            renderer.onSurfaceAvailable(this)
           }
+        } else if (rendererAttached) {
+          renderer.onTargetLost(this)
         }
-        if (active) requestFrameOnRenderThread()
-      } catch (error: Throwable) {
-        fail("Failed to change the $platformName map surface activity", error)
       }
+      if (active) requestFrameOnRenderThread()
+    } catch (error: Throwable) {
+      fail("Failed to change the $platformName map surface activity", error)
     }
   }
 

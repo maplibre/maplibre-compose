@@ -56,9 +56,10 @@ scroll and zoom gestures.
 <Code code={region(apple, "apple-view")} lang="kotlin" title="UiKitMapHost.kt" />
 
 Add `view` to a UIKit view hierarchy or a CarPlay window, or return it from
-`makeUIView` in a SwiftUI `UIViewRepresentable`. Set `isActive` from the scene
-that shows the map, so the map stops drawing while that scene is in the
-background. A CarPlay screen has its own scene, separate from the phone's.
+`makeUIView` in a SwiftUI `UIViewRepresentable`. The map pauses automatically
+while its scene is inactive. A CarPlay screen has its own scene, separate from
+the phone's. Set `presentation.isActive` to `false` to pause drawing even when
+the scene is active, for example while another view covers the map.
 
 The [CarPlay demo](https://github.com/maplibre/maplibre-compose/blob/main/demo-app/ios/iosApp/CarPlaySceneDelegate.swift)
 creates a [Kotlin host](https://github.com/maplibre/maplibre-compose/blob/main/demo-app/common/src/iosMain/kotlin/org/maplibre/compose/demoapp/car/CarPlayMapHost.kt)
