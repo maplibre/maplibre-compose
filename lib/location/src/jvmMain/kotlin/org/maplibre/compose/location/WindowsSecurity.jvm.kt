@@ -35,10 +35,11 @@ internal object WindowsSecurity {
     SymbolLookup.libraryLookup("advapi32.dll", Arena.global())
   }
 
-  private val callStateLayout = Linker.Option.captureStateLayout()
-  private val getLastErrorHandle =
+  private val callStateLayout by lazy { Linker.Option.captureStateLayout() }
+  private val getLastErrorHandle by lazy {
     callStateLayout.varHandle(MemoryLayout.PathElement.groupElement("GetLastError"))
-  private val captureLastError = Linker.Option.captureCallState("GetLastError")
+  }
+  private val captureLastError by lazy { Linker.Option.captureCallState("GetLastError") }
 
   private val securityAttributesLayout: MemoryLayout =
     if (ADDRESS.byteSize() == 8L) {
@@ -233,7 +234,7 @@ internal object WindowsSecurity {
         val created =
           createDirectoryW.invokeWithArguments(
             callState,
-            arena.allocateWideString(dir.toAbsolutePath().toString()),
+            arena.allocateWideString(toWindowsExtendedPath(dir)),
             sa,
           ) as Int
         if (created != 0) return@use true
@@ -255,7 +256,7 @@ internal object WindowsSecurity {
       val info = OwnerSecurityInformation or DaclSecurityInformation
       val status =
         getNamedSecurityInfoW.invokeWithArguments(
-          arena.allocateWideString(path.toAbsolutePath().toString()),
+          arena.allocateWideString(toWindowsExtendedPath(path)),
           SeFileObject,
           info,
           MemorySegment.NULL,
@@ -293,6 +294,22 @@ internal object WindowsSecurity {
         localFree.invokeWithArguments(sdPtr)
       }
     }
+
+  /**
+   * Converts an absolute Windows [path] into an extended-length (`\\?\` / `\\?\UNC\`) Win32 path so
+   * direct Win32 calls handle paths beyond `MAX_PATH` without requiring host long-path opt-in.
+   */
+  fun toWindowsExtendedPath(path: Path): String =
+    toWindowsExtendedPathString(path.toAbsolutePath().normalize().toString())
+
+  internal fun toWindowsExtendedPathString(normalizedPath: String): String {
+    val windowsPath = normalizedPath.replace('/', '\\')
+    return when {
+      windowsPath.startsWith("\\\\?\\") || windowsPath.startsWith("\\\\.\\") -> windowsPath
+      windowsPath.startsWith("\\\\") -> "\\\\?\\UNC\\" + windowsPath.removePrefix("\\\\")
+      else -> "\\\\?\\$windowsPath"
+    }
+  }
 
   private fun downcall(
     lookup: SymbolLookup,
