@@ -110,6 +110,44 @@ class DesktopMapSurfaceRecoveryTest {
   }
 
   @Test
+  fun detaching_a_failed_surface_leaves_its_host_alone() {
+    val renderer = RecordingRenderer()
+    val host = FakeMapHost()
+    var consumerAccesses = 0
+    val closingHost =
+      object : MapHost by host {
+        override fun enqueueRenderer(action: () -> Unit) = false
+
+        override fun completeConsumerAccess() {
+          consumerAccesses++
+          error("Compose's context is gone")
+        }
+      }
+    val controller = DesktopSurfaceController(renderer, MapHostResult.Created(closingHost))
+    controller.attach {}
+    assertEquals(1, renderer.closeCount)
+    controller.detach()
+    assertEquals(0, consumerAccesses)
+    controller.close()
+  }
+
+  @Test
+  fun a_host_error_while_detaching_fails_the_surface_instead_of_throwing() {
+    val renderer = RecordingRenderer()
+    val host = FakeMapHost()
+    val throwingHost =
+      object : MapHost by host {
+        override fun completeConsumerAccess() = error("Compose's context is gone")
+      }
+    val controller = DesktopSurfaceController(renderer, MapHostResult.Created(throwingHost))
+    controller.attach {}
+    assertEquals(0, renderer.closeCount)
+    controller.detach()
+    assertEquals(1, renderer.closeCount)
+    controller.close()
+  }
+
+  @Test
   fun surface_attachment_runs_on_the_host_renderer() {
     val renderer = RecordingRenderer()
     val host = FakeMapHost()

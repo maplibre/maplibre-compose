@@ -98,7 +98,13 @@ internal class DesktopSurfaceController(
 
   override fun detach() {
     requestFrame = {}
-    host?.completeConsumerAccess()
+    // Detach runs inside Compose's apply step, where a throw takes down the window's composition.
+    if (failed.load()) return
+    try {
+      host?.completeConsumerAccess()
+    } catch (error: Throwable) {
+      fail(error)
+    }
   }
 
   override fun prepare(extent: MapExtent): Boolean {
