@@ -32,9 +32,13 @@ public fun interface MapPlugin {
    * Whether a registry built with this plugin may be cached and reused across runtimes configured
    * with an equal plugin list.
    *
-   * Stateless singleton plugins (such as `LocationPuckPlugin`) should return `true` so repeated
-   * runtimes share one native registry instead of re-registering process-lifetime plugin metadata.
-   * Defaults to `false` so arbitrary stateful plugin lambdas are never silently cached.
+   * A registry is cached only when **every** plugin configured on a runtime reports `isReusable ==
+   * true`. Stateless singleton plugins (such as `LocationPuckPlugin`) should return `true` so
+   * repeated runtimes with the same reusable plugin list share one native registry instead of
+   * re-registering process-lifetime plugin metadata. Defaults to `false` so arbitrary stateful
+   * plugin lambdas are never silently cached; if any plugin in a runtime's list returns `false`,
+   * that runtime rebuilds a fresh registry (including the reusable plugins and Compose's tile
+   * source registration, which retain process-lifetime native type metadata).
    */
   public val isReusable: Boolean
     get() = false

@@ -240,7 +240,13 @@ internal constructor(
   }
 
   private fun requireOpenLocked() {
-    check(!closed) { "The map runtime is closed" }
+    if (closed) {
+      val failure = engineRuntimeOrNull?.failure
+      if (failure != null) {
+        throw IllegalStateException("The map runtime failed to open", failure)
+      }
+      throw IllegalStateException("The map runtime is closed")
+    }
   }
 
   /** Marks this runtime as closed and starts child and shared-resource cleanup. */

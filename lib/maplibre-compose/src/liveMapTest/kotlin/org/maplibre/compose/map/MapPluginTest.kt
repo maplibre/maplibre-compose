@@ -107,6 +107,27 @@ class MapPluginTest {
           snapshotter.awaitClosed()
         }
       }
+
+      // Calls made after startup failure has closed the runtime also preserve the cause.
+      runtime.awaitClosed()
+      val postFailureSnapshotter =
+        assertFailsWith<IllegalStateException> {
+          runtime.createSnapshotter(backgroundStyle("#0000ff"))
+        }
+      assertTrue(
+        generateSequence(postFailureSnapshotter.cause) { it.cause }
+          .any { it is IllegalStateException && it.message == "plugin boom" },
+        "Expected plugin failure cause on post-failure createSnapshotter, got $postFailureSnapshotter",
+      )
+      val postFailureMap =
+        assertFailsWith<IllegalStateException> {
+          runtime.createMapState(backgroundStyle("#0000ff"))
+        }
+      assertTrue(
+        generateSequence(postFailureMap.cause) { it.cause }
+          .any { it is IllegalStateException && it.message == "plugin boom" },
+        "Expected plugin failure cause on post-failure createMapState, got $postFailureMap",
+      )
     }
   }
 

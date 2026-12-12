@@ -450,14 +450,30 @@ abstract class BuildLocationPuckAndroidTask : DefaultTask() {
         else ->
           error(
             "Pinned Android NDK '$expectedNdkVersion' not found at '${pinnedNdk.absolutePath}'. " +
-              "Run `mise run android-sdk-packages` to install it or set ANDROID_NDK_HOME.",
+              "Run `mise run android-sdk-packages` to install it or set ANDROID_NDK_HOME to NDK '$expectedNdkVersion'.",
           )
       }
+    validateAndroidNdkVersion(ndkDir, expectedNdkVersion)
     val prebuiltRoot = ndkDir.resolve("toolchains/llvm/prebuilt")
     val hostDir =
       prebuiltRoot.listFiles()?.firstOrNull { it.isDirectory && it.resolve("bin").isDirectory }
         ?: error("Android NDK LLVM prebuilt toolchain not found under ${prebuiltRoot.absolutePath}")
     return hostDir.resolve("bin")
+  }
+
+  private fun validateAndroidNdkVersion(ndkDir: File, expectedNdkVersion: String) {
+    val sourceProperties = ndkDir.resolve("source.properties")
+    check(sourceProperties.isFile) {
+      "Android NDK at '${ndkDir.absolutePath}' is missing source.properties; " +
+        "cannot verify pinned NDK version '$expectedNdkVersion'."
+    }
+    val props = Properties()
+    sourceProperties.inputStream().use { props.load(it) }
+    val actualRevision = props.getProperty("Pkg.Revision")?.trim()
+    check(actualRevision == expectedNdkVersion) {
+      "Android NDK at '${ndkDir.absolutePath}' has Pkg.Revision='$actualRevision', " +
+        "expected pinned '$expectedNdkVersion'. Run `mise run android-sdk-packages` to install the pinned NDK."
+    }
   }
 
   private fun resolveAndroidSdkDir(rootDir: File): File {
