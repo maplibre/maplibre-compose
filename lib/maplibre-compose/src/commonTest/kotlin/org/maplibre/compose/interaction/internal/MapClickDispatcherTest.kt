@@ -177,6 +177,8 @@ class MapClickDispatcherTest {
       val layer = fixture.nodeWith("front") { onDoubleClick { ClickResult.Pass } }
       fixture.revision.value = StyleSnapshot(emptyList(), listOf(layer), emptyList())
       assertFalse(fixture.dispatcher.isInstantClick(touch), "a layer takes double clicks")
+      fixture.target.featureOffsets["front"] = DpOffset(100.dp, 100.dp)
+      assertTrue(fixture.dispatcher.isInstantClick(touch), "the layer has no feature at the tap")
     }
   }
 
@@ -206,6 +208,10 @@ class MapClickDispatcherTest {
       }
       assertFalse(isInstant(front = withDoubleClick, back = instant), "the row takes double clicks")
       assertFalse(isInstant(front = { onDoubleClick(click) }, back = instant), "only double clicks")
+      assertFalse(isInstant(front = instant, back = withDoubleClick), "a row behind takes them")
+      fixture.configure(MapInteractions { onDoubleClick { ClickResult.Pass } })
+      assertFalse(isInstant(front = instant, back = deferred), "the map takes double clicks")
+      fixture.configure(MapInteractions.None)
 
       // The front layer has no feature at the tap, so the back row is the front row with hits.
       fixture.target.featureOffsets["front"] = DpOffset(100.dp, 100.dp)

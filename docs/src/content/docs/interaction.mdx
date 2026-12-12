@@ -108,8 +108,11 @@ and double-tap zoom and quick zoom keep working over it:
 
 <Code code={region(interaction, "deferred-click")} lang="kotlin" title="App.kt" />
 
-A layer with an `onDoubleClick` handler also waits. When layers overlap, the top
-layer with a feature at the tap decides.
+When layers overlap, the top layer with a feature at the tap decides.
+
+A tap always waits where an `onDoubleClick` handler would receive a double tap:
+on the whole map when <Api of="MapInteractions" /> sets one, and on a layer's
+features when the layer sets one.
 
 Taps do not wait anywhere on a map where a second tap does nothing: turn off
 `doubleTap` and `quickZoom` in <Api of="GestureOptions" />, and set no

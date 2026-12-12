@@ -21,12 +21,16 @@ public annotation class MapInteractionDsl
  *
  * A second tap that quickly follows a tap makes a double tap or starts a quick zoom, not a second
  * click. So the click handlers of a tap wait for the double-tap interval, about 300 ms, and run
- * only if no second tap follows. They run at once, when the pointer lifts, in two cases:
- * - A second tap could do nothing: [GestureOptions.doubleTap] and [GestureOptions.quickZoom] are
- *   disabled, or [GestureOptions.zoom] is, and no double-click handler is set.
- * - The frontmost feature row with features at the tap has a click handler with
- *   [ClickTiming.Instant], which is the default for feature rows. A second tap after it is another
- *   click.
+ * only if no second tap follows. They run at once, when the pointer lifts, where a second tap could
+ * do nothing. Both of these must hold:
+ * - No double-click handler would receive the second tap: [Builder.onDoubleClick] and
+ *   [Builder.onUnhandledDoubleClick] are not set, and no feature row with features at the tap has a
+ *   double-click handler.
+ * - The second tap would not zoom the map: [GestureOptions.doubleTap] and
+ *   [GestureOptions.quickZoom] are disabled, or [GestureOptions.zoom] is. Or the frontmost feature
+ *   row with a click handler and features at the tap has [ClickTiming.Instant], which is the
+ *   default: such a row gives up these zoom gestures on its features, and a second tap on them is
+ *   another click.
  *
  * [MapInteractions] updates without restarting input in progress. To control which gestures move
  * the camera and how they feel, see [GestureOptions].
@@ -108,6 +112,8 @@ private constructor(
     /**
      * Runs for each double click or double tap before any feature row. To prevent the map from also
      * zooming on double tap, disable [GestureOptions.doubleTap]. Null removes the handler.
+     *
+     * While this handler is set, every tap waits for the double-tap interval before it is a click.
      */
     public fun onDoubleClick(handler: ClickHandler?) {
       doubleClick = handler
@@ -116,6 +122,8 @@ private constructor(
     /**
      * Runs for a double click that neither [onDoubleClick] nor a feature row consumed. Null removes
      * the handler.
+     *
+     * While this handler is set, every tap waits for the double-tap interval before it is a click.
      */
     public fun onUnhandledDoubleClick(handler: ClickHandler?) {
       unhandledDoubleClick = handler

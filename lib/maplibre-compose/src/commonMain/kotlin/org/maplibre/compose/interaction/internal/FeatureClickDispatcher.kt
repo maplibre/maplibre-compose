@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureClickEvent
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.FeatureHit
@@ -78,19 +79,25 @@ internal class FeatureClickDispatcher(
   }
 
   /**
-   * Whether a tap at [event] is a click at once, with no wait for a second tap: when a second tap
-   * could neither zoom the map nor reach a double-click handler, or when the frontmost row with
-   * features at the tap [clicks instantly][FeatureInteractions.clicksInstantly].
+   * Whether a tap at [event] is a click at once, with no wait for a second tap, because a second
+   * tap there could do nothing: no double-click handler would receive it, and it would not zoom the
+   * map. A row with [ClickTiming.Instant] gives up that zoom on its features.
    */
   suspend fun isInstantClick(event: ClickEvent): Boolean {
-    if (!secondTapZooms(event) && !hasDoubleClickHandler()) return true
-    val target = captureTarget() ?: return false
-    // A row that takes only double clicks also makes the taps on its features wait.
+    val callbacks = interactions.value.callbacks
+    // These handlers receive a double click anywhere on the map.
+    if (callbacks.doubleClick != null || callbacks.unhandledDoubleClick != null) return false
+    val zooms = secondTapZooms(event)
     val takesTaps = { row: FeatureInteractions -> row.onClick != null || row.onDoubleClick != null }
-    val hitRows = target.hitRows(rows(takesTaps), takesTaps, event) ?: return false
+    val rows = rows(takesTaps)
+    if (!zooms && rows.none { it.current()?.onDoubleClick != null }) return true
+    val target = captureTarget() ?: return false
+    val hitRows = target.hitRows(rows, takesTaps, event) ?: return false
     if (!target.isCurrent) return false
-    val front = hitRows.firstNotNullOfOrNull { (row, _) -> row.current()?.takeIf(takesTaps) }
-    return front?.clicksInstantly == true
+    val hit = hitRows.mapNotNull { (row, _) -> row.current() }
+    // A row's double-click handler receives a double click on its features.
+    if (hit.any { it.onDoubleClick != null }) return false
+    return !zooms || hit.firstOrNull { it.onClick != null }?.clickTiming == ClickTiming.Instant
   }
 
   /** Whether a second tap after the tap at [event] makes a double-tap zoom or a quick zoom. */
@@ -100,14 +107,6 @@ internal class FeatureClickDispatcher(
     val quickZooms =
       gestures.quickZoom.enabled && event.pointerTypes.any { it.toKind() == PointerKind.TOUCH }
     return gestures.zoom.enabled && (gestures.doubleTap.enabled || quickZooms)
-  }
-
-  private fun hasDoubleClickHandler(): Boolean {
-    val callbacks = interactions.value.callbacks
-    return callbacks.doubleClick != null ||
-      callbacks.unhandledDoubleClick != null ||
-      callbacks.features.any { it.interactions.onDoubleClick != null } ||
-      desiredRevision.value.value?.layers.orEmpty().any { it.interactions.onDoubleClick != null }
   }
 
   /** The rows that [handles] accepts, each reading its latest handlers. */

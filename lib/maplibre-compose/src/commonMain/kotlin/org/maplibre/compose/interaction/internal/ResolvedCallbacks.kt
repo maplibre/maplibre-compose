@@ -22,11 +22,7 @@ internal data class FeatureInteractions(
   val onDoubleClick: FeatureClickHandler? = null,
   val onLongClick: FeatureClickHandler? = null,
   val clickTiming: ClickTiming = ClickTiming.Instant,
-) {
-  /** Whether a tap that hits this row is a click at once, with no wait for a second tap. */
-  val clicksInstantly: Boolean
-    get() = onClick != null && onDoubleClick == null && clickTiming == ClickTiming.Instant
-}
+)
 
 internal data class FeatureInteractionRow(
   val layerIds: Set<String>,

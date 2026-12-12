@@ -60,8 +60,8 @@ public class LocationPuckInteractionsBuilder internal constructor() {
    * Responds to a click or tap on the puck or arrow. Null removes the handler.
    *
    * @param timing whether the handler runs when the pointer lifts, or waits to learn that the tap
-   *   is not the first tap of a double tap or quick zoom. A puck with an [onDoubleClick] handler
-   *   always waits.
+   *   is not the first tap of a double tap or quick zoom. A tap that a double-click handler could
+   *   receive as a double click always waits.
    */
   public fun onClick(timing: ClickTiming = ClickTiming.Instant, handler: ClickHandler?) {
     click = handler
@@ -70,7 +70,7 @@ public class LocationPuckInteractionsBuilder internal constructor() {
 
   /**
    * Responds to a double click or double tap on the puck or arrow. Null removes the handler. While
-   * the puck has this handler, its [onClick] handler waits like [ClickTiming.Deferred].
+   * the puck has this handler, a tap on it waits for the double-tap interval before it is a click.
    */
   public fun onDoubleClick(handler: ClickHandler?) {
     doubleClick = handler

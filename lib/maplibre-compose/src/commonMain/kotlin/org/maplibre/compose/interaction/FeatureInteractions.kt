@@ -106,8 +106,8 @@ public class FeatureInteractionsBuilder internal constructor() {
    * Responds to a click or tap. Null removes the handler.
    *
    * @param timing whether the handler runs when the pointer lifts, or waits to learn that the tap
-   *   is not the first tap of a double tap or quick zoom. A row with an [onDoubleClick] handler
-   *   always waits.
+   *   is not the first tap of a double tap or quick zoom. A tap that a double-click handler could
+   *   receive as a double click always waits.
    */
   public fun onClick(timing: ClickTiming = ClickTiming.Instant, handler: FeatureClickHandler?) {
     click = handler
@@ -116,7 +116,7 @@ public class FeatureInteractionsBuilder internal constructor() {
 
   /**
    * Responds to a double click or double tap. Null removes the handler. While the row has this
-   * handler, its [onClick] handler waits like [ClickTiming.Deferred].
+   * handler, a tap on its features waits for the double-tap interval before it is a click.
    */
   public fun onDoubleClick(handler: FeatureClickHandler?) {
     doubleClick = handler
