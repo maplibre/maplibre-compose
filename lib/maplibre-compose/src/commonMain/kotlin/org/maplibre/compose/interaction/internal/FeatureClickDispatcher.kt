@@ -54,14 +54,15 @@ internal class FeatureClickDispatcher(
 ) {
   fun capture(family: TapFamily): ClickPath? {
     val target = captureTarget() ?: return null
-    val rows = rows(family)
+    val handles = { row: FeatureInteractions -> row.handler(family) != null }
+    val rows = rows(handles)
 
     // The same click must not query a replacement map or style.
     fun valid(): Boolean = target.isCurrent
 
     return ClickPath(::valid) { event ->
       if (!valid()) return@ClickPath ClickResult.Consume
-      val hitRows = target.hitRows(rows, family, event) ?: return@ClickPath ClickResult.Consume
+      val hitRows = target.hitRows(rows, handles, event) ?: return@ClickPath ClickResult.Consume
       for ((row, hits) in hitRows) {
         // A query suspends, and a handler can change the map: check again before entering app code.
         if (!valid()) return@ClickPath ClickResult.Consume
@@ -84,11 +85,11 @@ internal class FeatureClickDispatcher(
   suspend fun isInstantClick(event: ClickEvent): Boolean {
     if (!secondTapZooms(event) && !hasDoubleClickHandler()) return true
     val target = captureTarget() ?: return false
-    val hitRows = target.hitRows(rows(TapFamily.Tap), TapFamily.Tap, event) ?: return false
+    // A row that takes only double clicks also makes the taps on its features wait.
+    val takesTaps = { row: FeatureInteractions -> row.onClick != null || row.onDoubleClick != null }
+    val hitRows = target.hitRows(rows(takesTaps), takesTaps, event) ?: return false
     if (!target.isCurrent) return false
-    val front = hitRows.firstNotNullOfOrNull { (row, _) ->
-      row.current()?.takeIf { it.onClick != null }
-    }
+    val front = hitRows.firstNotNullOfOrNull { (row, _) -> row.current()?.takeIf(takesTaps) }
     return front?.clicksInstantly == true
   }
 
@@ -109,16 +110,16 @@ internal class FeatureClickDispatcher(
       desiredRevision.value.value?.layers.orEmpty().any { it.interactions.onDoubleClick != null }
   }
 
-  /** The rows with a handler for [family], each reading its latest handlers. */
-  private fun rows(family: TapFamily): List<Row> =
+  /** The rows that [handles] accepts, each reading its latest handlers. */
+  private fun rows(handles: (FeatureInteractions) -> Boolean): List<Row> =
     // Map rows come first so that, among rows with the same topmost layer, they run before the
     // layer's own row.
     mapRows().mapNotNull { (key, row) ->
-      if (row.interactions.handler(family) == null) null
+      if (!handles(row.interactions)) null
       else Row(row.layerIds, row.interactions.hitPadding) { mapRows()[key]?.interactions }
     } +
       desiredRevision.value.value?.layers.orEmpty().mapNotNull { node ->
-        if (node.interactions.handler(family) == null) null
+        if (!handles(node.interactions)) null
         else
           Row(setOf(node.definition.id), node.interactions.hitPadding) {
             desiredRevision.value.value
@@ -131,12 +132,12 @@ internal class FeatureClickDispatcher(
       }
 
   /**
-   * The rows of [rows] that have features at [event], front first, each with its hits. Null once
-   * this map is no longer current.
+   * The rows of [rows] that [handles] still accepts and that have features at [event], front first,
+   * each with its hits. Null once this map is no longer current.
    */
   private suspend fun MapClickTarget.hitRows(
     rows: List<Row>,
-    family: TapFamily,
+    handles: (FeatureInteractions) -> Boolean,
     event: ClickEvent,
   ): List<Pair<Row, List<FeatureHit>>>? {
     if (rows.isEmpty()) return emptyList()
@@ -153,12 +154,12 @@ internal class FeatureClickDispatcher(
       rows
         .mapNotNull { row ->
           val ids = row.layerIds.filter { it in stackIndex }.sortedBy { stackIndex[it] }
-          if (ids.isEmpty() || row.current()?.handler(family) == null) null else row to ids
+          if (ids.isEmpty() || row.current()?.let(handles) != true) null else row to ids
         }
         .sortedBy { (_, ids) -> stackIndex.getValue(ids.first()) }
     if (targets.isEmpty()) return emptyList()
 
-    // Only rows with a handler for this click are queried, all in one engine visit. Repeated rows
+    // Only rows that handle this click are queried, all in one engine visit. Repeated rows
     // with growing padding query the same layer more than once.
     val hits =
       queryRenderedFeaturesByLayer(

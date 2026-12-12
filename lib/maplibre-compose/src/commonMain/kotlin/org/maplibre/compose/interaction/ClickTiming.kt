@@ -11,9 +11,10 @@ package org.maplibre.compose.interaction
  */
 public enum class ClickTiming {
   /**
-   * The handler runs when the pointer lifts. A tap on the row's features is always a click: a
-   * second tap on them is another click, and makes no double tap and starts no quick zoom. Use it
-   * for features that users tap often, such as markers.
+   * The handler does not wait for a second tap. It runs when the pointer lifts, as soon as the map
+   * finds the row's feature under the tap. A second tap on the row's features is then another
+   * click: it makes no double tap and starts no quick zoom. Use it for features that users tap
+   * often, such as markers.
    *
    * A row that also has a double-click handler waits like [Deferred], so that it can receive double
    * clicks.
@@ -21,10 +22,11 @@ public enum class ClickTiming {
   Instant,
 
   /**
-   * The handler runs once the double-tap interval, about 300 ms, has passed with no second tap. A
-   * double tap or a quick zoom on the row's features works as it does on the rest of the map, and
-   * runs no click handler. Use it for layers that cover much of the map, where users also double
-   * tap to zoom.
+   * The handler waits like a tap on the rest of the map: while a second tap could make a double tap
+   * or a quick zoom, it runs once the double-tap interval, about 300 ms, has passed with no second
+   * tap. A double tap or a quick zoom on the row's features works as it does on the rest of the
+   * map, and runs no click handler. Use it for layers that cover much of the map, where users also
+   * double tap to zoom.
    */
   Deferred,
 }

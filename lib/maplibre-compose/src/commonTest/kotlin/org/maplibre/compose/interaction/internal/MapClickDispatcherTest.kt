@@ -205,6 +205,7 @@ class MapClickDispatcherTest {
         onDoubleClick(click)
       }
       assertFalse(isInstant(front = withDoubleClick, back = instant), "the row takes double clicks")
+      assertFalse(isInstant(front = { onDoubleClick(click) }, back = instant), "only double clicks")
 
       // The front layer has no feature at the tap, so the back row is the front row with hits.
       fixture.target.featureOffsets["front"] = DpOffset(100.dp, 100.dp)
