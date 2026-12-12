@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.FeatureInteractionsBuilder
 import org.maplibre.compose.interaction.GestureOptions
@@ -188,7 +187,7 @@ class MapClickDispatcherTest {
       val click = FeatureClickHandler { ClickResult.Consume }
       val instant: FeatureInteractionsBuilder.() -> Unit = { onClick(handler = click) }
       val deferred: FeatureInteractionsBuilder.() -> Unit = {
-        onClick(ClickTiming.Deferred, click)
+        onClick(secondTapGestures = true, handler = click)
       }
 
       suspend fun isInstant(

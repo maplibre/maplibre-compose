@@ -7,7 +7,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureHit
 import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.GestureOptions
@@ -133,14 +132,14 @@ fun SelectableEarthquakes(onEarthquakeSelected: (JsonObject?) -> Unit) {
 
 // #endregion layer-click
 
-// #region deferred-click
+// #region second-tap-gestures
 @Composable
 fun SelectableDistricts(districts: GeoJsonData, onDistrictSelected: (JsonObject?) -> Unit) {
   val state = rememberMapState {
     val source = rememberGeoJsonSource(districts)
     FillLayer(id = "districts", source = source) {
       interactions {
-        onClick(ClickTiming.Deferred) { event ->
+        onClick(secondTapGestures = true) { event ->
           onDistrictSelected(event.hits.first().feature.properties)
           ClickResult.Consume
         }
@@ -150,7 +149,7 @@ fun SelectableDistricts(districts: GeoJsonData, onDistrictSelected: (JsonObject?
   MaplibreMap(state = state)
 }
 
-// #endregion deferred-click
+// #endregion second-tap-gestures
 
 // #region feature-rows
 @Composable

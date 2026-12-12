@@ -54,17 +54,6 @@ final enum class org.maplibre.compose.interaction/ClickResult : kotlin/Enum<org.
     final fun values(): kotlin/Array<org.maplibre.compose.interaction/ClickResult> // org.maplibre.compose.interaction/ClickResult.values|values#static(){}[0]
 }
 
-final enum class org.maplibre.compose.interaction/ClickTiming : kotlin/Enum<org.maplibre.compose.interaction/ClickTiming> { // org.maplibre.compose.interaction/ClickTiming|null[0]
-    enum entry Deferred // org.maplibre.compose.interaction/ClickTiming.Deferred|null[0]
-    enum entry Instant // org.maplibre.compose.interaction/ClickTiming.Instant|null[0]
-
-    final val entries // org.maplibre.compose.interaction/ClickTiming.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<org.maplibre.compose.interaction/ClickTiming> // org.maplibre.compose.interaction/ClickTiming.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): org.maplibre.compose.interaction/ClickTiming // org.maplibre.compose.interaction/ClickTiming.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<org.maplibre.compose.interaction/ClickTiming> // org.maplibre.compose.interaction/ClickTiming.values|values#static(){}[0]
-}
-
 abstract fun interface org.maplibre.compose.interaction/ClickHandler { // org.maplibre.compose.interaction/ClickHandler|null[0]
     abstract fun onClick(org.maplibre.compose.interaction/ClickEvent): org.maplibre.compose.interaction/ClickResult // org.maplibre.compose.interaction/ClickHandler.onClick|onClick(org.maplibre.compose.interaction.ClickEvent){}[0]
 }
@@ -1700,7 +1689,7 @@ final class org.maplibre.compose.interaction/FeatureInteractionsBuilder { // org
         final fun <get-hitPadding>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/FeatureInteractionsBuilder.hitPadding.<get-hitPadding>|<get-hitPadding>(){}[0]
         final fun <set-hitPadding>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.hitPadding.<set-hitPadding>|<set-hitPadding>(androidx.compose.ui.unit.Dp){}[0]
 
-    final fun onClick(org.maplibre.compose.interaction/ClickTiming = ..., org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onClick|onClick(org.maplibre.compose.interaction.ClickTiming;org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
+    final fun onClick(kotlin/Boolean = ..., org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onClick|onClick(kotlin.Boolean;org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
     final fun onDoubleClick(org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onDoubleClick|onDoubleClick(org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
     final fun onLongClick(org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onLongClick|onLongClick(org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
 }

@@ -3,7 +3,6 @@ package org.maplibre.compose.interaction.internal
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.interaction.ClickHandler
-import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureClickHandler
 
 internal data class InteractionCallbacks(
@@ -21,7 +20,7 @@ internal data class FeatureInteractions(
   val onClick: FeatureClickHandler? = null,
   val onDoubleClick: FeatureClickHandler? = null,
   val onLongClick: FeatureClickHandler? = null,
-  val clickTiming: ClickTiming = ClickTiming.Instant,
+  val secondTapGestures: Boolean = false,
 )
 
 internal data class FeatureInteractionRow(

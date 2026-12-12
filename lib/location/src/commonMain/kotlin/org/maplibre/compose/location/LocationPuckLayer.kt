@@ -15,7 +15,6 @@ import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.MapInteractionDsl
 import org.maplibre.compose.layer.Layer
@@ -52,20 +51,22 @@ public class LocationPuckInteractionsBuilder internal constructor() {
     }
 
   private var click: ClickHandler? = null
-  private var clickTiming = ClickTiming.Instant
+  private var clickSecondTapGestures = false
   private var doubleClick: ClickHandler? = null
   private var longClick: ClickHandler? = null
 
   /**
    * Responds to a click or tap on the puck or arrow. Null removes the handler.
    *
-   * @param timing whether the handler runs when the pointer lifts, or waits to learn that the tap
-   *   is not the first tap of a double tap or quick zoom. A tap that a double-click handler could
-   *   receive as a double click always waits.
+   * @param secondTapGestures whether the map gestures that a second tap starts, such as double-tap
+   *   zoom and quick zoom, work on the puck. False: a second tap on it is another click, so the
+   *   handler runs when the pointer lifts, without waiting. True: the handler waits about 300 ms
+   *   and runs only if no second tap follows. A tap that a double-click handler could receive as a
+   *   double click always waits.
    */
-  public fun onClick(timing: ClickTiming = ClickTiming.Instant, handler: ClickHandler?) {
+  public fun onClick(secondTapGestures: Boolean = false, handler: ClickHandler?) {
     click = handler
-    clickTiming = timing
+    clickSecondTapGestures = secondTapGestures
   }
 
   /**
@@ -90,7 +91,7 @@ public class LocationPuckInteractionsBuilder internal constructor() {
       onClick = click?.asFeatureClickHandler(),
       onDoubleClick = doubleClick?.asFeatureClickHandler(),
       onLongClick = longClick?.asFeatureClickHandler(),
-      clickTiming = clickTiming,
+      secondTapGestures = clickSecondTapGestures,
     )
 }
 
@@ -100,7 +101,7 @@ internal data class PuckInteractions(
   val onClick: FeatureClickHandler? = null,
   val onDoubleClick: FeatureClickHandler? = null,
   val onLongClick: FeatureClickHandler? = null,
-  val clickTiming: ClickTiming = ClickTiming.Instant,
+  val secondTapGestures: Boolean = false,
 )
 
 /** Builder for styling, visibility, and interaction properties of [LocationPuckLayer]. */
@@ -297,7 +298,7 @@ private fun ComposeLocationPuck(
   Layer(id = id, type = LocationPuckLayerType) {
     interactions {
       hitPadding = interactions.hitPadding
-      onClick(interactions.clickTiming, interactions.onClick)
+      onClick(interactions.secondTapGestures, interactions.onClick)
       onDoubleClick(interactions.onDoubleClick)
       onLongClick(interactions.onLongClick)
     }

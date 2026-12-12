@@ -471,8 +471,8 @@ public final class org/maplibre/compose/location/LocationProvider$DefaultImpls {
 public final class org/maplibre/compose/location/LocationPuckInteractionsBuilder {
 	public static final field $stable I
 	public final fun getHitPadding-D9Ej5fM ()F
-	public final fun onClick (Lorg/maplibre/compose/interaction/ClickTiming;Lorg/maplibre/compose/interaction/ClickHandler;)V
-	public static synthetic fun onClick$default (Lorg/maplibre/compose/location/LocationPuckInteractionsBuilder;Lorg/maplibre/compose/interaction/ClickTiming;Lorg/maplibre/compose/interaction/ClickHandler;ILjava/lang/Object;)V
+	public final fun onClick (ZLorg/maplibre/compose/interaction/ClickHandler;)V
+	public static synthetic fun onClick$default (Lorg/maplibre/compose/location/LocationPuckInteractionsBuilder;ZLorg/maplibre/compose/interaction/ClickHandler;ILjava/lang/Object;)V
 	public final fun onDoubleClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
 	public final fun onLongClick (Lorg/maplibre/compose/interaction/ClickHandler;)V
 	public final fun setHitPadding-0680j_4 (F)V

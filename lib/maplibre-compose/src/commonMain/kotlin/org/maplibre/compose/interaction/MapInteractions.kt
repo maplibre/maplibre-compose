@@ -28,9 +28,9 @@ public annotation class MapInteractionDsl
  *   double-click handler.
  * - The second tap would not zoom the map: [GestureOptions.doubleTap] and
  *   [GestureOptions.quickZoom] are disabled, or [GestureOptions.zoom] is. Or the frontmost feature
- *   row with a click handler and features at the tap has [ClickTiming.Instant], which is the
- *   default: such a row gives up these zoom gestures on its features, and a second tap on them is
- *   another click.
+ *   row with a click handler and features at the tap leaves `secondTapGestures` of
+ *   [FeatureInteractionsBuilder.onClick] false, which is the default: such a row gives up these
+ *   gestures on its features, and a second tap on them is another click.
  *
  * [MapInteractions] updates without restarting input in progress. To control which gestures move
  * the camera and how they feel, see [GestureOptions].

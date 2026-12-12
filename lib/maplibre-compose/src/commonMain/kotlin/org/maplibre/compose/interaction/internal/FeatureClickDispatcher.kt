@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.ClickTiming
 import org.maplibre.compose.interaction.FeatureClickEvent
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.FeatureHit
@@ -81,7 +80,7 @@ internal class FeatureClickDispatcher(
   /**
    * Whether a tap at [event] is a click at once, with no wait for a second tap, because a second
    * tap there could do nothing: no double-click handler would receive it, and it would not zoom the
-   * map. A row with [ClickTiming.Instant] gives up that zoom on its features.
+   * map. A row without [FeatureInteractions.secondTapGestures] gives up that zoom on its features.
    */
   suspend fun isInstantClick(event: ClickEvent): Boolean {
     val callbacks = interactions.value.callbacks
@@ -97,7 +96,7 @@ internal class FeatureClickDispatcher(
     val hit = hitRows.mapNotNull { (row, _) -> row.current() }
     // A row's double-click handler receives a double click on its features.
     if (hit.any { it.onDoubleClick != null }) return false
-    return !zooms || hit.firstOrNull { it.onClick != null }?.clickTiming == ClickTiming.Instant
+    return !zooms || hit.firstOrNull { it.onClick != null }?.secondTapGestures == false
   }
 
   /** Whether a second tap after the tap at [event] makes a double-tap zoom or a quick zoom. */
