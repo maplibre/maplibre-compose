@@ -21,7 +21,7 @@ public final class org/maplibre/compose/material3/CompassButtonKt {
 public final class org/maplibre/compose/material3/LocationPuckDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/material3/LocationPuckDefaults;
-	public final fun style (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/layer/LocationPuckStyle;
+	public final fun style (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/location/LocationPuckStyle;
 }
 
 public final class org/maplibre/compose/material3/LocationPuckLayerKt {

@@ -1,6 +1,7 @@
-package org.maplibre.compose.layer
+package org.maplibre.compose.location
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -16,11 +17,9 @@ import org.maplibre.compose.interaction.ClickHandler
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.FeatureClickHandler
 import org.maplibre.compose.interaction.MapInteractionDsl
-import org.maplibre.compose.interaction.internal.FeatureInteractions
-import org.maplibre.compose.location.LocationState
-import org.maplibre.compose.location.mostAccurateBearingMeasurement
-import org.maplibre.compose.location.rememberDefaultHeadingProvider
-import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.layer.Layer
+import org.maplibre.compose.layer.LayerBuilder
+import org.maplibre.compose.layer.MapLayerDsl
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Bearing
@@ -73,14 +72,22 @@ public class LocationPuckInteractionsBuilder internal constructor() {
     longClick = handler
   }
 
-  internal fun build(): FeatureInteractions =
-    FeatureInteractions(
+  internal fun build(): PuckInteractions =
+    PuckInteractions(
       hitPadding = hitPadding,
       onClick = click?.asFeatureClickHandler(),
       onDoubleClick = doubleClick?.asFeatureClickHandler(),
       onLongClick = longClick?.asFeatureClickHandler(),
     )
 }
+
+@Immutable
+internal data class PuckInteractions(
+  val hitPadding: Dp = 0.dp,
+  val onClick: FeatureClickHandler? = null,
+  val onDoubleClick: FeatureClickHandler? = null,
+  val onLongClick: FeatureClickHandler? = null,
+)
 
 /** Builder for styling, visibility, and interaction properties of [BasicLocationPuckLayer]. */
 @MapLayerDsl
@@ -118,14 +125,14 @@ public class LocationPuckLayerBuilder internal constructor() : LayerBuilder() {
       customBearingAccuracyTransition = value
     }
 
-  internal var featureInteractions: FeatureInteractions = FeatureInteractions()
+  internal var puckInteractions: PuckInteractions = PuckInteractions()
 
   /**
    * Sets the puck's click handlers and hit padding. Calling this again replaces the previous
    * declaration; see [LocationPuckInteractionsBuilder].
    */
   public fun interactions(block: LocationPuckInteractionsBuilder.() -> Unit) {
-    featureInteractions = LocationPuckInteractionsBuilder().apply(block).build()
+    puckInteractions = LocationPuckInteractionsBuilder().apply(block).build()
   }
 }
 
@@ -226,12 +233,12 @@ public fun BasicLocationPuckLayer(
       bearingTransition = config.bearingTransition,
       accuracyRadiusTransition = config.accuracyRadiusTransition,
       bearingAccuracyTransition = config.bearingAccuracyTransition,
-      interactions = config.featureInteractions,
+      interactions = config.puckInteractions,
     )
   }
 }
 
-/** The layer type that MapLibre Native registers for the puck. */
+/** The layer type that [LocationPuckPlugin] registers for the puck. */
 internal const val LocationPuckLayerType = "org.maplibre.location-puck"
 
 @Composable
@@ -250,7 +257,7 @@ private fun ComposeLocationPuck(
   bearingTransition: TransitionOptions,
   accuracyRadiusTransition: TransitionOptions,
   bearingAccuracyTransition: TransitionOptions,
-  interactions: FeatureInteractions,
+  interactions: PuckInteractions,
 ) {
   val history = remember { PuckHistory() }
   // A part's first measurement appears at once; later ones animate.
@@ -274,7 +281,12 @@ private fun ComposeLocationPuck(
     history.accuracyAvailable = accuracyRadius != null
   }
   Layer(id = id, type = LocationPuckLayerType) {
-    featureInteractions = interactions
+    interactions {
+      hitPadding = interactions.hitPadding
+      onClick(interactions.onClick)
+      onDoubleClick(interactions.onDoubleClick)
+      onLongClick(interactions.onLongClick)
+    }
     root("minzoom", JsonPrimitive(minZoom))
     root("maxzoom", JsonPrimitive(maxZoom))
     layout("visibility", JsonPrimitive(if (visible) "visible" else "none"))
@@ -328,5 +340,14 @@ private class PuckHistory {
 
 private fun ClickHandler.asFeatureClickHandler(): FeatureClickHandler =
   FeatureClickHandler { event ->
-    onClick(event.click)
+    onClick(
+      ClickEvent(
+        uptimeMillis = event.uptimeMillis,
+        screenOffset = event.screenOffset,
+        position = event.position,
+        pointerTypes = event.pointerTypes,
+        buttons = event.buttons,
+        modifierKeys = event.modifierKeys,
+      ),
+    )
   }

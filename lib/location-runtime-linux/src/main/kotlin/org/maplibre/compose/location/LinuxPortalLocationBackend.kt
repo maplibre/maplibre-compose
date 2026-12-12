@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.location.internal.linux.*
+import org.maplibre.compose.map.XdgPortalWindow
 
 /** Linux desktop location backend backed by the XDG Location portal. */
 public class LinuxPortalLocationBackend : DesktopLocationBackend {

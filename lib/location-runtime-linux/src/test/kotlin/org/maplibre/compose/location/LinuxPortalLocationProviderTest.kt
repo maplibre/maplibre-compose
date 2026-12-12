@@ -34,6 +34,7 @@ import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.UInt64
 import org.freedesktop.dbus.types.Variant
 import org.maplibre.compose.location.internal.linux.*
+import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.degrees
 import org.maplibre.spatialk.units.extensions.inMeters

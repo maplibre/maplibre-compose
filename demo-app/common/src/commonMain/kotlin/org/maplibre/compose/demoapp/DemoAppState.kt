@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import org.maplibre.compose.benchmark.BenchmarkScenario
 import org.maplibre.compose.benchmark.allBenchmarkScenarios
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.location.LocationPuckPlugin
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapRuntime
@@ -132,6 +133,23 @@ internal data class StyleLoad(val count: Int, val base: BaseStyle?)
 
 // Prevent the map-content lambda from making callers infer a map composition target.
 // The Nucleus window host needs a UI target.
+private var defaultRuntimeConfigured = false
+
+/**
+ * Configures [DefaultMapRuntime] once before any demo entry point (phone UI, CarPlay, benchmarks)
+ * reads [DefaultMapRuntime.instance].
+ */
+internal fun ensureDemoMapRuntimeConfigured() {
+  if (defaultRuntimeConfigured) return
+  defaultRuntimeConfigured = true
+  DefaultMapRuntime.configure { plugins += LocationPuckPlugin }
+}
+
+internal fun demoMapRuntime(): MapRuntime {
+  ensureDemoMapRuntimeConfigured()
+  return DefaultMapRuntime.instance
+}
+
 @UiComposable
 @Composable
 /**
@@ -142,7 +160,7 @@ fun rememberDemoAppState(
   initialCameraPosition: CameraPosition? = null,
   launchRenderOptions: RenderOptions = RenderOptions.Standard,
 ): DemoAppState {
-  val mapRuntime = DefaultMapRuntime.instance
+  val mapRuntime = demoMapRuntime()
   val settings = rememberDemoSettings(launchRenderOptions)
   val location = remember { DemoLocationUi() }
   val engine = location.engine

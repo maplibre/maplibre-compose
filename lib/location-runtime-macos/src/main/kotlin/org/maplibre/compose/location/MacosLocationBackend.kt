@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.location.internal.macos.*
+import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.spatialk.units.extensions.inMeters
 
 /** macOS desktop location backend backed by Core Location. */

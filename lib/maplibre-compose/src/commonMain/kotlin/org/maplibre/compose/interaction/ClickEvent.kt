@@ -48,9 +48,7 @@ public class ClickEvent(
 
 /**
  * Responds to a map or location-puck click. Set it with [MapInteractions.Builder.onClick],
- * [MapInteractions.Builder.onUnhandledClick],
- * [LocationPuckInteractionsBuilder.onClick][org.maplibre.compose.layer.LocationPuckInteractionsBuilder.onClick],
- * and the related builder functions.
+ * [MapInteractions.Builder.onUnhandledClick], and the related builder functions.
  */
 @IntentionallyOpen(
   reason = ExemptionReason.API_DESIGN,

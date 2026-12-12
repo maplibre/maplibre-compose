@@ -4,9 +4,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.layer.BasicLocationPuckLayer
-import org.maplibre.compose.layer.LocationPuckLayerBuilder
-import org.maplibre.compose.layer.LocationPuckStyle
+import org.maplibre.compose.location.BasicLocationPuckLayer
+import org.maplibre.compose.location.LocationPuckLayerBuilder
+import org.maplibre.compose.location.LocationPuckStyle
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.rememberDefaultHeadingProvider
 import org.maplibre.compose.location.rememberLocationState

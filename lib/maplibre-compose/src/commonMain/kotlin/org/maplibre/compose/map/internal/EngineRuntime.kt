@@ -69,6 +69,7 @@ internal class EngineRuntime(
   private val lock = reentrantLock()
   private val maps = mutableMapOf<ULong, MapChild>()
   private var closed = false
+  private var openingCancelled = false
   private val opened = CompletableDeferred<Opened>()
   private var opening: Job? = null
 
@@ -118,15 +119,18 @@ internal class EngineRuntime(
 
   /** Opens the native runtime off the calling thread and delivers its events on main. */
   fun start() {
-    opening =
+    val job =
       scope.launch(EngineBackgroundDispatcher) {
         val native =
           try {
             open()
           } catch (error: Throwable) {
-            withContext(mainDispatcher) {
-              fail(error)
+            if (error is CancellationException && lock.withLock { closed || openingCancelled }) {
+              return@launch
+            }
+            withContext(NonCancellable + mainDispatcher) {
               opened.completeExceptionally(error)
+              fail(error)
             }
             return@launch
           }
@@ -137,6 +141,13 @@ internal class EngineRuntime(
           }
         }
       }
+    val cancelNow = lock.withLock {
+      opening = job
+      closed || openingCancelled
+    }
+    if (cancelNow) {
+      job.cancel(CancellationException("The map runtime closed before it opened"))
+    }
   }
 
   /**
@@ -144,7 +155,7 @@ internal class EngineRuntime(
    * it got as far as.
    */
   private suspend fun open(): Opened {
-    val runtime = createEngineRuntimeHandle(options.cacheFile, options.userAgent)
+    val runtime = createEngineRuntimeHandle(options.cacheFile, options.userAgent, options.plugins)
     val provider =
       try {
         runtime
@@ -154,7 +165,9 @@ internal class EngineRuntime(
           .await()
         options.resourceProviderFactory(resourceConfig)
       } catch (error: Throwable) {
-        runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
+        withContext(NonCancellable) {
+          runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
+        }
         throw error
       }
     val native = Opened(runtime, provider)
@@ -205,10 +218,24 @@ internal class EngineRuntime(
     val _ = runCatching { onFailure(error) }
   }
 
+  /**
+   * Cancels startup if the runtime has not opened yet, without shutting down event delivery for
+   * children that are still closing.
+   */
+  fun cancelOpening() {
+    val openingJob = lock.withLock {
+      openingCancelled = true
+      opening
+    }
+    val reason = CancellationException("The map runtime closed before it opened")
+    opened.cancel(reason)
+    openingJob?.cancel(reason)
+  }
+
   /** Refuses new maps. Returns at once; see [awaitClosed]. */
   fun close() {
     lock.withLock { closed = true }
-    opened.cancel(CancellationException("The map runtime closed before it opened"))
+    cancelOpening()
   }
 
   /** Releases the runtime after its maps. Throws what cleanup reported. */

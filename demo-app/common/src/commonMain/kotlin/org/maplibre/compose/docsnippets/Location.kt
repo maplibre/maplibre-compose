@@ -7,13 +7,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import kotlin.time.Duration.Companion.seconds
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.layer.BasicLocationPuckLayer
+import org.maplibre.compose.location.BasicLocationPuckLayer
 import org.maplibre.compose.location.HeadingRequest
 import org.maplibre.compose.location.HeadingTrackingStatus
 import org.maplibre.compose.location.HeadingUnavailableReason
 import org.maplibre.compose.location.LocationAccuracy
 import org.maplibre.compose.location.LocationBackendAvailability
 import org.maplibre.compose.location.LocationPermission
+import org.maplibre.compose.location.LocationPuckPlugin
 import org.maplibre.compose.location.LocationRequest
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.LocationTrackingEffect
@@ -24,8 +25,15 @@ import org.maplibre.compose.location.rememberDefaultLocationProvider
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.compose.location.updateCamera
+import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
+
+fun ConfigureLocationPuckPlugin() {
+  // #region plugin
+  DefaultMapRuntime.configure { plugins += LocationPuckPlugin }
+  // #endregion plugin
+}
 
 @Composable
 // The application requests location permission separately.
