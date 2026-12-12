@@ -51,8 +51,10 @@ internal object TileSourceType {
 
   /**
    * Calls [use] with a registry containing the built-ins, this source type, and every plugin in
-   * [plugins]. Reuses [registry] when [plugins] is empty, caches and reuses one registry when every
-   * plugin reports [MapPlugin.isReusable], and otherwise builds and releases a fresh registry once
+   * [plugins]. Reuses [registry] when [plugins] is empty, and caches and reuses one registry when
+   * every plugin in [plugins] reports [MapPlugin.isReusable]. If any plugin in [plugins] is not
+   * reusable, builds a fresh registry (which re-registers Compose's tile source and any reusable
+   * plugins, retaining their process-lifetime native type descriptors) and releases the handle once
    * [use] returns (the created runtime holds its own reference).
    */
   @OptIn(DelicateMaplibreComposeApi::class)

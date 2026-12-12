@@ -1,0 +1,116 @@
+name: "↳ Build location-puck desktop"
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-location-puck-desktop:
+    name: location-puck / ${{ matrix.platform }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-arm64
+            runner: blacksmith-6vcpu-macos-26
+            rust_target: aarch64-apple-darwin
+            artifact: libmln_location_puck.dylib
+          - platform: linux-x64
+            runner: blacksmith-4vcpu-ubuntu-2404
+            rust_target: x86_64-unknown-linux-gnu
+            zig_target: x86_64-linux-gnu.2.17
+            linker_env: CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER
+            artifact: libmln_location_puck.so
+          - platform: linux-arm64
+            runner: blacksmith-4vcpu-ubuntu-2404-arm
+            rust_target: aarch64-unknown-linux-gnu
+            zig_target: aarch64-linux-gnu.2.17
+            linker_env: CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER
+            artifact: libmln_location_puck.so
+          - platform: windows-x64
+            runner: windows-2022
+            rust_target: x86_64-pc-windows-msvc
+            artifact: mln_location_puck.dll
+          - platform: windows-arm64
+            runner: windows-11-arm
+            rust_target: aarch64-pc-windows-msvc
+            artifact: mln_location_puck.dll
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Link Linux binaries against glibc 2.17 to match maplibre-native-ffi's floor.
+      - name: Install Zig linker for Linux glibc 2.17 floor
+        if: ${{ startsWith(matrix.platform, 'linux-') }}
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        env:
+          MISE_NO_HOOKS: "1"
+        with:
+          version: 2026.12.3
+          cache: false
+          install_args: core:zig@0.17.1
+      - name: Build location-puck native library
+        shell: bash
+        working-directory: lib/location/plugin
+        env:
+          RUST_TARGET: ${{ matrix.rust_target }}
+          ZIG_TARGET: ${{ matrix.zig_target }}
+          LINKER_ENV: ${{ matrix.linker_env }}
+          PLATFORM: ${{ matrix.platform }}
+          ARTIFACT: ${{ matrix.artifact }}
+        run: |
+          set -euo pipefail
+          rustup target add "$RUST_TARGET"
+          if [[ -n "$ZIG_TARGET" ]]; then
+            linker_wrapper="$(mktemp)"
+            trap 'rm -f "$linker_wrapper"' EXIT
+            zig_bin="$(command -v zig)"
+            cat > "$linker_wrapper" <<EOF
+          #!/usr/bin/env bash
+          args=()
+          for arg in "\$@"; do
+            [[ "\$arg" == "-Wl,--fix-cortex-a53-843419" ]] && continue
+            args+=("\$arg")
+          done
+          exec "$zig_bin" cc -target "$ZIG_TARGET" "\${args[@]}"
+          EOF
+            chmod +x "$linker_wrapper"
+            env "$LINKER_ENV=$linker_wrapper" \
+              cargo build --locked --release --target "$RUST_TARGET"
+          else
+            cargo build --locked --release --target "$RUST_TARGET"
+          fi
+
+          built="target/$RUST_TARGET/release/$ARTIFACT"
+          if [[ "$PLATFORM" == linux-* ]]; then
+            floor="2.17"
+            required="$(
+              readelf --version-info "$built" |
+                grep -oE 'GLIBC_[0-9]+\.[0-9]+' |
+                sort -uV |
+                tail -1
+            )"
+            if [[ -z "$required" ]]; then
+              echo "error: $built declares no glibc version requirement" >&2
+              exit 1
+            fi
+            highest="$(printf '%s\nGLIBC_%s\n' "$required" "$floor" | sort -V | tail -1)"
+            if [[ "$highest" != "GLIBC_$floor" ]]; then
+              echo "error: $built requires $required, above the GLIBC_$floor floor" >&2
+              exit 1
+            fi
+            echo "$built requires $required (floor GLIBC_$floor)"
+          fi
+
+          mkdir -p "staged/$PLATFORM"
+          cp "$built" "staged/$PLATFORM/$ARTIFACT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: location-puck-desktop-${{ matrix.platform }}
+          path: lib/location/plugin/staged
+          if-no-files-found: error
+          retention-days: 1

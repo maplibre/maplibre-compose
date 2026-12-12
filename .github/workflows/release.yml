@@ -9,51 +9,7 @@ permissions:
 
 jobs:
   build-location-puck-desktop:
-    name: location-puck / ${{ matrix.platform }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: macos-arm64
-            runner: blacksmith-6vcpu-macos-26
-            rust_target: aarch64-apple-darwin
-            artifact: libmln_location_puck.dylib
-          - platform: linux-x64
-            runner: blacksmith-4vcpu-ubuntu-2404
-            rust_target: x86_64-unknown-linux-gnu
-            artifact: libmln_location_puck.so
-          - platform: linux-arm64
-            runner: blacksmith-4vcpu-ubuntu-2404-arm
-            rust_target: aarch64-unknown-linux-gnu
-            artifact: libmln_location_puck.so
-          - platform: windows-x64
-            runner: windows-2022
-            rust_target: x86_64-pc-windows-msvc
-            artifact: mln_location_puck.dll
-          - platform: windows-arm64
-            runner: windows-11-arm
-            rust_target: aarch64-pc-windows-msvc
-            artifact: mln_location_puck.dll
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build location-puck native library
-        shell: bash
-        working-directory: lib/location/plugin
-        run: |
-          rustup target add "${{ matrix.rust_target }}"
-          cargo build --locked --release --target "${{ matrix.rust_target }}"
-          mkdir -p "staged/${{ matrix.platform }}"
-          cp "target/${{ matrix.rust_target }}/release/${{ matrix.artifact }}" "staged/${{ matrix.platform }}/${{ matrix.artifact }}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: location-puck-desktop-${{ matrix.platform }}
-          path: lib/location/plugin/staged
-          if-no-files-found: error
-          retention-days: 1
+    uses: ./.github/workflows/_build-location-puck-desktop.yml
 
   publish-maven:
     needs: build-location-puck-desktop

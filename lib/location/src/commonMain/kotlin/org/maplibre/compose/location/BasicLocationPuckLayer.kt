@@ -5,7 +5,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration
@@ -242,10 +241,6 @@ public fun BasicLocationPuckLayer(
 /** The layer type that [LocationPuckPlugin] registers for the puck. */
 internal const val LocationPuckLayerType = "org.maplibre.location-puck"
 
-/** Test seam that observes composed puck interactions without requiring a live map applier. */
-internal val LocalPuckInteractionsObserver =
-  staticCompositionLocalOf<((id: String, interactions: PuckInteractions) -> Unit)?> { null }
-
 @Composable
 @MaplibreComposable
 private fun ComposeLocationPuck(
@@ -264,11 +259,6 @@ private fun ComposeLocationPuck(
   bearingAccuracyTransition: TransitionOptions,
   interactions: PuckInteractions,
 ) {
-  val interactionsObserver = LocalPuckInteractionsObserver.current
-  if (interactionsObserver != null) {
-    SideEffect { interactionsObserver(id, interactions) }
-    return
-  }
   val history = remember { PuckHistory() }
   // A part's first measurement appears at once; later ones animate.
   val bearingTiming =
