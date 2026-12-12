@@ -27,6 +27,9 @@ internal object PosixSecurity {
   private const val MacosORdOnly = 0
   private const val MacosONonBlock = 0x0004
   private const val MacosONoFollow = 0x0100
+  private const val MacosODirectory = 0x0010_0000
+  private const val MacosOExec = 0x4000_0000
+  private const val MacosOSearch = MacosOExec or MacosODirectory
   private const val MacosEnoent = 2
   private const val MacosEnotsup = 45
   private const val MacosStatSize = 144L
@@ -89,7 +92,7 @@ internal object PosixSecurity {
    * inspect a different object or misread a missing path as "no ACL", and inspects every native ACE
    * tag directly via `acl_get_fd_np` + `acl_get_entry` + `acl_get_tag_type`.
    */
-  fun hasNoExtendedAllowAcl(path: Path): Boolean {
+  fun hasNoExtendedAllowAcl(path: Path, isDirectory: Boolean): Boolean {
     if (!isMacos) return true
     val expectedDev =
       (Files.getAttribute(path, "unix:dev", LinkOption.NOFOLLOW_LINKS) as Number).toLong()
@@ -99,7 +102,8 @@ internal object PosixSecurity {
     return Arena.ofConfined().use { arena ->
       val callState = arena.allocate(callStateLayout)
       val cPath = arena.allocateFrom(path.toAbsolutePath().toString())
-      val flags = MacosORdOnly or MacosONoFollow or MacosONonBlock
+      val accessFlag = if (isDirectory) MacosOSearch else MacosORdOnly
+      val flags = accessFlag or MacosONoFollow or MacosONonBlock
       val fd = openHandle.invokeWithArguments(callState, cPath, flags) as Int
       check(fd >= 0) {
         val err = errnoHandle.get(callState, 0L) as Int

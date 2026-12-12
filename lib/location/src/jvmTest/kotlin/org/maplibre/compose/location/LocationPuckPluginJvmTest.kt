@@ -187,6 +187,31 @@ class LocationPuckPluginJvmTest {
   }
 
   @Test
+  fun macos_traversable_unreadable_ancestor_passes_acl_check_via_o_search() {
+    if (!System.getProperty("os.name").lowercase().startsWith("mac")) return
+    val root = createPrivateTestRoot()
+    val execOnlyAncestor = root.resolve("exec-only-ancestor")
+    val privateAnchor = execOnlyAncestor.resolve("private-anchor")
+    try {
+      Files.createDirectories(privateAnchor)
+      Files.setPosixFilePermissions(privateAnchor, PosixFilePermissions.fromString("rwx------"))
+      // Execute-only (`--x------`) ancestor is traversable without directory read permission.
+      Files.setPosixFilePermissions(execOnlyAncestor, PosixFilePermissions.fromString("--x------"))
+
+      val extracted = Path.of(extractLocationPuckLibrary(baseDir = privateAnchor.resolve("cache")))
+      assertTrue(Files.isRegularFile(extracted))
+    } finally {
+      try {
+        Files.setPosixFilePermissions(
+          execOnlyAncestor,
+          PosixFilePermissions.fromString("rwx------"),
+        )
+      } catch (_: Throwable) {}
+      root.toFile().deleteRecursively()
+    }
+  }
+
+  @Test
   fun macos_inherited_deny_acl_is_accepted_while_allow_acl_is_rejected() {
     if (!System.getProperty("os.name").lowercase().startsWith("mac")) return
     val root = createPrivateTestRoot()
