@@ -459,7 +459,7 @@ final class org.maplibre.compose.location/LocationPuckInteractionsBuilder { // o
         final fun <get-hitPadding>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.location/LocationPuckInteractionsBuilder.hitPadding.<get-hitPadding>|<get-hitPadding>(){}[0]
         final fun <set-hitPadding>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.location/LocationPuckInteractionsBuilder.hitPadding.<set-hitPadding>|<set-hitPadding>(androidx.compose.ui.unit.Dp){}[0]
 
-    final fun onClick(org.maplibre.compose.interaction/ClickHandler?) // org.maplibre.compose.location/LocationPuckInteractionsBuilder.onClick|onClick(org.maplibre.compose.interaction.ClickHandler?){}[0]
+    final fun onClick(org.maplibre.compose.interaction/ClickTiming = ..., org.maplibre.compose.interaction/ClickHandler?) // org.maplibre.compose.location/LocationPuckInteractionsBuilder.onClick|onClick(org.maplibre.compose.interaction.ClickTiming;org.maplibre.compose.interaction.ClickHandler?){}[0]
     final fun onDoubleClick(org.maplibre.compose.interaction/ClickHandler?) // org.maplibre.compose.location/LocationPuckInteractionsBuilder.onDoubleClick|onDoubleClick(org.maplibre.compose.interaction.ClickHandler?){}[0]
     final fun onLongClick(org.maplibre.compose.interaction/ClickHandler?) // org.maplibre.compose.location/LocationPuckInteractionsBuilder.onLongClick|onLongClick(org.maplibre.compose.interaction.ClickHandler?){}[0]
 }

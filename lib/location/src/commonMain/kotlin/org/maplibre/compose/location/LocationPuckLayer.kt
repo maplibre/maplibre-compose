@@ -100,6 +100,7 @@ internal data class PuckInteractions(
   val onClick: FeatureClickHandler? = null,
   val onDoubleClick: FeatureClickHandler? = null,
   val onLongClick: FeatureClickHandler? = null,
+  val clickTiming: ClickTiming = ClickTiming.Instant,
 )
 
 /** Builder for styling, visibility, and interaction properties of [LocationPuckLayer]. */
@@ -296,7 +297,7 @@ private fun ComposeLocationPuck(
   Layer(id = id, type = LocationPuckLayerType) {
     interactions {
       hitPadding = interactions.hitPadding
-      onClick(interactions.onClick)
+      onClick(interactions.clickTiming, interactions.onClick)
       onDoubleClick(interactions.onDoubleClick)
       onLongClick(interactions.onLongClick)
     }

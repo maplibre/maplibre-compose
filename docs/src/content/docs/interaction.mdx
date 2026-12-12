@@ -92,6 +92,29 @@ layer down until one handler returns `ClickResult.Consume`. If none does,
 runs. To change how the selected feature looks, see
 [Query and highlight features](/maplibre-compose/features/).
 
+## Choose when a click runs
+
+A second tap soon after a tap makes a double tap or starts a quick zoom. So the
+map waits about 300 ms after a tap, and runs the click handlers only if no
+second tap came.
+
+A tap on a layer's feature does not wait. Its click handlers run when the finger
+lifts, and a second tap on the feature is another click that does not zoom the
+map. This suits features that users tap often, such as markers.
+
+On a layer that covers much of the map, users also double tap to zoom. Pass
+<Api of="ClickTiming.Deferred" /> to `onClick` so that taps on the layer wait,
+and double-tap zoom and quick zoom keep working over it:
+
+<Code code={region(interaction, "deferred-click")} lang="kotlin" title="App.kt" />
+
+A layer with an `onDoubleClick` handler also waits. When layers overlap, the top
+layer with a feature at the tap decides.
+
+Taps do not wait anywhere on a map where a second tap does nothing: turn off
+`doubleTap` and `quickZoom` in <Api of="GestureOptions" />, and set no
+`onDoubleClick` handler.
+
 ## Respond to clicks on base-style layers
 
 Layers that come with the base style, such as its roads and labels, have no
