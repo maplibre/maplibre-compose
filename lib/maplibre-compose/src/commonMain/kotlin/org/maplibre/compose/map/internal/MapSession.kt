@@ -13,6 +13,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -124,6 +125,7 @@ internal class MapSession(
   @Volatile private var closing = false
   private val closure = CompletableDeferred<Result<Unit>>()
   private var attaching: CompletableDeferred<Result<Unit>>? = null
+  private var attachJob: Job? = null
   private var lastDetach: CompletableDeferred<Result<Unit>>? = null
   @Volatile private var presentationActive = false
 
@@ -288,6 +290,7 @@ internal class MapSession(
   override fun close() = owner.postToMain {
     if (closing) return@postToMain
     closing = true
+    attachJob?.cancel(CancellationException("The map state is closed"))
     lifecycleAuthority.sessionClosing(this)
     owner.launchOnMain {
       val failures = mutableListOf<Throwable>()
@@ -332,7 +335,7 @@ internal class MapSession(
     val completion = CompletableDeferred<Result<Unit>>()
     attaching = completion
     val precedingDetach = lastDetach
-    owner.launchOnMain {
+    val job = owner.launchOnMain {
       completion.complete(
         runCatching {
           precedingDetach?.await()?.getOrThrow()
@@ -346,6 +349,14 @@ internal class MapSession(
         },
       )
     }
+    job.invokeOnCompletion { error ->
+      if (!completion.isCompleted) {
+        completion.complete(
+          Result.failure(error ?: CancellationException("The map state is closed")),
+        )
+      }
+    }
+    attachJob = job
   }
 
   suspend fun attachPresentation(

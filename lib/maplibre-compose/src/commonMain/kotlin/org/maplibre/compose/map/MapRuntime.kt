@@ -258,6 +258,7 @@ internal constructor(
       children.toList() to snapshotters.toList()
     }
     val (closingStates, closingSnapshotters) = closingChildren
+    engineRuntimeOrNull?.cancelOpening()
     val offlineCloseFailure = runCatching { boundOfflineStorage?.close() }.exceptionOrNull()
     closingStates.forEach(MapState::close)
     closingSnapshotters.forEach(MapSnapshotterImplementation::close)
