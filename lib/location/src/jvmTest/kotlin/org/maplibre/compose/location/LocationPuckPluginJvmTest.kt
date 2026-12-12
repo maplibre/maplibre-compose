@@ -72,12 +72,13 @@ class LocationPuckPluginJvmTest {
         grantWindowsUsersAccess(first, "W")
         val resecured = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
         assertEquals(first, resecured)
-        val ownerSid = WindowsSecurity.currentProcessOwnerSid()
+        val owner = WindowsSecurity.currentProcessOwner()
         assertTrue(
           isTrustedSecuritySddl(
-            WindowsSecurity.readOwnerAndDaclSddl(resecured),
-            ownerSid,
+            sddl = WindowsSecurity.readOwnerAndDaclSddl(resecured),
+            ownerSid = owner.sid,
             requireProtected = false,
+            ownerSddlToken = owner.sddlToken,
           ),
         )
       }
@@ -367,16 +368,67 @@ class LocationPuckPluginJvmTest {
       ),
     )
 
+    // Built-in local Administrator (RID 500) is formatted as the SDDL alias "LA" by Windows.
+    val localAdminSid = "S-1-5-21-1-2-3-500"
+    assertTrue(
+      isTrustedSecuritySddl(
+        sddl = "O:LAD:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)(A;OICIID;FA;;;LA)",
+        ownerSid = localAdminSid,
+        requireProtected = false,
+        ownerSddlToken = "LA",
+      ),
+    )
+    assertTrue(
+      isTrustedSecuritySddl(
+        sddl = "O:BAD:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)(A;OICIID;FA;;;LA)",
+        ownerSid = localAdminSid,
+        requireProtected = false,
+        ownerSddlToken = "LA",
+      ),
+    )
+    assertTrue(
+      isTrustedSecuritySddl(
+        sddl = "O:LAD:P(A;OICI;FA;;;LA)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+        ownerSid = localAdminSid,
+        requireProtected = true,
+        ownerSddlToken = "LA",
+      ),
+    )
+    // A standard user without the LA alias does not satisfy ownerAllowed from an LA-only DACL.
+    assertFalse(
+      isTrustedSecuritySddl(
+        sddl = "O:LAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;LA)",
+        ownerSid = ownerSid,
+        requireProtected = true,
+      ),
+    )
+    // LocalService / NetworkService SDDL aliases canonicalize to their numeric SIDs.
+    assertTrue(
+      isTrustedSecuritySddl("O:LSD:P(A;OICI;FA;;;LS)(A;OICI;FA;;;SY)", "S-1-5-19", true),
+    )
+    assertTrue(
+      isTrustedSecuritySddl("O:NSD:P(A;OICI;FA;;;NS)(A;OICI;FA;;;SY)", "S-1-5-20", true),
+    )
+
     // Missing owner allow entry or missing DACL is rejected.
     assertFalse(isTrustedSecuritySddl("O:${ownerSid}D:P(A;OICI;FA;;;SY)", ownerSid, true))
     assertFalse(isTrustedSecuritySddl("O:$ownerSid", ownerSid, true))
 
-    // Windows ancestor SDDL check accepts read-only Users (e.g. C:\Users) and rejects
-    // write/delete/modify grants to untrusted principals.
+    // Windows ancestor SDDL check accepts read-only Users (e.g. C:\Users, C:\ with CI;LC and
+    // CIIO;DC) and rejects write/delete/modify grants to untrusted principals.
     assertTrue(
       isTrustedWindowsAncestorSddl(
         "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)",
         ownerSid,
+      ),
+    )
+    assertTrue(
+      isTrustedWindowsAncestorSddl(
+        "O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" +
+          "D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)" +
+          "(A;CI;LC;;;BU)(A;CIIO;DC;;;BU)(A;OICIIO;GA;;;CO)",
+        localAdminSid,
+        ownerSddlToken = "LA",
       ),
     )
     assertFalse(
@@ -425,7 +477,7 @@ class LocationPuckPluginJvmTest {
     val localAppData = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() }
     val parent =
       if (localAppData != null) {
-        Path.of(localAppData, "MapLibreCompose").also { Files.createDirectories(it) }
+        Path.of(localAppData)
       } else {
         Path.of(System.getProperty("java.io.tmpdir"))
       }

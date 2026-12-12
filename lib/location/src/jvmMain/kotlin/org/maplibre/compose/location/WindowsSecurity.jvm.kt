@@ -13,6 +13,16 @@ import java.lang.invoke.MethodHandle
 import java.nio.file.Path
 
 /**
+ * Current process user identity on Windows: both the numeric SID string (`S-1-5-...`) and the SDDL
+ * trustee token that Windows formats for that SID (such as `"LA"` for the built-in local
+ * Administrator account `S-1-5-21-...-500`).
+ */
+internal data class WindowsOwner(
+  val sid: String,
+  val sddlToken: String = sid,
+)
+
+/**
  * Direct Win32 FFM bindings for creating protected-DACL directories and inspecting native security
  * descriptors in memory (avoiding external processes, temp files, and OpenJDK ACL view omissions).
  */
@@ -138,6 +148,66 @@ internal object WindowsSecurity {
       captureLastError,
     )
   }
+
+  /** Returns the current process owner's canonical SID and SDDL trustee token. */
+  fun currentProcessOwner(): WindowsOwner {
+    val sid = currentProcessOwnerSid()
+    return WindowsOwner(sid = sid, sddlToken = ownerSddlTokenForSid(sid))
+  }
+
+  /**
+   * Returns the SDDL trustee token that Windows emits for [ownerSid] (for example `"LA"` when the
+   * current user is the built-in local Administrator `S-1-5-21-...-500`, `"S-1-5-18"` for
+   * LocalSystem, or the numeric SID itself for standard accounts).
+   */
+  fun ownerSddlTokenForSid(ownerSid: String): String =
+    Arena.ofConfined().use { arena ->
+      val callState = arena.allocate(callStateLayout)
+      val canonicalOwner = canonicalizeWindowsSid(ownerSid)
+      val inputSddl = "O:$canonicalOwner"
+      val sdOut = arena.allocate(ADDRESS)
+      val toSd =
+        convertStringSecurityDescriptorToSecurityDescriptorW.invokeWithArguments(
+          callState,
+          arena.allocateWideString(inputSddl),
+          SddlRevision1,
+          sdOut,
+          MemorySegment.NULL,
+        ) as Int
+      check(toSd != 0) {
+        "ConvertStringSecurityDescriptorToSecurityDescriptorW failed with Win32 error " +
+          "${lastError(callState)} for SDDL '$inputSddl'."
+      }
+      val sdPtr = sdOut.get(ADDRESS, 0)
+      try {
+        val stringOut = arena.allocate(ADDRESS)
+        val toString =
+          convertSecurityDescriptorToStringSecurityDescriptorW.invokeWithArguments(
+            callState,
+            sdPtr,
+            SddlRevision1,
+            OwnerSecurityInformation,
+            stringOut,
+            MemorySegment.NULL,
+          ) as Int
+        check(toString != 0) {
+          "ConvertSecurityDescriptorToStringSecurityDescriptorW failed with Win32 error " +
+            "${lastError(callState)} for owner '$canonicalOwner'."
+        }
+        val stringPtr = stringOut.get(ADDRESS, 0)
+        try {
+          val roundTripped = readWideString(stringPtr).trim()
+          check(roundTripped.startsWith("O:", ignoreCase = true)) {
+            "Unexpected owner SDDL round-trip '$roundTripped' for '$canonicalOwner'."
+          }
+          canonicalizeWindowsSid(roundTripped.substring(2))
+        } finally {
+          localFree.invokeWithArguments(stringPtr)
+        }
+      } finally {
+        localFree.invokeWithArguments(sdPtr)
+      }
+    }
 
   /** Returns the current process token's canonical user SID string (e.g. `S-1-5-21-...`). */
   fun currentProcessOwnerSid(): String =
