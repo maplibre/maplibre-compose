@@ -148,7 +148,57 @@ class LocationPuckPluginJvmTest {
   }
 
   @Test
-  fun windows_extended_path_prefixes_drive_and_unc_paths() {
+  fun macos_extended_allow_acl_is_rejected_even_with_0700_mode_bits() {
+    if (!System.getProperty("os.name").lowercase().startsWith("mac")) return
+    val root = createPrivateTestRoot()
+    val aclDir = root.resolve("acl-parent")
+    val privateChild = aclDir.resolve("private-child")
+    try {
+      Files.createDirectory(
+        aclDir,
+        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+      )
+      Files.createDirectory(
+        privateChild,
+        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")),
+      )
+      // Attach a macOS extended ACL granting everyone delete_child while keeping mode bits 0700.
+      val chmod =
+        ProcessBuilder(
+            "chmod",
+            "+a",
+            "everyone allow delete_child",
+            aclDir.toAbsolutePath().toString(),
+          )
+          .redirectErrorStream(true)
+          .start()
+      assertEquals(0, chmod.waitFor(), chmod.inputStream.bufferedReader().readText())
+      assertEquals(
+        "rwx------",
+        PosixFilePermissions.toString(Files.getPosixFilePermissions(aclDir)),
+      )
+
+      assertFailsWith<IllegalStateException> {
+        extractLocationPuckLibrary(baseDir = privateChild.resolve("cache"))
+      }
+    } finally {
+      root.toFile().deleteRecursively()
+    }
+  }
+
+  @Test
+  fun macos_acl_text_parser_allows_deny_entries_and_rejects_allow_entries() {
+    val systemDenyAcl =
+      "!#acl 1\ngroup:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:delete\n"
+    val allowAcl =
+      "!#acl 1\ngroup:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:allow:delete_child\n"
+    assertTrue(PosixSecurity.isDenyOnlyMacosAclText(systemDenyAcl))
+    assertFalse(PosixSecurity.isDenyOnlyMacosAclText(allowAcl))
+    assertFalse(PosixSecurity.isDenyOnlyMacosAclText("!#acl 1\nmalformed-line\n"))
+  }
+
+  @Test
+  fun windows_extended_path_prefixes_drive_and_unc_paths_and_rejects_ambiguous_components() {
     assertEquals(
       "\\\\?\\C:\\Users\\alice\\AppData\\Local\\MapLibreCompose",
       WindowsSecurity.toWindowsExtendedPathString(
@@ -163,6 +213,12 @@ class LocationPuckPluginJvmTest {
       "\\\\?\\C:\\already\\extended",
       WindowsSecurity.toWindowsExtendedPathString("\\\\?\\C:\\already\\extended"),
     )
+    assertFailsWith<IllegalArgumentException> {
+      WindowsSecurity.toWindowsExtendedPathString("C:\\Users\\alice\\cache.")
+    }
+    assertFailsWith<IllegalArgumentException> {
+      WindowsSecurity.toWindowsExtendedPathString("C:\\Users\\alice\\cache ")
+    }
   }
 
   @Test

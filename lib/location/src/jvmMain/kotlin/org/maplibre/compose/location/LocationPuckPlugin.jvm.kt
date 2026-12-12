@@ -10,7 +10,6 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.attribute.PosixFilePermissions
-import java.nio.file.attribute.UserPrincipal
 import java.security.MessageDigest
 import org.maplibre.nativeffi.PluginLibraryPathModule
 import org.maplibre.nativeffi.PluginModule
@@ -90,15 +89,15 @@ internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
   val digestHex = expectedDigest.toHexString()
 
   val isPosix = isPosixFilesystem()
+  val posixUid = if (isPosix) PosixSecurity.currentEffectiveUid() else null
   val windowsOwnerSid = if (isPosix) null else WindowsSecurity.currentProcessOwnerSid()
-  val rootDir = resolvePrivateBaseDirectory(baseDir, isPosix, windowsOwnerSid)
-  val expectedOwner = if (isPosix) currentProcessOwner(rootDir) else null
+  val rootDir = resolvePrivateBaseDirectory(baseDir, isPosix, posixUid, windowsOwnerSid)
   val platformCacheDir =
-    ensurePrivateDirectory(rootDir.resolve(platformDir), expectedOwner, isPosix, windowsOwnerSid)
+    ensurePrivateDirectory(rootDir.resolve(platformDir), posixUid, isPosix, windowsOwnerSid)
   val versionDir =
     ensurePrivateDirectory(
       platformCacheDir.resolve(digestHex),
-      expectedOwner,
+      posixUid,
       isPosix,
       windowsOwnerSid,
     )
@@ -109,7 +108,7 @@ internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
       path = destination,
       expectedSize = bytes.size.toLong(),
       expectedDigest = expectedDigest,
-      expectedOwner = expectedOwner,
+      posixUid = posixUid,
       isPosix = isPosix,
       windowsOwnerSid = windowsOwnerSid,
     )
@@ -135,7 +134,7 @@ internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
       destination = destination,
       expectedSize = bytes.size.toLong(),
       expectedDigest = expectedDigest,
-      expectedOwner = expectedOwner,
+      posixUid = posixUid,
       isPosix = isPosix,
       windowsOwnerSid = windowsOwnerSid,
     )
@@ -150,7 +149,7 @@ internal fun extractLocationPuckLibrary(baseDir: Path? = null): String {
       path = destination,
       expectedSize = bytes.size.toLong(),
       expectedDigest = expectedDigest,
-      expectedOwner = expectedOwner,
+      posixUid = posixUid,
       isPosix = isPosix,
       windowsOwnerSid = windowsOwnerSid,
     ),
@@ -165,7 +164,7 @@ private fun moveIntoCache(
   destination: Path,
   expectedSize: Long,
   expectedDigest: ByteArray,
-  expectedOwner: UserPrincipal?,
+  posixUid: Int?,
   isPosix: Boolean,
   windowsOwnerSid: String?,
 ) {
@@ -188,7 +187,7 @@ private fun moveIntoCache(
         path = destination,
         expectedSize = expectedSize,
         expectedDigest = expectedDigest,
-        expectedOwner = expectedOwner,
+        posixUid = posixUid,
         isPosix = isPosix,
         windowsOwnerSid = windowsOwnerSid,
       )
@@ -203,7 +202,7 @@ private fun isVerifiedCachedFile(
   path: Path,
   expectedSize: Long,
   expectedDigest: ByteArray,
-  expectedOwner: UserPrincipal?,
+  posixUid: Int?,
   isPosix: Boolean,
   windowsOwnerSid: String?,
 ): Boolean {
@@ -218,9 +217,11 @@ private fun isVerifiedCachedFile(
   val securityOk =
     try {
       if (isPosix) {
-        val actualOwner = Files.getOwner(path, LinkOption.NOFOLLOW_LINKS)
+        val uid = Files.getAttribute(path, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Int
         val perms = Files.getPosixFilePermissions(path, LinkOption.NOFOLLOW_LINKS)
-        actualOwner == expectedOwner && perms.none { it in NonOwnerPosixPermissions }
+        uid == requireNotNull(posixUid) &&
+          perms.none { it in NonOwnerPosixPermissions } &&
+          PosixSecurity.hasNoExtendedAllowAcl(path)
       } else {
         val ownerSid = requireNotNull(windowsOwnerSid)
         val sddl = WindowsSecurity.readOwnerAndDaclSddl(path)
@@ -249,6 +250,7 @@ private data class BaseDirectoryCandidate(
 private fun resolvePrivateBaseDirectory(
   explicitBaseDir: Path?,
   isPosix: Boolean,
+  posixUid: Int?,
   windowsOwnerSid: String?,
 ): Path {
   val views = FileSystems.getDefault().supportedFileAttributeViews()
@@ -260,6 +262,10 @@ private fun resolvePrivateBaseDirectory(
   val candidates =
     if (explicitBaseDir != null) {
       val normalized = explicitBaseDir.toAbsolutePath().normalize()
+      if (!isPosix) {
+        // Validate path components before either Java NIO or Win32 sees them.
+        val _ = WindowsSecurity.toWindowsExtendedPath(normalized)
+      }
       val parent =
         requireNotNull(normalized.parent) {
           "Explicit extraction base directory must have a parent: $normalized"
@@ -272,7 +278,7 @@ private fun resolvePrivateBaseDirectory(
   var lastFailure: Throwable? = null
   for (candidate in candidates) {
     try {
-      return prepareAnchoredBaseDirectory(candidate, isPosix, windowsOwnerSid)
+      return prepareAnchoredBaseDirectory(candidate, isPosix, posixUid, windowsOwnerSid)
     } catch (error: Throwable) {
       lastFailure = error
       if (explicitBaseDir != null) throw error
@@ -354,22 +360,21 @@ private fun defaultBaseDirectoryCandidates(isPosix: Boolean): List<BaseDirectory
 private fun prepareAnchoredBaseDirectory(
   candidate: BaseDirectoryCandidate,
   isPosix: Boolean,
+  posixUid: Int?,
   windowsOwnerSid: String?,
 ): Path {
   val rawAnchor = candidate.anchor.toAbsolutePath().normalize()
-  val expectedOwner = if (isPosix) currentProcessOwner(rawAnchor) else null
   val verifiedAnchor =
     verifyTrustedAnchorChain(
       dir = rawAnchor,
-      expectedOwner = expectedOwner,
+      posixUid = posixUid,
       isPosix = isPosix,
       windowsOwnerSid = windowsOwnerSid,
       allowStickyRootPosixAnchor = candidate.allowStickyRootPosixAnchor,
     )
   var current = verifiedAnchor
   for (segment in candidate.relativeSegments) {
-    current =
-      ensurePrivateDirectory(current.resolve(segment), expectedOwner, isPosix, windowsOwnerSid)
+    current = ensurePrivateDirectory(current.resolve(segment), posixUid, isPosix, windowsOwnerSid)
   }
   return current
 }
@@ -377,8 +382,8 @@ private fun prepareAnchoredBaseDirectory(
 internal fun verifyTrustedPosixAnchorChain(
   dir: Path,
   allowStickyRootAnchor: Boolean,
+  currentUid: Int = PosixSecurity.currentEffectiveUid(),
 ): Path {
-  val probeUid = currentPosixUid(dir)
   if (!allowStickyRootAnchor) {
     val rawAttrs =
       Files.readAttributes(dir, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
@@ -401,12 +406,15 @@ internal fun verifyTrustedPosixAnchorChain(
       isTrustedPosixAncestorMode(
         uid = uid,
         mode = mode,
-        currentUid = probeUid,
+        currentUid = currentUid,
         allowStickyRootSharedWrite = isStickyCandidate || current.parent == null || uid == 0,
       ),
     ) {
       "Ancestor directory '$current' is replaceable by another user " +
         "(uid=$uid, mode=0${(mode and 0xFFF).toString(8)})."
+    }
+    check(PosixSecurity.hasNoExtendedAllowAcl(current)) {
+      "Ancestor directory '$current' has an extended allow ACL that can override mode/sticky checks."
     }
     current = current.parent
   }
@@ -428,24 +436,30 @@ internal fun isTrustedPosixAncestorMode(
 
 private fun verifyTrustedAnchorChain(
   dir: Path,
-  expectedOwner: UserPrincipal?,
+  posixUid: Int?,
   isPosix: Boolean,
   windowsOwnerSid: String?,
   allowStickyRootPosixAnchor: Boolean,
 ): Path {
   if (isPosix) {
+    val expectedUid = requireNotNull(posixUid)
     val resolved =
-      verifyTrustedPosixAnchorChain(dir, allowStickyRootAnchor = allowStickyRootPosixAnchor)
+      verifyTrustedPosixAnchorChain(
+        dir = dir,
+        allowStickyRootAnchor = allowStickyRootPosixAnchor,
+        currentUid = expectedUid,
+      )
     if (!allowStickyRootPosixAnchor) {
-      val actualOwner = Files.getOwner(resolved, LinkOption.NOFOLLOW_LINKS)
-      check(actualOwner == expectedOwner) {
-        "Anchor directory '$resolved' is owned by '$actualOwner', expected '$expectedOwner'."
+      val actualUid = Files.getAttribute(resolved, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Int
+      check(actualUid == expectedUid) {
+        "Anchor directory '$resolved' is owned by uid $actualUid, expected $expectedUid."
       }
     }
     return resolved
   }
 
   val ownerSid = requireNotNull(windowsOwnerSid)
+  val _ = WindowsSecurity.toWindowsExtendedPath(dir)
   val attrs = Files.readAttributes(dir, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
   check(!attrs.isSymbolicLink && !attrs.isOther && attrs.isDirectory) {
     "Anchor directory is not a regular directory: $dir"
@@ -477,10 +491,13 @@ private fun verifyTrustedAnchorChain(
 
 private fun ensurePrivateDirectory(
   dir: Path,
-  expectedOwner: UserPrincipal?,
+  posixUid: Int?,
   isPosix: Boolean,
   windowsOwnerSid: String?,
 ): Path {
+  if (!isPosix) {
+    val _ = WindowsSecurity.toWindowsExtendedPath(dir)
+  }
   var created = false
   if (!Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
     if (isPosix) {
@@ -501,7 +518,7 @@ private fun ensurePrivateDirectory(
   }
 
   try {
-    verifyPrivateDirectory(dir, expectedOwner, isPosix = isPosix, windowsOwnerSid = windowsOwnerSid)
+    verifyPrivateDirectory(dir, posixUid, isPosix = isPosix, windowsOwnerSid = windowsOwnerSid)
   } catch (error: Throwable) {
     if (created) {
       try {
@@ -515,7 +532,7 @@ private fun ensurePrivateDirectory(
 
 private fun verifyPrivateDirectory(
   dir: Path,
-  expectedOwner: UserPrincipal?,
+  posixUid: Int?,
   isPosix: Boolean,
   windowsOwnerSid: String?,
 ) {
@@ -525,14 +542,18 @@ private fun verifyPrivateDirectory(
     "Extraction directory is not a regular directory: $dir"
   }
   if (isPosix) {
-    val actualOwner = Files.getOwner(dir, LinkOption.NOFOLLOW_LINKS)
-    check(actualOwner == expectedOwner) {
-      "Extraction directory '$dir' is owned by '$actualOwner', expected '$expectedOwner'."
+    val actualUid = Files.getAttribute(dir, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Int
+    val expectedUid = requireNotNull(posixUid)
+    check(actualUid == expectedUid) {
+      "Extraction directory '$dir' is owned by uid $actualUid, expected $expectedUid."
     }
     val perms = Files.getPosixFilePermissions(dir, LinkOption.NOFOLLOW_LINKS)
     check(perms == OwnerOnlyDirPosixPermissions) {
       "Extraction directory '$dir' has permissions '${PosixFilePermissions.toString(perms)}', " +
         "expected 'rwx------'."
+    }
+    check(PosixSecurity.hasNoExtendedAllowAcl(dir)) {
+      "Extraction directory '$dir' has an extended allow ACL."
     }
   } else {
     val ownerSid = requireNotNull(windowsOwnerSid)
@@ -540,31 +561,6 @@ private fun verifyPrivateDirectory(
     check(isTrustedSecuritySddl(sddl, ownerSid, requireProtected = true)) {
       "Extraction directory '$dir' does not have a protected trusted DACL (SDDL: '$sddl')."
     }
-  }
-}
-
-private fun currentProcessOwner(anchorDir: Path): UserPrincipal =
-  withOwnerProbeFile(anchorDir) { probe -> Files.getOwner(probe, LinkOption.NOFOLLOW_LINKS) }
-
-private fun currentPosixUid(anchorDir: Path): Int =
-  withOwnerProbeFile(anchorDir) { probe ->
-    Files.getAttribute(probe, "unix:uid", LinkOption.NOFOLLOW_LINKS) as Int
-  }
-
-private inline fun <T> withOwnerProbeFile(anchorDir: Path, read: (Path) -> T): T {
-  val probeDir =
-    try {
-      if (Files.isDirectory(anchorDir)) anchorDir else Path.of(System.getProperty("java.io.tmpdir"))
-    } catch (_: Throwable) {
-      Path.of(System.getProperty("java.io.tmpdir"))
-    }
-  val probe = Files.createTempFile(probeDir, ".maplibre-location-puck-owner-", ".tmp")
-  return try {
-    read(probe)
-  } finally {
-    try {
-      Files.deleteIfExists(probe)
-    } catch (_: Throwable) {}
   }
 }
 
