@@ -56,6 +56,11 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
     get() = backends.producer
 
   final override val rendererThread = MapRendererThread(rendererThreadName)
+
+  @Volatile
+  final override var hasPresentableFrame = false
+    private set
+
   // TODO: replace the CPU wait with GPU consumer synchronization.
   protected val frameCompletion = ComposeFrameCompletion()
   protected val textures = SharedTextures<T> { release(it) }
@@ -116,6 +121,8 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
       frame.releaseAfterReads?.let(frameCompletion::holdFrame)
       frame.releaseAfterReads = null
     }
+    // The frame is in a texture that acquireFrame made on Compose's device.
+    hasPresentableFrame = true
   }
 
   final override fun completeConsumerAccess() {

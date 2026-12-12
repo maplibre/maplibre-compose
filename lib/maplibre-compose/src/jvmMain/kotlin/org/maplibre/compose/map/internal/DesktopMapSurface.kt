@@ -12,6 +12,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.compose.map.internal.desktop.bridge.MapHostReplacedException
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKindFlag
 
@@ -215,12 +216,18 @@ internal class DesktopSurfaceController(
   private fun recover(error: Throwable, frameId: Long) {
     rethrowIfFatal(error)
     clearPresentation()
-    if (error !is RecoverableFrameException || ++failures > MaxRenderRecoveryAttempts) {
+    // A host that was replaced during the frame failed none, and the session only changes targets.
+    val replaced = error is MapHostReplacedException
+    if (
+      error !is RecoverableFrameException || (!replaced && ++failures > MaxRenderRecoveryAttempts)
+    ) {
       fail(error)
       return
     }
-    MapLog.w(error) {
-      "Map frame $frameId failed; rebuilding the render session (attempt $failures of $MaxRenderRecoveryAttempts)"
+    if (!replaced) {
+      MapLog.w(error) {
+        "Map frame $frameId failed; rebuilding the render session (attempt $failures of $MaxRenderRecoveryAttempts)"
+      }
     }
     try {
       session?.let(renderer::onSurfaceLost)

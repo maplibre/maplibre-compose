@@ -89,6 +89,7 @@ import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderer
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.map.internal.MapSessionCallbacks
+import org.maplibre.compose.map.internal.ReadbackTarget
 import org.maplibre.compose.map.internal.TestMapMain
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.internal.StyleBinding
@@ -124,6 +125,38 @@ class LinuxOpenGlInteropTest {
               host.enqueueRenderer { error("The renderer is closed") },
               "The map renderer thread survived surface loss",
             )
+          }
+        }
+      }
+    }
+
+  @Test
+  fun `a context that cannot import memory falls back before MapLibre is asked for a device`() =
+    onLinux("the OpenGL consumer bridge exists only on Linux") {
+      val uuid = ByteArray(16) { 0x5a }
+      val contexts =
+        mapOf(
+          // Mesa v3d on a Raspberry Pi 5.
+          "no extension" to OpenGlMemoryImport(false, false, emptyList()),
+          "no descriptor import" to OpenGlMemoryImport(true, false, listOf(uuid)),
+          "no device" to OpenGlMemoryImport(true, true, emptyList()),
+          "a short device identifier" to OpenGlMemoryImport(true, true, listOf(ByteArray(4))),
+        )
+      for ((name, memoryImport) in contexts) {
+        EglTestContext.create().use { egl ->
+          val bridge =
+            LinuxOpenGlMapHost(EglPresentationHost(egl).host, MapRenderBackend.Vulkan) {
+              memoryImport
+            }
+          val host =
+            FallbackMapHost(bridge, "a test window") { ReadbackMapHost(bridge.backends, it) }
+          try {
+            val acquired = assertIs<MapFrameAcquisition.Acquired>(host.acquireFrame(FirstExtent))
+            // A render session makes a device for the ring it is given, and it is given none.
+            assertIs<ReadbackTarget>(acquired.frame.target, name)
+            assertTrue(host.fellBack, name)
+          } finally {
+            host.close()
           }
         }
       }

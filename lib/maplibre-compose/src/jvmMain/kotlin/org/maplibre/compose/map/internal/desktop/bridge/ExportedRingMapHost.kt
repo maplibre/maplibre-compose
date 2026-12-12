@@ -38,6 +38,11 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
     get() = backends.producer
 
   final override val rendererThread = MapRendererThread(rendererThreadName)
+
+  @Volatile
+  final override var hasPresentableFrame = false
+    private set
+
   protected val frameCompletion = ComposeFrameCompletion()
   private var targetGeneration = 1L
   private val slots = mutableMapOf<SlotKey, ImportedSlot<T>>()
@@ -168,6 +173,7 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
               if (existing != null) releaseSlot(existing.texture)
             }
           }
+          hasPresentableFrame = true
           if (release != null) {
             frame.releaseAfterReads = null
             frameCompletion.holdFrame(release)

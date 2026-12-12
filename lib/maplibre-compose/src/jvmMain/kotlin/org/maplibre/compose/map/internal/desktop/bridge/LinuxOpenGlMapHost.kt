@@ -13,8 +13,10 @@ import org.lwjgl.opengl.EXTMemoryObject.GL_UUID_SIZE_EXT
 import org.lwjgl.opengl.EXTMemoryObject.glGetUnsignedBytei_vEXT
 import org.lwjgl.opengl.EXTMemoryObjectFD.GL_HANDLE_TYPE_OPAQUE_FD_EXT
 import org.lwjgl.opengl.EXTMemoryObjectFD.glImportMemoryFdEXT
+import org.lwjgl.opengl.GL11.GL_NO_ERROR
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.lwjgl.opengl.GL11.glFinish
+import org.lwjgl.opengl.GL11.glGetError
 import org.lwjgl.opengl.GL11.glGetInteger
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.linux.UNISTD
@@ -59,9 +61,10 @@ internal class LinuxOpenGlMapHost private constructor(delegate: ReplaceableMapHo
   constructor(
     presentationHost: OpenGlPresentationHost,
     producer: MapRenderBackend = MapRenderBackend.Vulkan,
+    memoryImport: () -> OpenGlMemoryImport = ::currentOpenGlMemoryImport,
   ) : this(
     if (producer == MapRenderBackend.Vulkan) {
-      LinuxVulkanExportedMapHost(presentationHost)
+      LinuxVulkanExportedMapHost(presentationHost, memoryImport)
     } else {
       LinuxOpenGlBorrowedMapHost(presentationHost)
     },
@@ -69,7 +72,10 @@ internal class LinuxOpenGlMapHost private constructor(delegate: ReplaceableMapHo
 }
 
 /** Bridges MapLibre's Vulkan exported `OPAQUE_FD` ring into Compose's OpenGL context on Linux. */
-private class LinuxVulkanExportedMapHost(presentationHost: OpenGlPresentationHost) :
+private class LinuxVulkanExportedMapHost(
+  presentationHost: OpenGlPresentationHost,
+  private val memoryImport: () -> OpenGlMemoryImport,
+) :
   ExportedRingMapHost<DesktopOpenGlGpuContext, LinuxOpenGlImportedTexture>(
     presentationHost = presentationHost,
     backends = RenderBackendPair(MapRenderBackend.Vulkan, ComposeRenderBackend.OpenGl),
@@ -80,13 +86,14 @@ private class LinuxVulkanExportedMapHost(presentationHost: OpenGlPresentationHos
   private val presenter = SkiaTexturePresenter(OpenGlTextureWrapper.Native, SurfaceOrigin.TOP_LEFT)
   @Volatile private var acquireProducerWrites = false
   private var resolvedDevice: ExportedRingDevice? = null
+  private var importedFrame = false
 
   override fun resolveDevice(context: DesktopOpenGlGpuContext): ExportedRingDevice =
     resolvedDevice
       ?: ExportedRingDevice.Created(
           GpuDeviceOptions(
             backend = RenderBackend.VULKAN,
-            adapterUuid = currentOpenGlDeviceUuidBytes().firstOrNull() ?: byteArrayOf(),
+            adapterUuid = memoryImport().requireDeviceUuid(),
           ),
         )
         .also { resolvedDevice = it }
@@ -102,20 +109,26 @@ private class LinuxVulkanExportedMapHost(presentationHost: OpenGlPresentationHos
     val frame = (texture as AcquiredFrameTexture.OpaqueFd).value
     // The session owns frame.fd, while glImportMemoryFdEXT consumes the descriptor it receives.
     val dup = dupFd(frame.fd)
-    return try {
-      LinuxOpenGlImportedTexture.create(
-        fd = dup,
-        memorySize = frame.allocationSize.toLong(),
-        dedicated = frame.dedicated,
-        extent = extent,
-      )
-    } catch (error: IllegalStateException) {
-      // Compose's driver lacks the memory object extensions, or refuses this driver's memory.
-      throw BridgeUnavailableException(
-        "Compose's OpenGL context cannot import MapLibre's Vulkan image: ${error.message}",
-        error,
-      )
-    }
+    val imported =
+      try {
+        LinuxOpenGlImportedTexture.create(
+          fd = dup,
+          memorySize = frame.allocationSize.toLong(),
+          dedicated = frame.dedicated,
+          extent = extent,
+        )
+      } catch (error: ExternalTextureStorageException) {
+        // A driver that cannot use another driver's memory, as Mesa's llvmpipe cannot, reports
+        // GL_OUT_OF_MEMORY here just as exhausted memory would. Only a first import is taken for
+        // the former: a context that has imported a frame can import this driver's memory.
+        if (importedFrame) throw error
+        throw BridgeUnavailableException(
+          "Compose's OpenGL context cannot use MapLibre's Vulkan image: ${error.message}",
+          error,
+        )
+      }
+    importedFrame = true
+    return imported
   }
 
   override fun completeProducerAccess(frame: MapFrame) {
@@ -366,10 +379,50 @@ private class LinuxOpenGlBorrowedMapHost(presentationHost: OpenGlPresentationHos
   }
 }
 
-/** Raw 16-byte device UUIDs reported by Compose's OpenGL context via `GL_EXT_memory_object`. */
-private fun currentOpenGlDeviceUuidBytes(): List<ByteArray> {
+/** What Compose's OpenGL context reports about importing another API's memory. */
+internal class OpenGlMemoryImport(
+  val memoryObject: Boolean,
+  val memoryObjectFd: Boolean,
+  val deviceUuids: List<ByteArray>,
+) {
+  /**
+   * The identifier of the GPU that the context imports memory from, which MapLibre's Vulkan device
+   * must be on. A context that cannot import a Vulkan image has none to give, and MapLibre must not
+   * be asked for a device at all.
+   */
+  fun requireDeviceUuid(): ByteArray {
+    if (!memoryObject) {
+      throw BridgeUnavailableException(
+        "Compose's OpenGL context does not expose GL_EXT_memory_object, which is required to " +
+          "import MapLibre's Vulkan image",
+      )
+    }
+    if (!memoryObjectFd) {
+      throw BridgeUnavailableException(
+        "Compose's OpenGL context does not expose GL_EXT_memory_object_fd, which is required " +
+          "to import MapLibre's Vulkan image",
+      )
+    }
+    return deviceUuids.firstOrNull()?.takeIf { it.size == GL_UUID_SIZE_EXT }
+      ?: throw BridgeUnavailableException(
+        "Compose's OpenGL context does not name the GPU it imports memory from",
+      )
+  }
+}
+
+/** Reads [OpenGlMemoryImport] from the current context. */
+private fun currentOpenGlMemoryImport(): OpenGlMemoryImport {
   val capabilities = ensureCapabilities()
-  if (!capabilities.GL_EXT_memory_object) return emptyList()
+  return OpenGlMemoryImport(
+    memoryObject = capabilities.GL_EXT_memory_object,
+    memoryObjectFd = capabilities.GL_EXT_memory_object_fd,
+    deviceUuids =
+      if (capabilities.GL_EXT_memory_object) currentOpenGlDeviceUuidBytes() else emptyList(),
+  )
+}
+
+/** Raw device UUIDs reported by a context that exposes `GL_EXT_memory_object`. */
+private fun currentOpenGlDeviceUuidBytes(): List<ByteArray> {
   val count = glGetInteger(GL_NUM_DEVICE_UUIDS_EXT)
   if (count <= 0) return emptyList()
   MemoryStack.stackPush().use { stack ->
@@ -456,17 +509,27 @@ private constructor(
     var importedFd = false
     try {
       val capabilities = ensureCapabilities()
-      check(capabilities.GL_EXT_memory_object) {
-        "Compose's OpenGL context does not expose GL_EXT_memory_object, which is required to " +
-          "import MapLibre's Vulkan image"
+      if (!capabilities.GL_EXT_memory_object) {
+        throw BridgeUnavailableException(
+          "Compose's OpenGL context does not expose GL_EXT_memory_object, which is required to " +
+            "import MapLibre's Vulkan image",
+        )
       }
-      check(capabilities.GL_EXT_memory_object_fd) {
-        "Compose's OpenGL context does not expose GL_EXT_memory_object_fd, which is required to " +
-          "import MapLibre's Vulkan image"
+      if (!capabilities.GL_EXT_memory_object_fd) {
+        throw BridgeUnavailableException(
+          "Compose's OpenGL context does not expose GL_EXT_memory_object_fd, which is required " +
+            "to import MapLibre's Vulkan image",
+        )
       }
       texture.import(extent, dedicated = dedicated) { memoryObject ->
         glImportMemoryFdEXT(memoryObject, memorySize, GL_HANDLE_TYPE_OPAQUE_FD_EXT, fd)
-        checkGl("glImportMemoryFdEXT")
+        val importError = glGetError()
+        if (importError != GL_NO_ERROR) {
+          throw BridgeUnavailableException(
+            "Compose's OpenGL context cannot import MapLibre's Vulkan memory: " +
+              "glImportMemoryFdEXT failed with GL error 0x${importError.toString(16)}",
+          )
+        }
         // The import took ownership of the descriptor; closing it now would be a double close.
         importedFd = true
       }

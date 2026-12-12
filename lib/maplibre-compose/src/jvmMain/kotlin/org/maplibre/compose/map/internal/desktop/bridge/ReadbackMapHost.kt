@@ -23,8 +23,9 @@ import org.maplibre.compose.map.internal.RenderBackendPair
  * its own on a device it chooses; each completed frame is read back into system memory and drawn as
  * a Skia raster image, which every Compose renderer accepts, the software one included.
  *
- * A frame costs a copy of width x height x 4 bytes out of the GPU, and on a GPU-backed Compose
- * renderer an upload of the same size. Redrawing Compose without a new map frame costs neither.
+ * A frame of width x height x 4 bytes is copied three times: out of the GPU by MapLibre, into a
+ * byte array by its Kotlin binding, and into the image by Skia. A GPU-backed Compose renderer then
+ * uploads it. Redrawing Compose without a new map frame costs none of that.
  *
  * This host closes [rendererThread].
  */
@@ -43,7 +44,7 @@ internal class ReadbackMapHost(
 
   // MapLibre resizes its own texture, so one generation serves every extent.
   override fun acquireFrame(extent: MapExtent): MapFrameAcquisition =
-    MapFrameAcquisition.Acquired(MapFrame(ReadbackTarget(backends.producer, extent, Generation)))
+    MapFrameAcquisition.Acquired(MapFrame(ReadbackTarget(backends.producer, extent, 1)))
 
   override fun <T> withProducerAccess(frame: MapFrame, action: () -> T): T =
     withRendererAccess(action)
@@ -108,11 +109,5 @@ internal class ReadbackMapHost(
     } finally {
       rendererThread.close()
     }
-  }
-
-  private companion object {
-    // Hosts that share textures count their generations up from one. A session that was attached
-    // to one of them must not take this target for the one it already has.
-    const val Generation = -1L
   }
 }

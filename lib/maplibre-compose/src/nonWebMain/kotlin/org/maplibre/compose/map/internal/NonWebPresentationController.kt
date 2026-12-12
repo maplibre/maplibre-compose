@@ -485,8 +485,17 @@ internal class NonWebPresentationController(
         // texture holds an acquired frame renders nothing more until then.
         attachment.host.requestFrame()
       }
-      if (frame.target is ReadbackTarget) {
-        frame.pixels = attachment.await(map, map.readTexture())
+      val target = frame.target
+      if (target is ReadbackTarget) {
+        val pixels = attachment.await(map, map.readTexture())
+        // MapLibre rounds a fractional size its own way, and the host draws the pixels it is given.
+        frame.renderedExtent =
+          MapExtent.fromPhysical(
+            pixels.info.width.toInt(),
+            pixels.info.height.toInt(),
+            target.extent.scaleFactor,
+          )
+        frame.pixels = pixels
       }
     } catch (error: MaplibreException) {
       throw RecoverableFrameException(sessionFailureMessage, error)
@@ -544,8 +553,13 @@ internal class NonWebPresentationController(
     if (!canRender() || attachment.releaseRequested) return false
     val attached = attachment.target
     val live = attachment.map
+    // Each host counts its own generations, and a map can change hosts.
     val sameTarget =
-      live != null && !attachment.targetReleased && attached?.generation == frame.target.generation
+      live != null &&
+        !attachment.targetReleased &&
+        attached != null &&
+        attached::class == frame.target::class &&
+        attached.generation == frame.target.generation
     if (sameTarget && attached.extent == extent) return true
 
     attachment.ready = false

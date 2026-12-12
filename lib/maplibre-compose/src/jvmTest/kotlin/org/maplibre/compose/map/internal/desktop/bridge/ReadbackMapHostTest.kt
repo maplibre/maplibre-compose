@@ -88,6 +88,7 @@ class ReadbackMapHostTest {
     assertDrawsThroughTheFallback(
       UnsharedRing(GpuDeviceOptions(backend = RenderBackend.VULKAN), importsFrames = false),
       // The session moves from the bridge's ring to a texture of its own without failing a frame.
+      // Both targets are of generation one.
       sessionRebuilds = 0,
     )
   }
@@ -171,6 +172,31 @@ class ReadbackMapHostTest {
     }
   }
 
+  @Test
+  fun a_map_at_a_fractional_scale_draws_the_pixels_it_was_given() = onVulkan {
+    runMapTest {
+      val host = ReadbackMapHost(Bridge, MapRendererThread("maplibre-readback-test"))
+      val driver = CpuCanvasDriver(host)
+      // 1001 physical pixels are 667.33 logical ones, which MapLibre cannot render exactly.
+      val fractional = MapExtent.fromPhysical(1001, 601, 1.5)
+      BridgeMapFixture.create(fractional) { driver }
+        .use { fixture ->
+          fixture.loadStyle(NorthAndSouthStyle)
+          fixture.awaitUntil("the map to reach the CPU canvas") {
+            fixture.tryReadPixel(500, 100)?.isNear(North) == true
+          }
+
+          val copied = checkNotNull(driver.copiedSize)
+          val drawn = checkNotNull(driver.presentedExtent)
+          // The surface draws a frame at the size it reports, so any other size resamples it.
+          assertEquals(copied, drawn.physicalWidth to drawn.physicalHeight)
+          assertEquals(1.5, drawn.scaleFactor)
+          assertTrue(fixture.readPixel(copied.first - 1, 100).isNear(North))
+          assertTrue(fixture.readPixel(copied.first - 1, copied.second - 1).isNear(South))
+        }
+    }
+  }
+
   private inline fun onVulkan(block: () -> Unit) {
     assumeTrue(
       "The fallback serves Vulkan maps",
@@ -189,6 +215,7 @@ class ReadbackMapHostTest {
   ) : ReplaceableMapHost {
     override val backends = RenderBackendPair(MapRenderBackend.Vulkan, ComposeRenderBackend.OpenGl)
     override val rendererThread = MapRendererThread("maplibre-unshared-ring-test")
+    override val hasPresentableFrame = false
 
     override fun acquireFrame(extent: MapExtent): MapFrameAcquisition =
       MapFrameAcquisition.Acquired(
@@ -236,17 +263,30 @@ class ReadbackMapHostTest {
     var presentedExtent: MapExtent? = null
       private set
 
+    /** The width and height of the last frame copied out of the GPU. */
+    var copiedSize: Pair<Int, Int>? = null
+      private set
+
+    override fun completeProducerAccess(frame: MapFrame) {
+      frame.pixels?.info?.let { copiedSize = it.width.toInt() to it.height.toInt() }
+      host.completeProducerAccess(frame)
+    }
+
     override fun present(frame: MapFrame): Boolean {
       presented = frame
-      // The map's surface asks for another frame when a replaced bridge's frame draws nothing.
+      // The fixture takes a frame that draws nothing for a failure. The map's surface asks for
+      // another instead, as DesktopMapSurfaceFallbackTest shows, so a replaced bridge's frame
+      // passes here.
       return redraw() || frame.target !is ReadbackTarget
     }
 
     /** Draws the last presented frame again, as Compose does when only its own content changed. */
     fun redraw(): Boolean {
       val frame = checkNotNull(presented) { "No frame has been presented" }
-      val width = frame.target.extent.physicalWidth
-      val height = frame.target.extent.physicalHeight
+      // The size the map's surface draws a frame at.
+      val extent = frame.renderedExtent ?: frame.target.extent
+      val width = extent.physicalWidth
+      val height = extent.physicalHeight
       surface?.close()
       val canvas = Surface.makeRasterN32Premul(width, height).also { surface = it }.canvas
       var drew = false
@@ -258,7 +298,7 @@ class ReadbackMapHostTest {
       ) {
         drew = host.draw(this, frame.target, frame.slot, MapDestination(0, 0, width, height))
       }
-      if (drew) presentedExtent = frame.target.extent
+      if (drew) presentedExtent = extent
       return drew
     }
 

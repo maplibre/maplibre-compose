@@ -92,13 +92,27 @@ class FallbackMapHostTest {
   }
 
   @Test
-  fun a_bridge_that_has_completed_a_frame_is_never_replaced() {
+  fun a_bridge_that_has_brought_a_frame_to_compose_is_never_replaced() {
     val host = fallbackHost(TestBridge(thread, unavailableAfter = 1))
 
     host.completeProducerAccess(host.acquire())
     assertFailsWith<BridgeUnavailableException> { host.acquireFrame(Extent) }
     assertFailsWith<BridgeUnavailableException> { host.completeConsumerAccess() }
     assertEquals(0, fallbacks)
+  }
+
+  @Test
+  fun a_bridge_that_completed_a_frame_without_bringing_it_to_compose_can_still_be_replaced() {
+    val fallback = FakeMapHost()
+    val preferred = TestBridge(thread, unavailableAfter = 1, presentsFrames = false)
+    val host = fallbackHost(preferred) { fallback }
+
+    // Compose had no context yet, so the bridge completed this frame without importing it.
+    host.completeProducerAccess(host.acquire())
+    host.acquire()
+
+    assertTrue(host.fellBack)
+    assertEquals(1, fallback.acquiredFrames)
   }
 
   @Test
@@ -192,10 +206,14 @@ class FallbackMapHostTest {
     override val rendererThread: MapRendererThread,
     private val unavailableAfter: Int = Int.MAX_VALUE,
     private val importsFrames: Boolean = true,
+    private val presentsFrames: Boolean = true,
     private val closes: Boolean = true,
     private val fake: FakeMapHost = FakeMapHost(),
   ) : ReplaceableMapHost, MapHost by fake {
     var closures = 0
+      private set
+
+    override var hasPresentableFrame = false
       private set
 
     private val unavailable: Boolean
@@ -209,6 +227,7 @@ class FallbackMapHostTest {
     override fun completeProducerAccess(frame: MapFrame) {
       if (!importsFrames) throw unavailable()
       fake.completeProducerAccess(frame)
+      hasPresentableFrame = presentsFrames
     }
 
     override fun completeConsumerAccess() {

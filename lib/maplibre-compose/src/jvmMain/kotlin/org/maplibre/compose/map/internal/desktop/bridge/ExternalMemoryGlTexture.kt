@@ -9,6 +9,7 @@ import org.lwjgl.opengl.EXTMemoryObject.glMemoryObjectParameteriEXT
 import org.lwjgl.opengl.EXTMemoryObject.glTexStorageMem2DEXT
 import org.lwjgl.opengl.GL11.GL_FALSE
 import org.lwjgl.opengl.GL11.GL_LINEAR
+import org.lwjgl.opengl.GL11.GL_NO_ERROR
 import org.lwjgl.opengl.GL11.GL_RGBA8
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER
@@ -20,9 +21,13 @@ import org.lwjgl.opengl.GL11.glBindTexture
 import org.lwjgl.opengl.GL11.glDeleteTextures
 import org.lwjgl.opengl.GL11.glFinish
 import org.lwjgl.opengl.GL11.glGenTextures
+import org.lwjgl.opengl.GL11.glGetError
 import org.lwjgl.opengl.GL11.glTexParameteri
 import org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE
 import org.maplibre.compose.map.internal.MapExtent
+
+/** Raised when the importing context made no texture on memory it had accepted. */
+internal class ExternalTextureStorageException(message: String) : IllegalStateException(message)
 
 /**
  * An RGBA8 GL texture backed by memory another API allocated, imported through
@@ -78,8 +83,13 @@ internal class ExternalMemoryGlTexture {
         memoryObject,
         0,
       )
+      val storageError = glGetError()
       glBindTexture(GL_TEXTURE_2D, 0)
-      checkGl("glTexStorageMem2DEXT")
+      if (storageError != GL_NO_ERROR) {
+        throw ExternalTextureStorageException(
+          "glTexStorageMem2DEXT failed with GL error 0x${storageError.toString(16)}",
+        )
+      }
     } catch (error: RuntimeException) {
       runCatching(::delete).exceptionOrNull()?.let(error::addSuppressed)
       throw error
