@@ -19,6 +19,9 @@ public enum class ClickTiming {
    * finds the row's feature under the tap. A second tap on the row's features is then another
    * click: it does not zoom the map and starts no quick zoom. Use it for features that users tap
    * often, such as markers.
+   *
+   * The tap still waits where a double-click handler would receive a double tap, and where a row in
+   * front of this one also has a feature at the tap and a [Deferred] click handler.
    */
   Instant,
 
