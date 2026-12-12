@@ -4,6 +4,9 @@ import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -13,13 +16,26 @@ import kotlin.test.assertTrue
 
 class LocationPuckPluginJvmTest {
   @Test
-  fun extraction_reuses_verified_content_addressed_file_without_deleting_live_extractions() {
+  fun concurrent_first_launches_and_reuse_preserve_and_verify_cached_library() {
     val root = createPrivateTestRoot()
     val baseDir = root.resolve("location-puck")
+    val workers = 8
+    val executor = Executors.newFixedThreadPool(workers)
+    val startGate = CountDownLatch(1)
     try {
-      val first = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
+      val futures =
+        List(workers) {
+          executor.submit<Path> {
+            startGate.await()
+            Path.of(extractLocationPuckLibrary(baseDir = baseDir))
+          }
+        }
+      startGate.countDown()
+      val paths = futures.map { it.get(30, TimeUnit.SECONDS) }
+      val first = paths.first()
+      assertTrue(paths.all { it == first }, "All concurrent launches should resolve the same path")
       assertTrue(Files.isRegularFile(first))
-      val firstBytes = Files.readAllBytes(first)
+      val expectedBytes = Files.readAllBytes(first)
 
       if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
         assertEquals(
@@ -30,27 +46,49 @@ class LocationPuckPluginJvmTest {
           "rwx------",
           PosixFilePermissions.toString(Files.getPosixFilePermissions(first.parent)),
         )
+        assertEquals(
+          "rw-------",
+          PosixFilePermissions.toString(Files.getPosixFilePermissions(first)),
+        )
       }
 
-      // A second extraction (as from a concurrent JVM) preserves and reuses the live file.
-      val second = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
-      assertEquals(first, second)
-      assertTrue(Files.isRegularFile(first))
-      assertContentEquals(firstBytes, Files.readAllBytes(second))
-
-      // If the cached bytes are corrupted, the next extraction detects the digest mismatch and
-      // restores the exact bundled library bytes.
+      // Tampering with the cached bytes is detected and replaced.
       Files.write(first, byteArrayOf(0, 1, 2, 3))
       val repaired = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
       assertEquals(first, repaired)
-      assertContentEquals(firstBytes, Files.readAllBytes(repaired))
+      assertContentEquals(expectedBytes, Files.readAllBytes(repaired))
+
+      // Loosening permissions on the cached library file is detected and replaced with an
+      // owner-only copy.
+      if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+        Files.setPosixFilePermissions(first, PosixFilePermissions.fromString("rw-rw-rw-"))
+        val resecured = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
+        assertEquals(first, resecured)
+        assertEquals(
+          "rw-------",
+          PosixFilePermissions.toString(Files.getPosixFilePermissions(resecured)),
+        )
+      } else if (FileSystems.getDefault().supportedFileAttributeViews().contains("acl")) {
+        grantWindowsUsersAccess(first, "W")
+        val resecured = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
+        assertEquals(first, resecured)
+        val ownerSid = WindowsSecurity.currentProcessOwnerSid()
+        assertTrue(
+          isTrustedSecuritySddl(
+            WindowsSecurity.readOwnerAndDaclSddl(resecured),
+            ownerSid,
+            requireProtected = false,
+          ),
+        )
+      }
     } finally {
+      executor.shutdownNow()
       root.toFile().deleteRecursively()
     }
   }
 
   @Test
-  fun extraction_rejects_untrusted_existing_directory_and_hardens_new_windows_child() {
+  fun extraction_rejects_shared_parent_path_on_posix_and_windows() {
     val views = FileSystems.getDefault().supportedFileAttributeViews()
     val root = createPrivateTestRoot()
     val sharedParent = root.resolve("shared")
@@ -58,33 +96,19 @@ class LocationPuckPluginJvmTest {
       Files.createDirectories(sharedParent)
       if (views.contains("posix")) {
         Files.setPosixFilePermissions(sharedParent, PosixFilePermissions.fromString("rwxrwxrwx"))
-        assertFailsWith<IllegalStateException> {
-          extractLocationPuckLibrary(baseDir = sharedParent)
-        }
       } else if (views.contains("acl")) {
         // Grant inheritable access to BUILTIN\Users via its locale-independent SID (S-1-5-32-545).
-        val systemRoot = System.getenv("SystemRoot")?.takeIf { it.isNotBlank() } ?: "C:\\Windows"
-        val icacls = Path.of(systemRoot, "System32", "icacls.exe").toString()
-        val grant =
-          ProcessBuilder(
-              icacls,
-              sharedParent.toAbsolutePath().toString(),
-              "/grant",
-              "*S-1-5-32-545:(OI)(CI)M",
-            )
-            .redirectErrorStream(true)
-            .start()
-        assertEquals(0, grant.waitFor(), grant.inputStream.bufferedReader().readText())
-
-        // Passing the already-shared parent directly must be rejected.
-        assertFailsWith<IllegalStateException> {
-          extractLocationPuckLibrary(baseDir = sharedParent)
-        }
-
-        // Creating a fresh child beneath that shared parent must strip inheritance into a protected
-        // DACL and succeed safely.
-        val hardened = Path.of(extractLocationPuckLibrary(baseDir = sharedParent.resolve("child")))
-        assertTrue(Files.isRegularFile(hardened))
+        grantWindowsUsersAccess(sharedParent, "(OI)(CI)M")
+      } else {
+        return
+      }
+      // Both extracting directly into the shared parent and extracting into a child beneath it
+      // must be rejected (a shared parent can hold DELETE_CHILD / rename control over children).
+      assertFailsWith<IllegalStateException> {
+        extractLocationPuckLibrary(baseDir = sharedParent)
+      }
+      assertFailsWith<IllegalStateException> {
+        extractLocationPuckLibrary(baseDir = sharedParent.resolve("child"))
       }
     } finally {
       root.toFile().deleteRecursively()
@@ -92,63 +116,92 @@ class LocationPuckPluginJvmTest {
   }
 
   @Test
-  fun sddl_validation_enforces_protected_dacl_sids_and_rejects_conditional_or_inherited_aces() {
+  fun sddl_validation_canonicalizes_sids_and_rejects_untrusted_conditional_or_inherited_aces() {
     val ownerSid = "S-1-5-21-123456-789012-345678-1001"
 
-    assertTrue(isProtectedTrustedSddl("D:P(A;OICI;FA;;;$ownerSid)", ownerSid))
     assertTrue(
-      isProtectedTrustedSddl(
-        "D:PAI(A;OICI;FA;;;$ownerSid)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+      isTrustedSecuritySddl("O:${ownerSid}D:P(A;OICI;FA;;;$ownerSid)", ownerSid, true),
+    )
+    assertTrue(
+      isTrustedSecuritySddl(
+        "O:${ownerSid}D:PAI(A;OICI;FA;;;$ownerSid)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
         ownerSid,
+        true,
       ),
     )
     assertTrue(
-      isProtectedTrustedSddl(
+      isTrustedSecuritySddl(
         "O:${ownerSid}G:S-1-5-21-513D:PAI(A;OICI;FA;;;$ownerSid)(A;OICI;FA;;;S-1-5-18)(A;OICI;FA;;;S-1-5-32-544)S:AI",
         ownerSid,
+        true,
       ),
     )
 
-    // Unprotected DACL (no P flag) must be rejected.
-    assertFalse(isProtectedTrustedSddl("D:AI(A;OICI;FA;;;$ownerSid)", ownerSid))
-    assertFalse(isProtectedTrustedSddl("D:(A;OICI;FA;;;$ownerSid)", ownerSid))
-
-    // Inherited ACE (ID flag) must be rejected.
-    assertFalse(isProtectedTrustedSddl("D:P(A;OICIID;FA;;;$ownerSid)", ownerSid))
-
-    // Untrusted principals (BUILTIN\Users = BU / S-1-5-32-545, Everyone = WD) must be rejected.
-    assertFalse(
-      isProtectedTrustedSddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;BU)", ownerSid),
-    )
-    assertFalse(
-      isProtectedTrustedSddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;S-1-5-32-545)", ownerSid),
-    )
-    assertFalse(
-      isProtectedTrustedSddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FR;;;WD)", ownerSid),
+    // LocalSystem process (ownerSid = S-1-5-18) matches SDDL alias SY.
+    assertTrue(
+      isTrustedSecuritySddl("O:SYD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)", "S-1-5-18", true),
     )
 
-    // Conditional allow ACEs (XA) and object allow ACEs (OA) must be rejected.
+    // Ancestor check (requireProtected = false) accepts inherited trusted entries.
+    assertTrue(
+      isTrustedSecuritySddl(
+        "O:${ownerSid}D:AI(A;OICIID;FA;;;$ownerSid)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)",
+        ownerSid,
+        false,
+      ),
+    )
+
+    // Protected DACL checks reject unprotected DACLs and inherited allow OR deny ACEs.
+    assertFalse(isTrustedSecuritySddl("D:AI(A;OICI;FA;;;$ownerSid)", ownerSid, true))
+    assertFalse(isTrustedSecuritySddl("D:(A;OICI;FA;;;$ownerSid)", ownerSid, true))
+    assertFalse(isTrustedSecuritySddl("D:P(A;OICIID;FA;;;$ownerSid)", ownerSid, true))
     assertFalse(
-      isProtectedTrustedSddl(
+      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(D;ID;FW;;;WD)", ownerSid, true),
+    )
+
+    // Untrusted owner or principals (BUILTIN\Users = BU / S-1-5-32-545, Everyone = WD) are
+    // rejected.
+    assertFalse(isTrustedSecuritySddl("O:BUD:P(A;OICI;FA;;;$ownerSid)", ownerSid, true))
+    assertFalse(
+      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;BU)", ownerSid, true),
+    )
+    assertFalse(
+      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FW;;;S-1-5-32-545)", ownerSid, true),
+    )
+    assertFalse(
+      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(A;OICI;FR;;;WD)", ownerSid, false),
+    )
+
+    // Conditional allow ACEs (XA) and object allow ACEs (OA) are rejected.
+    assertFalse(
+      isTrustedSecuritySddl(
         """D:P(A;OICI;FA;;;$ownerSid)(XA;OICI;FA;;;WD;(WIN://SYSAPPID == "x"))""",
         ownerSid,
+        false,
       ),
     )
     assertFalse(
-      isProtectedTrustedSddl("D:P(A;OICI;FA;;;$ownerSid)(OA;OICI;FA;;;BU;;)", ownerSid),
+      isTrustedSecuritySddl("D:P(A;OICI;FA;;;$ownerSid)(OA;OICI;FA;;;BU;;)", ownerSid, false),
     )
 
-    // Missing owner entry or missing DACL must be rejected.
-    assertFalse(isProtectedTrustedSddl("D:P(A;OICI;FA;;;SY)", ownerSid))
-    assertFalse(isProtectedTrustedSddl("O:$ownerSid", ownerSid))
+    // Missing owner entry or missing DACL is rejected.
+    assertFalse(isTrustedSecuritySddl("D:P(A;OICI;FA;;;SY)", ownerSid, true))
+    assertFalse(isTrustedSecuritySddl("O:$ownerSid", ownerSid, true))
   }
 
-  @Test
-  fun parse_whoami_csv_sid_handles_localized_user_names() {
-    assertEquals(
-      "S-1-5-21-111-222-333-1001",
-      parseWhoamiCsvSid("\"RECHNER\\Büro\",\"S-1-5-21-111-222-333-1001\"\r\n"),
-    )
+  private fun grantWindowsUsersAccess(path: Path, permission: String) {
+    val systemRoot = System.getenv("SystemRoot")?.takeIf { it.isNotBlank() } ?: "C:\\Windows"
+    val icacls = Path.of(systemRoot, "System32", "icacls.exe").toString()
+    val grant =
+      ProcessBuilder(
+          icacls,
+          path.toAbsolutePath().toString(),
+          "/grant",
+          "*S-1-5-32-545:$permission",
+        )
+        .redirectErrorStream(true)
+        .start()
+    assertEquals(0, grant.waitFor(), grant.inputStream.bufferedReader().readText())
   }
 
   private fun createPrivateTestRoot(): Path {
