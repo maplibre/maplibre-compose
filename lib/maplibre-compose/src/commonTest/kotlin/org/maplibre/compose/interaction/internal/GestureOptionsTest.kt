@@ -182,6 +182,7 @@ class GestureOptionsTest {
     assertEquals(12.0, standard.axes.bearing.detent?.width)
     assertEquals(0.5, standard.axes.bearing.detent?.strength)
     assertEquals(false, standard.axes.pitch.detents)
+    assertEquals(HapticNotchTrigger.Active, GestureOptions.Standard.rotate.haptics.single().trigger)
 
     val custom = GestureOptions {
       zoom {
@@ -198,7 +199,7 @@ class GestureOptionsTest {
           notch(
             spacing = 90.0,
             type = HapticFeedbackType.SegmentTick,
-            trigger = HapticNotchTrigger.Active,
+            trigger = HapticNotchTrigger.ActiveAndMomentum,
           )
         }
       }
@@ -210,6 +211,6 @@ class GestureOptionsTest {
     assertEquals(0.2, ffi.axes.zoom.detent?.width)
     assertEquals(0.75, ffi.axes.zoom.detent?.strength)
     assertEquals(false, ffi.axes.bearing.detents)
-    assertEquals(HapticNotchTrigger.Active, custom.rotate.haptics.single().trigger)
+    assertEquals(HapticNotchTrigger.ActiveAndMomentum, custom.rotate.haptics.single().trigger)
   }
 }

@@ -130,6 +130,7 @@ internal fun <T> mapPresentation(
         if (state.isClosed) return@publish
         session.setViewportInsets(options.viewportInsets)
         session.setCameraConstraints(options.cameraConstraints)
+        session.setGestureOptions(options.gestureOptions)
         session.setRenderSettings(options.renderOptions)
         attachment.publish(session)
       }

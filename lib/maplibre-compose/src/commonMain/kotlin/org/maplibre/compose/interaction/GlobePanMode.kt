@@ -1,4 +1,4 @@
-package org.maplibre.compose.camera
+package org.maplibre.compose.interaction
 
 import androidx.compose.runtime.Immutable
 
@@ -9,13 +9,15 @@ import androidx.compose.runtime.Immutable
  */
 @Immutable
 public sealed interface GlobePanMode {
-  /** Holds the camera's bearing fixed while panning and zooming, stopping at the poles. */
+  /**
+   * Preserves the camera's geographic bearing while panning and clamps latitude to the poles (with
+   * optional polar rubber-banding when pan elasticity is enabled).
+   */
   public data object Turntable : GlobePanMode
 
   /**
-   * Turns the planet freely in 3D like a trackball: drags and anchored zooms turn the bearing with
-   * the planet and can cross the poles whenever [CameraConstraints.bearingLimit] allows free
-   * bearing at the current zoom. Falls back to [Turntable] while bearing is locked.
+   * Rolls the globe freely as a 3D sphere, including across the poles, without preserving a fixed
+   * north-up orientation.
    */
   public data object Trackball : GlobePanMode
 }

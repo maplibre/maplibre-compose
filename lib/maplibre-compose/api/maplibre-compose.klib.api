@@ -377,20 +377,6 @@ sealed interface org.maplibre.compose.camera/CameraProjection { // org.maplibre.
     }
 }
 
-sealed interface org.maplibre.compose.camera/GlobePanMode { // org.maplibre.compose.camera/GlobePanMode|null[0]
-    final object Trackball : org.maplibre.compose.camera/GlobePanMode { // org.maplibre.compose.camera/GlobePanMode.Trackball|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/GlobePanMode.Trackball.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/GlobePanMode.Trackball.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.camera/GlobePanMode.Trackball.toString|toString(){}[0]
-    }
-
-    final object Turntable : org.maplibre.compose.camera/GlobePanMode { // org.maplibre.compose.camera/GlobePanMode.Turntable|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/GlobePanMode.Turntable.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/GlobePanMode.Turntable.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.camera/GlobePanMode.Turntable.toString|toString(){}[0]
-    }
-}
-
 sealed interface org.maplibre.compose.camera/NorthDirection { // org.maplibre.compose.camera/NorthDirection|null[0]
     final class Angle : org.maplibre.compose.camera/NorthDirection { // org.maplibre.compose.camera/NorthDirection.Angle|null[0]
         constructor <init>(kotlin/Double) // org.maplibre.compose.camera/NorthDirection.Angle.<init>|<init>(kotlin.Double){}[0]
@@ -546,6 +532,20 @@ sealed interface org.maplibre.compose.interaction/GestureAnchor { // org.maplibr
         final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/GestureAnchor.FocalPoint.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/GestureAnchor.FocalPoint.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // org.maplibre.compose.interaction/GestureAnchor.FocalPoint.toString|toString(){}[0]
+    }
+}
+
+sealed interface org.maplibre.compose.interaction/GlobePanMode { // org.maplibre.compose.interaction/GlobePanMode|null[0]
+    final object Trackball : org.maplibre.compose.interaction/GlobePanMode { // org.maplibre.compose.interaction/GlobePanMode.Trackball|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/GlobePanMode.Trackball.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/GlobePanMode.Trackball.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.interaction/GlobePanMode.Trackball.toString|toString(){}[0]
+    }
+
+    final object Turntable : org.maplibre.compose.interaction/GlobePanMode { // org.maplibre.compose.interaction/GlobePanMode.Turntable|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/GlobePanMode.Turntable.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/GlobePanMode.Turntable.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.interaction/GlobePanMode.Turntable.toString|toString(){}[0]
     }
 }
 
@@ -1270,47 +1270,6 @@ final class <#A: out org.maplibre.compose.expression.value/ExpressionValue?> org
     final fun toString(): kotlin/String // org.maplibre.compose.expression.dsl/CaseBranch.toString|toString(){}[0]
 }
 
-final class org.maplibre.compose.camera/AxisElasticity { // org.maplibre.compose.camera/AxisElasticity|null[0]
-    constructor <init>(org.maplibre.compose.camera/AxisElasticity = ..., kotlin/Function1<org.maplibre.compose.camera/AxisElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.camera/AxisElasticity.<init>|<init>(org.maplibre.compose.camera.AxisElasticity;kotlin.Function1<org.maplibre.compose.camera.AxisElasticity.Builder,kotlin.Unit>){}[0]
-
-    final val dampingRatio // org.maplibre.compose.camera/AxisElasticity.dampingRatio|{}dampingRatio[0]
-        final fun <get-dampingRatio>(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.dampingRatio.<get-dampingRatio>|<get-dampingRatio>(){}[0]
-    final val maxOverscroll // org.maplibre.compose.camera/AxisElasticity.maxOverscroll|{}maxOverscroll[0]
-        final fun <get-maxOverscroll>(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.maxOverscroll.<get-maxOverscroll>|<get-maxOverscroll>(){}[0]
-    final val resistance // org.maplibre.compose.camera/AxisElasticity.resistance|{}resistance[0]
-        final fun <get-resistance>(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.resistance.<get-resistance>|<get-resistance>(){}[0]
-    final val response // org.maplibre.compose.camera/AxisElasticity.response|{}response[0]
-        final fun <get-response>(): kotlin.time/Duration // org.maplibre.compose.camera/AxisElasticity.response.<get-response>|<get-response>(){}[0]
-
-    final fun component1(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.component1|component1(){}[0]
-    final fun component2(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.component2|component2(){}[0]
-    final fun component3(): kotlin.time/Duration // org.maplibre.compose.camera/AxisElasticity.component3|component3(){}[0]
-    final fun component4(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.component4|component4(){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/AxisElasticity.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/AxisElasticity.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // org.maplibre.compose.camera/AxisElasticity.toString|toString(){}[0]
-
-    final class Builder { // org.maplibre.compose.camera/AxisElasticity.Builder|null[0]
-        final var dampingRatio // org.maplibre.compose.camera/AxisElasticity.Builder.dampingRatio|{}dampingRatio[0]
-            final fun <get-dampingRatio>(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.Builder.dampingRatio.<get-dampingRatio>|<get-dampingRatio>(){}[0]
-            final fun <set-dampingRatio>(kotlin/Double) // org.maplibre.compose.camera/AxisElasticity.Builder.dampingRatio.<set-dampingRatio>|<set-dampingRatio>(kotlin.Double){}[0]
-        final var maxOverscroll // org.maplibre.compose.camera/AxisElasticity.Builder.maxOverscroll|{}maxOverscroll[0]
-            final fun <get-maxOverscroll>(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.Builder.maxOverscroll.<get-maxOverscroll>|<get-maxOverscroll>(){}[0]
-            final fun <set-maxOverscroll>(kotlin/Double) // org.maplibre.compose.camera/AxisElasticity.Builder.maxOverscroll.<set-maxOverscroll>|<set-maxOverscroll>(kotlin.Double){}[0]
-        final var resistance // org.maplibre.compose.camera/AxisElasticity.Builder.resistance|{}resistance[0]
-            final fun <get-resistance>(): kotlin/Double // org.maplibre.compose.camera/AxisElasticity.Builder.resistance.<get-resistance>|<get-resistance>(){}[0]
-            final fun <set-resistance>(kotlin/Double) // org.maplibre.compose.camera/AxisElasticity.Builder.resistance.<set-resistance>|<set-resistance>(kotlin.Double){}[0]
-        final var response // org.maplibre.compose.camera/AxisElasticity.Builder.response|{}response[0]
-            final fun <get-response>(): kotlin.time/Duration // org.maplibre.compose.camera/AxisElasticity.Builder.response.<get-response>|<get-response>(){}[0]
-            final fun <set-response>(kotlin.time/Duration) // org.maplibre.compose.camera/AxisElasticity.Builder.response.<set-response>|<set-response>(kotlin.time.Duration){}[0]
-    }
-
-    final object Companion { // org.maplibre.compose.camera/AxisElasticity.Companion|null[0]
-        final val None // org.maplibre.compose.camera/AxisElasticity.Companion.None|{}None[0]
-            final fun <get-None>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/AxisElasticity.Companion.None.<get-None>|<get-None>(){}[0]
-    }
-}
-
 final class org.maplibre.compose.camera/CameraConstraints { // org.maplibre.compose.camera/CameraConstraints|null[0]
     constructor <init>(org.maplibre.compose.camera/CameraConstraints = ..., kotlin/Function1<org.maplibre.compose.camera/CameraConstraints.Builder, kotlin/Unit>) // org.maplibre.compose.camera/CameraConstraints.<init>|<init>(org.maplibre.compose.camera.CameraConstraints;kotlin.Function1<org.maplibre.compose.camera.CameraConstraints.Builder,kotlin.Unit>){}[0]
 
@@ -1318,10 +1277,6 @@ final class org.maplibre.compose.camera/CameraConstraints { // org.maplibre.comp
         final fun <get-bearingLimit>(): org.maplibre.compose.camera/BearingLimit // org.maplibre.compose.camera/CameraConstraints.bearingLimit.<get-bearingLimit>|<get-bearingLimit>(){}[0]
     final val boundingBox // org.maplibre.compose.camera/CameraConstraints.boundingBox|{}boundingBox[0]
         final fun <get-boundingBox>(): org.maplibre.spatialk.geojson/BoundingBox? // org.maplibre.compose.camera/CameraConstraints.boundingBox.<get-boundingBox>|<get-boundingBox>(){}[0]
-    final val elasticity // org.maplibre.compose.camera/CameraConstraints.elasticity|{}elasticity[0]
-        final fun <get-elasticity>(): org.maplibre.compose.camera/CameraElasticity // org.maplibre.compose.camera/CameraConstraints.elasticity.<get-elasticity>|<get-elasticity>(){}[0]
-    final val globePanMode // org.maplibre.compose.camera/CameraConstraints.globePanMode|{}globePanMode[0]
-        final fun <get-globePanMode>(): org.maplibre.compose.camera/GlobePanMode // org.maplibre.compose.camera/CameraConstraints.globePanMode.<get-globePanMode>|<get-globePanMode>(){}[0]
     final val maxPitch // org.maplibre.compose.camera/CameraConstraints.maxPitch|{}maxPitch[0]
         final fun <get-maxPitch>(): org.maplibre.compose.camera/PitchLimit // org.maplibre.compose.camera/CameraConstraints.maxPitch.<get-maxPitch>|<get-maxPitch>(){}[0]
     final val maxZoom // org.maplibre.compose.camera/CameraConstraints.maxZoom|{}maxZoom[0]
@@ -1337,8 +1292,6 @@ final class org.maplibre.compose.camera/CameraConstraints { // org.maplibre.comp
     final fun component4(): org.maplibre.compose.camera/PitchLimit // org.maplibre.compose.camera/CameraConstraints.component4|component4(){}[0]
     final fun component5(): org.maplibre.spatialk.geojson/BoundingBox? // org.maplibre.compose.camera/CameraConstraints.component5|component5(){}[0]
     final fun component6(): org.maplibre.compose.camera/BearingLimit // org.maplibre.compose.camera/CameraConstraints.component6|component6(){}[0]
-    final fun component7(): org.maplibre.compose.camera/GlobePanMode // org.maplibre.compose.camera/CameraConstraints.component7|component7(){}[0]
-    final fun component8(): org.maplibre.compose.camera/CameraElasticity // org.maplibre.compose.camera/CameraConstraints.component8|component8(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/CameraConstraints.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/CameraConstraints.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.camera/CameraConstraints.toString|toString(){}[0]
@@ -1350,12 +1303,6 @@ final class org.maplibre.compose.camera/CameraConstraints { // org.maplibre.comp
         final var boundingBox // org.maplibre.compose.camera/CameraConstraints.Builder.boundingBox|{}boundingBox[0]
             final fun <get-boundingBox>(): org.maplibre.spatialk.geojson/BoundingBox? // org.maplibre.compose.camera/CameraConstraints.Builder.boundingBox.<get-boundingBox>|<get-boundingBox>(){}[0]
             final fun <set-boundingBox>(org.maplibre.spatialk.geojson/BoundingBox?) // org.maplibre.compose.camera/CameraConstraints.Builder.boundingBox.<set-boundingBox>|<set-boundingBox>(org.maplibre.spatialk.geojson.BoundingBox?){}[0]
-        final var elasticity // org.maplibre.compose.camera/CameraConstraints.Builder.elasticity|{}elasticity[0]
-            final fun <get-elasticity>(): org.maplibre.compose.camera/CameraElasticity // org.maplibre.compose.camera/CameraConstraints.Builder.elasticity.<get-elasticity>|<get-elasticity>(){}[0]
-            final fun <set-elasticity>(org.maplibre.compose.camera/CameraElasticity) // org.maplibre.compose.camera/CameraConstraints.Builder.elasticity.<set-elasticity>|<set-elasticity>(org.maplibre.compose.camera.CameraElasticity){}[0]
-        final var globePanMode // org.maplibre.compose.camera/CameraConstraints.Builder.globePanMode|{}globePanMode[0]
-            final fun <get-globePanMode>(): org.maplibre.compose.camera/GlobePanMode // org.maplibre.compose.camera/CameraConstraints.Builder.globePanMode.<get-globePanMode>|<get-globePanMode>(){}[0]
-            final fun <set-globePanMode>(org.maplibre.compose.camera/GlobePanMode) // org.maplibre.compose.camera/CameraConstraints.Builder.globePanMode.<set-globePanMode>|<set-globePanMode>(org.maplibre.compose.camera.GlobePanMode){}[0]
         final var maxPitch // org.maplibre.compose.camera/CameraConstraints.Builder.maxPitch|{}maxPitch[0]
             final fun <get-maxPitch>(): org.maplibre.compose.camera/PitchLimit // org.maplibre.compose.camera/CameraConstraints.Builder.maxPitch.<get-maxPitch>|<get-maxPitch>(){}[0]
             final fun <set-maxPitch>(org.maplibre.compose.camera/PitchLimit) // org.maplibre.compose.camera/CameraConstraints.Builder.maxPitch.<set-maxPitch>|<set-maxPitch>(org.maplibre.compose.camera.PitchLimit){}[0]
@@ -1368,8 +1315,6 @@ final class org.maplibre.compose.camera/CameraConstraints { // org.maplibre.comp
         final var minZoom // org.maplibre.compose.camera/CameraConstraints.Builder.minZoom|{}minZoom[0]
             final fun <get-minZoom>(): kotlin/Double // org.maplibre.compose.camera/CameraConstraints.Builder.minZoom.<get-minZoom>|<get-minZoom>(){}[0]
             final fun <set-minZoom>(kotlin/Double) // org.maplibre.compose.camera/CameraConstraints.Builder.minZoom.<set-minZoom>|<set-minZoom>(kotlin.Double){}[0]
-
-        final fun elasticity(kotlin/Function1<org.maplibre.compose.camera/CameraElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.camera/CameraConstraints.Builder.elasticity|elasticity(kotlin.Function1<org.maplibre.compose.camera.CameraElasticity.Builder,kotlin.Unit>){}[0]
     }
 
     final object Companion { // org.maplibre.compose.camera/CameraConstraints.Companion|null[0]
@@ -1377,54 +1322,6 @@ final class org.maplibre.compose.camera/CameraConstraints { // org.maplibre.comp
             final fun <get-Fixed>(): org.maplibre.compose.camera/CameraConstraints // org.maplibre.compose.camera/CameraConstraints.Companion.Fixed.<get-Fixed>|<get-Fixed>(){}[0]
         final val Standard // org.maplibre.compose.camera/CameraConstraints.Companion.Standard|{}Standard[0]
             final fun <get-Standard>(): org.maplibre.compose.camera/CameraConstraints // org.maplibre.compose.camera/CameraConstraints.Companion.Standard.<get-Standard>|<get-Standard>(){}[0]
-    }
-}
-
-final class org.maplibre.compose.camera/CameraElasticity { // org.maplibre.compose.camera/CameraElasticity|null[0]
-    constructor <init>(org.maplibre.compose.camera/CameraElasticity = ..., kotlin/Function1<org.maplibre.compose.camera/CameraElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.camera/CameraElasticity.<init>|<init>(org.maplibre.compose.camera.CameraElasticity;kotlin.Function1<org.maplibre.compose.camera.CameraElasticity.Builder,kotlin.Unit>){}[0]
-
-    final val bearing // org.maplibre.compose.camera/CameraElasticity.bearing|{}bearing[0]
-        final fun <get-bearing>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.bearing.<get-bearing>|<get-bearing>(){}[0]
-    final val pan // org.maplibre.compose.camera/CameraElasticity.pan|{}pan[0]
-        final fun <get-pan>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.pan.<get-pan>|<get-pan>(){}[0]
-    final val pitch // org.maplibre.compose.camera/CameraElasticity.pitch|{}pitch[0]
-        final fun <get-pitch>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.pitch.<get-pitch>|<get-pitch>(){}[0]
-    final val zoom // org.maplibre.compose.camera/CameraElasticity.zoom|{}zoom[0]
-        final fun <get-zoom>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.zoom.<get-zoom>|<get-zoom>(){}[0]
-
-    final fun component1(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.component1|component1(){}[0]
-    final fun component2(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.component2|component2(){}[0]
-    final fun component3(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.component3|component3(){}[0]
-    final fun component4(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.component4|component4(){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/CameraElasticity.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/CameraElasticity.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // org.maplibre.compose.camera/CameraElasticity.toString|toString(){}[0]
-
-    final class Builder { // org.maplibre.compose.camera/CameraElasticity.Builder|null[0]
-        final var bearing // org.maplibre.compose.camera/CameraElasticity.Builder.bearing|{}bearing[0]
-            final fun <get-bearing>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.Builder.bearing.<get-bearing>|<get-bearing>(){}[0]
-            final fun <set-bearing>(org.maplibre.compose.camera/AxisElasticity) // org.maplibre.compose.camera/CameraElasticity.Builder.bearing.<set-bearing>|<set-bearing>(org.maplibre.compose.camera.AxisElasticity){}[0]
-        final var pan // org.maplibre.compose.camera/CameraElasticity.Builder.pan|{}pan[0]
-            final fun <get-pan>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.Builder.pan.<get-pan>|<get-pan>(){}[0]
-            final fun <set-pan>(org.maplibre.compose.camera/AxisElasticity) // org.maplibre.compose.camera/CameraElasticity.Builder.pan.<set-pan>|<set-pan>(org.maplibre.compose.camera.AxisElasticity){}[0]
-        final var pitch // org.maplibre.compose.camera/CameraElasticity.Builder.pitch|{}pitch[0]
-            final fun <get-pitch>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.Builder.pitch.<get-pitch>|<get-pitch>(){}[0]
-            final fun <set-pitch>(org.maplibre.compose.camera/AxisElasticity) // org.maplibre.compose.camera/CameraElasticity.Builder.pitch.<set-pitch>|<set-pitch>(org.maplibre.compose.camera.AxisElasticity){}[0]
-        final var zoom // org.maplibre.compose.camera/CameraElasticity.Builder.zoom|{}zoom[0]
-            final fun <get-zoom>(): org.maplibre.compose.camera/AxisElasticity // org.maplibre.compose.camera/CameraElasticity.Builder.zoom.<get-zoom>|<get-zoom>(){}[0]
-            final fun <set-zoom>(org.maplibre.compose.camera/AxisElasticity) // org.maplibre.compose.camera/CameraElasticity.Builder.zoom.<set-zoom>|<set-zoom>(org.maplibre.compose.camera.AxisElasticity){}[0]
-
-        final fun bearing(kotlin/Function1<org.maplibre.compose.camera/AxisElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.camera/CameraElasticity.Builder.bearing|bearing(kotlin.Function1<org.maplibre.compose.camera.AxisElasticity.Builder,kotlin.Unit>){}[0]
-        final fun pan(kotlin/Function1<org.maplibre.compose.camera/AxisElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.camera/CameraElasticity.Builder.pan|pan(kotlin.Function1<org.maplibre.compose.camera.AxisElasticity.Builder,kotlin.Unit>){}[0]
-        final fun pitch(kotlin/Function1<org.maplibre.compose.camera/AxisElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.camera/CameraElasticity.Builder.pitch|pitch(kotlin.Function1<org.maplibre.compose.camera.AxisElasticity.Builder,kotlin.Unit>){}[0]
-        final fun zoom(kotlin/Function1<org.maplibre.compose.camera/AxisElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.camera/CameraElasticity.Builder.zoom|zoom(kotlin.Function1<org.maplibre.compose.camera.AxisElasticity.Builder,kotlin.Unit>){}[0]
-    }
-
-    final object Companion { // org.maplibre.compose.camera/CameraElasticity.Companion|null[0]
-        final val None // org.maplibre.compose.camera/CameraElasticity.Companion.None|{}None[0]
-            final fun <get-None>(): org.maplibre.compose.camera/CameraElasticity // org.maplibre.compose.camera/CameraElasticity.Companion.None.<get-None>|<get-None>(){}[0]
-        final val Standard // org.maplibre.compose.camera/CameraElasticity.Companion.Standard|{}Standard[0]
-            final fun <get-Standard>(): org.maplibre.compose.camera/CameraElasticity // org.maplibre.compose.camera/CameraElasticity.Companion.Standard.<get-Standard>|<get-Standard>(){}[0]
     }
 }
 
@@ -1605,7 +1502,7 @@ final class org.maplibre.compose.camera/Viewport { // org.maplibre.compose.camer
     final val visibleRegion // org.maplibre.compose.camera/Viewport.visibleRegion|{}visibleRegion[0]
         final fun <get-visibleRegion>(): org.maplibre.compose.camera/VisibleRegion // org.maplibre.compose.camera/Viewport.visibleRegion.<get-visibleRegion>|<get-visibleRegion>(){}[0]
 
-    final fun bearingForHeading(org.maplibre.spatialk.units/Bearing, org.maplibre.spatialk.geojson/Position? = ...): kotlin/Double? // org.maplibre.compose.camera/Viewport.bearingForHeading|bearingForHeading(org.maplibre.spatialk.units.Bearing;org.maplibre.spatialk.geojson.Position?){}[0]
+    final fun bearingForHeading(kotlin/Double, org.maplibre.spatialk.geojson/Position? = ...): kotlin/Double? // org.maplibre.compose.camera/Viewport.bearingForHeading|bearingForHeading(kotlin.Double;org.maplibre.spatialk.geojson.Position?){}[0]
     final fun component1(): org.maplibre.compose.camera/CameraPosition // org.maplibre.compose.camera/Viewport.component1|component1(){}[0]
     final fun component2(): androidx.compose.ui.unit/DpSize // org.maplibre.compose.camera/Viewport.component2|component2(){}[0]
     final fun component3(): org.maplibre.compose.camera/VisibleBounds // org.maplibre.compose.camera/Viewport.component3|component3(){}[0]
@@ -1692,6 +1589,8 @@ final class org.maplibre.compose.expression.dsl/Interpolation { // org.maplibre.
 final class org.maplibre.compose.interaction/AxisGestureOptions { // org.maplibre.compose.interaction/AxisGestureOptions|null[0]
     final val detent // org.maplibre.compose.interaction/AxisGestureOptions.detent|{}detent[0]
         final fun <get-detent>(): org.maplibre.compose.interaction/GestureDetent // org.maplibre.compose.interaction/AxisGestureOptions.detent.<get-detent>|<get-detent>(){}[0]
+    final val elasticity // org.maplibre.compose.interaction/AxisGestureOptions.elasticity|{}elasticity[0]
+        final fun <get-elasticity>(): org.maplibre.compose.interaction/GestureElasticity // org.maplibre.compose.interaction/AxisGestureOptions.elasticity.<get-elasticity>|<get-elasticity>(){}[0]
     final val enabled // org.maplibre.compose.interaction/AxisGestureOptions.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/AxisGestureOptions.enabled.<get-enabled>|<get-enabled>(){}[0]
     final val haptics // org.maplibre.compose.interaction/AxisGestureOptions.haptics|{}haptics[0]
@@ -1706,6 +1605,7 @@ final class org.maplibre.compose.interaction/AxisGestureOptions { // org.maplibr
     final fun component3(): org.maplibre.compose.interaction/GestureSnapping // org.maplibre.compose.interaction/AxisGestureOptions.component3|component3(){}[0]
     final fun component4(): kotlin.collections/List<org.maplibre.compose.interaction/HapticNotch> // org.maplibre.compose.interaction/AxisGestureOptions.component4|component4(){}[0]
     final fun component5(): org.maplibre.compose.interaction/GestureDetent // org.maplibre.compose.interaction/AxisGestureOptions.component5|component5(){}[0]
+    final fun component6(): org.maplibre.compose.interaction/GestureElasticity // org.maplibre.compose.interaction/AxisGestureOptions.component6|component6(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/AxisGestureOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/AxisGestureOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.interaction/AxisGestureOptions.toString|toString(){}[0]
@@ -1716,6 +1616,7 @@ final class org.maplibre.compose.interaction/AxisGestureOptions { // org.maplibr
             final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/AxisGestureOptions.Builder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
 
         final fun detent(kotlin/Function1<org.maplibre.compose.interaction/GestureDetent.Builder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/AxisGestureOptions.Builder.detent|detent(kotlin.Function1<org.maplibre.compose.interaction.GestureDetent.Builder,kotlin.Unit>){}[0]
+        final fun elasticity(kotlin/Function1<org.maplibre.compose.interaction/GestureElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.interaction/AxisGestureOptions.Builder.elasticity|elasticity(kotlin.Function1<org.maplibre.compose.interaction.GestureElasticity.Builder,kotlin.Unit>){}[0]
         final fun haptics(kotlin/Function1<org.maplibre.compose.interaction/HapticsBuilder, kotlin/Unit>) // org.maplibre.compose.interaction/AxisGestureOptions.Builder.haptics|haptics(kotlin.Function1<org.maplibre.compose.interaction.HapticsBuilder,kotlin.Unit>){}[0]
         final fun momentum(kotlin/Function1<org.maplibre.compose.interaction/GestureMomentum.Builder, kotlin/Unit>) // org.maplibre.compose.interaction/AxisGestureOptions.Builder.momentum|momentum(kotlin.Function1<org.maplibre.compose.interaction.GestureMomentum.Builder,kotlin.Unit>){}[0]
         final fun snapping(kotlin/Function1<org.maplibre.compose.interaction/GestureSnapping.Builder, kotlin/Unit> = ...) // org.maplibre.compose.interaction/AxisGestureOptions.Builder.snapping|snapping(kotlin.Function1<org.maplibre.compose.interaction.GestureSnapping.Builder,kotlin.Unit>){}[0]
@@ -1930,6 +1831,46 @@ final class org.maplibre.compose.interaction/GestureDetent { // org.maplibre.com
     }
 }
 
+final class org.maplibre.compose.interaction/GestureElasticity { // org.maplibre.compose.interaction/GestureElasticity|null[0]
+    final val dampingRatio // org.maplibre.compose.interaction/GestureElasticity.dampingRatio|{}dampingRatio[0]
+        final fun <get-dampingRatio>(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.dampingRatio.<get-dampingRatio>|<get-dampingRatio>(){}[0]
+    final val enabled // org.maplibre.compose.interaction/GestureElasticity.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/GestureElasticity.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val maxOverscroll // org.maplibre.compose.interaction/GestureElasticity.maxOverscroll|{}maxOverscroll[0]
+        final fun <get-maxOverscroll>(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.maxOverscroll.<get-maxOverscroll>|<get-maxOverscroll>(){}[0]
+    final val resistance // org.maplibre.compose.interaction/GestureElasticity.resistance|{}resistance[0]
+        final fun <get-resistance>(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.resistance.<get-resistance>|<get-resistance>(){}[0]
+    final val response // org.maplibre.compose.interaction/GestureElasticity.response|{}response[0]
+        final fun <get-response>(): kotlin.time/Duration // org.maplibre.compose.interaction/GestureElasticity.response.<get-response>|<get-response>(){}[0]
+
+    final fun component1(): kotlin/Boolean // org.maplibre.compose.interaction/GestureElasticity.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.component3|component3(){}[0]
+    final fun component4(): kotlin.time/Duration // org.maplibre.compose.interaction/GestureElasticity.component4|component4(){}[0]
+    final fun component5(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.component5|component5(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/GestureElasticity.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/GestureElasticity.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.interaction/GestureElasticity.toString|toString(){}[0]
+
+    final class Builder { // org.maplibre.compose.interaction/GestureElasticity.Builder|null[0]
+        final var dampingRatio // org.maplibre.compose.interaction/GestureElasticity.Builder.dampingRatio|{}dampingRatio[0]
+            final fun <get-dampingRatio>(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.Builder.dampingRatio.<get-dampingRatio>|<get-dampingRatio>(){}[0]
+            final fun <set-dampingRatio>(kotlin/Double) // org.maplibre.compose.interaction/GestureElasticity.Builder.dampingRatio.<set-dampingRatio>|<set-dampingRatio>(kotlin.Double){}[0]
+        final var enabled // org.maplibre.compose.interaction/GestureElasticity.Builder.enabled|{}enabled[0]
+            final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/GestureElasticity.Builder.enabled.<get-enabled>|<get-enabled>(){}[0]
+            final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/GestureElasticity.Builder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
+        final var maxOverscroll // org.maplibre.compose.interaction/GestureElasticity.Builder.maxOverscroll|{}maxOverscroll[0]
+            final fun <get-maxOverscroll>(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.Builder.maxOverscroll.<get-maxOverscroll>|<get-maxOverscroll>(){}[0]
+            final fun <set-maxOverscroll>(kotlin/Double) // org.maplibre.compose.interaction/GestureElasticity.Builder.maxOverscroll.<set-maxOverscroll>|<set-maxOverscroll>(kotlin.Double){}[0]
+        final var resistance // org.maplibre.compose.interaction/GestureElasticity.Builder.resistance|{}resistance[0]
+            final fun <get-resistance>(): kotlin/Double // org.maplibre.compose.interaction/GestureElasticity.Builder.resistance.<get-resistance>|<get-resistance>(){}[0]
+            final fun <set-resistance>(kotlin/Double) // org.maplibre.compose.interaction/GestureElasticity.Builder.resistance.<set-resistance>|<set-resistance>(kotlin.Double){}[0]
+        final var response // org.maplibre.compose.interaction/GestureElasticity.Builder.response|{}response[0]
+            final fun <get-response>(): kotlin.time/Duration // org.maplibre.compose.interaction/GestureElasticity.Builder.response.<get-response>|<get-response>(){}[0]
+            final fun <set-response>(kotlin.time/Duration) // org.maplibre.compose.interaction/GestureElasticity.Builder.response.<set-response>|<set-response>(kotlin.time.Duration){}[0]
+    }
+}
+
 final class org.maplibre.compose.interaction/GestureMomentum { // org.maplibre.compose.interaction/GestureMomentum|null[0]
     final val decay // org.maplibre.compose.interaction/GestureMomentum.decay|{}decay[0]
         final fun <get-decay>(): org.maplibre.compose.interaction/MomentumDecay // org.maplibre.compose.interaction/GestureMomentum.decay.<get-decay>|<get-decay>(){}[0]
@@ -2103,13 +2044,19 @@ final class org.maplibre.compose.interaction/MapInteractions { // org.maplibre.c
 }
 
 final class org.maplibre.compose.interaction/PanGestureOptions { // org.maplibre.compose.interaction/PanGestureOptions|null[0]
+    final val elasticity // org.maplibre.compose.interaction/PanGestureOptions.elasticity|{}elasticity[0]
+        final fun <get-elasticity>(): org.maplibre.compose.interaction/GestureElasticity // org.maplibre.compose.interaction/PanGestureOptions.elasticity.<get-elasticity>|<get-elasticity>(){}[0]
     final val enabled // org.maplibre.compose.interaction/PanGestureOptions.enabled|{}enabled[0]
         final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/PanGestureOptions.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val globeMode // org.maplibre.compose.interaction/PanGestureOptions.globeMode|{}globeMode[0]
+        final fun <get-globeMode>(): org.maplibre.compose.interaction/GlobePanMode // org.maplibre.compose.interaction/PanGestureOptions.globeMode.<get-globeMode>|<get-globeMode>(){}[0]
     final val momentum // org.maplibre.compose.interaction/PanGestureOptions.momentum|{}momentum[0]
         final fun <get-momentum>(): org.maplibre.compose.interaction/GestureMomentum // org.maplibre.compose.interaction/PanGestureOptions.momentum.<get-momentum>|<get-momentum>(){}[0]
 
     final fun component1(): kotlin/Boolean // org.maplibre.compose.interaction/PanGestureOptions.component1|component1(){}[0]
     final fun component2(): org.maplibre.compose.interaction/GestureMomentum // org.maplibre.compose.interaction/PanGestureOptions.component2|component2(){}[0]
+    final fun component3(): org.maplibre.compose.interaction/GestureElasticity // org.maplibre.compose.interaction/PanGestureOptions.component3|component3(){}[0]
+    final fun component4(): org.maplibre.compose.interaction/GlobePanMode // org.maplibre.compose.interaction/PanGestureOptions.component4|component4(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.interaction/PanGestureOptions.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.interaction/PanGestureOptions.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.interaction/PanGestureOptions.toString|toString(){}[0]
@@ -2118,7 +2065,11 @@ final class org.maplibre.compose.interaction/PanGestureOptions { // org.maplibre
         final var enabled // org.maplibre.compose.interaction/PanGestureOptions.Builder.enabled|{}enabled[0]
             final fun <get-enabled>(): kotlin/Boolean // org.maplibre.compose.interaction/PanGestureOptions.Builder.enabled.<get-enabled>|<get-enabled>(){}[0]
             final fun <set-enabled>(kotlin/Boolean) // org.maplibre.compose.interaction/PanGestureOptions.Builder.enabled.<set-enabled>|<set-enabled>(kotlin.Boolean){}[0]
+        final var globeMode // org.maplibre.compose.interaction/PanGestureOptions.Builder.globeMode|{}globeMode[0]
+            final fun <get-globeMode>(): org.maplibre.compose.interaction/GlobePanMode // org.maplibre.compose.interaction/PanGestureOptions.Builder.globeMode.<get-globeMode>|<get-globeMode>(){}[0]
+            final fun <set-globeMode>(org.maplibre.compose.interaction/GlobePanMode) // org.maplibre.compose.interaction/PanGestureOptions.Builder.globeMode.<set-globeMode>|<set-globeMode>(org.maplibre.compose.interaction.GlobePanMode){}[0]
 
+        final fun elasticity(kotlin/Function1<org.maplibre.compose.interaction/GestureElasticity.Builder, kotlin/Unit>) // org.maplibre.compose.interaction/PanGestureOptions.Builder.elasticity|elasticity(kotlin.Function1<org.maplibre.compose.interaction.GestureElasticity.Builder,kotlin.Unit>){}[0]
         final fun momentum(kotlin/Function1<org.maplibre.compose.interaction/GestureMomentum.Builder, kotlin/Unit>) // org.maplibre.compose.interaction/PanGestureOptions.Builder.momentum|momentum(kotlin.Function1<org.maplibre.compose.interaction.GestureMomentum.Builder,kotlin.Unit>){}[0]
     }
 }
@@ -5374,8 +5325,6 @@ final const val org.maplibre.compose.overlay/MaplibreWebsiteUrl // org.maplibre.
 
 final val org.maplibre.compose.camera/LocalViewport // org.maplibre.compose.camera/LocalViewport|{}LocalViewport[0]
     final fun <get-LocalViewport>(): androidx.compose.runtime/ProvidableCompositionLocal<org.maplibre.compose.camera/Viewport?> // org.maplibre.compose.camera/LocalViewport.<get-LocalViewport>|<get-LocalViewport>(){}[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity$stableprop|#static{}org_maplibre_compose_camera_AxisElasticity$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity_Builder$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity_Builder$stableprop|#static{}org_maplibre_compose_camera_AxisElasticity_Builder$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Free$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Free$stableprop|#static{}org_maplibre_compose_camera_BearingLimit_Free$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Locked$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Locked$stableprop|#static{}org_maplibre_compose_camera_BearingLimit_Locked$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_LockedBelow$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_LockedBelow$stableprop|#static{}org_maplibre_compose_camera_BearingLimit_LockedBelow$stableprop[0]
@@ -5387,8 +5336,6 @@ final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimatio
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimation_Fly_Builder$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimation_Fly_Builder$stableprop|#static{}org_maplibre_compose_camera_CameraAnimation_Fly_Builder$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop|#static{}org_maplibre_compose_camera_CameraConstraints$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop|#static{}org_maplibre_compose_camera_CameraConstraints_Builder$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity$stableprop|#static{}org_maplibre_compose_camera_CameraElasticity$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity_Builder$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity_Builder$stableprop|#static{}org_maplibre_compose_camera_CameraElasticity_Builder$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop|#static{}org_maplibre_compose_camera_CameraFit$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop|#static{}org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop|#static{}org_maplibre_compose_camera_CameraMoveReason_None$stableprop[0]
@@ -5401,8 +5348,6 @@ final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraUpdate$s
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraUpdate_$serializer$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraUpdate_$serializer$stableprop|#static{}org_maplibre_compose_camera_CameraUpdate_$serializer$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CubicBezier$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CubicBezier$stableprop|#static{}org_maplibre_compose_camera_CubicBezier$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_DpPadding$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_DpPadding$stableprop|#static{}org_maplibre_compose_camera_DpPadding$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Trackball$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Trackball$stableprop|#static{}org_maplibre_compose_camera_GlobePanMode_Trackball$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Turntable$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Turntable$stableprop|#static{}org_maplibre_compose_camera_GlobePanMode_Turntable$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Angle$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Angle$stableprop|#static{}org_maplibre_compose_camera_NorthDirection_Angle$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_AtPole$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_AtPole$stableprop|#static{}org_maplibre_compose_camera_NorthDirection_AtPole$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Unavailable$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Unavailable$stableprop|#static{}org_maplibre_compose_camera_NorthDirection_Unavailable$stableprop[0]
@@ -5468,12 +5413,16 @@ final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_Gest
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureAnchor_FocalPoint$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureAnchor_FocalPoint$stableprop|#static{}org_maplibre_compose_interaction_GestureAnchor_FocalPoint$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent$stableprop|#static{}org_maplibre_compose_interaction_GestureDetent$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent_Builder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent_Builder$stableprop|#static{}org_maplibre_compose_interaction_GestureDetent_Builder$stableprop[0]
+final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity$stableprop|#static{}org_maplibre_compose_interaction_GestureElasticity$stableprop[0]
+final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity_Builder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity_Builder$stableprop|#static{}org_maplibre_compose_interaction_GestureElasticity_Builder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum$stableprop|#static{}org_maplibre_compose_interaction_GestureMomentum$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum_Builder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum_Builder$stableprop|#static{}org_maplibre_compose_interaction_GestureMomentum_Builder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions$stableprop|#static{}org_maplibre_compose_interaction_GestureOptions$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions_Builder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions_Builder$stableprop|#static{}org_maplibre_compose_interaction_GestureOptions_Builder$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping$stableprop|#static{}org_maplibre_compose_interaction_GestureSnapping$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping_Builder$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping_Builder$stableprop|#static{}org_maplibre_compose_interaction_GestureSnapping_Builder$stableprop[0]
+final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Trackball$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Trackball$stableprop|#static{}org_maplibre_compose_interaction_GlobePanMode_Trackball$stableprop[0]
+final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Turntable$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Turntable$stableprop|#static{}org_maplibre_compose_interaction_GlobePanMode_Turntable$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotch$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotch$stableprop|#static{}org_maplibre_compose_interaction_HapticNotch$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_Active$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_Active$stableprop|#static{}org_maplibre_compose_interaction_HapticNotchTrigger_Active$stableprop[0]
 final val org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_ActiveAndMomentum$stableprop // org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_ActiveAndMomentum$stableprop|#static{}org_maplibre_compose_interaction_HapticNotchTrigger_ActiveAndMomentum$stableprop[0]
@@ -5788,8 +5737,6 @@ final fun <#A: org.maplibre.compose.expression.value/MatchableValue, #B: org.map
 final fun <#A: org.maplibre.compose.expression.value/MatchableValue, #B: org.maplibre.compose.expression.value/ExpressionValue?> org.maplibre.compose.expression.dsl/match(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/AnyValue?>, kotlin.collections/List<org.maplibre.compose.expression.dsl/MatchBranch<#A, #B>>, org.maplibre.compose.expression/Expression<#B>): org.maplibre.compose.expression/Expression<#B> // org.maplibre.compose.expression.dsl/match|match(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.AnyValue?>;kotlin.collections.List<org.maplibre.compose.expression.dsl.MatchBranch<0:0,0:1>>;org.maplibre.compose.expression.Expression<0:1>){0§<org.maplibre.compose.expression.value.MatchableValue>;1§<org.maplibre.compose.expression.value.ExpressionValue?>}[0]
 final fun <#A: org.maplibre.compose.expression.value/MatchableValue, #B: org.maplibre.compose.expression.value/ExpressionValue?> org.maplibre.compose.expression.dsl/match(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/AnyValue?>, kotlin/Array<out org.maplibre.compose.expression.dsl/MatchBranch<#A, #B>>..., org.maplibre.compose.expression/Expression<#B>): org.maplibre.compose.expression/Expression<#B> // org.maplibre.compose.expression.dsl/match|match(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.AnyValue?>;kotlin.Array<out|org.maplibre.compose.expression.dsl.MatchBranch<0:0,0:1>>...;org.maplibre.compose.expression.Expression<0:1>){0§<org.maplibre.compose.expression.value.MatchableValue>;1§<org.maplibre.compose.expression.value.ExpressionValue?>}[0]
 final fun <#A: org.maplibre.compose.source/Source> org.maplibre.compose.source/baseSourceOrNull(kotlin/String, kotlin.reflect/KClass<#A>, androidx.compose.runtime/Composer?, kotlin/Int): #A? // org.maplibre.compose.source/baseSourceOrNull|baseSourceOrNull(kotlin.String;kotlin.reflect.KClass<0:0>;androidx.compose.runtime.Composer?;kotlin.Int){0§<org.maplibre.compose.source.Source>}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity$stableprop_getter|org_maplibre_compose_camera_AxisElasticity$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_AxisElasticity_Builder$stableprop_getter|org_maplibre_compose_camera_AxisElasticity_Builder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Free$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Free$stableprop_getter|org_maplibre_compose_camera_BearingLimit_Free$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Locked$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_Locked$stableprop_getter|org_maplibre_compose_camera_BearingLimit_Locked$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_LockedBelow$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_BearingLimit_LockedBelow$stableprop_getter|org_maplibre_compose_camera_BearingLimit_LockedBelow$stableprop_getter(){}[0]
@@ -5801,8 +5748,6 @@ final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimatio
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimation_Fly_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimation_Fly_Builder$stableprop_getter|org_maplibre_compose_camera_CameraAnimation_Fly_Builder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop_getter|org_maplibre_compose_camera_CameraConstraints$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop_getter|org_maplibre_compose_camera_CameraConstraints_Builder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity$stableprop_getter|org_maplibre_compose_camera_CameraElasticity$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraElasticity_Builder$stableprop_getter|org_maplibre_compose_camera_CameraElasticity_Builder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop_getter|org_maplibre_compose_camera_CameraFit$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop_getter|org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop_getter|org_maplibre_compose_camera_CameraMoveReason_None$stableprop_getter(){}[0]
@@ -5815,8 +5760,6 @@ final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraUpdate$s
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraUpdate_$serializer$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraUpdate_$serializer$stableprop_getter|org_maplibre_compose_camera_CameraUpdate_$serializer$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CubicBezier$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CubicBezier$stableprop_getter|org_maplibre_compose_camera_CubicBezier$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_DpPadding$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_DpPadding$stableprop_getter|org_maplibre_compose_camera_DpPadding$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Trackball$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Trackball$stableprop_getter|org_maplibre_compose_camera_GlobePanMode_Trackball$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Turntable$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_GlobePanMode_Turntable$stableprop_getter|org_maplibre_compose_camera_GlobePanMode_Turntable$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Angle$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Angle$stableprop_getter|org_maplibre_compose_camera_NorthDirection_Angle$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_AtPole$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_AtPole$stableprop_getter|org_maplibre_compose_camera_NorthDirection_AtPole$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Unavailable$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_NorthDirection_Unavailable$stableprop_getter|org_maplibre_compose_camera_NorthDirection_Unavailable$stableprop_getter(){}[0]
@@ -5943,12 +5886,16 @@ final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_Gest
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureAnchor_FocalPoint$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureAnchor_FocalPoint$stableprop_getter|org_maplibre_compose_interaction_GestureAnchor_FocalPoint$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent$stableprop_getter|org_maplibre_compose_interaction_GestureDetent$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureDetent_Builder$stableprop_getter|org_maplibre_compose_interaction_GestureDetent_Builder$stableprop_getter(){}[0]
+final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity$stableprop_getter|org_maplibre_compose_interaction_GestureElasticity$stableprop_getter(){}[0]
+final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureElasticity_Builder$stableprop_getter|org_maplibre_compose_interaction_GestureElasticity_Builder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum$stableprop_getter|org_maplibre_compose_interaction_GestureMomentum$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureMomentum_Builder$stableprop_getter|org_maplibre_compose_interaction_GestureMomentum_Builder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions$stableprop_getter|org_maplibre_compose_interaction_GestureOptions$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureOptions_Builder$stableprop_getter|org_maplibre_compose_interaction_GestureOptions_Builder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping$stableprop_getter|org_maplibre_compose_interaction_GestureSnapping$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GestureSnapping_Builder$stableprop_getter|org_maplibre_compose_interaction_GestureSnapping_Builder$stableprop_getter(){}[0]
+final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Trackball$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Trackball$stableprop_getter|org_maplibre_compose_interaction_GlobePanMode_Trackball$stableprop_getter(){}[0]
+final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Turntable$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_GlobePanMode_Turntable$stableprop_getter|org_maplibre_compose_interaction_GlobePanMode_Turntable$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotch$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotch$stableprop_getter|org_maplibre_compose_interaction_HapticNotch$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_Active$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_Active$stableprop_getter|org_maplibre_compose_interaction_HapticNotchTrigger_Active$stableprop_getter(){}[0]
 final fun org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_ActiveAndMomentum$stableprop_getter(): kotlin/Int // org.maplibre.compose.interaction/org_maplibre_compose_interaction_HapticNotchTrigger_ActiveAndMomentum$stableprop_getter|org_maplibre_compose_interaction_HapticNotchTrigger_ActiveAndMomentum$stableprop_getter(){}[0]

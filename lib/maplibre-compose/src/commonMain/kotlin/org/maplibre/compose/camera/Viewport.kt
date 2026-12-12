@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import org.maplibre.spatialk.geojson.Position
-import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.Length
 
 /**
@@ -119,15 +118,16 @@ internal constructor(
 
   /**
    * Computes the camera bearing (in degrees clockwise in `(-180, 180]`) that aligns geographic
-   * [heading] with the map's up axis at [position] (or the camera's center when [position] is
-   * null), when centered there on a globe or anywhere on flat projections.
+   * [heading] (in degrees clockwise from north) with the map's up axis at [position] (or the
+   * camera's center when [position] is null), when centered there on a globe or anywhere on flat
+   * projections.
    *
-   * Pass [Bearing.North] to align true North with map-up (for example, when resetting a compass),
-   * or a course heading for heading-up navigation. Returns null on non-geographic projections, at
-   * either pole, outside the projection's domain, for a viewport that did not come from the map, or
-   * once the map is released.
+   * Pass `0.0` to align true North with map-up (for example, when resetting a compass), or a course
+   * heading for heading-up navigation. Returns null on non-geographic projections, at either pole,
+   * outside the projection's domain, for a viewport that did not come from the map, or once the map
+   * is released.
    */
-  public fun bearingForHeading(heading: Bearing, position: Position? = null): Double? =
+  public fun bearingForHeading(heading: Double, position: Position? = null): Double? =
     projection?.bearingForHeading(heading, position)
 }
 
@@ -145,5 +145,5 @@ internal interface ViewportProjection {
 
   fun northDirectionAt(position: Position): NorthDirection? = null
 
-  fun bearingForHeading(heading: Bearing, position: Position?): Double? = null
+  fun bearingForHeading(heading: Double, position: Position?): Double? = null
 }

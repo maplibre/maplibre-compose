@@ -7,13 +7,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import org.maplibre.compose.camera.AxisElasticity
 import org.maplibre.compose.camera.BearingLimit
 import org.maplibre.compose.camera.CameraConstraints
-import org.maplibre.compose.camera.CameraElasticity
 import org.maplibre.compose.camera.CubicBezier
-import org.maplibre.compose.camera.GlobePanMode
 import org.maplibre.compose.camera.PitchLimit
+import org.maplibre.compose.interaction.GestureOptions
+import org.maplibre.compose.interaction.GlobePanMode
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
@@ -38,15 +37,21 @@ class CameraConstraintsTest {
             easing = CubicBezier.Linear
           }
           bearingLimit = BearingLimit.LockedBelow(minZoom = 6.0, bearing = 15.0)
-          globePanMode = GlobePanMode.Trackball
-          elasticity {
-            zoom {
+        },
+      )
+      fixture.session.setGestureOptions(
+        GestureOptions {
+          pan {
+            globeMode = GlobePanMode.Trackball
+            elasticity { enabled = false }
+          }
+          zoom {
+            elasticity {
               maxOverscroll = 1.25
               resistance = 0.6
               response = 400.milliseconds
               dampingRatio = 0.9
             }
-            pan = AxisElasticity.None
           }
         },
       )
@@ -71,14 +76,15 @@ class CameraConstraintsTest {
       assertEquals(0.0, applied.elasticity.pan.maxOverscroll, 1e-6)
 
       fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.session.setGestureOptions(GestureOptions.Standard)
       val fixed = assertNotNull(fixture.session.readMap { it.bounds() })
       assertEquals(60.0, assertIs<FfiPitchLimit.Fixed>(fixed.maxPitch).value, 1e-6)
       assertIs<FfiBearingLimit.Free>(fixed.bearing)
       assertEquals(FfiGlobePanMode.TURNTABLE, fixed.globePanMode)
-      assertEquals(0.0, fixed.elasticity.zoom.maxOverscroll, 1e-6)
-      assertEquals(0.0, fixed.elasticity.pitch.maxOverscroll, 1e-6)
-      assertEquals(0.0, fixed.elasticity.bearing.maxOverscroll, 1e-6)
-      assertEquals(0.0, fixed.elasticity.pan.maxOverscroll, 1e-6)
+      assertEquals(0.75, fixed.elasticity.zoom.maxOverscroll, 1e-6)
+      assertEquals(12.0, fixed.elasticity.pitch.maxOverscroll, 1e-6)
+      assertEquals(15.0, fixed.elasticity.bearing.maxOverscroll, 1e-6)
+      assertEquals(120.0, fixed.elasticity.pan.maxOverscroll, 1e-6)
     }
   }
 
@@ -103,25 +109,38 @@ class CameraConstraintsTest {
     assertFailsWith<IllegalArgumentException> {
       BearingLimit.LockedBelow(minZoom = Double.POSITIVE_INFINITY)
     }
-    assertFailsWith<IllegalArgumentException> { AxisElasticity { maxOverscroll = -0.1 } }
     assertFailsWith<IllegalArgumentException> {
-      AxisElasticity {
-        maxOverscroll = 1.0
-        resistance = 0.0
+      GestureOptions { zoom { elasticity { maxOverscroll = -0.1 } } }
+    }
+    assertFailsWith<IllegalArgumentException> {
+      GestureOptions {
+        zoom {
+          elasticity {
+            maxOverscroll = 1.0
+            resistance = 0.0
+          }
+        }
       }
     }
     assertFailsWith<IllegalArgumentException> {
-      AxisElasticity {
-        maxOverscroll = 1.0
-        response = Duration.ZERO
+      GestureOptions {
+        zoom {
+          elasticity {
+            maxOverscroll = 1.0
+            response = Duration.ZERO
+          }
+        }
       }
     }
     assertFailsWith<IllegalArgumentException> {
-      AxisElasticity {
-        maxOverscroll = 1.0
-        dampingRatio = 0.0
+      GestureOptions {
+        zoom {
+          elasticity {
+            maxOverscroll = 1.0
+            dampingRatio = 0.0
+          }
+        }
       }
     }
-    assertEquals(CameraElasticity.None.zoom, AxisElasticity.None)
   }
 }

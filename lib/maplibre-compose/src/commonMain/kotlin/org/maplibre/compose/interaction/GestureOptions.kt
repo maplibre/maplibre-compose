@@ -12,10 +12,13 @@ import org.maplibre.compose.interaction.internal.PlatformPanDecay
  * MapLibre recognizes the gestures, so each gesture behaves the same on every map. Changes to
  * [GestureOptions] cancel input currently held by the presentation.
  *
- * @property pan Pan permission and release momentum.
- * @property zoom Zoom permission, release momentum, settling, and haptic notches.
- * @property rotate Bearing permission, release momentum, settling, and haptic notches.
- * @property pitch Pitch permission, release momentum, settling, and haptic notches.
+ * @property pan Pan permission, release momentum, limit elasticity, and globe panning mode.
+ * @property zoom Zoom permission, release momentum, settling, detents, limit elasticity, and haptic
+ *   notches.
+ * @property rotate Bearing permission, release momentum, settling, detents, limit elasticity, and
+ *   haptic notches.
+ * @property pitch Pitch permission, release momentum, settling, detents, limit elasticity, and
+ *   haptic notches.
  * @property drag Single-pointer pan and rotate/pitch drag behavior.
  * @property pinch Two-pointer pinch, twist, and tilt behavior and thresholds.
  * @property quickZoom Double-tap drag (quick zoom) behavior.
@@ -163,6 +166,8 @@ private constructor(
           PanGestureOptions(
             enabled = true,
             momentum = GestureMomentum(enabled = true, decay = PlatformPanDecay),
+            elasticity = MomentumDefaults.PanElasticity,
+            globeMode = GlobePanMode.Turntable,
           ),
         zoom =
           AxisGestureOptions(
@@ -171,6 +176,7 @@ private constructor(
             snapping = MomentumDefaults.ZoomSnapping,
             haptics = emptyList(),
             detent = MomentumDefaults.ZoomDetent,
+            elasticity = MomentumDefaults.ZoomElasticity,
           ),
         rotate =
           AxisGestureOptions(
@@ -179,6 +185,7 @@ private constructor(
             snapping = MomentumDefaults.BearingSnapping,
             haptics = listOf(HapticNotch(360.0, 0.0, HapticFeedbackType.SegmentTick)),
             detent = MomentumDefaults.BearingDetent,
+            elasticity = MomentumDefaults.BearingElasticity,
           ),
         pitch =
           AxisGestureOptions(
@@ -187,6 +194,7 @@ private constructor(
             snapping = MomentumDefaults.PitchSnapping,
             haptics = emptyList(),
             detent = MomentumDefaults.PitchDetent,
+            elasticity = MomentumDefaults.PitchElasticity,
           ),
         drag = DragGestureOptions(),
         pinch = PinchGestureOptions(),

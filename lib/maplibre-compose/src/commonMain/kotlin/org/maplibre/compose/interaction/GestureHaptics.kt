@@ -41,7 +41,7 @@ internal constructor(
   public val spacing: Double,
   public val offset: Double,
   public val type: HapticFeedbackType,
-  public val trigger: HapticNotchTrigger = HapticNotchTrigger.ActiveAndMomentum,
+  public val trigger: HapticNotchTrigger = HapticNotchTrigger.Active,
 )
 
 /**
@@ -69,7 +69,7 @@ public class HapticsBuilder internal constructor() {
     spacing: Double,
     offset: Double = 0.0,
     type: HapticFeedbackType = HapticFeedbackType.SegmentTick,
-    trigger: HapticNotchTrigger = HapticNotchTrigger.ActiveAndMomentum,
+    trigger: HapticNotchTrigger = HapticNotchTrigger.Active,
   ) {
     require(spacing.isFinite() && spacing > 0.0) {
       "spacing must be positive and finite, was $spacing"

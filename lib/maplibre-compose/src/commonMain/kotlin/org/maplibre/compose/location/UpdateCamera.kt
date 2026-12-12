@@ -29,8 +29,8 @@ public suspend fun LocationChange.updateCamera(
     }
 
   val resolvedBearing = selectedBearing?.let { heading ->
-    mapState.viewport?.bearingForHeading(heading, currentLocation.position)
-      ?: (heading - Bearing.North).inDegrees
+    val headingDegrees = (heading - Bearing.North).inDegrees
+    mapState.viewport?.bearingForHeading(headingDegrees, currentLocation.position) ?: headingDegrees
   }
 
   val newPosition =

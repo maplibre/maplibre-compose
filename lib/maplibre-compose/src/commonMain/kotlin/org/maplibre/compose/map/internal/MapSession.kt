@@ -229,6 +229,7 @@ internal class MapSession(
     private set
 
   private var cameraConstraints: CameraConstraints? = null
+  private var gestureSettings: GestureOptions = GestureOptions.Standard
   private var renderSettings: RenderOptions = RenderOptions.Standard
 
   // region host surface lifecycle
@@ -408,12 +409,20 @@ internal class MapSession(
       throw error
     }
     viewport.prepareCamera(requestedCamera)?.let { created.discarding.updateCamera(it) }
+    val initialGlobePanMode =
+      gestureSettings.pan.globeMode.takeIf { it != GestureOptions.Standard.pan.globeMode }
+    val initialElasticity =
+      gestureSettings
+        .takeIf { it.elasticityDiffersFrom(GestureOptions.Standard) }
+        ?.toFfiElasticity()
     val initialTileLod = renderSettings.tileLod.takeIf { it != TileLodOptions.Standard }
     val initialProjection =
       renderSettings.cameraProjection.takeIf { it != CameraProjection.Perspective }
     val initialPlacementTransitions = renderSettings.placementTransitions.takeIf { !it }
     if (
       cameraConstraints != null ||
+        initialGlobePanMode != null ||
+        initialElasticity != null ||
         initialTileLod != null ||
         initialProjection != null ||
         initialPlacementTransitions != null
@@ -421,6 +430,8 @@ internal class MapSession(
       created.applyMapOptions(
         mapOptions(
           constraints = cameraConstraints,
+          globePanMode = initialGlobePanMode,
+          elasticity = initialElasticity,
           tileLod = initialTileLod,
           cameraProjection = initialProjection,
           placementTransitions = initialPlacementTransitions,
@@ -1057,6 +1068,17 @@ internal class MapSession(
     map?.discarding?.setOptions(mapOptions(constraints = value))
   }
 
+  fun setGestureOptions(value: GestureOptions) {
+    val previous = gestureSettings
+    gestureSettings = value
+
+    val globePanMode = value.pan.globeMode.takeIf { it != previous.pan.globeMode }
+    val elasticity = value.takeIf { it.elasticityDiffersFrom(previous) }?.toFfiElasticity()
+    if (globePanMode != null || elasticity != null) {
+      map?.discarding?.setOptions(mapOptions(globePanMode = globePanMode, elasticity = elasticity))
+    }
+  }
+
   fun setRenderSettings(value: RenderOptions) {
     val previous = renderSettings
     if (maximumFps != value.maximumFps) {
@@ -1300,8 +1322,16 @@ private fun CameraUpdate.fields(): Set<TransitionField> = buildSet {
   if (padding != null) add(TransitionField.Padding)
 }
 
+private fun GestureOptions.elasticityDiffersFrom(other: GestureOptions): Boolean =
+  pan.elasticity != other.pan.elasticity ||
+    zoom.elasticity != other.zoom.elasticity ||
+    rotate.elasticity != other.rotate.elasticity ||
+    pitch.elasticity != other.pitch.elasticity
+
 private fun mapOptions(
   constraints: CameraConstraints? = null,
+  globePanMode: org.maplibre.compose.interaction.GlobePanMode? = null,
+  elasticity: org.maplibre.nativeffi.CameraElasticity? = null,
   tileLod: TileLodOptions? = null,
   cameraProjection: CameraProjection? = null,
   placementTransitions: Boolean? = null,
@@ -1323,8 +1353,8 @@ private fun mapOptions(
     minPitch = constraints?.minPitch,
     maxPitch = constraints?.maxPitch?.toFfi(),
     bearingLimit = constraints?.bearingLimit?.toFfi(),
-    globePanMode = constraints?.globePanMode?.toFfi(),
-    elasticity = constraints?.elasticity?.toFfi(),
+    globePanMode = globePanMode?.toFfi(),
+    elasticity = elasticity,
     lodZoomTolerance = lod?.lodZoomTolerance,
     lodZoomShift = lod?.lodZoomShift,
     cameraProjection = cameraProjection?.toFfi(),

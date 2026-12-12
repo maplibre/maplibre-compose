@@ -3,22 +3,22 @@ package org.maplibre.compose.map.internal
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
-import org.maplibre.compose.camera.AxisElasticity
 import org.maplibre.compose.camera.BearingLimit
-import org.maplibre.compose.camera.CameraElasticity
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.CubicBezier
 import org.maplibre.compose.camera.DpPadding
-import org.maplibre.compose.camera.GlobePanMode
 import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.PitchLimit
 import org.maplibre.compose.camera.Pole
 import org.maplibre.compose.camera.UnspecifiedBearingLimit
 import org.maplibre.compose.camera.UnspecifiedCameraProjection
-import org.maplibre.compose.camera.UnspecifiedGlobePanMode
 import org.maplibre.compose.camera.UnspecifiedPitchLimit
+import org.maplibre.compose.interaction.GestureElasticity
+import org.maplibre.compose.interaction.GestureOptions
+import org.maplibre.compose.interaction.GlobePanMode
+import org.maplibre.compose.interaction.UnspecifiedGlobePanMode
 import org.maplibre.nativeffi.AxisElasticity as FfiAxisElasticity
 import org.maplibre.nativeffi.BearingLimit as FfiBearingLimit
 import org.maplibre.nativeffi.BearingLimitLockedBelow
@@ -159,20 +159,20 @@ internal fun GlobePanMode.toFfi(): FfiGlobePanMode =
     UnspecifiedGlobePanMode -> error("UnspecifiedGlobePanMode is not valid")
   }
 
-internal fun AxisElasticity.toFfi(): FfiAxisElasticity =
+internal fun GestureElasticity.toFfi(): FfiAxisElasticity =
   FfiAxisElasticity(
-    maxOverscroll = maxOverscroll,
+    maxOverscroll = if (enabled) maxOverscroll else 0.0,
     resistance = resistance,
     responseMs = response.inWholeMilliseconds.toULong(),
     dampingRatio = dampingRatio,
   )
 
-internal fun CameraElasticity.toFfi(): FfiCameraElasticity =
+internal fun GestureOptions.toFfiElasticity(): FfiCameraElasticity =
   FfiCameraElasticity(
-    zoom = zoom.toFfi(),
-    pitch = pitch.toFfi(),
-    bearing = bearing.toFfi(),
-    pan = pan.toFfi(),
+    zoom = zoom.elasticity.toFfi(),
+    pitch = pitch.elasticity.toFfi(),
+    bearing = rotate.elasticity.toFfi(),
+    pan = pan.elasticity.toFfi(),
   )
 
 internal fun FfiNorthDirection.toNorthDirection(): NorthDirection =

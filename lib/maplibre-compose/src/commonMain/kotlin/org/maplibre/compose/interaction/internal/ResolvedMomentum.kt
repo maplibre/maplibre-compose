@@ -4,6 +4,7 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CubicBezier
 import org.maplibre.compose.interaction.GestureDetent
+import org.maplibre.compose.interaction.GestureElasticity
 import org.maplibre.compose.interaction.GestureSnapping
 import org.maplibre.compose.interaction.MomentumDecay
 
@@ -42,6 +43,12 @@ internal object MomentumDefaults {
   val ZoomDetent = GestureDetent(false, 1.0, 0.0, 0.15, 0.5)
   val BearingDetent = GestureDetent(true, 360.0, 0.0, 12.0, 0.5)
   val PitchDetent = GestureDetent(false, 90.0, 0.0, 10.0, 0.5)
+
+  private val ElasticityResponse = 320.milliseconds
+  val PanElasticity = GestureElasticity(true, 120.0, 0.55, ElasticityResponse, 1.0)
+  val ZoomElasticity = GestureElasticity(true, 0.75, 0.55, ElasticityResponse, 1.0)
+  val BearingElasticity = GestureElasticity(true, 15.0, 0.45, ElasticityResponse, 1.0)
+  val PitchElasticity = GestureElasticity(true, 12.0, 0.50, ElasticityResponse, 1.0)
 }
 
 /** How pans slow on this platform by default. */

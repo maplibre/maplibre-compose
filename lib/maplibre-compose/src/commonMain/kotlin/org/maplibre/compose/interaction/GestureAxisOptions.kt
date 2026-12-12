@@ -4,21 +4,32 @@ import androidx.compose.runtime.Immutable
 import org.maplibre.compose.interaction.internal.MomentumDefaults
 
 /**
- * Pan permission and release momentum.
+ * Pan permission, release momentum, limit elasticity, and globe panning mode.
  *
  * @property enabled Whether gestures may pan the map.
  * @property momentum How a pan keeps moving after release, in dp and dp per second.
+ * @property elasticity Rubber-band and spring-back behavior against pan and bounds limits, in dp.
+ * @property globeMode How pan, fling, and anchored zoom gestures move the camera on a globe.
  */
 @Immutable
 public data class PanGestureOptions
-internal constructor(public val enabled: Boolean, public val momentum: GestureMomentum) {
+internal constructor(
+  public val enabled: Boolean,
+  public val momentum: GestureMomentum,
+  public val elasticity: GestureElasticity,
+  public val globeMode: GlobePanMode,
+) {
   /** Mutable builder for [PanGestureOptions]. */
   @MapInteractionDsl
   public class Builder internal constructor(from: PanGestureOptions) {
     /** Whether gestures may pan the map. */
     public var enabled: Boolean = from.enabled
 
+    /** How pan, fling, and anchored zoom gestures move the camera on a globe. */
+    public var globeMode: GlobePanMode = from.globeMode
+
     private val momentum = GestureMomentum.Builder(from.momentum, MomentumDefaults.PanFriction)
+    private var elasticity = from.elasticity
 
     /**
      * Configures how a pan keeps moving the map's content after release, in dp and dp per second.
@@ -33,19 +44,29 @@ internal constructor(public val enabled: Boolean, public val momentum: GestureMo
       momentum.apply(block)
     }
 
-    internal fun build(): PanGestureOptions = PanGestureOptions(enabled, momentum.build())
+    /**
+     * Configures rubber-band overscroll and spring-back when pan gestures push against bounds or
+     * poles, in dp.
+     */
+    public fun elasticity(block: GestureElasticity.Builder.() -> Unit) {
+      elasticity = GestureElasticity.Builder(elasticity).apply(block).build()
+    }
+
+    internal fun build(): PanGestureOptions =
+      PanGestureOptions(enabled, momentum.build(), elasticity, globeMode)
   }
 }
 
 /**
- * Permission, release momentum, settling, magnetic detents, and haptic notches for the zoom,
- * rotation, or pitch axis.
+ * Permission, release momentum, settling, magnetic detents, limit elasticity, and haptic notches
+ * for the zoom, rotation, or pitch axis.
  *
  * @property enabled Whether gestures may move this axis.
  * @property momentum How this axis keeps moving after release.
  * @property snapping Where this axis settles after input and its momentum end.
  * @property haptics Haptic notches triggered while gestures move this axis.
  * @property detent Magnetic resistance felt around target values during active continuous gestures.
+ * @property elasticity Rubber-band and spring-back behavior when gestures push past resting limits.
  */
 @Immutable
 public data class AxisGestureOptions
@@ -55,6 +76,7 @@ internal constructor(
   public val snapping: GestureSnapping,
   public val haptics: List<HapticNotch>,
   public val detent: GestureDetent,
+  public val elasticity: GestureElasticity,
 ) {
   /** Mutable builder for [AxisGestureOptions]. */
   @MapInteractionDsl
@@ -67,6 +89,7 @@ internal constructor(
     private var snapping = from.snapping
     private var haptics = from.haptics
     private var detent = from.detent
+    private var elasticity = from.elasticity
 
     /** Configures how this axis keeps moving after a gesture release. */
     public fun momentum(block: GestureMomentum.Builder.() -> Unit) {
@@ -92,6 +115,14 @@ internal constructor(
     }
 
     /**
+     * Configures rubber-band overscroll and spring-back when gestures push this axis past its
+     * resting limits.
+     */
+    public fun elasticity(block: GestureElasticity.Builder.() -> Unit) {
+      elasticity = GestureElasticity.Builder(elasticity).apply(block).build()
+    }
+
+    /**
      * Replaces the axis's haptic notches; an empty block disables feedback. Runs while a gesture
      * moves this axis, according to each notch's [HapticNotch.trigger], but not for programmatic
      * camera changes.
@@ -101,6 +132,6 @@ internal constructor(
     }
 
     internal fun build(): AxisGestureOptions =
-      AxisGestureOptions(enabled, momentum.build(), snapping, haptics, detent)
+      AxisGestureOptions(enabled, momentum.build(), snapping, haptics, detent, elasticity)
   }
 }

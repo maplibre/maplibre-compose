@@ -40,8 +40,6 @@ import org.maplibre.nativeffi.ObliqueProjection
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.nativeffi.ViewLocationInfoField
 import org.maplibre.spatialk.geojson.Position
-import org.maplibre.spatialk.units.Bearing
-import org.maplibre.spatialk.units.extensions.degrees
 
 class MapViewportTest {
   @Test
@@ -270,12 +268,8 @@ class MapViewportTest {
       val northAtCenter = mercatorViewport.northDirectionAt(rotated.center) as? NorthDirection.Angle
       assertNotNull(northAtCenter)
       assertEquals(-30.0, northAtCenter.angleDegrees, 0.01)
-      assertEquals(0.0, assertNotNull(mercatorViewport.bearingForHeading(Bearing.North)), 0.01)
-      assertEquals(
-        90.0,
-        assertNotNull(mercatorViewport.bearingForHeading(Bearing.North + 90.degrees)),
-        0.01,
-      )
+      assertEquals(0.0, assertNotNull(mercatorViewport.bearingForHeading(0.0)), 0.01)
+      assertEquals(90.0, assertNotNull(mercatorViewport.bearingForHeading(90.0)), 0.01)
       assertFalse(mercatorViewport.isPositionOccluded(Position(180.0, 0.0)))
       assertEquals(null, mercatorViewport.terrainElevation(rotated.center))
 

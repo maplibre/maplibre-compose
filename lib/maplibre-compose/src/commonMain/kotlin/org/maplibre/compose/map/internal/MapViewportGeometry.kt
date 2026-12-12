@@ -16,9 +16,7 @@ import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.nativeffi.ViewConverterHandle
 import org.maplibre.nativeffi.ViewLocationInfoField
 import org.maplibre.spatialk.geojson.Position
-import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.Length
-import org.maplibre.spatialk.units.extensions.inDegrees
 import org.maplibre.spatialk.units.extensions.meters
 
 /** The applied camera and the size it renders at, read from one map transform. */
@@ -147,8 +145,8 @@ internal class MapViewProjection(private val map: MapHandle, private val view: M
       ?.toNorthDirection()
   }
 
-  override fun bearingForHeading(heading: Bearing, position: Position?): Double? = convert {
-    val result = it.getBearingForHeading(position?.toLatLng(), (heading - Bearing.North).inDegrees)
+  override fun bearingForHeading(heading: Double, position: Position?): Double? = convert {
+    val result = it.getBearingForHeading(position?.toLatLng(), heading)
     if (result.hasBearing) result.bearing else null
   }
 
