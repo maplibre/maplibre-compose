@@ -125,7 +125,7 @@ internal class MapSession(
   @Volatile private var closing = false
   private val closure = CompletableDeferred<Result<Unit>>()
   private var attaching: CompletableDeferred<Result<Unit>>? = null
-  private var attachJob: Job? = null
+  private val attachJobs = mutableListOf<Job>()
   private var lastDetach: CompletableDeferred<Result<Unit>>? = null
   @Volatile private var presentationActive = false
 
@@ -290,7 +290,9 @@ internal class MapSession(
   override fun close() = owner.postToMain {
     if (closing) return@postToMain
     closing = true
-    attachJob?.cancel(CancellationException("The map state is closed"))
+    val reason = CancellationException("The map state is closed")
+    attachJobs.forEach { it.cancel(reason) }
+    attachJobs.clear()
     lifecycleAuthority.sessionClosing(this)
     owner.launchOnMain {
       val failures = mutableListOf<Throwable>()
@@ -356,7 +358,8 @@ internal class MapSession(
         )
       }
     }
-    attachJob = job
+    attachJobs.removeAll { it.isCompleted }
+    attachJobs += job
   }
 
   suspend fun attachPresentation(
