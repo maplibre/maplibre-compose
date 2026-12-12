@@ -24,7 +24,7 @@ internal fun MapExtent.centerPresentationAnchor(): MapPresentationAnchor =
 
 /**
  * Receives lifecycle and frames from a host. [render] lends borrowed textures within the host
- * producer-access interval, or services demands for surfaces presented by the native driver.
+ * producer-access interval. [updateSurface] configures targets presented by the native driver.
  * Lifecycle methods marshal native work through the supplied host session; [presentFrame] borrows a
  * completed projection on the Compose thread.
  */
@@ -45,6 +45,9 @@ internal interface MapRenderer : AutoCloseable {
 
   /** Called when the surface size or scale factor changed, before the next frame. */
   fun onSurfaceChanged(extent: MapExtent) {}
+
+  /** Applies a direct surface or pacing change. The native driver renders and presents it. */
+  fun updateSurface(host: MapHostSession, target: MapRenderTarget) {}
 
   /**
    * Renders into [frame]'s target on [host]. Frames from a replaced host are ignored. When

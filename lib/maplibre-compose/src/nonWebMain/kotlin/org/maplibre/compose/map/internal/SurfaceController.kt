@@ -3,12 +3,14 @@
 package org.maplibre.compose.map.internal
 
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.Wake
 
 /**
  * How many times one surface controller rebuilds its render session after a recoverable frame
@@ -20,47 +22,40 @@ import org.maplibre.nativeffi.NativePointer
 internal const val MaxRenderRecoveryAttempts = 3
 
 /**
- * Drives native frame demands into a surface that the platform presents itself, such as an Android
- * `Surface` or an Apple `CAMetalLayer`.
+ * Controls a surface that the native driver presents itself, such as an Android `Surface` or an
+ * Apple `CAMetalLayer`.
  *
  * Subclasses supply the host thread and the render target for their surface type [S]. All render
  * state belongs to the render thread. [requestFrame], [setActive], [setMaximumFps],
  * [withRendererAccess], and [enqueueRenderer] may be called from any thread.
  *
- * The render session demands its own frames, paced to at most [maximumFps]; a frame pass only takes
- * the session's frame results. The session outlives each surface: losing the surface or becoming
- * inactive only releases the session's target through [MapRenderer.onTargetLost], and the next
- * surface replaces it. Only closing or a failure ends the session.
+ * Surface changes configure native pacing and the target. Native wakes only queue a drain of
+ * completed results. Losing a surface or becoming inactive releases the target and keeps the render
+ * session until close or failure.
  *
  * A failure that is not recoverable, or a recoverable one after [MaxRenderRecoveryAttempts]
  * rebuilds, is terminal: the controller ends the session, reports the failure through
  * [onTerminalFailure], and ignores later surfaces, resizes, and activation changes.
  */
-internal abstract class SurfaceRenderLoop<S : Any>(
+internal abstract class SurfaceController<S : Any>(
   protected val renderer: MapRenderer,
   /** Names the platform in log and failure messages. */
   private val platformName: String,
   maximumFps: Int?,
 ) : MapHostSession {
-  /** A queued render-thread action that can be removed before it starts. */
-  fun interface ScheduledAction {
-    /** Removes the action if it has not started. Safe to call from any thread. */
-    fun cancel()
-  }
-
   /** Whether the calling thread is the render thread. */
   protected abstract fun isRenderThread(): Boolean
 
   /**
-   * Queues [action] for the render thread to run later, never inline. Returns null once the thread
+   * Queues [action] for the render thread to run later, never inline. Returns false once the thread
    * accepts no more work. Safe to call from any thread.
    */
-  protected abstract fun schedule(action: () -> Unit): ScheduledAction?
+  protected abstract fun schedule(action: () -> Unit): Boolean
 
   /** Runs [action] on the render thread and waits for its result. Not called on that thread. */
   protected abstract fun <T> runAndWait(action: () -> T): T
 
-  /** The render target for a frame into [surface] at [extent]. */
+  /** The render target for [surface] at [extent]. */
   protected abstract fun renderTarget(
     surface: S,
     extent: MapExtent,
@@ -83,9 +78,8 @@ internal abstract class SurfaceRenderLoop<S : Any>(
 
   private var extent = MapExtent.Empty
   private var generation = 0L
-  private var nextFrameId = 1L
-  private var scheduledFrame: ScheduledAction? = null
-  /** Teardowns queued from other threads; frames that run before them draw nothing. */
+  private val updateQueued = AtomicBoolean(false)
+  /** Teardowns queued from other threads; updates ahead of them are skipped. */
   private val queuedTeardowns = AtomicInt(0)
   private var maximumFps = maximumFps
   private var hostActive = true
@@ -102,14 +96,18 @@ internal abstract class SurfaceRenderLoop<S : Any>(
   /** The platform view whose display frame pacing should follow, or null for the main display. */
   protected open fun framePacingView(): NativePointer? = null
 
-  final override val frameDemands: FrameDemands
+  internal val pacing: FramePacingOptions
     get() =
-      FrameDemands.Paced(
-        FramePacingOptions(
-          maximumFramesPerSecond = maximumFps?.takeIf { it > 0 }?.toUInt(),
-          view = framePacingView(),
-        ),
+      FramePacingOptions(
+        maximumFramesPerSecond = maximumFps?.takeIf { it > 0 }?.toUInt(),
+        view = framePacingView(),
       )
+
+  /** Native coalesces wakes until the drain. Never run it inline on the native worker. */
+  internal fun frameWake(drain: () -> Unit): Wake {
+    val action: () -> Unit = { if (!isClosed && !terminalFailure) withRecovery(drain) }
+    return Wake { schedule(action) }
+  }
 
   /** Caps the session's frame rate; null or a value below 1 removes the cap. */
   fun setMaximumFps(maximumFps: Int?) {
@@ -117,8 +115,7 @@ internal abstract class SurfaceRenderLoop<S : Any>(
       checkRenderThread()
       if (closed || this.maximumFps == maximumFps) return@schedule
       this.maximumFps = maximumFps
-      // The next frame pass gives the session the new rate.
-      requestFrameOnRenderThread()
+      requestFrame()
     }
   }
 
@@ -137,9 +134,7 @@ internal abstract class SurfaceRenderLoop<S : Any>(
     this.hostActive = hostActive
     this.platformActive = platformActive
     if (active == wasActive) return
-    cancelFrame()
     try {
-      // The session only lets go of its target, and the next frame gives it back.
       if (surface != null) {
         if (active) {
           if (!rendererAttached) {
@@ -150,18 +145,15 @@ internal abstract class SurfaceRenderLoop<S : Any>(
           renderer.onTargetLost(this)
         }
       }
-      if (active) requestFrameOnRenderThread()
+      if (active) requestFrame()
     } catch (error: Throwable) {
       fail("Failed to change the $platformName map surface activity", error)
     }
   }
 
+  /** Map creation, resume and style changes can make a pending surface usable. */
   override fun requestFrame() {
-    if (isRenderThread()) {
-      requestFrameOnRenderThread()
-    } else {
-      schedule { if (!closed) requestFrameOnRenderThread() }
-    }
+    if (updateQueued.compareAndSet(false, true)) schedule(::updateSurface)
   }
 
   override fun <T> withRendererAccess(action: () -> T): T =
@@ -173,7 +165,7 @@ internal abstract class SurfaceRenderLoop<S : Any>(
       action()
       return true
     }
-    return schedule(action) != null
+    return schedule(action)
   }
 
   /** Replaces the current surface with [surface]. Ignored once closed or failed. */
@@ -181,7 +173,6 @@ internal abstract class SurfaceRenderLoop<S : Any>(
     checkRenderThread()
     if (closed || terminalFailure) return
     try {
-      // The session keeps rendering into the previous surface until a frame replaces it.
       this.surface = surface
       this.extent = extent
       generation++
@@ -189,30 +180,19 @@ internal abstract class SurfaceRenderLoop<S : Any>(
         rendererAttached = true
         renderer.onSurfaceAvailable(this)
       }
-      renderer.onSurfaceChanged(extent)
-      requestFrameOnRenderThread()
+      requestFrame()
     } catch (error: Throwable) {
       rethrowIfFatal(error)
       fail("Failed to create the $platformName map surface", error)
     }
   }
 
-  /**
-   * Applies a new [extent] to the current surface. When the surface [reallocates] its buffers on
-   * resize, the next frame gets a new target generation. Ignored without a surface or once failed.
-   */
-  protected fun resizeSurface(extent: MapExtent, reallocates: Boolean) {
+  /** Resizes the existing target in place. */
+  protected fun resizeSurface(extent: MapExtent) {
     checkRenderThread()
     if (surface == null || closed || terminalFailure || extent == this.extent) return
     this.extent = extent
-    if (reallocates) generation++
-    try {
-      renderer.onSurfaceChanged(extent)
-      requestFrameOnRenderThread()
-    } catch (error: Throwable) {
-      rethrowIfFatal(error)
-      fail("Failed to resize the $platformName map surface", error)
-    }
+    requestFrame()
   }
 
   /**
@@ -222,7 +202,6 @@ internal abstract class SurfaceRenderLoop<S : Any>(
   protected fun loseSurface() {
     checkRenderThread()
     if (terminalFailure) return detachSurface()
-    cancelFrame()
     if (surface == null) return
     if (rendererAttached) renderer.onTargetLost(this)
     surface = null
@@ -235,7 +214,6 @@ internal abstract class SurfaceRenderLoop<S : Any>(
    */
   protected fun detachSurface() {
     checkRenderThread()
-    cancelFrame()
     // The render session names this surface, so it must be closed before the surface is dropped.
     if (rendererAttached) {
       renderer.onSurfaceLost(this)
@@ -245,23 +223,17 @@ internal abstract class SurfaceRenderLoop<S : Any>(
     extent = MapExtent.Empty
   }
 
-  /** Drops the queued frame. */
-  protected fun cancelFrame() {
-    scheduledFrame?.cancel()
-    scheduledFrame = null
-  }
-
   /**
-   * Stops frames from drawing until the matching [resumeFramesAfterTeardown]. A caller on another
-   * thread calls this before it queues a teardown, so the render thread does not draw one more
-   * frame before reaching it. Safe to call from any thread.
+   * Stops surface updates until the matching [resumeUpdatesAfterTeardown]. A caller on another
+   * thread calls this before it queues a teardown, so the render thread does not attach a target
+   * before reaching it. Safe to call from any thread.
    */
-  protected fun holdFramesForTeardown() {
+  protected fun holdUpdatesForTeardown() {
     val _ = queuedTeardowns.fetchAndAdd(1)
   }
 
-  /** Ends one [holdFramesForTeardown]. Called by the queued teardown on the render thread. */
-  protected fun resumeFramesAfterTeardown() {
+  /** Ends one [holdUpdatesForTeardown]. Called by the queued teardown on the render thread. */
+  protected fun resumeUpdatesAfterTeardown() {
     val _ = queuedTeardowns.fetchAndAdd(-1)
   }
 
@@ -272,7 +244,6 @@ internal abstract class SurfaceRenderLoop<S : Any>(
   protected fun fail(message: String, error: Throwable) {
     rethrowIfFatal(error)
     terminalFailure = true
-    cancelFrame()
     MapLog.e(error) { message }
     val releaseFailure =
       try {
@@ -285,28 +256,13 @@ internal abstract class SurfaceRenderLoop<S : Any>(
     onTerminalFailure(message, error, releaseFailure)
   }
 
-  private fun requestFrameOnRenderThread() {
+  private fun updateSurface() {
     checkRenderThread()
-    if (
-      closed ||
-        terminalFailure ||
-        !active ||
-        surface == null ||
-        extent.isEmpty ||
-        scheduledFrame != null
-    ) {
-      return
-    }
-    scheduledFrame = schedule { renderFrame() }
-  }
-
-  private fun renderFrame() {
-    scheduledFrame = null
+    updateQueued.store(false)
     val currentSurface = surface
     val currentExtent = extent
     if (
       isClosed ||
-        closed ||
         terminalFailure ||
         !active ||
         currentSurface == null ||
@@ -316,35 +272,35 @@ internal abstract class SurfaceRenderLoop<S : Any>(
       return
     }
 
-    val frameId = nextFrameId++
-    val target = renderTarget(currentSurface, currentExtent, generation)
-    val frame = MapFrame(target)
+    withRecovery {
+      renderer.updateSurface(this, renderTarget(currentSurface, currentExtent, generation))
+    }
+  }
 
+  private inline fun withRecovery(action: () -> Unit) {
     try {
-      when (renderer.render(this, frame)) {
-        // The session wakes the host for each frame.
-        is FrameResult.Rendered -> Unit
-
-        FrameResult.RetryNextFrame -> requestFrameOnRenderThread()
-        FrameResult.AwaitUpdate -> Unit
-      }
+      action()
     } catch (error: Throwable) {
       rethrowIfFatal(error)
       if (error !is RecoverableFrameException || recoveryAttempts >= MaxRenderRecoveryAttempts) {
-        fail("$platformName map frame $frameId could not recover", error)
+        fail("$platformName map surface could not recover", error)
         return
       }
       recoveryAttempts++
       MapLog.w(error) {
-        "$platformName map frame $frameId failed; rebuilding the render session " +
+        "$platformName map surface failed; rebuilding the render session " +
           "(attempt $recoveryAttempts of $MaxRenderRecoveryAttempts)"
       }
 
       // A lost context invalidates the session but not the surface or the map runtime.
       try {
         renderer.onSurfaceLost(this)
-        renderer.onSurfaceAvailable(this)
-        requestFrameOnRenderThread()
+        rendererAttached = false
+        if (active && surface != null) {
+          rendererAttached = true
+          renderer.onSurfaceAvailable(this)
+          requestFrame()
+        }
       } catch (error: Throwable) {
         rethrowIfFatal(error)
         fail("Failed to recover the $platformName map render session", error)

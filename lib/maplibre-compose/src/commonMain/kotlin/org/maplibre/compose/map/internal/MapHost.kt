@@ -2,7 +2,6 @@ package org.maplibre.compose.map.internal
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import org.maplibre.nativeffi.AcquiredFrameHandle
-import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.GpuSyncKindFlag
@@ -64,36 +63,12 @@ internal sealed interface MapFrameAcquisition {
   data object NotReady : MapFrameAcquisition
 }
 
-/** How a render session's frames are demanded. */
-internal sealed interface FrameDemands {
-  /**
-   * The session demands its own frames at display refreshes, paced with [options]. Frame passes
-   * only take frame results. A pass that finds other options than the session's gives the session
-   * the new ones.
-   */
-  data class Paced(val options: FramePacingOptions) : FrameDemands
-
-  /**
-   * The session's redraw wake asks the host for a frame pass, which demands one frame. The host
-   * schedules the pass at its next display frame, and the session has one demand at a time, so the
-   * host's own clock paces rendering.
-   */
-  data object OnRedraw : FrameDemands
-}
-
 /** The map session's view of its host, handed to [MapRenderer.onSurfaceAvailable]. */
 internal interface MapHostSession {
   /** Logical host closure rejects a delayed surface offer before physical teardown finishes. */
   val isClosed: Boolean
 
   val backends: RenderBackendPair
-
-  /**
-   * Who demands the frames of a render session attached to this host. Read on the renderer thread
-   * at every frame pass.
-   */
-  val frameDemands: FrameDemands
-    get() = FrameDemands.OnRedraw
 
   /**
    * Whether the host draws the frames it schedules. A paused host draws none, so the session gets

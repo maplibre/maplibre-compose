@@ -16,13 +16,8 @@ import kotlin.test.assertTrue
 
 class AndroidRenderRecoveryTest {
   @Test
-  fun successful_frames_do_not_replenish_recovery_attempts() {
-    assertRecoveryLimit(FrameResult.Rendered())
-  }
-
-  @Test
-  fun skipped_frames_do_not_replenish_recovery_attempts() {
-    assertRecoveryLimit(FrameResult.AwaitUpdate)
+  fun successful_surface_updates_do_not_replenish_recovery_attempts() {
+    assertRecoveryLimit()
   }
 
   @Test
@@ -32,9 +27,9 @@ class AndroidRenderRecoveryTest {
         renderer.alwaysFail = true
         controller.requestFrame()
       }
-      renderer.awaitFrameOrFailure()
+      renderer.awaitUpdateOrFailure()
       controller.onRenderThread {
-        assertEquals(4, renderer.frames)
+        assertEquals(4, renderer.updates)
         assertEquals(4, renderer.attachments)
         assertEquals(1, renderer.failures.size)
       }
@@ -43,15 +38,14 @@ class AndroidRenderRecoveryTest {
 
   @Test
   fun surface_recreation_does_not_replenish_recovery_attempts() {
-    assertRecoveryLimit(FrameResult.Rendered(), recreateSurface = true)
+    assertRecoveryLimit(recreateSurface = true)
   }
 
   @Test
   fun nonrecoverable_failure_is_terminal_without_rebuilding() {
     withController { controller, renderer ->
       val error = IllegalStateException("Unrecoverable test failure")
-      controller.onRenderThread { renderer.nextError = error }
-      draw(controller, renderer)
+      failDrain(controller, renderer, error)
       controller.onRenderThread {
         assertEquals(1, renderer.attachments)
         assertEquals(1, renderer.failures.size)
@@ -66,10 +60,9 @@ class AndroidRenderRecoveryTest {
       val failure = IllegalStateException("Render session still borrows the surface")
       controller.onRenderThread {
         renderer.lossError = failure
-        renderer.nextError = RecoverableFrameException("Test frame failure", null)
       }
       try {
-        draw(controller, renderer)
+        failDrain(controller, renderer)
         controller.onRenderThread {
           assertEquals(1, renderer.attachments, "Recovery must not offer a borrowed surface again")
           assertSame(failure, renderer.failures.single().cause)
@@ -95,19 +88,19 @@ class AndroidRenderRecoveryTest {
   }
 
   @Test
-  fun teardown_from_another_thread_skips_a_frame_queued_ahead_of_it() {
+  fun teardown_from_another_thread_skips_an_update_queued_ahead_of_it() {
     withController { controller, renderer ->
-      val frameQueued = CountDownLatch(1)
+      val updateQueued = CountDownLatch(1)
       val release = CountDownLatch(1)
-      // Queue a frame, then hold the render thread so the frame waits ahead of the teardown.
+      // Hold the render thread so the surface update waits ahead of the teardown.
       assertTrue(
         controller.enqueueRenderer {
           controller.requestFrame()
-          frameQueued.countDown()
+          updateQueued.countDown()
           release.await(10, TimeUnit.SECONDS)
         },
       )
-      assertTrue(frameQueued.await(10, TimeUnit.SECONDS))
+      assertTrue(updateQueued.await(10, TimeUnit.SECONDS))
       val teardown = Thread { controller.surfaceDestroyed() }.apply { start() }
       // The teardown thread waits for the render thread only after it queued the teardown, and the
       // controller offers no other signal between the two.
@@ -120,7 +113,7 @@ class AndroidRenderRecoveryTest {
       teardown.join(10_000)
       assertFalse(teardown.isAlive, "Surface teardown did not finish")
       controller.onRenderThread {
-        assertEquals(0, renderer.frames)
+        assertEquals(0, renderer.updates)
         assertEquals(0, renderer.losses)
         assertEquals(1, renderer.targetLosses, "A lost surface must keep the renderer's session")
         assertEquals(0, renderer.failures.size)
@@ -128,17 +121,10 @@ class AndroidRenderRecoveryTest {
     }
   }
 
-  private fun assertRecoveryLimit(
-    result: FrameResult,
-    recreateSurface: Boolean = false,
-  ) {
+  private fun assertRecoveryLimit(recreateSurface: Boolean = false) {
     withController { controller, renderer ->
-      controller.onRenderThread { renderer.result = result }
       repeat(4) { attempt ->
-        controller.onRenderThread {
-          renderer.nextError = RecoverableFrameException("Test frame failure", null)
-        }
-        draw(controller, renderer)
+        failDrain(controller, renderer)
         controller.onRenderThread {
           assertEquals(if (attempt == 3) 1 else 0, renderer.failures.size)
           // A new surface keeps the session, so only recovery attaches the renderer again.
@@ -147,12 +133,11 @@ class AndroidRenderRecoveryTest {
         if (recreateSurface && attempt < 3) {
           controller.onRenderThread { controller.surfaceDestroyed() }
           renderer.attachSurface(controller)
-          renderer.awaitFrameOrFailure()
+          renderer.awaitUpdateOrFailure()
         }
       }
-      val frames = controller.onRenderThread { renderer.frames }
+      val updates = controller.onRenderThread { renderer.updates }
       val attachments = controller.onRenderThread { renderer.attachments }
-      val resizes = controller.onRenderThread { renderer.resizes }
       controller.onRenderThread { controller.surfaceDestroyed() }
       renderer.attachSurface(controller)
       controller.surfaceChanged(16, 16, 1.0)
@@ -160,18 +145,22 @@ class AndroidRenderRecoveryTest {
       controller.setActive(true)
       controller.onRenderThread { controller.requestFrame() }
       controller.onRenderThread {
-        assertEquals(frames, renderer.frames)
+        assertEquals(updates, renderer.updates)
         assertEquals(attachments, renderer.attachments)
-        assertEquals(resizes, renderer.resizes)
         assertEquals(1, renderer.failures.size)
         assertEquals(1, renderer.closes)
       }
     }
   }
 
-  private fun draw(controller: AndroidSurfaceController, renderer: ScriptedRenderer) {
-    controller.onRenderThread { controller.requestFrame() }
-    renderer.awaitFrameOrFailure()
+  private fun failDrain(
+    controller: AndroidSurfaceController,
+    renderer: ScriptedRenderer,
+    error: Throwable = RecoverableFrameException("Test drain failure", null),
+  ) {
+    val wake = controller.frameWake { throw error }
+    checkNotNull(wake.callback).invoke()
+    renderer.awaitUpdateOrFailure()
   }
 
   private fun <T> AndroidSurfaceController.onRenderThread(action: () -> T): T {
@@ -194,10 +183,10 @@ class AndroidRenderRecoveryTest {
         )
       try {
         renderer.attachSurface(controller)
-        renderer.awaitFrameOrFailure()
+        renderer.awaitUpdateOrFailure()
         controller.onRenderThread {
           assertEquals(0, renderer.failures.size, "Surface initialization failed")
-          renderer.frames = 0
+          renderer.updates = 0
         }
         action(controller, renderer)
       } finally {
@@ -208,22 +197,18 @@ class AndroidRenderRecoveryTest {
 
   private class ScriptedRenderer(private val reader: ImageReader) : MapRenderer {
     override val backend = MapRenderBackend.OpenGl
-    var nextError: Throwable? = null
     var lossError: Throwable? = null
     var losses = 0
     var targetLosses = 0
     var alwaysFail = false
-    var result: FrameResult = FrameResult.Rendered()
-    private var completedDemand = false
-    var frames = 0
+    var updates = 0
     var attachments = 0
-    var resizes = 0
     var closes = 0
     val failures = mutableListOf<Throwable>()
     val completed = LinkedBlockingQueue<Unit>()
 
-    fun awaitFrameOrFailure() {
-      assertNotNull(completed.poll(10, TimeUnit.SECONDS), "No completed frame or terminal failure")
+    fun awaitUpdateOrFailure() {
+      assertNotNull(completed.poll(10, TimeUnit.SECONDS), "No surface update or terminal failure")
     }
 
     fun attachSurface(controller: AndroidSurfaceController) {
@@ -232,7 +217,6 @@ class AndroidRenderRecoveryTest {
 
     override fun onSurfaceAvailable(session: MapHostSession) {
       attachments++
-      completedDemand = false
     }
 
     override fun onSurfaceLost(session: MapHostSession) {
@@ -242,29 +226,19 @@ class AndroidRenderRecoveryTest {
 
     override fun onTargetLost(session: MapHostSession) {
       targetLosses++
-      // The next surface gets a frame of its own.
-      completedDemand = false
     }
 
-    override fun onSurfaceChanged(extent: MapExtent) {
-      resizes++
+    override fun updateSurface(host: MapHostSession, target: MapRenderTarget) {
+      updates++
+      if (alwaysFail) throw RecoverableFrameException("Test surface failure", null)
+      completed.add(Unit)
     }
 
     override fun render(
       host: MapHostSession,
       frame: MapFrame,
       captureProjection: Boolean,
-    ): FrameResult {
-      if (completedDemand && nextError == null && !alwaysFail) return FrameResult.AwaitUpdate
-      frames++
-      val error = nextError
-      nextError = null
-      if (error != null) throw error
-      if (alwaysFail) throw RecoverableFrameException("Test frame failure", null)
-      completedDemand = true
-      completed.add(Unit)
-      return result
-    }
+    ): FrameResult = error("A direct surface must not request a Kotlin frame")
 
     override fun close() {
       closes++

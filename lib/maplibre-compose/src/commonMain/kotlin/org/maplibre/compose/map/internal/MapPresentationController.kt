@@ -55,6 +55,11 @@ internal abstract class MapPresentationController(
   /** Whether the attached render target has drawn a frame and is ready for rendered queries. */
   abstract val isReady: Boolean
 
+  /** Direct surfaces are available only on hosts with a native presentation worker. */
+  open fun updateSurface(host: MapHostSession, map: MapHandle, target: MapRenderTarget) {
+    error("This host does not present direct surfaces")
+  }
+
   abstract fun render(
     host: MapHostSession,
     map: MapHandle,
@@ -139,6 +144,12 @@ internal abstract class MapPresentationController(
     }
   }
 
+  protected fun recordFirstFrame(extent: MapExtent) {
+    if (hasRenderedAFrame) return
+    hasRenderedAFrame = true
+    MapLog.i { "Rendered the first map frame with ${describeRenderer()}, extent $extent" }
+  }
+
   /** Reports a frame that the host now shows, logging the first one. */
   protected fun presented(
     map: MapHandle,
@@ -146,12 +157,7 @@ internal abstract class MapPresentationController(
     presentedView: MapView,
     captureProjection: Boolean,
   ): FrameResult {
-    if (!hasRenderedAFrame) {
-      hasRenderedAFrame = true
-      MapLog.i {
-        "Rendered the first map frame with ${describeRenderer()}, extent ${frame.target.extent}"
-      }
-    }
+    recordFirstFrame(frame.target.extent)
     return FrameResult.Rendered(
       if (captureProjection)
         viewport.captureFrameProjection(map, presentedView, frame.target.extent)

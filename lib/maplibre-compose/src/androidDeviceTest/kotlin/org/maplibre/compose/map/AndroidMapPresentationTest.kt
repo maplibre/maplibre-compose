@@ -173,10 +173,12 @@ class AndroidMapPresentationTest {
           val beforeStart = first.frames
           fixture.onMain { lifecycle.currentState = Lifecycle.State.STARTED }
           first.awaitColor(Green, after = beforeStart)
+          pollOnMain("the resumed session") { presentation.isReady }
           val afterStart = presentation.retargetCount
 
           fixture.onMain { presenter.attachSurface(second.surface, 256, 192, 1f) }
           second.awaitColor(Green)
+          pollOnMain("the replacement surface") { presentation.isReady }
           fixture.onMain { assertNull(presenter.failure) }
           // The session lets go of its target and takes the next one instead of attaching anew.
           assertEquals(1, presentation.attachCount)
