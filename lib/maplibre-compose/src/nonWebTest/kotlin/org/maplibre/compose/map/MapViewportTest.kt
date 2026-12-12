@@ -49,6 +49,7 @@ class MapViewportTest {
       fixture.awaitRendered()
       val session = fixture.session
       val previous = assertNotNull(session.getViewport())
+      assertEquals(previous, fixture.state.awaitViewport())
       assertSame(previous, session.getViewport())
       val nextCamera = previous.cameraPosition.copy(zoom = previous.cameraPosition.zoom + 1.0)
       session.setCameraPosition(nextCamera)
@@ -58,6 +59,7 @@ class MapViewportTest {
       val next = assertNotNull(session.getViewport())
       assertNotSame(previous, next)
       assertSame(next, session.getViewport())
+      assertEquals(next, fixture.state.awaitViewport())
       assertEquals(nextCamera, next.cameraPosition)
     }
   }

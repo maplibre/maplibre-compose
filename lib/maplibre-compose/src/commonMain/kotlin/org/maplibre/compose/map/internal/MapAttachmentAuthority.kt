@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.mapNotNull
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraInputAuthority
@@ -73,21 +73,20 @@ internal class MapAttachmentAuthority(
   suspend fun awaitViewport(): Viewport {
     requireOpen()
     return presence
-      .first {
+      .mapNotNull {
         if (it.closed) throw CancellationException("The map closed while waiting for a viewport")
-        it.viewport != null
+        it.attachment?.viewport
       }
-      .viewport!!
+      .first()
   }
 
   /** Waits for the first viewport of [attachment], or fails once it is no longer current. */
-  suspend fun awaitViewport(attachment: MapAttachment): Viewport =
-    presence
-      .first {
-        if (it.attachment !== attachment) throw MapAttachmentChangedException()
-        it.viewport != null
-      }
-      .viewport!!
+  suspend fun awaitViewport(attachment: MapAttachment) {
+    presence.first {
+      if (it.attachment !== attachment) throw MapAttachmentChangedException()
+      it.hasViewport
+    }
+  }
 
   /** Waits for published style handles, or fails when this presentation ends. */
   internal suspend fun awaitStyle(attachment: MapAttachment) {
@@ -261,14 +260,14 @@ internal class MapAttachmentAuthority(
       .attachment!!
   }
 
-  internal fun viewportPublished(attachment: MapAttachment, viewport: Viewport?) {
+  internal fun viewportReady(attachment: MapAttachment) {
     lifecycle.requireMain()
-    presence.update { if (it.attachment === attachment) it.copy(viewport = viewport) else it }
+    if (current === attachment) presence.value = Presence(attachment, hasViewport = true)
   }
 
   private data class Presence(
     val attachment: MapAttachment? = null,
-    val viewport: Viewport? = null,
+    val hasViewport: Boolean = false,
     val closed: Boolean = false,
   )
 }
