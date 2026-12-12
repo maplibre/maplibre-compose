@@ -124,9 +124,9 @@ internal class EngineRuntime(
           try {
             open()
           } catch (error: Throwable) {
-            withContext(mainDispatcher) {
-              fail(error)
+            withContext(NonCancellable + mainDispatcher) {
               opened.completeExceptionally(error)
+              fail(error)
             }
             return@launch
           }

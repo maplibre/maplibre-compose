@@ -1,9 +1,9 @@
 package org.maplibre.compose.location
 
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
+import java.nio.file.attribute.PosixFilePermissions
 import org.maplibre.nativeffi.PluginLibraryPathModule
 import org.maplibre.nativeffi.PluginModule
 import org.maplibre.nativeffi.RegistryBuilderHandle
@@ -21,7 +21,7 @@ internal actual suspend fun installLocationPuckPlugin(builder: RegistryBuilderHa
 
 private val ExtractedLocationPuckLibraryPath: String by lazy { extractLocationPuckLibrary() }
 
-private fun extractLocationPuckLibrary(): String {
+internal fun extractLocationPuckLibrary(): String {
   val (platformDir, fileName) = resolveHostLibraryDescriptor()
   val resourcePath = "org/maplibre/compose/location/native/$platformDir/$fileName"
   val bytes =
@@ -33,33 +33,33 @@ private fun extractLocationPuckLibrary(): String {
           "for platform '$platformDir'.",
       )
 
-  val digest =
-    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { byte ->
-      ((byte.toInt() and 0xff) + 0x100).toString(16).substring(1)
-    }
-  val targetDir =
-    Path.of(System.getProperty("java.io.tmpdir"), "maplibre-compose-location-puck", digest)
-  val targetFile = targetDir.resolve(fileName)
-  if (!Files.isRegularFile(targetFile)) {
-    Files.createDirectories(targetDir)
-    val tempFile = Files.createTempFile(targetDir, "mln_location_puck-", ".tmp")
+  val tempDir = createPrivateTempDirectory("maplibre-location-puck-")
+  val targetFile = tempDir.resolve(fileName)
+  try {
+    Files.write(targetFile, bytes)
+  } catch (error: Throwable) {
     try {
-      Files.write(tempFile, bytes)
-      try {
-        Files.move(
-          tempFile,
-          targetFile,
-          StandardCopyOption.ATOMIC_MOVE,
-          StandardCopyOption.REPLACE_EXISTING,
-        )
-      } catch (_: Exception) {
-        Files.move(tempFile, targetFile, StandardCopyOption.REPLACE_EXISTING)
-      }
-    } finally {
-      Files.deleteIfExists(tempFile)
-    }
+      Files.deleteIfExists(targetFile)
+    } catch (_: Throwable) {}
+    try {
+      Files.deleteIfExists(tempDir)
+    } catch (_: Throwable) {}
+    throw error
   }
+  targetFile.toFile().deleteOnExit()
+  tempDir.toFile().deleteOnExit()
   return targetFile.toAbsolutePath().toString()
+}
+
+private fun createPrivateTempDirectory(prefix: String): Path {
+  val supportsPosix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
+  return if (supportsPosix) {
+    val ownerOnly =
+      PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
+    Files.createTempDirectory(prefix, ownerOnly)
+  } else {
+    Files.createTempDirectory(prefix)
+  }
 }
 
 private fun resolveHostLibraryDescriptor(): Pair<String, String> {

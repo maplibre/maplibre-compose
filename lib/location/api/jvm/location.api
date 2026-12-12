@@ -457,6 +457,7 @@ public final class org/maplibre/compose/location/LocationPuckPlugin : org/maplib
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/location/LocationPuckPlugin;
 	public fun install (Lorg/maplibre/nativeffi/RegistryBuilderHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun isReusable ()Z
 }
 
 public final class org/maplibre/compose/location/LocationPuckStyle {

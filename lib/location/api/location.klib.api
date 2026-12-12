@@ -617,6 +617,9 @@ final class org.maplibre.compose.location/SystemSettingsLauncher { // org.maplib
 }
 
 final object org.maplibre.compose.location/LocationPuckPlugin : org.maplibre.compose.map/MapPlugin { // org.maplibre.compose.location/LocationPuckPlugin|null[0]
+    final val isReusable // org.maplibre.compose.location/LocationPuckPlugin.isReusable|{}isReusable[0]
+        final fun <get-isReusable>(): kotlin/Boolean // org.maplibre.compose.location/LocationPuckPlugin.isReusable.<get-isReusable>|<get-isReusable>(){}[0]
+
     final suspend fun install(org.maplibre.nativeffi/RegistryBuilderHandle) // org.maplibre.compose.location/LocationPuckPlugin.install|install(org.maplibre.nativeffi.RegistryBuilderHandle){}[0]
 }
 

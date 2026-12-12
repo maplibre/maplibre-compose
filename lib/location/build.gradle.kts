@@ -23,23 +23,37 @@ mavenPublishing {
 
 val pluginManifest = layout.projectDirectory.file("plugin/Cargo.toml")
 val pluginLock = layout.projectDirectory.file("plugin/Cargo.lock")
+val pluginToolchain = layout.projectDirectory.file("plugin/rust-toolchain.toml")
 val pluginSourceDir = layout.projectDirectory.dir("plugin/src")
 val pluginCargoTargetDir = layout.buildDirectory.dir("rust-plugin")
 val pluginRustupToolchain = providers.environmentVariable("RUSTUP_TOOLCHAIN")
+val requireAllDesktopTargetsProvider =
+  providers
+    .gradleProperty("maplibre.locationPuck.requireAllDesktopTargets")
+    .map(String::toBoolean)
+    .orElse(false)
+val desktopPrebuiltDirProvider =
+  providers
+    .gradleProperty("maplibre.locationPuck.desktopPrebuiltDir")
+    .orElse(providers.environmentVariable("MAPLIBRE_LOCATION_PUCK_DESKTOP_PREBUILT_DIR"))
+    .map { layout.projectDirectory.dir(it) }
+val configuredDesktopTargetsProvider =
+  providers
+    .gradleProperty("maplibre.locationPuck.desktopTargets")
+    .map { value -> value.split(",").map(String::trim).filter(String::isNotEmpty) }
+    .orElse(listOf(DesktopHostPlatform.current().artifactSuffix))
 
 val buildLocationPuckPluginJvm =
   tasks.register<BuildLocationPuckJvmTask>("buildLocationPuckPluginJvm") {
     manifestFile.set(pluginManifest)
     lockFile.set(pluginLock)
+    toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
     rustupToolchain.set(pluginRustupToolchain)
-    desktopTargets.set(
-      providers
-        .gradleProperty("maplibre.locationPuck.desktopTargets")
-        .map { value -> value.split(",").map(String::trim).filter(String::isNotEmpty) }
-        .orElse(listOf(DesktopHostPlatform.current().artifactSuffix)),
-    )
+    desktopTargets.set(configuredDesktopTargetsProvider)
+    prebuiltDir.set(desktopPrebuiltDirProvider)
+    requireAllDesktopTargets.set(requireAllDesktopTargetsProvider)
     outputDirectory.set(layout.buildDirectory.dir("generated/locationPuckJvmResources"))
   }
 
@@ -47,11 +61,13 @@ val buildLocationPuckPluginAndroid =
   tasks.register<BuildLocationPuckAndroidTask>("buildLocationPuckPluginAndroid") {
     manifestFile.set(pluginManifest)
     lockFile.set(pluginLock)
+    toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
     rustupToolchain.set(pluginRustupToolchain)
     rootProjectDir.set(rootProject.layout.projectDirectory)
     minSdk.set(libs.versions.android.minSdk.get().toInt())
+    ndkVersion.set(libs.versions.android.ndk)
     androidAbis.set(
       providers
         .gradleProperty("maplibre.locationPuck.androidAbis")
@@ -65,6 +81,7 @@ val generateLocationPuckWasmKotlin =
   tasks.register<GenerateLocationPuckWasmKotlinTask>("generateLocationPuckWasmKotlin") {
     manifestFile.set(pluginManifest)
     lockFile.set(pluginLock)
+    toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
     rustupToolchain.set(pluginRustupToolchain)
@@ -81,6 +98,7 @@ fun registerAppleLocationPuckTask(
   tasks.register<BuildLocationPuckAppleTask>(name) {
     manifestFile.set(pluginManifest)
     lockFile.set(pluginLock)
+    toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
     rustupToolchain.set(pluginRustupToolchain)
@@ -295,5 +313,20 @@ dokka {
     }
   }
 }
+
+val verifyLocationPuckJvmJar =
+  tasks.register<VerifyLocationPuckJvmJarTask>("verifyLocationPuckJvmJar") {
+    jarFile.set(tasks.named<org.gradle.jvm.tasks.Jar>("jvmJar").flatMap { it.archiveFile })
+    expectedDesktopTargets.set(
+      requireAllDesktopTargetsProvider.zip(configuredDesktopTargetsProvider) { requireAll, targets
+        ->
+        if (requireAll) AllLocationPuckDesktopTargets else targets
+      },
+    )
+  }
+
+tasks
+  .matching { it.name.startsWith("publish") && it.name.contains("JvmPublication") }
+  .configureEach { dependsOn(verifyLocationPuckJvmJar) }
 
 configureBrowserTestBundle()
