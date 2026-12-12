@@ -15,8 +15,6 @@ mavenPublishing {
 }
 
 dependencies {
-  runtimeOnly(project(":lib:location-runtime-macos"))
-
   DesktopHostPlatform.MacosArm64.runtimeDependencies(
       ffiVersion = libs.versions.maplibre.nativeFfi.get(),
       lwjglVersion = libs.versions.lwjgl.get(),

@@ -1,0 +1,3 @@
+package = org.maplibre.compose.location.internal.plugin
+headers = mln_location_puck_bridge.h
+staticLibraries = libmln_location_puck.a

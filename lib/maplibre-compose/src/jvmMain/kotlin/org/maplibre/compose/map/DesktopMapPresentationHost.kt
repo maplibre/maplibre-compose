@@ -1,7 +1,6 @@
 package org.maplibre.compose.map
 
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
-import org.maplibre.compose.location.XdgPortalWindow
 import org.maplibre.compose.map.internal.MapHostFactory
 import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
 

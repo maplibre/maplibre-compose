@@ -144,6 +144,7 @@ run = "./gradlew updateKotlinAbi"
 
 [tasks."lint:android"]
 description = "Run Android Lint across the modules that declare an Android target."
+depends = ["android-sdk-packages"]
 run = "./gradlew lint"
 
 [tasks."lint:detekt"]
@@ -152,6 +153,7 @@ run = "./gradlew lintDetekt"
 
 [tasks."test:android"]
 description = "Run the Android host (JVM) test suite."
+depends = ["android-sdk-packages"]
 # One task name per Android plugin: the demo app is a com.android.application,
 # the library modules use the KMP Android plugin. Either alone covers half. The
 # demo app also renders map previews the way Android Studio does.
@@ -198,6 +200,7 @@ run = ".mise/bin/capture-android-emulator-diagnostics"
 
 [tasks."test:android:device"]
 description = "Run the Android instrumented test suite on an emulator."
+depends = ["android-sdk-packages"]
 usage = 'arg "[api_level]" default="{{vars.android_api_level}}"'
 # One task name per Android plugin; see test:android.
 run = '.mise/bin/run-android-device-tests "$usage_api_level"'
@@ -394,6 +397,7 @@ node ci/test-pages.mjs \
 
 [tasks."build:android-app"]
 description = "Package the Android, Android Auto, and Wear OS demo apps as release APKs."
+depends = ["android-sdk-packages"]
 # One Gradle task per invocation; see the note on the aggregate build.
 run = '''
 ./gradlew :demo-app:android:packageRelease
@@ -545,12 +549,12 @@ task=run
 [tasks."publish:snapshot"]
 description = "Publish a snapshot build to Maven Central."
 depends = ["android-sdk-packages"]
-run = ".mise/bin/gradle-with-version snapshot publishToMavenCentral"
+run = ".mise/bin/gradle-with-version snapshot publishToMavenCentral -Pmaplibre.locationPuck.requireAllDesktopTargets=true"
 
 [tasks."publish:release"]
 description = "Publish and release the current tag to Maven Central."
 depends = ["android-sdk-packages"]
-run = ".mise/bin/gradle-with-version release publishAndReleaseToMavenCentral --no-configuration-cache"
+run = ".mise/bin/gradle-with-version release publishAndReleaseToMavenCentral -Pmaplibre.locationPuck.requireAllDesktopTargets=true --no-configuration-cache"
 
 [tasks.version]
 description = "Print the version properties this checkout builds with."

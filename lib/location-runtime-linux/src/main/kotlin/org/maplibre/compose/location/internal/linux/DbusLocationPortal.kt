@@ -34,12 +34,12 @@ import org.maplibre.compose.location.LocationEvent
 import org.maplibre.compose.location.LocationMeasurement
 import org.maplibre.compose.location.LocationRequest
 import org.maplibre.compose.location.LocationUnavailableReason
-import org.maplibre.compose.location.XdgPortalWindow
 import org.maplibre.compose.location.internal.linux.portal.LocationPortal
 import org.maplibre.compose.location.internal.linux.portal.PortalRequest
 import org.maplibre.compose.location.internal.linux.portal.PortalSession
 import org.maplibre.compose.location.internal.linux.portal.PortalTimestamp
 import org.maplibre.compose.location.withPortalParentWindow
+import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.degrees

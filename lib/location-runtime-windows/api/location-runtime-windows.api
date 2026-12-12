@@ -1,6 +1,6 @@
 public final class org/maplibre/compose/location/WindowsLocationBackend : org/maplibre/compose/location/DesktopLocationBackend {
 	public fun <init> ()V
-	public fun createProvider (Lorg/maplibre/compose/location/XdgPortalWindow;)Lorg/maplibre/compose/location/LocationProvider;
+	public fun createProvider (Lorg/maplibre/compose/map/XdgPortalWindow;)Lorg/maplibre/compose/location/LocationProvider;
 	public fun getId ()Ljava/lang/String;
 	public fun isAvailable ()Z
 	public fun toString ()Ljava/lang/String;

@@ -11,8 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.maplibre.compose.demoapp.demoMapRuntime
 import org.maplibre.compose.map.AppleMapPresentation
-import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MaplibreMapView
 import org.maplibre.compose.overlay.attributions
 import org.maplibre.compose.style.StyleLoadState
@@ -21,7 +21,7 @@ import platform.UIKit.UIView
 /** Exposes the shared map demo to the application's Swift CarPlay scene. */
 class CarPlayMapHost(initialDark: Boolean) : AutoCloseable {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-  private val demo = CarMapDemo(DefaultMapRuntime.instance, scope, initialDark)
+  private val demo = CarMapDemo(demoMapRuntime(), scope, initialDark)
   private val presentation = AppleMapPresentation(demo.state, isActive = false)
   val view: UIView = MaplibreMapView(presentation)
   val credits: List<String>

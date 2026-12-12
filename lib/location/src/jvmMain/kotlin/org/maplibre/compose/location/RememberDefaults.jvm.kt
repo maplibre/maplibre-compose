@@ -1,9 +1,11 @@
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.location
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import org.maplibre.compose.location.internal.LocalXdgPortalWindow
+import org.maplibre.compose.map.LocalXdgPortalWindow
 
 @Composable
 public actual fun rememberDefaultLocationProvider(): LocationProvider {

@@ -70,6 +70,9 @@ public expect class MapRuntimeOptions {
    */
   public val mainDispatcher: CoroutineDispatcher
 
+  /** Plugins loaded into this runtime's registry before it opens, in order. */
+  public val plugins: List<MapPlugin>
+
   override fun equals(other: Any?): Boolean
 
   override fun hashCode(): Int
@@ -85,6 +88,9 @@ public expect class MapRuntimeOptions {
 
     /** See [MapRuntimeOptions.mainDispatcher]. */
     public var mainDispatcher: CoroutineDispatcher
+
+    /** See [MapRuntimeOptions.plugins]. */
+    public var plugins: List<MapPlugin>
   }
 
   public companion object {
@@ -234,7 +240,13 @@ internal constructor(
   }
 
   private fun requireOpenLocked() {
-    check(!closed) { "The map runtime is closed" }
+    if (closed) {
+      val failure = engineRuntimeOrNull?.failure
+      if (failure != null) {
+        throw IllegalStateException("The map runtime failed to open", failure)
+      }
+      throw IllegalStateException("The map runtime is closed")
+    }
   }
 
   /** Marks this runtime as closed and starts child and shared-resource cleanup. */
@@ -246,6 +258,7 @@ internal constructor(
       children.toList() to snapshotters.toList()
     }
     val (closingStates, closingSnapshotters) = closingChildren
+    engineRuntimeOrNull?.cancelOpening()
     val offlineCloseFailure = runCatching { boundOfflineStorage?.close() }.exceptionOrNull()
     closingStates.forEach(MapState::close)
     closingSnapshotters.forEach(MapSnapshotterImplementation::close)

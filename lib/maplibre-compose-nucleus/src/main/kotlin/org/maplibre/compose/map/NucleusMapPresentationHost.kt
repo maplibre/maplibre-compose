@@ -13,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
-import org.maplibre.compose.location.XdgPortalWindow
 import org.maplibre.nativeffi.NativePointer
 
 /**

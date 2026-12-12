@@ -15,7 +15,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
-import org.maplibre.compose.location.XdgPortalWindow
 
 @OptIn(ExperimentalMaplibreComposeApi::class, ExperimentalTestApi::class)
 class NucleusMapPresentationHostTest {
