@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
@@ -194,6 +195,7 @@ class IndependentCameraTest {
   private suspend fun fixture(): BridgeMapFixture {
     if (systemAnimatorDurationScale() == 0f) skipMapTest("System animations are disabled")
     return BridgeMapFixture.create().also {
+      it.session.setCameraConstraints(CameraConstraints.Fixed)
       it.loadStyle(BaseStyle.Empty)
       it.state.setCameraPosition(CameraPosition(zoom = 3.0))
       it.awaitUntil("the initial camera") { it.state.cameraPosition.zoom == 3.0 }

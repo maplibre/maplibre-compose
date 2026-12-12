@@ -1,69 +1,42 @@
 package org.maplibre.compose.map.internal
 
-import org.maplibre.compose.map.extent
-import org.maplibre.nativeffi.AcquiredFrameHandle
 import org.maplibre.nativeffi.Completion
+import org.maplibre.nativeffi.ExportedRingTarget as FfiExportedRingTarget
+import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.MetalBorrowedTexture
 import org.maplibre.nativeffi.MetalBorrowedTexturesTarget
+import org.maplibre.nativeffi.MetalDeviceDescriptor
 import org.maplibre.nativeffi.MetalLayerTarget
-import org.maplibre.nativeffi.OpenGlBorrowedTexture
+import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.OpenGlBorrowedTexturesTarget
 import org.maplibre.nativeffi.OpenGlSurfaceTarget as FfiOpenGlSurfaceTarget
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionHandle
+import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.VulkanBorrowedTexturesTarget
+import org.maplibre.nativeffi.VulkanDeviceDescriptor
 
-/**
- * Attaches a session to a target that only a platform source set defines, such as a window, on
- * [device].
- */
-internal expect fun attachPlatformTarget(
-  map: MapHandle,
-  target: MapRenderTarget,
-  extent: MapExtent,
-  device: GpuDeviceHandle?,
-  options: RenderSessionAttachOptions,
-): RenderSessionHandle
-
-/**
- * The index in [target]'s [TextureRingTarget.slots] of the texture that this acquired frame is in.
- * Any other target holds one texture, in slot 0.
- */
-internal expect fun AcquiredFrameHandle.textureSlot(target: MapRenderTarget): Int
-
-/** Gives [session] the window of a target that only a platform source set defines. */
-internal expect fun replacePlatformTarget(
-  session: RenderSessionHandle,
-  target: MapRenderTarget,
-  extent: MapExtent,
-): Completion<*>
-
-/** Attaches a session that renders into [target] on [device]. */
+/** Attaches a target that renders into [target] on [device]. */
 internal fun MapHandle.attachTarget(
   target: MapRenderTarget,
   extent: MapExtent,
   device: GpuDeviceHandle?,
-  options: RenderSessionAttachOptions,
-): RenderSessionHandle =
-  target.toRenderTarget(extent)?.let { attach(it, device, options) }
-    ?: attachPlatformTarget(this, target, extent, device, options)
+  options: RenderAttachOptions,
+): Completion<Unit> =
+  when (target) {
+    is PlatformWindowTarget -> target.attach(this, extent, device, options)
+    else -> attachTarget(target.toRenderTarget(extent), device, options)
+  }
 
-/** Gives this session [target]; a session renders only into targets of its device. */
-internal fun RenderSessionHandle.replaceTarget(
+/** Gives this map [target]; an attached map renders only into targets of its device. */
+internal fun MapHandle.replaceTarget(
   target: MapRenderTarget,
   extent: MapExtent,
 ): Completion<*> =
-  target.toRenderTarget(extent)?.let { setTarget(it) }
-    ?: replacePlatformTarget(this, target, extent)
-
-/**
- * Wraps the host's Vulkan or Metal device that owns [target], so that a session renders into the
- * host's GPU objects. Returns null for a target whose session creates its own device.
- */
-internal expect fun wrapPlatformDevice(target: MapRenderTarget): GpuDeviceHandle?
+  when (target) {
+    is PlatformWindowTarget -> target.replaceTarget(this, extent)
+    else -> setTarget(target.toRenderTarget(extent))
+  }
 
 /**
  * The device a session on [target] renders on, which the caller releases once the session's release
@@ -71,10 +44,33 @@ internal expect fun wrapPlatformDevice(target: MapRenderTarget): GpuDeviceHandle
  */
 internal fun wrapTargetDevice(target: MapRenderTarget): GpuDeviceHandle? =
   when (val slot = target.firstSlot) {
-    is OpenGlTextureTarget -> GpuDeviceHandle.wrapOpenGl(slot.context)
-    is OpenGlSurfaceTarget -> GpuDeviceHandle.wrapOpenGl(slot.context)
-    else -> wrapPlatformDevice(slot)
+    is ExportedRingTarget ->
+      when (val spec = slot.device) {
+        is ExportedRingDevice.Wrapped -> GpuDeviceHandle.wrap(spec.descriptor)
+        is ExportedRingDevice.Created -> GpuDeviceHandle.create(spec.options)
+      }
+    is PlatformWindowTarget -> slot.createDevice()
+    is VulkanImageTarget ->
+      GpuDeviceHandle.wrap(
+        GpuDeviceDescriptor.Vulkan(VulkanDeviceDescriptor(context = slot.context)),
+      )
+    is MetalTextureTarget -> wrapMetalDevice(slot.device)
+    is MetalSurfaceTarget -> slot.device.takeUnless { it.isNull }?.let(::wrapMetalDevice)
+    is OpenGlTextureTarget -> GpuDeviceHandle.wrap(slot.context)
+    is OpenGlSurfaceTarget -> GpuDeviceHandle.wrap(slot.context)
+    else -> null
   }
+
+// The session renders on a queue of its own, and its frames are complete when acquired.
+private fun wrapMetalDevice(device: NativePointer): GpuDeviceHandle =
+  GpuDeviceHandle.wrap(
+    GpuDeviceDescriptor.Metal(
+      MetalDeviceDescriptor(
+        device = device,
+        commandQueue = NativePointer.NULL_POINTER,
+      ),
+    ),
+  )
 
 /**
  * Identifies the host GPU objects that a session on this target renders with. A session renders on
@@ -83,6 +79,7 @@ internal fun wrapTargetDevice(target: MapRenderTarget): GpuDeviceHandle? =
 internal val MapRenderTarget.deviceKey: Any?
   get() =
     when (val slot = firstSlot) {
+      is ExportedRingTarget -> slot.device
       is VulkanImageTarget -> slot.context
       is MetalTextureTarget -> slot.device
       is MetalSurfaceTarget -> slot.device
@@ -92,11 +89,19 @@ internal val MapRenderTarget.deviceKey: Any?
     }
 
 /**
- * The FFI render target that renders into [this] at [extent], or null for a target that only a
- * platform source set defines. A texture target is a borrowed ring of its one texture.
+ * The FFI render target that renders into [this] at [extent]. A texture target is a borrowed ring
+ * of its one texture.
  */
-private fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget? =
+private fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget =
   when (this) {
+    is ExportedRingTarget ->
+      RenderTarget.ExportedRing(
+        FfiExportedRingTarget(
+          logicalSize = extent.toLogicalSize(),
+          textureCount = textureCount,
+          exportKinds = exportKinds,
+        ),
+      )
     is TextureRingTarget -> borrowedRing(slots, extent)
     is VulkanImageTarget,
     is MetalTextureTarget,
@@ -115,7 +120,7 @@ private fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget? =
           surface = surface,
         ),
       )
-    else -> null
+    else -> error("Unsupported render target: $this")
   }
 
 /** The borrowed ring of [slots]' textures, which share their kind and format. */
@@ -141,7 +146,7 @@ private fun borrowedRing(slots: List<MapRenderTarget>, extent: MapExtent): Rende
           logicalSize = logicalSize,
           physicalWidth = physicalWidth,
           physicalHeight = physicalHeight,
-          textures = slots.map { MetalBorrowedTexture((it as MetalTextureTarget).texture) },
+          textures = slots.map { (it as MetalTextureTarget).texture },
         ),
       )
     is OpenGlTextureTarget ->
@@ -150,8 +155,7 @@ private fun borrowedRing(slots: List<MapRenderTarget>, extent: MapExtent): Rende
           logicalSize = logicalSize,
           physicalWidth = physicalWidth,
           physicalHeight = physicalHeight,
-          textures =
-            slots.map { OpenGlBorrowedTexture((it as OpenGlTextureTarget).textureName.toUInt()) },
+          textures = slots.map { (it as OpenGlTextureTarget).textureName.toUInt() },
           target = first.textureTarget.toUInt(),
         ),
       )

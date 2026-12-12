@@ -12,6 +12,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.GestureOptions
+import org.maplibre.compose.interaction.HapticNotchTrigger
 import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
 
 class GestureOptionsTest {
@@ -162,5 +163,54 @@ class GestureOptionsTest {
     assertFailsWith<IllegalArgumentException> {
       GestureOptions { boxZoom { duration = Duration.INFINITE } }
     }
+    assertFailsWith<IllegalArgumentException> {
+      GestureOptions { zoom { detent { spacing = 0.0 } } }
+    }
+    assertFailsWith<IllegalArgumentException> {
+      GestureOptions { zoom { detent { width = -1.0 } } }
+    }
+    assertFailsWith<IllegalArgumentException> {
+      GestureOptions { zoom { detent { strength = 1.5 } } }
+    }
+  }
+
+  @Test
+  fun detents_and_haptic_triggers_map_to_ffi_and_preserve_defaults() {
+    val standard = GestureOptions.Standard.toFfi(null)
+    assertEquals(false, standard.axes.zoom.detents)
+    assertEquals(true, standard.axes.bearing.detents)
+    assertEquals(12.0, standard.axes.bearing.detent?.width)
+    assertEquals(0.5, standard.axes.bearing.detent?.strength)
+    assertEquals(false, standard.axes.pitch.detents)
+    assertEquals(HapticNotchTrigger.Active, GestureOptions.Standard.rotate.haptics.single().trigger)
+
+    val custom = GestureOptions {
+      zoom {
+        detent {
+          spacing = 2.0
+          offset = 0.5
+          width = 0.2
+          strength = 0.75
+        }
+      }
+      rotate {
+        detent { enabled = false }
+        haptics {
+          notch(
+            spacing = 90.0,
+            type = HapticFeedbackType.SegmentTick,
+            trigger = HapticNotchTrigger.ActiveAndMomentum,
+          )
+        }
+      }
+    }
+    val ffi = custom.toFfi(null)
+    assertEquals(true, ffi.axes.zoom.detents)
+    assertEquals(2.0, ffi.axes.zoom.detent?.spacing)
+    assertEquals(0.5, ffi.axes.zoom.detent?.offset)
+    assertEquals(0.2, ffi.axes.zoom.detent?.width)
+    assertEquals(0.75, ffi.axes.zoom.detent?.strength)
+    assertEquals(false, ffi.axes.bearing.detents)
+    assertEquals(HapticNotchTrigger.ActiveAndMomentum, custom.rotate.haptics.single().trigger)
   }
 }

@@ -35,6 +35,7 @@ import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OfflineRegionDownloadState
 import org.maplibre.nativeffi.OfflineRegionInfo
 import org.maplibre.nativeffi.OfflineRegionStatus
+import org.maplibre.nativeffi.OfflineRegionUpdate
 import org.maplibre.nativeffi.RuntimeEvent
 import org.maplibre.nativeffi.RuntimeEventFlag
 import org.maplibre.nativeffi.RuntimeEventPayload
@@ -243,7 +244,9 @@ internal class EngineOfflineStorage(
     finishing {
       val info =
         run("update the metadata of offline pack ${pack.regionId}") {
-          runtime.updateOfflineRegionMetadata(pack.regionId, metadata).await()
+          runtime
+            .updateOfflineRegion(pack.regionId, OfflineRegionUpdate(metadata = metadata))
+            .await()
         }
       // Native echoes back what it stored, which is what the pack should show.
       pack.metadataState.value = info.metadata.copyOf()
@@ -280,7 +283,9 @@ internal class EngineOfflineStorage(
       // Submit observation and seed progress before returning: a caller can resume the download
       // immediately, and its progress must not be overwritten by a late initial status read.
       launchOperation("observe offline pack ${info.id}") {
-        runtime.setOfflineRegionObserved(info.id, ObservedRegionEvents).await()
+        runtime
+          .updateOfflineRegion(info.id, OfflineRegionUpdate(observedEvents = ObservedRegionEvents))
+          .await()
       }
       refreshStatus(pack) { runtime.getOfflineRegionStatus(info.id).await() }
       pack
@@ -294,7 +299,9 @@ internal class EngineOfflineStorage(
     scope.launch {
       val runtime = owner.awaitRuntime()
       launchOperation("change the download state of offline pack ${pack.regionId}") {
-        runtime.setOfflineRegionDownloadState(pack.regionId, state).await()
+        runtime
+          .updateOfflineRegion(pack.regionId, OfflineRegionUpdate(downloadState = state))
+          .await()
       }
     }
   }

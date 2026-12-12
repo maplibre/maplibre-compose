@@ -11,10 +11,16 @@ import org.maplibre.spatialk.geojson.BoundingBox
  * outside the limits moves the camera only as far as the limits allow. When new limits exclude the
  * current camera, the map moves the camera inside them.
  *
- * @property minZoom Minimum camera zoom. Defaults to 0.
- * @property maxZoom Maximum camera zoom. Defaults to 20.
- * @property minPitch Minimum camera pitch in degrees. Defaults to 0.
- * @property maxPitch Maximum camera pitch in degrees, up to 180. Defaults to 60.
+ * [Standard] matches the engine defaults: zoom `0..20`, a zoom-curved pitch ceiling
+ * ([PitchLimit.Standard]), and north-up bearing lock below zoom `5.5` ([BearingLimit.Standard]).
+ * [Fixed] provides fixed-limit defaults (`maxPitch = PitchLimit.Fixed(60.0)`, [BearingLimit.Free]).
+ *
+ * @property minZoom Minimum camera zoom. Defaults to `0.0`.
+ * @property maxZoom Maximum camera zoom. Defaults to `20.0`.
+ * @property minPitch Minimum camera pitch in degrees. Defaults to `0.0`.
+ * @property maxPitch Maximum camera pitch ceiling, either fixed or zoom-curved. Defaults to
+ *   [PitchLimit.Standard].
+ * @property bearingLimit Constraint on camera bearing. Defaults to [BearingLimit.Standard].
  * @property boundingBox Geographic bounds for the camera, or `null` for no bounds. The map keeps
  *   the whole view inside the bounds: it moves the camera away from their edges, and zooms in when
  *   the bounds are smaller than the view. The view can still show area outside the bounds when
@@ -28,17 +34,19 @@ private constructor(
   public val minZoom: Double,
   public val maxZoom: Double,
   public val minPitch: Double,
-  public val maxPitch: Double,
+  public val maxPitch: PitchLimit,
   public val boundingBox: BoundingBox?,
+  public val bearingLimit: BearingLimit,
 ) {
   private constructor(
     builder: Builder,
   ) : this(
-    builder.minZoom,
-    builder.maxZoom,
-    builder.minPitch,
-    builder.maxPitch,
-    builder.boundingBox,
+    minZoom = builder.minZoom,
+    maxZoom = builder.maxZoom,
+    minPitch = builder.minPitch,
+    maxPitch = builder.maxPitch,
+    boundingBox = builder.boundingBox,
+    bearingLimit = builder.bearingLimit,
   )
 
   /** Edits [from]; omitted constraints inherit. */
@@ -52,18 +60,32 @@ private constructor(
   public class Builder internal constructor(from: CameraConstraints?) {
     /** See [CameraConstraints.minZoom]. */
     public var minZoom: Double = from?.minZoom ?: 0.0
+
     /** See [CameraConstraints.maxZoom]. */
     public var maxZoom: Double = from?.maxZoom ?: 20.0
+
     /** See [CameraConstraints.minPitch]. */
     public var minPitch: Double = from?.minPitch ?: 0.0
+
     /** See [CameraConstraints.maxPitch]. */
-    public var maxPitch: Double = from?.maxPitch ?: 60.0
+    public var maxPitch: PitchLimit = from?.maxPitch ?: PitchLimit.Standard
+
     /** See [CameraConstraints.boundingBox]. */
     public var boundingBox: BoundingBox? = from?.boundingBox
+
+    /** See [CameraConstraints.bearingLimit]. */
+    public var bearingLimit: BearingLimit = from?.bearingLimit ?: BearingLimit.Standard
   }
 
   public companion object {
-    /** The default camera limits. */
+    /** The engine default camera limits. */
     public val Standard: CameraConstraints = CameraConstraints(Builder(from = null))
+
+    /** Fixed-limit defaults: constant `60°` pitch ceiling and unconstrained bearing. */
+    public val Fixed: CameraConstraints =
+      CameraConstraints(Standard) {
+        maxPitch = PitchLimit.Fixed(60.0)
+        bearingLimit = BearingLimit.Free
+      }
   }
 }

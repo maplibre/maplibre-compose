@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.MapDestination
@@ -26,6 +27,7 @@ class ProjectionTest {
   @Test
   fun presented_projection_keeps_the_rendered_camera_and_tracks_texture_geometry() = runMapTest {
     BridgeMapFixture.create(initialExtent = MapExtent.fromLogical(200, 200, 1.0)).use { fixture ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
       fixture.loadStyle(BaseStyle.Empty)
       val rendered = fixture.renderedFrames
       fixture.session.setCameraPosition(RotatedCamera)
@@ -80,6 +82,7 @@ class ProjectionTest {
   @Test
   fun a_snapshot_projection_round_trips_under_pitch_and_bearing() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
       fixture.loadStyle(BaseStyle.Empty)
       fixture.session.setCameraPosition(RotatedCamera)
       fixture.awaitUntil("the camera target to land on the screen center") {

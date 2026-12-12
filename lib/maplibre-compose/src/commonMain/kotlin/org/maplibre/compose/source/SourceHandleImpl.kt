@@ -307,19 +307,20 @@ internal constructor(
 
   internal fun setBounds(bounds: PositionQuad) {
     definitionOperation {
-      style.setImageSourceCoordinates(
+      style.updateImageSource(
         id,
-        listOf(bounds.topLeft, bounds.topRight, bounds.bottomRight, bounds.bottomLeft),
+        coordinates =
+          listOf(bounds.topLeft, bounds.topRight, bounds.bottomRight, bounds.bottomLeft),
       )
     }
   }
 
   internal fun setImage(image: PreparedImage) {
-    definitionOperation { style.setImageSourceImage(id, image) }
+    definitionOperation { style.updateImageSource(id, image = image) }
   }
 
   internal fun setUri(uri: String) {
-    definitionOperation { style.setImageSourceUrl(id, uri) }
+    definitionOperation { style.updateImageSource(id, url = uri) }
   }
 }
 

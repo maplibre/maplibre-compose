@@ -159,14 +159,6 @@ internal constructor(
       "Transition is declared by StyleOptions"
     }
 
-  internal fun requirePlacementTransitionsWritable() =
-    check(
-      styleOptions.placementTransitions == null &&
-        declarations.revision.placementTransitions == null,
-    ) {
-      "Placement transitions are declared by StyleOptions"
-    }
-
   internal fun requireGlobalStateWritable(name: String) =
     check(name !in styleOptions.globalState && name !in declarations.revision.globalState) {
       "Global-state property '$name' is declared by StyleOptions"
@@ -269,13 +261,6 @@ internal constructor(
     mutateStyle("The style transition") {
       it.setTransition(options.scaledBy(it.animatorDurationScale))
     }
-  }
-
-  internal suspend fun placementTransitions(): Boolean? = readStyle { it.placementTransitions() }
-
-  internal fun setPlacementTransitions(enabled: Boolean) {
-    requirePlacementTransitionsWritable()
-    mutateStyle("The placement transition setting") { it.setPlacementTransitions(enabled) }
   }
 
   internal suspend fun lightProperty(name: String): JsonElement? = readStyle {

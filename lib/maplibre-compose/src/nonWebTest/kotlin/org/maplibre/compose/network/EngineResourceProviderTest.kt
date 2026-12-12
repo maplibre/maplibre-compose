@@ -32,10 +32,7 @@ class EngineResourceProviderTest {
   }
 
   @Test
-  fun an_alias_scheme_is_only_maplibre_s_once_it_has_been_resolved() {
-    // maplibre-native-ffi #467 split the provider's URL in two: `maplibre://maps/style` arrives as
-    // the requested URL and the demotiles URL as the resolved one, and ownership is decided on the
-    // resolved URL.
+  fun custom_schemes_are_ours_and_https_urls_are_maplibre_s() {
     assertFalse(isMapLibresToFetch("maplibre://maps/style"))
     assertTrue(isMapLibresToFetch("https://demotiles.maplibre.org/style.json"))
   }
@@ -87,7 +84,9 @@ class EngineResourceProviderTest {
     val config =
       MapResourceConfig(
         interceptor =
-          MapRequestInterceptor(rewriteUrl = { "https://tiles.example.com/style.json" }),
+          MapRequestInterceptor {
+            MapRequestTransform(url = "https://tiles.example.com/style.json")
+          },
       )
     assertEquals(
       ResourceRoute.Fetch,
@@ -108,7 +107,7 @@ class EngineResourceProviderTest {
       )
     val config =
       MapResourceConfig(
-        interceptor = MapRequestInterceptor(rewriteUrl = { "app://style.json" }),
+        interceptor = MapRequestInterceptor { MapRequestTransform(url = "app://style.json") },
         provider = provider,
       )
 
@@ -123,7 +122,7 @@ class EngineResourceProviderTest {
     val provider = MapResourceProvider("app") { ByteArray(0) }
     val config =
       MapResourceConfig(
-        interceptor = MapRequestInterceptor(rewriteUrl = { "app://style.json" }),
+        interceptor = MapRequestInterceptor { MapRequestTransform(url = "app://style.json") },
         provider = provider,
       )
 
@@ -137,7 +136,8 @@ class EngineResourceProviderTest {
   fun the_packaged_reader_receives_the_rewritten_url() {
     val config =
       MapResourceConfig(
-        interceptor = MapRequestInterceptor(rewriteUrl = { "file:/styles/rewritten.json" }),
+        interceptor =
+          MapRequestInterceptor { MapRequestTransform(url = "file:/styles/rewritten.json") },
       )
     assertEquals(
       ResourceRoute.Read("file:/styles/rewritten.json"),
@@ -148,7 +148,6 @@ class EngineResourceProviderTest {
   private fun request(url: String): ResourceRequestInfo =
     ResourceRequestInfo(
       requestedUrl = url,
-      resolvedUrl = url,
       kind = ResourceKind.STYLE,
       loadingMethod = ResourceLoadingMethod.ALL,
       priority = ResourcePriority.REGULAR,

@@ -46,7 +46,6 @@ internal inline fun runCameraCommand(
 internal class CameraInputAuthority(private val owner: MapState) {
   private var commandRevision = 0L
   private var cameraGeneration = 0L
-  private var inputGeneration = 0L
   private var active: Token? = null
   private val programmaticJobs = mutableSetOf<Job>()
   private var options = GestureOptions.Standard
@@ -58,7 +57,6 @@ internal class CameraInputAuthority(private val owner: MapState) {
     val changed = options != value
     options = value
     if (changed) {
-      inputGeneration++
       revokeActive()?.cancelWork()
     }
   }
@@ -68,9 +66,6 @@ internal class CameraInputAuthority(private val owner: MapState) {
     owner.lifecycle.requireMain()
     callbacks = value
   }
-
-  val generation: Long
-    get() = inputGeneration
 
   /** The gesture options of the presentation. */
   val gestureOptions: GestureOptions
@@ -90,10 +85,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
       callbacks.onStart[component]?.invoke()
   }
 
-  fun acquire(
-    session: MapSession,
-    expectedInputGeneration: Long? = null,
-  ): CameraInputToken {
+  fun acquire(session: MapSession): CameraInputToken {
     owner.lifecycle.requireMain()
     val attachment = owner.currentMapAttachment
     val target = attachment?.session
@@ -102,23 +94,18 @@ internal class CameraInputAuthority(private val owner: MapState) {
         owner.attachmentAuthority.isCurrent(attachment) &&
         attachment.viewport != null &&
         target?.isGestureReady == true &&
-        session === attachment.session &&
-        (expectedInputGeneration == null || expectedInputGeneration == inputGeneration)
+        session === attachment.session
     val token = Token(attachment, target, ready)
     if (!ready) return token
     val previous = revokeActive()
     val previousJobs = programmaticJobs.toList()
     programmaticJobs.clear()
     cameraGeneration++
-    inputGeneration++
     active = token
     previousJobs.forEach { it.cancel(CancellationException("A newer input owns the camera")) }
     previous?.cancelWork()
     return token
   }
-
-  /** Even input with no camera response invalidates an older click's camera fallthrough. */
-  fun observeInput(): Long = ++inputGeneration
 
   fun beginProgrammatic(
     job: Job? = null,
@@ -136,7 +123,6 @@ internal class CameraInputAuthority(private val owner: MapState) {
       cameraGeneration++
     }
     job?.let(programmaticJobs::add)
-    inputGeneration++
     val generation = cameraGeneration
     previousJobs.forEach { it.cancel(CancellationException("A newer command owns the camera")) }
     job?.invokeOnCompletion {
@@ -154,7 +140,6 @@ internal class CameraInputAuthority(private val owner: MapState) {
   /** Revokes input when its presentation ends. */
   fun detach(attachment: MapAttachment) {
     owner.lifecycle.requireMain()
-    inputGeneration++
     val token = active?.takeIf { it.attachment === attachment }
     token?.revoke()
     cameraGeneration++

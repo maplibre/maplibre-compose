@@ -3,6 +3,7 @@ package org.maplibre.compose.network
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.logging.MapLogLevel
@@ -10,33 +11,29 @@ import org.maplibre.compose.logging.MapLogRecord
 import org.maplibre.compose.logging.MapLogger
 import org.maplibre.compose.logging.MapLogging
 import org.maplibre.compose.network.internal.acceptsOrDeclines
-import org.maplibre.compose.network.internal.headersOrNone
+import org.maplibre.compose.network.internal.interceptOrNull
 import org.maplibre.compose.network.internal.rewrittenUrl
 
 class MapRequestInterceptorTest {
 
   @Test
   fun a_blank_rewrite_keeps_the_incoming_url() {
-    val interceptor = MapRequestInterceptor(rewriteUrl = { "   " })
+    val interceptor = MapRequestInterceptor { MapRequestTransform(url = "   ") }
     assertEquals(Request.url, interceptor.rewrittenUrl(Request))
   }
 
   @Test
-  fun a_null_interceptor_keeps_the_url_and_adds_no_headers() {
+  fun a_null_interceptor_keeps_the_url_and_returns_no_transform() {
     val interceptor: MapRequestInterceptor? = null
     assertEquals(Request.url, interceptor.rewrittenUrl(Request))
-    assertEquals(emptyMap(), interceptor.headersOrNone(Request))
+    assertNull(interceptor.interceptOrNull(Request))
   }
 
   @Test
   fun an_interceptor_exception_keeps_the_original_request() {
-    val interceptor =
-      MapRequestInterceptor(
-        rewriteUrl = { error("token store exploded") },
-        headers = { error("token store exploded") },
-      )
+    val interceptor = MapRequestInterceptor { error("token store exploded") }
     assertEquals(Request.url, interceptor.rewrittenUrl(Request))
-    assertEquals(emptyMap(), interceptor.headersOrNone(Request))
+    assertNull(interceptor.interceptOrNull(Request))
   }
 
   @Test
@@ -45,7 +42,7 @@ class MapRequestInterceptorTest {
     val previous = MapLogging.logger
     MapLogging.logger = MapLogger { records += it }
     try {
-      val interceptor = MapRequestInterceptor(rewriteUrl = { error("token store exploded") })
+      val interceptor = MapRequestInterceptor { error("token store exploded") }
       assertEquals(Request.url, interceptor.rewrittenUrl(Request))
     } finally {
       MapLogging.logger = previous
@@ -55,7 +52,7 @@ class MapRequestInterceptorTest {
     assertEquals("token store exploded", record.throwable?.message)
     // The rest of the URL can hold a token, so the message shows only the scheme and host.
     assertEquals(
-      "The request interceptor failed to rewrite the URL of https://tiles.example.com/…",
+      "The request interceptor failed to transform https://tiles.example.com/…",
       record.message,
     )
   }
@@ -85,11 +82,20 @@ class MapRequestInterceptorTest {
     assertTrue("https://tiles.example.com/…" in request.toString(), request.toString())
     assertFalse("secret" in request.toString(), request.toString())
     assertFalse("1/2/3" in request.toString(), request.toString())
+
+    val transform =
+      MapRequestTransform(
+        url = "https://tiles.example.com/1/2/3.pbf?key=secret",
+        headers = mapOf("Authorization" to "Bearer top-secret"),
+      )
+    assertTrue("https://tiles.example.com/…" in transform.toString(), transform.toString())
+    assertTrue("Authorization" in transform.toString(), transform.toString())
+    assertFalse("secret" in transform.toString(), transform.toString())
   }
 
   @Test
   fun a_fatal_interceptor_error_propagates() {
-    val interceptor = MapRequestInterceptor(rewriteUrl = { throw FatalTestError() })
+    val interceptor = MapRequestInterceptor { throw FatalTestError() }
     try {
       interceptor.rewrittenUrl(Request)
       error("expected FatalTestError")

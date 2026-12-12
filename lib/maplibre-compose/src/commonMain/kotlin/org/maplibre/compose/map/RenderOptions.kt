@@ -13,12 +13,16 @@ import org.maplibre.compose.camera.CameraProjection
  *   bar, even when the map's window is on another display.
  * @property tileLod How the map chooses tile zoom when the camera is pitched.
  * @property cameraProjection The camera projection MapLibre renders with.
+ * @property placementTransitions Whether symbol placement changes cross-fade. Disabling this
+ *   applies placement changes on the next rendered frame, which suits features that move at pointer
+ *   frequency.
  */
 @Immutable
 public expect class RenderOptions {
   public val maximumFps: Int?
   public val tileLod: TileLodOptions
   public val cameraProjection: CameraProjection
+  public val placementTransitions: Boolean
 
   /** Edits [from]; omitted settings inherit. */
   public constructor(from: RenderOptions = Standard, block: Builder.() -> Unit)
@@ -35,6 +39,7 @@ public expect class RenderOptions {
     public var maximumFps: Int?
     public var tileLod: TileLodOptions
     public var cameraProjection: CameraProjection
+    public var placementTransitions: Boolean
   }
 
   public companion object {

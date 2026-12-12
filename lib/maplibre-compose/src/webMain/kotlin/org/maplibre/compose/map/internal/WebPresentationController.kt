@@ -5,23 +5,21 @@ import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.extent
 import org.maplibre.nativeffi.FrameDemand
 import org.maplibre.nativeffi.FrameDemandFlag
+import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.GpuSyncKindFlag
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MaplibreException
-import org.maplibre.nativeffi.OpenGlContextDescriptor
+import org.maplibre.nativeffi.RenderAttachOptions
+import org.maplibre.nativeffi.RenderCapabilityFlag
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderFrameResult
-import org.maplibre.nativeffi.RenderSessionAttachOptions
-import org.maplibre.nativeffi.RenderSessionCapabilityFlag
-import org.maplibre.nativeffi.RenderSessionHandle
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.Wake
 import org.maplibre.nativeffi.WebCanvasTarget
-import org.maplibre.nativeffi.WebGlBorrowedTexture
 import org.maplibre.nativeffi.WebGlBorrowedTexturesTarget
 import org.maplibre.nativeffi.WebGlContextDescriptor
 import org.maplibre.nativeffi.WebObject
@@ -66,16 +64,18 @@ internal class WebPresentationController(
 
   private inner class WebAttachment(val host: MapHostSession) {
     var phase: Phase = Phase.Detached
-    var session: RenderSessionHandle? = null
+    var map: MapHandle? = null
+    /** Monotonic per target attachment so stale completions cannot mutate a later reattach. */
+    var attachToken: Long = 0L
     var acquiresFrames: Boolean = false
     var ready: Boolean = false
     var target: MapRenderTarget? = null
-    var targetGeneration: ULong? = null
-    /** The wrapped WebGL context that [session] renders on. It outlives the session. */
+    /** The wrapped WebGL context that [map] renders on. It outlives the target attachment. */
     var device: GpuDeviceHandle? = null
     var deviceKey: Any? = null
     var demandPending: Boolean = false
     var redrawRequested: Boolean = false
+    var forceRedraw: Boolean = false
     var releaseRequested: Boolean = false
     var serviceQueued: Boolean = false
     var servicing: Boolean = false
@@ -84,12 +84,12 @@ internal class WebPresentationController(
     var pendingClose: CompletableDeferred<Unit>? = null
     val released: CompletableDeferred<Unit> = CompletableDeferred()
 
-    fun attachOptions(): RenderSessionAttachOptions =
-      RenderSessionAttachOptions(
+    fun attachOptions(): RenderAttachOptions =
+      RenderAttachOptions(
         driver = RenderDriverKind.CALLER_GRAPHICS_THREAD,
         producerSyncKinds = GpuSyncKindFlag.QUEUE_ORDER or GpuSyncKindFlag.CPU_COMPLETE,
         frameWake = Wake { if (!releaseRequested && !rendering) host.requestFrame() },
-        // Demanding at once, rather than in the next frame pass, lets the session prepare the frame
+        // Demanding at once, rather than in the next frame pass, lets the map prepare the frame
         // in its own tasks before that pass, so the pass can draw it. A paused host gets no demand.
         redrawWake =
           Wake {
@@ -101,7 +101,7 @@ internal class WebPresentationController(
               host.requestFrame()
             }
           },
-        // A ready Compose session's work runs in the next frame pass, inside Compose's GL period.
+        // A ready Compose map's work runs in the next frame pass, inside Compose's GL period.
         driverWorkWake =
           Wake {
             if (phase == Phase.Ready && !releaseRequested && target is WebGlBorrowedRenderTarget) {
@@ -113,7 +113,7 @@ internal class WebPresentationController(
       )
 
     fun scheduleService() {
-      if (serviceQueued || session == null) return
+      if (serviceQueued || map == null) return
       serviceQueued = true
       val queued = host.enqueueRenderer {
         serviceQueued = false
@@ -123,18 +123,18 @@ internal class WebPresentationController(
     }
 
     /**
-     * Runs the session's queued driver work. Outside Compose's `WebGLRenderTarget.render`,
+     * Runs the map's queued driver work. Outside Compose's `WebGLRenderTarget.render`,
      * [notifyHostGlState] tells Skiko that its cached GL state is stale.
      */
     fun serviceNow(notifyHostGlState: Boolean) {
-      val current = session ?: return
+      val current = map ?: return
       if (servicing) return
       servicing = true
       try {
         current.serviceDriverWork()
       } catch (error: MaplibreException) {
         if (error.status != Status.INVALID_STATE && error.status != Status.BUSY) {
-          MapLog.d(error) { "Browser render session driver service failed" }
+          MapLog.d(error) { "Browser render target driver service failed" }
         }
       } finally {
         servicing = false
@@ -142,9 +142,11 @@ internal class WebPresentationController(
       }
     }
 
-    /** Releases [session], then calls [onClosed]. A close already in progress takes [onClosed]. */
+    /**
+     * Detaches [map]'s target, then calls [onClosed]. A close already in progress takes [onClosed].
+     */
     fun startCloseSession(onClosed: (() -> Unit)? = null) {
-      val closing = session
+      val closing = map
       if (closing == null) {
         phase = Phase.Detached
         onClosed?.invoke()
@@ -158,35 +160,37 @@ internal class WebPresentationController(
       ready = false
       demandPending = false
       redrawRequested = false
+      forceRedraw = false
       val done = CompletableDeferred<Unit>()
       pendingClose = done
       if (onClosed != null) done.invokeOnCompletion { onClosed() }
 
+      val closingToken = attachToken
       val completion =
         try {
-          closing.release()
+          closing.detachTarget()
         } catch (error: Throwable) {
-          MapLog.w(error) { "Could not release browser render session; abandoning" }
-          val _ = runCatching { closing.abandon() }
-          finishCloseSession(closing, done)
+          MapLog.w(error) { "Could not detach browser render target; abandoning" }
+          val _ = runCatching { closing.abandonTarget(keepGraphics = false) }
+          finishCloseSession(closingToken, done)
           return
         }
       completion.asDeferred().invokeOnCompletion { error ->
         if (error != null) {
-          MapLog.w(error) { "Browser render session release failed" }
+          MapLog.w(error) { "Browser render target detach failed" }
         }
-        finishCloseSession(closing, done)
+        finishCloseSession(closingToken, done)
       }
       serviceNow(notifyHostGlState = true)
       if (!done.isCompleted) scheduleService()
     }
 
-    private fun finishCloseSession(closing: RenderSessionHandle, done: CompletableDeferred<Unit>) {
-      if (session === closing) {
-        session = null
+    private fun finishCloseSession(closingToken: Long, done: CompletableDeferred<Unit>) {
+      if (attachToken == closingToken) {
+        attachToken++
+        map = null
         acquiresFrames = false
         target = null
-        targetGeneration = null
         ready = false
         demandPending = false
         redrawRequested = false
@@ -236,9 +240,10 @@ internal class WebPresentationController(
   /** Browser hosts keep their target until they lose their surface, so none calls this. */
   override fun releaseTarget(session: MapHostSession) = Unit
 
-  override fun requestRender() {
+  override fun requestRender(force: Boolean) {
     val current = attachment ?: return
     current.redrawRequested = true
+    if (force) current.forceRedraw = true
     if (
       !current.rendering &&
         current.phase == Phase.Ready &&
@@ -250,11 +255,11 @@ internal class WebPresentationController(
     current.host.requestFrame()
   }
 
-  override fun readySession(): RenderSessionHandle? {
-    val current = attachment ?: return null
-    if (isClosing() || current.releaseRequested || !current.ready) return null
-    return current.session
-  }
+  override val isReady: Boolean
+    get() {
+      val current = attachment ?: return false
+      return !isClosing() && !current.releaseRequested && current.ready && current.map != null
+    }
 
   override suspend fun resume() {
     val current = attachment ?: return
@@ -308,10 +313,10 @@ internal class WebPresentationController(
       Phase.Ready -> Unit
     }
 
-    val session = current.session ?: return FrameResult.AwaitUpdate
+    val attachedMap = current.map ?: return FrameResult.AwaitUpdate
     val attached = checkNotNull(current.target)
     if (!matchesTarget(attached, renderTarget)) {
-      retargetOrReattach(current, session, attached, renderTarget)
+      retargetOrReattach(current, attachedMap, attached, renderTarget)
       return FrameResult.AwaitUpdate
     }
 
@@ -321,13 +326,13 @@ internal class WebPresentationController(
       queueDemand(current)
       current.serviceNow(notifyHostGlState = false)
 
-      val completed = drainCompletedFrame(session) { current.demandPending = false }
+      val completed = drainCompletedFrame(attachedMap) { current.demandPending = false }
 
       val outcome =
         if (completed == null) {
           FrameResult.AwaitUpdate
         } else {
-          presentResult(current, map, session, frame, completed, captureProjection)
+          presentResult(current, attachedMap, frame, completed, captureProjection)
         }
 
       if (current.redrawRequested && !current.demandPending) {
@@ -348,12 +353,13 @@ internal class WebPresentationController(
     target: MapRenderTarget,
   ) {
     val options = current.attachOptions()
-    val started =
+    val attachCompletion =
       try {
+        map.discarding.resize(target.extent.toLogicalExtent())
         when (target) {
           is WebGlBorrowedRenderTarget -> {
             val device = ensureWebGlDevice(current, target)
-            target.withFfiTarget { map.attach(it, device, options) }
+            target.withFfiTarget { map.attachTarget(it, device, options) }
           }
           is WebCanvasRenderTarget -> {
             current.closeDevice()
@@ -365,28 +371,29 @@ internal class WebPresentationController(
                     canvas = canvas.handle,
                   ),
                 )
-              map.attach(ffiTarget, device = null, options = options)
+              map.attachTarget(ffiTarget, device = null, options = options)
             }
           }
           else -> error("Unsupported browser render target: $target")
         }
       } catch (error: MaplibreException) {
         throw RecoverableFrameException(
-          "Failed to attach browser MapLibre session (${error.status}): ${error.message}",
+          "Failed to attach browser MapLibre target (${error.status}): ${error.message}",
           error,
         )
       }
 
-    current.session = started
+    val token = ++current.attachToken
+    current.map = map
     current.target = target
     current.phase = Phase.Attaching
     current.acquiresFrames =
-      RenderSessionCapabilityFlag.FRAME_ACQUISITION in started.getCapabilities().flags
+      RenderCapabilityFlag.FRAME_ACQUISITION in map.getRenderCapabilities().flags
 
-    started.ready.asDeferred().invokeOnCompletion { error ->
-      if (current.session !== started) return@invokeOnCompletion
+    attachCompletion.asDeferred().invokeOnCompletion { error ->
+      if (current.attachToken != token) return@invokeOnCompletion
       if (error != null) {
-        MapLog.e(error) { "Browser MapLibre render session failed to attach" }
+        MapLog.e(error) { "Browser MapLibre render target failed to attach" }
         current.startCloseSession()
         return@invokeOnCompletion
       }
@@ -396,7 +403,6 @@ internal class WebPresentationController(
       }
       current.phase = Phase.Ready
       current.ready = true
-      current.targetGeneration = started.getSnapshot().generation
       current.redrawRequested = true
       attachCount++
       onAttached()
@@ -417,7 +423,7 @@ internal class WebPresentationController(
     current.closeDevice()
     val created =
       WebObject.of(target.gl).use { gl ->
-        GpuDeviceHandle.wrapOpenGl(OpenGlContextDescriptor.WebGl(WebGlContextDescriptor(gl.handle)))
+        GpuDeviceHandle.wrap(GpuDeviceDescriptor.WebGl(WebGlContextDescriptor(gl.handle)))
       }
     current.device = created
     current.deviceKey = target.deviceKey
@@ -437,11 +443,12 @@ internal class WebPresentationController(
 
   private fun retargetOrReattach(
     current: WebAttachment,
-    session: RenderSessionHandle,
+    map: MapHandle,
     attached: MapRenderTarget,
     next: MapRenderTarget,
   ) {
-    // A renderer compiles its shaders for one pixel ratio, so a new scale factor needs a new one.
+    // Borrowed rings do not carry a scale factor in setTarget, so a scale-factor change on a
+    // borrowed ring reattaches the target (while keeping the map and its loaded tiles).
     val scaleChanged = attached.extent.scaleFactor != next.extent.scaleFactor
     val sameBorrowedDevice =
       attached is WebGlBorrowedRenderTarget &&
@@ -453,16 +460,16 @@ internal class WebPresentationController(
         attached.generation == next.generation
 
     when {
-      sameCanvas && !scaleChanged -> {
-        // The session resizes its own canvas.
+      sameCanvas -> {
+        // The map resizes its canvas and updates its scale factor in place.
         current.target = next
-        current.targetGeneration = null
-        session.discarding.resize(next.extent.toLogicalExtent())
+        map.discarding.resize(next.extent.toLogicalExtent())
         resizeCount++
         onAttached()
         current.redrawRequested = false
+        current.forceRedraw = false
         current.demandPending = true
-        demandFrame(session, FrameDemand(flags = FrameDemandFlag.FORCE)) {
+        demandFrame(map, FrameDemand(flags = FrameDemandFlag.FORCE)) {
           current.demandPending = false
         }
         current.serviceNow(notifyHostGlState = false)
@@ -472,9 +479,10 @@ internal class WebPresentationController(
         current.phase = Phase.Retargeting
         current.ready = false
         current.demandPending = false
-        val completion = next.withFfiTarget { session.setTarget(it) }
+        val token = current.attachToken
+        val completion = next.withFfiTarget { map.setTarget(it) }
         completion.asDeferred().invokeOnCompletion { error ->
-          if (current.session !== session) return@invokeOnCompletion
+          if (current.attachToken != token) return@invokeOnCompletion
           if (error != null) {
             MapLog.w(error) { "Browser render target replacement failed; reattaching" }
             current.startCloseSession { if (!current.releaseRequested) current.host.requestFrame() }
@@ -487,7 +495,6 @@ internal class WebPresentationController(
           current.target = next
           current.phase = Phase.Ready
           current.ready = true
-          current.targetGeneration = session.getSnapshot().generation
           current.redrawRequested = true
           retargetCount++
           onAttached()
@@ -498,7 +505,7 @@ internal class WebPresentationController(
         if (current.phase == Phase.Retargeting) current.scheduleService()
       }
       else -> {
-        // A map permits one render session; release it before attaching the replacement target.
+        // A map permits one target; detach it before attaching the replacement target.
         current.startCloseSession {
           if (!current.releaseRequested) current.host.requestFrame()
         }
@@ -509,12 +516,11 @@ internal class WebPresentationController(
   private fun presentResult(
     current: WebAttachment,
     map: MapHandle,
-    session: RenderSessionHandle,
     frame: MapFrame,
     result: RenderFrameResult,
     captureProjection: Boolean,
   ): FrameResult {
-    when (checkFrameResult(session, result, current.targetGeneration)) {
+    when (checkFrameResult(map, result)) {
       FrameCheck.Present -> Unit
       FrameCheck.Retry -> return retry(current)
       FrameCheck.AwaitUpdate -> return FrameResult.AwaitUpdate
@@ -523,7 +529,7 @@ internal class WebPresentationController(
     var presentedView = result.view
     try {
       if (current.acquiresFrames) {
-        val acquired = session.acquireFrame() ?: return retry(current)
+        val acquired = map.acquireFrame() ?: return retry(current)
         try {
           presentedView = acquired.getResult().view
         } finally {
@@ -546,13 +552,16 @@ internal class WebPresentationController(
     return FrameResult.AwaitUpdate
   }
 
-  /** Demands a frame once the session has asked for a redraw, one demand at a time. */
+  /** Demands a frame once the map has asked for a redraw, one demand at a time. */
   private fun queueDemand(current: WebAttachment) {
-    val session = current.session ?: return
+    val map = current.map ?: return
     if (current.demandPending || !current.redrawRequested) return
+    val demand =
+      if (current.forceRedraw) FrameDemand(flags = FrameDemandFlag.FORCE) else FrameDemand()
     current.redrawRequested = false
+    current.forceRedraw = false
     current.demandPending = true
-    demandFrame(session) { current.demandPending = false }
+    demandFrame(map, demand) { current.demandPending = false }
   }
 
   private inline fun <T> WebGlBorrowedRenderTarget.withFfiTarget(block: (RenderTarget) -> T): T =
@@ -563,7 +572,7 @@ internal class WebPresentationController(
             logicalSize = extent.toLogicalSize(),
             physicalWidth = extent.physicalWidth.toUInt(),
             physicalHeight = extent.physicalHeight.toUInt(),
-            textures = listOf(WebGlBorrowedTexture(texture.handle)),
+            textures = listOf(texture.handle),
           ),
         ),
       )

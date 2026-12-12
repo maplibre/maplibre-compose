@@ -34,15 +34,19 @@ import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.HapticNotchTrigger
 import org.maplibre.compose.interaction.PointerButton
+import org.maplibre.compose.interaction.UnspecifiedHapticNotchTrigger
 import org.maplibre.compose.map.internal.toScreenPoint
 import org.maplibre.nativeffi.GestureAxis
+import org.maplibre.nativeffi.GestureConfirmTap
 import org.maplibre.nativeffi.GestureDelta
 import org.maplibre.nativeffi.GestureDeltaEnd
 import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureMode
+import org.maplibre.nativeffi.GestureNotchSource
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GesturePointerFlag
@@ -133,7 +137,7 @@ internal class EngineGestureInput(
 
   private fun answer(result: GestureResult) {
     if (result.boxZoomActive) {
-      boxZoom.start(result.boxZoom.min.toDp(), result.boxZoom.max.toDp())
+      boxZoom.update(result.boxZoom.min.toDp(), result.boxZoom.max.toDp())
     } else {
       boxZoom.clear()
     }
@@ -148,8 +152,13 @@ internal class EngineGestureInput(
     for (event in events) {
       when (event) {
         is GestureEvent.Tap ->
-          downs[event.value.id]?.let {
-            unconfirmedTaps[event.value.id] = it.at(event.value.position)
+          downs[event.value.id]?.let { down ->
+            val sample = down.at(event.value.position)
+            unconfirmedTaps[event.value.id] = sample
+            // Secondary clicks never pair into a double tap; confirm them immediately.
+            if (PointerButton.Secondary in sample.buttons) {
+              handle(GestureInput.ConfirmTap(GestureConfirmTap(event.value.id)), time())
+            }
           }
         is GestureEvent.SingleTap ->
           unconfirmedTaps.remove(event.value.id)?.let {
@@ -175,7 +184,16 @@ internal class EngineGestureInput(
               GestureAxis.PITCH -> gestureOptions.pitch.haptics
               else -> emptyList()
             }
-          notches.getOrNull(event.value.kind.toInt())?.let { onHaptic(it.type) }
+          notches
+            .getOrNull(event.value.kind.toInt())
+            ?.takeIf { notch ->
+              when (notch.trigger) {
+                HapticNotchTrigger.Active -> event.value.source == GestureNotchSource.ACTIVE
+                HapticNotchTrigger.ActiveAndMomentum -> true
+                UnspecifiedHapticNotchTrigger -> false
+              }
+            }
+            ?.let { onHaptic(it.type) }
         }
         else -> Unit
       }
@@ -196,7 +214,6 @@ internal class EngineGestureInput(
   /** Sends a delta that isn't a pointer's, as one complete input. */
   private fun delta(delta: GestureDelta, timeMs: Double = time()): Boolean {
     if (!target.isGestureReady) return false
-    target.observeInput()
     val held = token
     val owner = held?.takeIf { it.acceptsCommands } ?: target.acquireGesture()
     if (!owner.acceptsCommands) return false
@@ -313,7 +330,6 @@ internal class EngineGestureInput(
 
   private fun onDown(event: PointerEvent, change: PointerInputChange, density: Density) {
     if (!target.isGestureReady) return
-    target.observeInput()
     // A press takes the camera from programmatic movement.
     val token = token ?: target.acquireGesture().also { token = it }
     if (!token.acceptsCommands) return
@@ -453,10 +469,7 @@ internal class EngineGestureInput(
 
   private var pinchToken: CameraInputToken? = null
 
-  private fun pinch(input: GestureInput): Boolean {
-    target.observeInput()
-    return handle(input, time())?.handled == true
-  }
+  private fun pinch(input: GestureInput): Boolean = handle(input, time())?.handled == true
 
   /** Ends a platform pinch that something else took, without a glide. */
   private fun cancelPinch() {

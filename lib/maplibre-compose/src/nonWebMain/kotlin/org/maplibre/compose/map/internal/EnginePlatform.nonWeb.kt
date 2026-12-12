@@ -31,6 +31,7 @@ internal actual suspend fun createEngineRuntimeHandle(
       .onFailure { MapLog.w(it) { "Could not create the MapLibre cache directory" } }
   }
   EngineLogBridge.ensureInstalled()
+  MapConnectivity.syncToEngine()
   if (normalizedFile == null)
     return RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent))
   return try {
@@ -44,8 +45,6 @@ internal actual suspend fun createEngineRuntimeHandle(
     RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent))
   }
 }
-
-internal actual fun acquireNetworkMonitor(): AutoCloseable = MapConnectivity.acquireMonitor()
 
 internal actual fun createEngineOfflineStorage(
   runtime: EngineRuntime,

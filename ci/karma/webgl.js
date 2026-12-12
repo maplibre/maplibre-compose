@@ -1,3 +1,6 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
 config.set({
   client: { mocha: { timeout: 60000 } },
 });
@@ -16,11 +19,7 @@ config.customLaunchers.ChromeHeadlessNoSandbox.flags.push(
   "--enable-unsafe-swiftshader",
 );
 
-if (
-  require("node:fs").existsSync(
-    require("node:path").join(config.basePath, "kotlin/composeResources"),
-  )
-) {
+if (fs.existsSync(path.join(config.basePath, "kotlin/composeResources"))) {
   config.proxies["/composeResources/"] = "/base/kotlin/composeResources/";
   config.files.push({
     pattern: "kotlin/composeResources/**/*",
@@ -28,4 +27,54 @@ if (
     served: true,
     watched: false,
   });
+}
+
+// karma-webpack forces splitChunks (chunks: "all") into commons.js and discards custom
+// optimization settings, breaking webpack's bundling of the runtime's tile_worker.js Web Worker.
+// Serve @maplibre/native-ffi-runtime directly from Karma so its worker and shaper load from
+// relative URLs without going through karma-webpack.
+let ffiRuntimeDir = null;
+try {
+  ffiRuntimeDir = path.dirname(
+    require.resolve("@maplibre/native-ffi-runtime/package.json", {
+      paths: [config.basePath],
+    }),
+  );
+} catch {
+  // Modules without @maplibre/native-ffi-runtime (such as :lib:location) do not need this shim.
+}
+if (ffiRuntimeDir) {
+  config.files.push({
+    pattern: `${ffiRuntimeDir}/**/*`,
+    included: false,
+    served: true,
+    watched: false,
+  });
+  config.mime = Object.assign({}, config.mime, {
+    "application/wasm": ["wasm"],
+  });
+  const shimPath = path.join(config.basePath, "kotlin/karma-ffi-runtime.mjs");
+  const normalizedDir = ffiRuntimeDir.replaceAll("\\", "/");
+  const indexUrl = `/absolute${normalizedDir.startsWith("/") ? "" : "/"}${normalizedDir}/index.js`;
+  const runtimePath = path
+    .join(ffiRuntimeDir, "runtime.mjs")
+    .replaceAll("\\", "/");
+  fs.writeFileSync(
+    shimPath,
+    `import { instantiateFrom } from ${JSON.stringify(runtimePath)};\n` +
+      `export default async function instantiate(options) {\n` +
+      `  const bindings = await import(/* webpackIgnore: true */ ${JSON.stringify(indexUrl)});\n` +
+      `  return instantiateFrom(bindings, options);\n` +
+      `}\n`,
+  );
+  config.webpack = {
+    ...config.webpack,
+    resolve: {
+      ...config.webpack?.resolve,
+      alias: {
+        ...config.webpack?.resolve?.alias,
+        "@maplibre/native-ffi-runtime$": shimPath,
+      },
+    },
+  };
 }

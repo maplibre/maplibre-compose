@@ -12,7 +12,7 @@ import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.network.MapRequestInterceptor
-import org.maplibre.compose.network.MapRequestRules
+import org.maplibre.compose.network.MapRequestTransform
 import org.maplibre.compose.network.MapResourceKind
 import org.maplibre.compose.network.MapResourceLoad
 import org.maplibre.compose.network.MapResourceProvider
@@ -20,29 +20,30 @@ import org.maplibre.compose.style.BaseStyle
 
 fun authHeaders(token: StateFlow<String?>): MapRequestInterceptor {
   // #region headers
-  val interceptor =
-    MapRequestInterceptor(
-      headers = { request ->
-        val currentToken = token.value
-        if (request.url.startsWith("https://tiles.example.com/") && currentToken != null) {
-          mapOf("Authorization" to "Bearer $currentToken")
-        } else {
-          emptyMap()
-        }
-      },
-    )
+  val interceptor = MapRequestInterceptor { request ->
+    val currentToken = token.value
+    if (request.url.startsWith("https://tiles.example.com/") && currentToken != null) {
+      MapRequestTransform(headers = mapOf("Authorization" to "Bearer $currentToken"))
+    } else {
+      null
+    }
+  }
   // #endregion headers
   return interceptor
 }
 
-fun fixedRules(apiKey: String, token: String): MapRequestInterceptor {
-  // #region rules
-  val rules = MapRequestRules {
-    addQueryParameters("https://tiles.example.com/**", mapOf("key" to apiKey))
-    addHeaders("https://tiles.example.com/**", mapOf("Authorization" to "Bearer $token"))
+fun rewriteUrls(apiKey: String): MapRequestInterceptor {
+  // #region rewrite
+  val interceptor = MapRequestInterceptor { request ->
+    if (request.url.startsWith("https://tiles.example.com/")) {
+      val separator = if ('?' in request.url) '&' else '?'
+      MapRequestTransform(url = "${request.url}${separator}key=$apiKey")
+    } else {
+      null
+    }
   }
-  // #endregion rules
-  return rules
+  // #endregion rewrite
+  return interceptor
 }
 
 fun bundledTiles(): MapResourceProvider {

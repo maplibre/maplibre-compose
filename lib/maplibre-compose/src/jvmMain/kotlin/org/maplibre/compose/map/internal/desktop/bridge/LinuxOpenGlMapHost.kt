@@ -3,6 +3,10 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import java.lang.foreign.FunctionDescriptor
+import java.lang.foreign.Linker
+import java.lang.foreign.ValueLayout
+import org.jetbrains.skia.SurfaceOrigin
 import org.lwjgl.opengl.EXTMemoryObject.GL_DEVICE_UUID_EXT
 import org.lwjgl.opengl.EXTMemoryObject.GL_NUM_DEVICE_UUIDS_EXT
 import org.lwjgl.opengl.EXTMemoryObject.GL_UUID_SIZE_EXT
@@ -17,43 +21,164 @@ import org.lwjgl.system.linux.UNISTD
 import org.lwjgl.vulkan.KHRExternalMemoryFd.VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME
 import org.lwjgl.vulkan.KHRExternalMemoryFd.vkGetMemoryFdKHR
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_UNORM
-import org.lwjgl.vulkan.VK10.VK_IMAGE_LAYOUT_GENERAL
+import org.lwjgl.vulkan.VK10.VK_IMAGE_LAYOUT_UNDEFINED
 import org.lwjgl.vulkan.VK11.VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT
 import org.lwjgl.vulkan.VkMemoryGetFdInfoKHR
 import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.OpenGlPresentationHost
 import org.maplibre.compose.map.internal.ComposeRenderBackend
+import org.maplibre.compose.map.internal.ExportedRingDevice
+import org.maplibre.compose.map.internal.ExportedRingTarget
 import org.maplibre.compose.map.internal.MapDestination
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapFrameAcquisition
+import org.maplibre.compose.map.internal.MapHost
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderTarget
 import org.maplibre.compose.map.internal.OpenGlTextureTarget
 import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.TextureRingTarget
+import org.maplibre.nativeffi.AcquiredFrameTexture
+import org.maplibre.nativeffi.AcquiredFrameTextureKind
+import org.maplibre.nativeffi.GpuDeviceOptions
+import org.maplibre.nativeffi.GpuExportKindFlag
+import org.maplibre.nativeffi.RenderBackend
 
 private const val VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR = 1000074002
 
-/** Shares Linux external memory between a Vulkan or EGL map producer and Compose OpenGL. */
-internal class LinuxOpenGlMapHost(
-  presentationHost: OpenGlPresentationHost,
-  producer: MapRenderBackend = MapRenderBackend.Vulkan,
-) :
-  SharedTextureMapHost<DesktopOpenGlGpuContext, LinuxOpenGlMapHost.LinuxSharedRing>(
+/**
+ * Shares Linux external memory between a Vulkan or EGL map producer and Compose OpenGL.
+ *
+ * Vulkan uses FFI's [ExportedRingTarget] with `OPAQUE_FD` (no host-side Vulkan device or image
+ * allocation). OpenGL (EGL) keeps a borrowed-texture path because FFI's Linux GL exported rings use
+ * dmabufs, which Compose's GLX context cannot import.
+ */
+internal class LinuxOpenGlMapHost private constructor(private val delegate: MapHost) :
+  MapHost by delegate {
+  constructor(
+    presentationHost: OpenGlPresentationHost,
+    producer: MapRenderBackend = MapRenderBackend.Vulkan,
+  ) : this(
+    if (producer == MapRenderBackend.Vulkan) {
+      LinuxVulkanExportedMapHost(presentationHost)
+    } else {
+      LinuxOpenGlBorrowedMapHost(presentationHost)
+    },
+  )
+}
+
+/** Bridges MapLibre's Vulkan exported `OPAQUE_FD` ring into Compose's OpenGL context on Linux. */
+private class LinuxVulkanExportedMapHost(presentationHost: OpenGlPresentationHost) :
+  ExportedRingMapHost<DesktopOpenGlGpuContext, LinuxOpenGlImportedTexture>(
+    presentationHost = presentationHost,
+    backends = RenderBackendPair(MapRenderBackend.Vulkan, ComposeRenderBackend.OpenGl),
+    exportKinds = GpuExportKindFlag.OPAQUE_FD,
+    textureKind = AcquiredFrameTextureKind.OPAQUE_FD,
+    rendererThreadName = "maplibre-linux-map-renderer",
+  ) {
+  private val presenter = SkiaTexturePresenter(OpenGlTextureWrapper.Native, SurfaceOrigin.TOP_LEFT)
+  @Volatile private var acquireProducerWrites = false
+  private var resolvedDevice: ExportedRingDevice? = null
+
+  override fun resolveDevice(context: DesktopOpenGlGpuContext): ExportedRingDevice =
+    resolvedDevice
+      ?: ExportedRingDevice.Created(
+          GpuDeviceOptions(
+            backend = RenderBackend.VULKAN,
+            adapterUuid = currentOpenGlDeviceUuidBytes().firstOrNull() ?: byteArrayOf(),
+          ),
+        )
+        .also { resolvedDevice = it }
+
+  override fun frameNativeKey(texture: AcquiredFrameTexture): Long =
+    (texture as AcquiredFrameTexture.OpaqueFd).value.fd.toLong()
+
+  override fun importFrame(
+    context: DesktopOpenGlGpuContext,
+    texture: AcquiredFrameTexture,
+    extent: MapExtent,
+  ): LinuxOpenGlImportedTexture {
+    val frame = (texture as AcquiredFrameTexture.OpaqueFd).value
+    // The session owns frame.fd, while glImportMemoryFdEXT consumes the descriptor it receives.
+    val dup = dupFd(frame.fd)
+    return LinuxOpenGlImportedTexture.create(
+      fd = dup,
+      memorySize = frame.allocationSize.toLong(),
+      dedicated = frame.dedicated,
+      extent = extent,
+    )
+  }
+
+  override fun completeProducerAccess(frame: MapFrame) {
+    super.completeProducerAccess(frame)
+    acquireProducerWrites = true
+  }
+
+  override fun present(
+    scope: DrawScope,
+    context: DesktopOpenGlGpuContext,
+    texture: LinuxOpenGlImportedTexture,
+    destination: MapDestination,
+  ): Boolean {
+    if (acquireProducerWrites) {
+      // EXT_memory_object does not make producer completion visible to this context. glFinish
+      // acquires those writes.
+      glFinish()
+      acquireProducerWrites = false
+    }
+    return presenter.draw(
+      scope,
+      context.skiaContext,
+      texture.presentable,
+      destination,
+      frameCompletion,
+    )
+  }
+
+  override fun releaseSlot(texture: LinuxOpenGlImportedTexture) {
+    presenter.forget(texture.textureName.toLong())
+    texture.close()
+  }
+
+  override fun onContextReplaced(textures: List<LinuxOpenGlImportedTexture>) {
+    presenter.abandonAll()
+    acquireProducerWrites = false
+    resolvedDevice = null
+    textures.forEach(LinuxOpenGlImportedTexture::abandon)
+  }
+
+  override fun onCloseSlots(textures: List<LinuxOpenGlImportedTexture>) {
+    // At window close the Compose surface may already be gone; the driver reclaims the GL objects
+    // along with the context.
+    runCatching {
+      checkNotNull(
+        presentationHost.withContext {
+          textures.closeEach(::releaseSlot)
+          presenter.closeAll()
+        },
+      )
+    }
+      .onFailure {
+        presenter.abandonAll()
+        textures.forEach(LinuxOpenGlImportedTexture::abandon)
+      }
+  }
+}
+
+/** Borrowed-texture bridge for the Linux OpenGL (EGL) producer into Compose's GLX context. */
+private class LinuxOpenGlBorrowedMapHost(presentationHost: OpenGlPresentationHost) :
+  SharedTextureMapHost<DesktopOpenGlGpuContext, LinuxOpenGlBorrowedMapHost.LinuxSharedRing>(
     presentationHost,
-    RenderBackendPair(producer, ComposeRenderBackend.OpenGl),
+    RenderBackendPair(MapRenderBackend.OpenGl, ComposeRenderBackend.OpenGl),
     "maplibre-linux-map-renderer",
   ) {
-  private val presenter = SkiaTexturePresenter(OpenGlTextureWrapper.Native, producer.surfaceOrigin)
+  private val presenter =
+    SkiaTexturePresenter(OpenGlTextureWrapper.Native, MapRenderBackend.OpenGl.surfaceOrigin)
   private var vulkan: VulkanDevice? = null
   private var egl: DesktopEglContext? = null
 
   @Volatile private var acquireProducerWrites = false
-
-  // Importing into GL needs Compose's context current, so reallocation happens in acquireFrame.
-  // resize() can run on the renderer thread while the GPU thread waits for it and cannot provide
-  // that context.
 
   override fun acquireFrame(extent: MapExtent): MapFrameAcquisition =
     withPreparedContext {
@@ -81,38 +206,30 @@ internal class LinuxOpenGlMapHost(
     destination: MapDestination,
   ): Boolean {
     if (acquireProducerWrites) {
-      // EXT_memory_object does not make producer completion visible to this context. glFinish
-      // acquires those writes.
       glFinish()
       acquireProducerWrites = false
     }
     return presenter.draw(
       scope,
       context.skiaContext,
-      texture.slots[slot].imported.target(generation),
+      texture.slots[slot].imported.presentable,
       destination,
       frameCompletion,
     )
   }
 
-  /** Frees every view of [texture]'s allocations. Compose's GL context must be current. */
   override fun release(texture: LinuxSharedRing) {
     texture.close()
   }
 
-  /** Drops OpenGL names that cannot be used or deleted in the replacement context. */
   override fun contextReplaced() {
     presenter.abandonAll()
     acquireProducerWrites = false
-    // Keep the Vulkan allocation and device alive: MapLibre's render session still refers to both
-    // until the next producer frame retargets it.
     textures.retireCurrent()
     textures.all.forEach(LinuxSharedRing::abandonImported)
   }
 
   override fun closeTextures() {
-    // At window close the Compose surface may already be gone; the driver reclaims the GL objects
-    // along with the context.
     runCatching {
       checkNotNull(
         presentationHost.withContext {
@@ -144,16 +261,14 @@ internal class LinuxOpenGlMapHost(
     val context =
       vulkan ?: VulkanDevice.forOpenGlDevices(currentOpenGlDeviceUuids()).also { vulkan = it }
     val producerContext =
-      if (producer == MapRenderBackend.OpenGl) {
-        egl
-          ?: run {
-            val deviceUuid = vulkanDeviceUuid(context.physicalDevice)
-            rendererThread.run {
-              DesktopEglContext.create(requiredDeviceUuids = setOf(deviceUuid))
-            }
+      egl
+        ?: run {
+          val deviceUuid = vulkanDeviceUuid(context.physicalDevice)
+          rendererThread.run {
+            DesktopEglContext.create(requiredDeviceUuids = setOf(deviceUuid))
           }
-            .also { egl = it }
-      } else null
+        }
+          .also { egl = it }
     val slots = ArrayList<LinuxSharedTexture>(SharedTextureRingSize)
     try {
       repeat(SharedTextureRingSize) { slots += createSlot(extent, context, producerContext) }
@@ -166,27 +281,34 @@ internal class LinuxOpenGlMapHost(
     textures.replaceCurrent(LinuxSharedRing(extent, slots))
   }
 
-  /** Allocates one texture of a ring and imports it for Compose and an OpenGL producer. */
   private fun createSlot(
     extent: MapExtent,
     context: VulkanDevice,
-    producerContext: DesktopEglContext?,
+    producerContext: DesktopEglContext,
   ): LinuxSharedTexture {
     val newExported = context.createExportableImage(extent)
     var producerImport: LinuxOpenGlImportedTexture? = null
     try {
-      if (producerContext != null) {
-        producerImport = rendererThread.run {
-          producerContext.makeCurrent()
-          LinuxOpenGlImportedTexture.create(newExported.exportFd(), newExported.memorySize, extent)
-        }
+      producerImport = rendererThread.run {
+        producerContext.makeCurrent()
+        LinuxOpenGlImportedTexture.create(
+          fd = newExported.exportFd(),
+          memorySize = newExported.memorySize,
+          dedicated = true,
+          extent = extent,
+        )
       }
       val newImported =
-        LinuxOpenGlImportedTexture.create(newExported.exportFd(), newExported.memorySize, extent)
+        LinuxOpenGlImportedTexture.create(
+          fd = newExported.exportFd(),
+          memorySize = newExported.memorySize,
+          dedicated = true,
+          extent = extent,
+        )
       return LinuxSharedTexture(extent, newExported, newImported, producerImport)
     } catch (error: RuntimeException) {
       rendererThread.run {
-        producerContext?.makeCurrent()
+        producerContext.makeCurrent()
         producerImport?.close()
       }
       newExported.close()
@@ -194,7 +316,6 @@ internal class LinuxOpenGlMapHost(
     }
   }
 
-  /** The textures of one ring, of one [extent]. */
   internal inner class LinuxSharedRing(val extent: MapExtent, val slots: List<LinuxSharedTexture>) :
     AutoCloseable {
     fun target(generation: Long): MapRenderTarget =
@@ -209,24 +330,23 @@ internal class LinuxOpenGlMapHost(
     val extent: MapExtent,
     val exported: VulkanImage,
     val imported: LinuxOpenGlImportedTexture,
-    val producerImport: LinuxOpenGlImportedTexture?,
+    val producerImport: LinuxOpenGlImportedTexture,
   ) : AutoCloseable {
     fun target(generation: Long): MapRenderTarget =
-      producerImport
-        ?.target(generation)
-        ?.copy(
-          context = checkNotNull(egl).descriptor,
-          makeContextCurrent = { checkNotNull(egl).makeCurrent() },
-        ) ?: exported.target(generation)
+      OpenGlTextureTarget(
+        context = checkNotNull(egl).descriptor,
+        textureName = producerImport.textureName,
+        textureTarget = GL_TEXTURE_2D,
+        makeContextCurrent = { checkNotNull(egl).makeCurrent() },
+        extent = extent,
+        generation = generation,
+      )
 
     override fun close() {
       rendererThread.run {
-        if (producerImport != null) {
-          egl?.makeCurrent()
-          producerImport.close()
-        }
+        egl?.makeCurrent()
+        producerImport.close()
       }
-      // Skia holds a surface wrapping this texture; it must be dropped before the texture is.
       presenter.forget(imported.textureName.toLong())
       imported.close()
       exported.close()
@@ -234,6 +354,21 @@ internal class LinuxOpenGlMapHost(
 
     fun abandonImported() {
       imported.abandon()
+    }
+  }
+}
+
+/** Raw 16-byte device UUIDs reported by Compose's OpenGL context via `GL_EXT_memory_object`. */
+private fun currentOpenGlDeviceUuidBytes(): List<ByteArray> {
+  val capabilities = ensureCapabilities()
+  if (!capabilities.GL_EXT_memory_object) return emptyList()
+  val count = glGetInteger(GL_NUM_DEVICE_UUIDS_EXT)
+  if (count <= 0) return emptyList()
+  MemoryStack.stackPush().use { stack ->
+    return (0..<count).map { index ->
+      val uuid = stack.malloc(GL_UUID_SIZE_EXT)
+      glGetUnsignedBytei_vEXT(GL_DEVICE_UUID_EXT, index, uuid)
+      ByteArray(GL_UUID_SIZE_EXT) { uuid.get(it) }
     }
   }
 }
@@ -271,7 +406,7 @@ internal fun VulkanDevice.createExportableImage(extent: MapExtent) =
     this,
     extent,
     VK_FORMAT_R8G8B8A8_UNORM,
-    VK_IMAGE_LAYOUT_GENERAL,
+    VK_IMAGE_LAYOUT_UNDEFINED,
     VulkanImageMemory.Exported(VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT),
   )
 
@@ -292,11 +427,12 @@ internal fun VulkanImage.exportFd(): Int {
   }
 }
 
-/** Compose's view of the same allocation, imported into its GL context as a texture. */
+/** Compose's view of an external memory allocation, imported into its GL context as a texture. */
 internal class LinuxOpenGlImportedTexture
 private constructor(
   private val fd: Int,
   private val memorySize: Long,
+  private val dedicated: Boolean,
   private val extent: MapExtent,
 ) : AutoCloseable {
   private val texture = ExternalMemoryGlTexture()
@@ -305,19 +441,8 @@ private constructor(
   val textureName: Int
     get() = texture.textureName
 
-  /**
-   * For presenting only: the context handles are zero and the make-current hook is a no-op, since
-   * Compose already owns this GL context.
-   */
-  fun target(generation: Long): OpenGlTextureTarget =
-    OpenGlTextureTarget(
-      context = ComposeOpenGlContext,
-      textureName = textureName,
-      textureTarget = GL_TEXTURE_2D,
-      makeContextCurrent = {},
-      extent = extent,
-      generation = generation,
-    )
+  val presentable: PresentableOpenGlTexture
+    get() = PresentableOpenGlTexture(textureName = textureName, extent = extent)
 
   private fun create() {
     var importedFd = false
@@ -331,7 +456,7 @@ private constructor(
         "Compose's OpenGL context does not expose GL_EXT_memory_object_fd, which is required to " +
           "import MapLibre's Vulkan image"
       }
-      texture.import(extent) { memoryObject ->
+      texture.import(extent, dedicated = dedicated) { memoryObject ->
         glImportMemoryFdEXT(memoryObject, memorySize, GL_HANDLE_TYPE_OPAQUE_FD_EXT, fd)
         checkGl("glImportMemoryFdEXT")
         // The import took ownership of the descriptor; closing it now would be a double close.
@@ -356,9 +481,29 @@ private constructor(
 
   companion object {
     /** Imports [fd], which this takes ownership of even when the import fails. */
-    fun create(fd: Int, memorySize: Long, extent: MapExtent): LinuxOpenGlImportedTexture =
-      LinuxOpenGlImportedTexture(fd, memorySize, extent).apply { create() }
+    fun create(
+      fd: Int,
+      memorySize: Long,
+      dedicated: Boolean = true,
+      extent: MapExtent,
+    ): LinuxOpenGlImportedTexture =
+      LinuxOpenGlImportedTexture(fd, memorySize, dedicated, extent).apply { create() }
   }
+}
+
+private val posixDupHandle by lazy {
+  val linker = Linker.nativeLinker()
+  val symbol =
+    linker.defaultLookup().find("dup").orElseThrow {
+      IllegalStateException("Could not resolve POSIX dup(2)")
+    }
+  linker.downcallHandle(symbol, FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT))
+}
+
+internal fun dupFd(fd: Int): Int {
+  val duplicated = posixDupHandle.invokeExact(fd) as Int
+  check(duplicated >= 0) { "Failed to duplicate file descriptor $fd" }
+  return duplicated
 }
 
 internal fun closeFd(fd: Int) {

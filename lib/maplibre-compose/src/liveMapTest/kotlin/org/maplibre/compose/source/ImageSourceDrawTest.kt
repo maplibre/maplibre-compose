@@ -99,6 +99,94 @@ class ImageSourceDrawTest {
   }
 
   @Test
+  fun write_while_bitmap_image_source_add_is_pending_is_not_overwritten(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(BlackStyle)
+        val style = assertNotNull(fixture.style)
+        val red = splitImage(64, Color.Red, Color.Red)
+        val green = splitImage(64, Color.Green, Color.Green)
+        val corners =
+          listOf(
+            WesternHalf.topLeft,
+            WesternHalf.topRight,
+            WesternHalf.bottomRight,
+            WesternHalf.bottomLeft,
+          )
+
+        val added = style.addImageSourceImage("image", corners, red)
+        // Submitted before the initial add completes; must execute after the initial bitmap upload.
+        style.updateImageSource("image", image = green)
+        style.install(TestLayer("image-layer", "raster", ImageSource("image", WesternHalf, red)))
+        added.await()
+
+        fixture.pumpUntilPixel("the newer image to win over the initial bitmap", 64, Equator, Green)
+      }
+    }
+
+  @Test
+  fun refused_removal_while_bitmap_image_source_add_is_pending_still_uploads_pixels():
+    MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(BlackStyle)
+      val style = assertNotNull(fixture.style)
+      val red = splitImage(64, Color.Red, Color.Red)
+      val corners =
+        listOf(
+          WesternHalf.topLeft,
+          WesternHalf.topRight,
+          WesternHalf.bottomRight,
+          WesternHalf.bottomLeft,
+        )
+
+      val added = style.addImageSourceImage("image", corners, red)
+      style.install(TestLayer("image-layer", "raster", ImageSource("image", WesternHalf, red)))
+      // Refused by the engine because image-layer references the source; initial pixels must still
+      // upload.
+      val removed = style.removeSource("image")
+      assertTrue(runCatching { removed.await() }.isFailure)
+      added.await()
+
+      fixture.pumpUntilPixel("the retained image source to draw its pixels", 64, Equator, Red)
+    }
+  }
+
+  @Test
+  fun updating_url_replacement_before_old_bitmap_removal_completes_applies_update(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(BlackStyle)
+        val style = assertNotNull(fixture.style)
+        val red = splitImage(64, Color.Red, Color.Red)
+        val green = splitImage(64, Color.Green, Color.Green)
+        val corners =
+          listOf(
+            WesternHalf.topLeft,
+            WesternHalf.topRight,
+            WesternHalf.bottomRight,
+            WesternHalf.bottomLeft,
+          )
+
+        val addedOld = style.addImageSourceImage("image", corners, red)
+        val removedOld = style.removeSource("image")
+        val addedReplacement = style.addSource("image", imageSourceJson(url = null, corners))
+        // Update the URL-backed replacement before the old bitmap source's removal completes.
+        style.updateImageSource("image", image = green)
+        style.install(TestLayer("image-layer", "raster", ImageSource("image", WesternHalf, green)))
+        addedOld.await()
+        removedOld.await()
+        addedReplacement.await()
+
+        fixture.pumpUntilPixel(
+          "the replacement source's first update to survive old removal",
+          64,
+          Equator,
+          Green,
+        )
+      }
+    }
+
+  @Test
   fun a_prepared_image_is_reused_across_style_reloads(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       val red = splitImage(64, Color.Red, Color.Red)

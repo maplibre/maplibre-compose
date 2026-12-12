@@ -40,7 +40,8 @@ public value class MapResourceKind internal constructor(public val value: String
  * [toString] shortens [url] to its scheme and host, because the rest can hold an access token or a
  * tile's position.
  *
- * @property url The URL after the engine resolves tile-server aliases.
+ * @property url The URL of the resource being requested, or the URL after
+ *   [MapRequestInterceptor.intercept] when passed to [MapResourceProvider.accepts].
  */
 public data class MapResourceRequest
 internal constructor(
@@ -52,63 +53,62 @@ internal constructor(
 }
 
 /**
- * Rewrites the URL of a resource request, or adds HTTP headers to it. Override either function.
+ * Changes to apply to one resource request, returned from [MapRequestInterceptor.intercept].
  *
- * On desktop and mobile, both functions run on background threads, and calls for different requests
- * can run at the same time. In the browser, [rewriteUrl] runs on the page's main thread, one call
- * at a time; dynamic per-request [headers] callbacks are not invoked in the browser (use
- * [MapRequestRules] to attach HTTP headers across all platforms).
+ * [toString] redacts [url] and header values because either can carry an access token or
+ * credentials.
  *
- * Callbacks must return quickly, be safe to call concurrently, and call no map API. They may be
- * called repeatedly; return the same result while the request and application state are unchanged.
- * Read changing credentials from a thread-safe store.
- *
- * If a function throws an exception, the library logs a warning and the request continues: with its
- * original URL when [rewriteUrl] throws, or with no added headers when [headers] throws.
- *
- * Use [MapRequestRules] to add fixed query parameters or headers without code that runs for each
- * request, and [MapResourceProvider] to supply resource data directly.
+ * @property url The URL to fetch instead of [MapResourceRequest.url], or null (or blank) to keep
+ *   the original URL. The [MapResourceProvider] loads a rewrite that it accepts; otherwise the
+ *   engine HTTP client fetches an HTTP or HTTPS URL (including a rewrite of a custom-scheme URL).
+ *   On desktop and mobile, MapLibre also reads a `file:` URL as a local or packaged resource; in
+ *   the browser, rewritten URLs must be fetchable by the page.
+ * @property headers HTTP headers to add to a request fetched by the engine HTTP client.
  */
-@IntentionallyOpen(
-  reason = ExemptionReason.API_DESIGN,
-  description = "Callback interface implemented by callers to rewrite requests or add headers.",
-)
-public interface MapRequestInterceptor {
-  /**
-   * Returns the URL to fetch instead of [MapResourceRequest.url].
-   *
-   * The [MapResourceProvider] loads a rewrite that it accepts. Otherwise the engine HTTP client
-   * fetches an HTTP or HTTPS URL, including a rewrite of a custom-scheme URL. On desktop and
-   * mobile, MapLibre also reads a `file:` URL as a local or packaged resource; in the browser,
-   * rewritten URLs must be fetchable by the page.
-   *
-   * @return the URL to fetch. A null or blank result keeps [MapResourceRequest.url].
-   */
-  public fun rewriteUrl(request: MapResourceRequest): String? = null
+@Immutable
+public class MapRequestTransform(
+  public val url: String? = null,
+  public val headers: Map<String, String> = emptyMap(),
+) {
+  override fun equals(other: Any?): Boolean =
+    other is MapRequestTransform && url == other.url && headers == other.headers
 
-  /**
-   * Returns the HTTP headers for a request that the engine HTTP client fetches.
-   *
-   * @param request Its [MapResourceRequest.url] is the URL after [rewriteUrl].
-   */
-  public fun headers(request: MapResourceRequest): Map<String, String> = emptyMap()
+  override fun hashCode(): Int = 31 * (url?.hashCode() ?: 0) + headers.hashCode()
+
+  override fun toString(): String =
+    formatToString(
+      "MapRequestTransform",
+      "url" to url?.let(::redactUrl),
+      "headers" to headers.keys,
+    )
 }
 
 /**
- * Returns an interceptor that calls [rewriteUrl] and [headers].
+ * Transforms a resource request's URL or adds HTTP headers before MapLibre fetches it.
  *
- * [rewriteUrl] and [headers] run on the same threads as the [MapRequestInterceptor] functions with
- * the same names, and the library handles their exceptions the same way.
+ * On desktop and mobile, [intercept] runs on background threads, and calls for different requests
+ * can run at the same time. In the browser, it runs on the page's main thread, one call at a time.
+ *
+ * Callbacks must return quickly, be safe to call concurrently, and call no map API. They may be
+ * called repeatedly for the same request; return the same result while the request and application
+ * state are unchanged. Read changing credentials from a thread-safe store.
+ *
+ * If [intercept] throws an exception, the library logs a warning and the request continues
+ * unchanged.
+ *
+ * Use [MapResourceProvider] to supply resource data directly.
  */
-public fun MapRequestInterceptor(
-  rewriteUrl: (MapResourceRequest) -> String? = { null },
-  headers: (MapResourceRequest) -> Map<String, String> = { emptyMap() },
-): MapRequestInterceptor =
-  object : MapRequestInterceptor {
-    override fun rewriteUrl(request: MapResourceRequest): String? = rewriteUrl(request)
-
-    override fun headers(request: MapResourceRequest): Map<String, String> = headers(request)
-  }
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Functional callback interface implemented by callers to transform map requests.",
+)
+public fun interface MapRequestInterceptor {
+  /**
+   * Returns the URL rewrite and HTTP headers to apply to [request], or null to leave the request
+   * unchanged.
+   */
+  public fun intercept(request: MapResourceRequest): MapRequestTransform?
+}
 
 /**
  * One resource that a [MapResourceProvider] loads.
@@ -119,8 +119,7 @@ public fun MapRequestInterceptor(
  * [toString] shows [kind] and shortens [url] to its scheme and host, because the rest can hold an
  * access token or a tile's position.
  *
- * @property url The URL after the engine resolves tile-server aliases and [MapRequestInterceptor]
- *   rewrites it.
+ * @property url The URL after [MapRequestInterceptor.intercept] rewrites it.
  * @property requestedUrl The URL in the style.
  */
 public class MapResourceLoadRequest
@@ -357,14 +356,13 @@ public interface MapResourceProvider {
    * Returns whether this provider loads [request]. Return true only for requests that [load]
    * handles.
    *
-   * This function runs on the same threads as [MapRequestInterceptor.rewriteUrl]. It must return
+   * This function runs on the same threads as [MapRequestInterceptor.intercept]. It must return
    * quickly, be safe to call concurrently, and call no map API.
    *
    * If it throws an exception, the library logs a warning and treats the result as false: the
    * request loads as if this provider had not accepted it.
    *
-   * @param request Its [MapResourceRequest.url] is the URL after
-   *   [MapRequestInterceptor.rewriteUrl].
+   * @param request Its [MapResourceRequest.url] is the URL after [MapRequestInterceptor.intercept].
    */
   public fun accepts(request: MapResourceRequest): Boolean
 

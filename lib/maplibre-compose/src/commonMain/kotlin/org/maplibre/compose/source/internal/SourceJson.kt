@@ -72,7 +72,8 @@ internal fun GeoJsonData.toDataJson(): JsonElement =
 
 /**
  * `minzoom` and `synchronousTiling` are deliberately absent: the style spec has no place for them
- * on a GeoJSON source, so the binding passes them to MapLibre Native through its typed API.
+ * on a GeoJSON source, so `StyleBinding.addGeoJsonSource` adds MapLibre Native's `minzoom` and
+ * `synchronousUpdate` JSON extensions when installing the source.
  */
 internal fun JsonObjectBuilder.putGeoJsonOptions(options: GeoJsonOptions) {
   put("maxzoom", options.maxZoom)

@@ -44,13 +44,13 @@ internal class SourceInstallation(
         style.submitGeoJsonData(id, definition.data)
       }
       previousDefinition is SourceDefinition.Image && definition is SourceDefinition.Image -> {
-        val previous = previousDefinition
-        if (previous.coordinates != definition.coordinates) {
-          style.setImageSourceCoordinates(id, definition.coordinates)
-        }
-        if (previous.image != definition.image || previous.url != definition.url) {
-          definition.image?.let { style.setImageSourceImage(id, it) }
-            ?: style.setImageSourceUrl(id, definition.url.orEmpty())
+        val coordinates = definition.coordinates.takeIf { it != previousDefinition.coordinates }
+        val mediaChanged =
+          previousDefinition.image != definition.image || previousDefinition.url != definition.url
+        val image = if (mediaChanged) definition.image else null
+        val url = if (mediaChanged && definition.image == null) definition.url.orEmpty() else null
+        if (coordinates != null || image != null || url != null) {
+          style.updateImageSource(id, url = url, coordinates = coordinates, image = image)
         }
       }
       previousDefinition is SourceDefinition.CustomGeometry &&

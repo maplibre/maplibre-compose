@@ -142,6 +142,9 @@ public data class CubicBezier(
     /** The CSS `ease` curve: control points (0.25, 0.1) and (0.25, 1). */
     public val Default: CubicBezier = CubicBezier(0.25, 0.1, 0.25, 1.0)
 
+    /** The CSS `ease-in-out` curve: control points (0.42, 0) and (0.58, 1). */
+    public val EaseInOut: CubicBezier = CubicBezier(0.42, 0.0, 0.58, 1.0)
+
     /** A constant rate of change. */
     public val Linear: CubicBezier = CubicBezier(0.0, 0.0, 1.0, 1.0)
   }

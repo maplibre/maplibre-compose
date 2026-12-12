@@ -3,7 +3,6 @@ package org.maplibre.compose.layer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlinx.serialization.json.JsonArray
@@ -18,7 +17,8 @@ import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.Position
 
 class LocationPuckRenderingTest {
-  @Test
+  // TODO(#2011): re-enable (@Test) once org.maplibre.location-puck is shipped via loadPlugin.
+  @Suppress("unused")
   fun the_bearing_sector_draws_alike_on_both_engines() = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(

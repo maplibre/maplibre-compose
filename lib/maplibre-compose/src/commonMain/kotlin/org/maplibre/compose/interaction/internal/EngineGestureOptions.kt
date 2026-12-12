@@ -11,6 +11,7 @@ import org.maplibre.nativeffi.GestureAxes
 import org.maplibre.nativeffi.GestureAxisOptions
 import org.maplibre.nativeffi.GestureBehaviorOptions
 import org.maplibre.nativeffi.GestureBoxZoomOptions
+import org.maplibre.nativeffi.GestureDetent as FfiGestureDetent
 import org.maplibre.nativeffi.GestureDragOptions
 import org.maplibre.nativeffi.GestureMetrics
 import org.maplibre.nativeffi.GestureNotch
@@ -124,6 +125,14 @@ private fun AxisGestureOptions.toFfi(): GestureAxisOptions =
       haptics.mapIndexed { kind, notch ->
         GestureNotch(notch.spacing, notch.offset, kind.toUInt())
       },
+    detents = detent.enabled,
+    detent =
+      FfiGestureDetent(
+        spacing = detent.spacing,
+        offset = detent.offset,
+        width = detent.width,
+        strength = detent.strength,
+      ),
   )
 
 private fun GestureAnchor.toFfi(): FfiGestureAnchor =

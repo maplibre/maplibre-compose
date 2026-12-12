@@ -28,25 +28,25 @@ public suspend fun LocationChange.updateCamera(
       BearingUpdate.TrackAutomatic -> mostAccurateBearing()
     }
 
+  val resolvedBearing = selectedBearing?.let { heading ->
+    val headingDegrees = (heading - Bearing.North).inDegrees
+    mapState.viewport?.bearingForHeading(headingDegrees, currentLocation.position) ?: headingDegrees
+  }
+
   val newPosition =
     mapState.cameraPosition.copy(
       center = currentLocation.position,
       bearing =
         when (updateBearing) {
           BearingUpdate.Ignore -> mapState.cameraPosition.bearing
-          else ->
-            selectedBearing?.let { (it - Bearing.North).inDegrees }
-              ?: mapState.cameraPosition.bearing
+          else -> resolvedBearing ?: mapState.cameraPosition.bearing
         },
     )
 
   if (animation == null) mapState.setCameraPosition(newPosition)
   else
     mapState.animateCamera(
-      CameraUpdate(
-        center = currentLocation.position,
-        bearing = selectedBearing?.let { (it - Bearing.North).inDegrees },
-      ),
+      CameraUpdate(center = currentLocation.position, bearing = resolvedBearing),
       animation,
     )
 }

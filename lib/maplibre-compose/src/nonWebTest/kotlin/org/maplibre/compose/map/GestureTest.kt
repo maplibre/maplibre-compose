@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.plus
 import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.interaction.GestureOptions
@@ -48,6 +49,7 @@ class GestureTest {
           .gestureCallbacks,
       )
       val session = fixture.session
+      session.setCameraConstraints(CameraConstraints.Fixed)
       session.reconcileStyleRevision(StyleSnapshot.Empty)
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       val before = session.getCameraPosition().center
@@ -83,6 +85,7 @@ class GestureTest {
       fixture.awaitRendered()
       fixture.bindState(fixture.state)
       val session = fixture.session
+      session.setCameraConstraints(CameraConstraints.Fixed)
       session.reconcileStyleRevision(StyleSnapshot.Empty)
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       val start = CameraPosition(center = Position(0.0, 0.0), zoom = 12.0, pitch = 60.0)
@@ -145,6 +148,7 @@ class GestureTest {
       fixture.awaitRendered()
       fixture.bindState(fixture.state)
       val session = fixture.session
+      session.setCameraConstraints(CameraConstraints.Fixed)
       session.reconcileStyleRevision(StyleSnapshot.Empty)
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       val before = session.getCameraPosition().center
@@ -177,6 +181,7 @@ class GestureTest {
       fixture.awaitRendered()
       fixture.bindState(fixture.state)
       val session = fixture.session
+      session.setCameraConstraints(CameraConstraints.Fixed)
       session.reconcileStyleRevision(StyleSnapshot.Empty)
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       val inputJob = Job(coroutineContext[Job])
@@ -214,6 +219,7 @@ class GestureTest {
       fixture.awaitRendered()
       fixture.bindState(fixture.state)
       val session = fixture.session
+      session.setCameraConstraints(CameraConstraints.Fixed)
       session.reconcileStyleRevision(StyleSnapshot.Empty)
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       var cancelled = 0
@@ -237,6 +243,7 @@ class GestureTest {
       fixture.awaitRendered()
       fixture.bindState(fixture.state)
       val session = fixture.session
+      session.setCameraConstraints(CameraConstraints.Fixed)
       session.reconcileStyleRevision(StyleSnapshot.Empty)
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
 

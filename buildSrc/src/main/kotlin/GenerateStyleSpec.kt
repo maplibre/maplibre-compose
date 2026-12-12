@@ -75,6 +75,10 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
         listOf("paint_circle" to "circle-pitch-scale"),
       ),
       EnumMapping(
+        "FillExtrusionRoofShape",
+        listOf("layout_fill-extrusion" to "fill-extrusion-roof-shape"),
+      ),
+      EnumMapping(
         "HillshadeMethod",
         listOf("paint_hillshade" to "hillshade-method"),
       ),

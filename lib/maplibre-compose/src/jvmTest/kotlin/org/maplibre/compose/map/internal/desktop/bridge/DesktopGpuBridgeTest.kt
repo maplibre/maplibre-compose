@@ -2,8 +2,8 @@ package org.maplibre.compose.map.internal.desktop.bridge
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.FrameResult
@@ -20,14 +20,17 @@ class DesktopGpuBridgeTest {
       fixture.awaitUntil("the initial frame") {
         fixture.tryReadPixel(32, 32)?.isNear(RgbaPixel(255, 0, 0, 255)) == true
       }
-      assertNotNull(fixture.session.readySession())
+      assertTrue(fixture.session.presentation.isReady)
       fixture.renderingPaused = true
       fixture.extent = MapExtent.fromPhysical(191, 127, 1.0)
       assertEquals(FrameResult.AwaitUpdate, fixture.frame())
-      assertNull(fixture.session.readySession(), "Replacement invalidates the rendered transform")
+      assertFalse(
+        fixture.session.presentation.isReady,
+        "Replacement invalidates the rendered transform",
+      )
       fixture.renderingPaused = false
       fixture.awaitUntil("the replacement frame to become queryable") {
-        fixture.session.readySession() != null
+        fixture.session.presentation.isReady
       }
       assertTrue(fixture.readPixel(32, 32).isNear(RgbaPixel(255, 0, 0, 255)))
     }
@@ -40,15 +43,16 @@ class DesktopGpuBridgeTest {
       fixture.awaitUntil("the held red frame") {
         fixture.tryReadPixel(32, 32)?.isNear(RgbaPixel(255, 0, 0, 255)) == true
       }
-      val session = assertNotNull(fixture.session.readySession())
-      assertEquals(1u, session.getSnapshot().acquiredFrameCount)
+      assertTrue(fixture.session.presentation.isReady)
+      val map = assertNotNull(fixture.session.mapForTest)
+      assertEquals(1u, map.getRenderSnapshot().acquiredFrameCount)
       fixture.loadStyle(background("#0000ff"))
       fixture.awaitUntil("blue after releasing the red frame") {
         fixture.tryReadPixel(32, 32)?.isNear(RgbaPixel(0, 0, 255, 255)) == true
       }
-      assertEquals(1u, session.getSnapshot().acquiredFrameCount)
+      assertEquals(1u, map.getRenderSnapshot().acquiredFrameCount)
       fixture.loseSurface()
-      assertTrue(session.isClosed || session.getSnapshot().acquiredFrameCount == 0u)
+      assertTrue(map.isClosed || map.getRenderSnapshot().acquiredFrameCount == 0u)
     }
   }
 
@@ -77,6 +81,17 @@ class DesktopGpuBridgeTest {
       }
     } finally {
       if (!firstClosed) first.close()
+    }
+  }
+
+  @Test
+  fun odd_physical_extent_at_high_density_renders_and_presents() = runMapTest {
+    BridgeMapFixture.create(MapExtent.fromPhysical(191, 127, 2.0)).use { fixture ->
+      fixture.loadStyle(background("#ff0000"))
+      fixture.awaitUntil("the odd-sized retina frame") {
+        fixture.tryReadPixel(32, 32)?.isNear(RgbaPixel(255, 0, 0, 255)) == true
+      }
+      assertTrue(fixture.readPixel(190, 126).isNear(RgbaPixel(255, 0, 0, 255)))
     }
   }
 

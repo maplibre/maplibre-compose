@@ -85,7 +85,6 @@ class StyleTerrainAndRootCompositionTest {
             }
             projection = Projection(ProjectionType.Globe)
             transition = TransitionOptions(duration = 600.milliseconds, delay = 100.milliseconds)
-            placementTransitions = false
             globalState = mapOf("theme" to JsonPrimitive("dark"), "extra" to JsonPrimitive(42))
           },
         )
@@ -106,7 +105,6 @@ class StyleTerrainAndRootCompositionTest {
         val appliedTransition = assertNotNull(fixture.state.style.transition.get())
         assertEquals(600.0 * scale, appliedTransition.duration.inWholeMilliseconds.toDouble(), 1e-6)
         assertEquals(100.0 * scale, appliedTransition.delay.inWholeMilliseconds.toDouble(), 1e-6)
-        assertEquals(false, fixture.state.style.transition.placementTransitions())
         assertEquals(JsonPrimitive("dark"), fixture.state.style.globalState.get()?.get("theme"))
         assertEquals(JsonPrimitive(42), fixture.state.style.globalState.get()?.get("extra"))
 
@@ -119,9 +117,6 @@ class StyleTerrainAndRootCompositionTest {
         }
         assertFailsWith<IllegalStateException> {
           fixture.state.style.transition.set(TransitionOptions())
-        }
-        assertFailsWith<IllegalStateException> {
-          fixture.state.style.transition.setPlacementTransitions(true)
         }
         assertFailsWith<IllegalStateException> {
           fixture.state.style.globalState.setProperty("theme", JsonPrimitive("light"))
@@ -151,10 +146,9 @@ class StyleTerrainAndRootCompositionTest {
         )
         // Sky.None explicitly removes the base style's sky.
         assertNull(fixture.state.style.sky.getProperty("atmosphere-blend"))
-        // Omitted light/projection/transition/placementTransitions restore base style values.
+        // Omitted light/projection/transition restore base style values.
         assertEquals(JsonPrimitive("viewport"), fixture.state.style.light.getProperty("anchor"))
         assertEquals(JsonPrimitive("mercator"), fixture.state.style.projection.getProperty("type"))
-        assertEquals(true, fixture.state.style.transition.placementTransitions())
         assertEquals(
           JsonPrimitive("high-contrast"),
           fixture.state.style.globalState.get()?.get("theme"),

@@ -37,15 +37,13 @@ internal class StyleReconciler {
   private var terrainDeclared = false
   private var appliedTransition: TransitionOptions? = null
   private var transitionDeclared = false
-  private var appliedPlacementTransitions: Boolean? = null
-  private var placementTransitionsDeclared = false
   private val appliedGlobalState = linkedMapOf<String, JsonElement>()
 
   /**
-   * The image this reconciler wrote for each ID it may have installed, or null after the engine
-   * rejected a write and may hold either image.
+   * The image and display scale this reconciler wrote for each ID it may have installed, or null
+   * after the engine rejected a write and may hold either image.
    */
-  private val images = linkedMapOf<String, StyleImageDefinition?>()
+  private val images = linkedMapOf<String, AppliedImage?>()
 
   /**
    * Sources whose removal the engine refused while a replacement with the same ID was pending. A
@@ -318,19 +316,6 @@ internal class StyleReconciler {
       transitionDeclared = false
     }
 
-    val desiredPlacement = revision.placementTransitions
-    if (desiredPlacement != null) {
-      if (!placementTransitionsDeclared || appliedPlacementTransitions != desiredPlacement) {
-        style.setPlacementTransitions(desiredPlacement)
-        appliedPlacementTransitions = desiredPlacement
-        placementTransitionsDeclared = true
-      }
-    } else if (placementTransitionsDeclared) {
-      style.setPlacementTransitions(style.basePlacementTransitions)
-      appliedPlacementTransitions = null
-      placementTransitionsDeclared = false
-    }
-
     val desiredGlobalState = revision.globalState
     for (key in appliedGlobalState.keys.toList()) {
       if (key !in desiredGlobalState) {
@@ -376,8 +361,6 @@ internal class StyleReconciler {
     terrainDeclared = false
     appliedTransition = null
     transitionDeclared = false
-    appliedPlacementTransitions = null
-    placementTransitionsDeclared = false
     appliedGlobalState.clear()
     rejectedSources.clear()
     retainedSources.clear()
@@ -493,6 +476,20 @@ internal class StyleReconciler {
     pending += command to onRejected
   }
 
+  /** Reapplies installed Compose style images after the map's display scale changes. */
+  fun resyncImagesForScale(style: StyleBinding) {
+    if (binding !== style || !style.isLoaded) return
+    val scale = style.scale
+    val toUpdate =
+      images.values.mapNotNull { applied ->
+        applied?.takeIf { it.scale != scale }?.definition
+      }
+    if (toUpdate.isEmpty()) return
+    style.commandGroup {
+      toUpdate.forEach { definition -> writeImage(style, definition, scale) }
+    }
+  }
+
   private fun syncImages(style: StyleBinding, desired: List<StyleImageDefinition>) {
     val desiredById = desired.associateBy(StyleImageDefinition::id)
     images.keys.toList().forEach { id ->
@@ -502,19 +499,27 @@ internal class StyleReconciler {
         images.remove(id)
       }
     }
+    val scale = style.scale
     desired.forEach { definition ->
       val id = definition.id
-      if (images[id] == definition) return@forEach
-      // Replaced in place, so no frame renders without the image. A rejected write leaves the
-      // engine with either image, so the next revision writes it again, or removes it if the
-      // revision drops the ID.
-      images[id] = definition
-      style.identity.images.remove(id)
-      style.setImage(definition).onRejected { error ->
-        if (binding !== style || images[id] !== definition) return@onRejected
-        images[id] = null
-        reportRejectedStyleWrite("Image '$id'", null, error)
-      }
+      val desiredApplied = AppliedImage(definition, scale)
+      if (images[id] == desiredApplied) return@forEach
+      writeImage(style, definition, scale)
+    }
+  }
+
+  private fun writeImage(style: StyleBinding, definition: StyleImageDefinition, scale: Float) {
+    val id = definition.id
+    val applied = AppliedImage(definition, scale)
+    // Replaced in place, so no frame renders without the image. A rejected write leaves the
+    // engine with either image, so the next revision writes it again, or removes it if the
+    // revision drops the ID.
+    images[id] = applied
+    style.identity.images.remove(id)
+    style.setImage(definition, scale).onRejected { error ->
+      if (binding !== style || images[id] !== applied) return@onRejected
+      images[id] = null
+      reportRejectedStyleWrite("Image '$id'", null, error)
     }
   }
 
@@ -561,6 +566,8 @@ internal class StyleReconciler {
       before,
       sourceExists = definition.sourceId?.let { it in style.contents.sources } ?: true,
     )
+
+  private data class AppliedImage(val definition: StyleImageDefinition, val scale: Float)
 
   private data class LayerRejection(
     val definition: LayerDefinition,

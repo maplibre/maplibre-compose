@@ -9,7 +9,7 @@ import org.maplibre.compose.map.rememberDesktopAwtMapPresentationHost
 fun main(args: Array<String>) {
   val launch = DemoLaunch.parse(args.toList())
   val windowState = launch.windowSize?.let { WindowState(size = it) } ?: WindowState()
-  singleWindowApplication(state = windowState) {
+  singleWindowApplication(state = windowState, title = "MapLibre Compose") {
     val host = rememberDesktopAwtMapPresentationHost(window)
     ProvideDesktopMapPresentationHost(host = host) { DemoApp(launch) }
   }
