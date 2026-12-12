@@ -20,19 +20,6 @@ pluginManagement {
 dependencyResolutionManagement {
   @Suppress("UnstableApiUsage")
   repositories {
-    providers
-      .gradleProperty("maplibre.nativeFfi.localRepo")
-      .orElse(providers.environmentVariable("MAPLIBRE_NATIVE_FFI_LOCAL_REPO"))
-      .orNull
-      ?.let { localRepo ->
-        maven(uri(localRepo)) {
-          content { includeGroupAndSubgroups("org.maplibre.nativeffi") }
-        }
-      }
-    maven("https://central.sonatype.com/repository/maven-snapshots/") {
-      mavenContent { snapshotsOnly() }
-      content { includeGroupAndSubgroups("org.maplibre.nativeffi") }
-    }
     google {
       mavenContent {
         includeGroupAndSubgroups("androidx")

@@ -146,6 +146,13 @@ internal class StyleBinding(
   /** The tile coordinators serving this loaded style's custom sources, by source id. */
   private val tileCoordinators = mutableMapOf<String, TileRequestCoordinator<*, *>>()
 
+  /** Bitmap image sources whose initial add has not completed yet, buffering later writes. */
+  private val pendingImageSources = mutableMapOf<String, PendingImageSource>()
+
+  /** The map's current display density scale factor. */
+  val scale: Float
+    get() = getScale()
+
   val isLoaded: Boolean
     get() = loaded && sessionOpen()
 
@@ -251,9 +258,8 @@ internal class StyleBinding(
    * without the image, which a remove followed by an add does on an engine that renders between the
    * two.
    */
-  fun setImage(definition: StyleImageDefinition): StyleCommand {
+  fun setImage(definition: StyleImageDefinition, scale: Float = this.scale): StyleCommand {
     val (id, image, sdf, stretch) = definition
-    val scale = getScale()
     val stretchPx = stretch?.resolve(image.width, image.height, scale)
     val options =
       StyleImageOptions(
@@ -316,6 +322,11 @@ internal class StyleBinding(
     geoJsonCoordinators.clear()
     tileCoordinators.values.toList().forEach { it.close() }
     tileCoordinators.clear()
+    pendingImageSources.values.forEach {
+      it.invalidated = true
+      it.finished = true
+    }
+    pendingImageSources.clear()
   }
 
   fun setSourceVolatile(sourceId: String, value: Boolean) {
@@ -360,12 +371,17 @@ internal class StyleBinding(
    */
   fun removeSource(sourceId: String): StyleCommand {
     identity.sources.remove(sourceId)
+    val pendingImage = pendingImageSources[sourceId]
     val geoJson = geoJsonCoordinators[sourceId]
     val tiles = tileCoordinators[sourceId]
     val removed = command { it.removeStyleSource(sourceId) }
+    if (pendingImage != null && pendingImage.pendingRemoval == null) {
+      pendingImage.pendingRemoval = removed
+    }
     // The data providers keep serving a source whose removal native refuses.
     removed.invokeOnCompletion { error ->
       if (error != null) return@invokeOnCompletion
+      if (pendingImageSources[sourceId] === pendingImage) pendingImageSources.remove(sourceId)
       if (geoJsonCoordinators[sourceId] === geoJson) geoJsonCoordinators.remove(sourceId)
       geoJson?.close()
       if (tileCoordinators[sourceId] === tiles) tileCoordinators.remove(sourceId)
@@ -532,13 +548,71 @@ internal class StyleBinding(
     coordinates: List<Position>,
     image: PreparedImage,
   ): StyleCommand {
+    val installation = identity.sources.get(sourceId)
     val added = command {
       it.addStyleSourceJson(sourceId, imageSourceJson(url = null, coordinates).toString())
     }
+    val outcome = CompletableDeferred<Unit>()
+    val pending = PendingImageSource(installation)
+    val previous = pendingImageSources.put(sourceId, pending)
     added.invokeOnCompletion { error ->
-      if (error == null && isLoaded) updateImageSource(sourceId, image = image)
+      if (error != null) {
+        pending.finished = true
+        if (pendingImageSources[sourceId] === pending) {
+          if (previous != null && !previous.finished) {
+            pendingImageSources[sourceId] = previous
+          } else {
+            pendingImageSources.remove(sourceId)
+          }
+        }
+        when (error) {
+          is CancellationException -> outcome.cancel(error)
+          else -> outcome.completeExceptionally(error)
+        }
+        return@invokeOnCompletion
+      }
+      fun finishUpload() {
+        pending.finished = true
+        if (pendingImageSources[sourceId] === pending) pendingImageSources.remove(sourceId)
+        if (pending.invalidated || !isLoaded) {
+          pending.pendingUpdates.clear()
+          outcome.complete(Unit)
+          return
+        }
+        val uploaded = command {
+          it.updateImageSource(sourceId, ImageSourceOptions(image = image.pixels.ffi))
+        }
+        pending.pendingUpdates.forEach { options ->
+          write { it.updateImageSource(sourceId, options) }
+        }
+        pending.pendingUpdates.clear()
+        uploaded.invokeOnCompletion { uploadError ->
+          when (uploadError) {
+            null -> outcome.complete(Unit)
+            is CancellationException -> outcome.cancel(uploadError)
+            else -> outcome.completeExceptionally(uploadError)
+          }
+        }
+      }
+      val pendingRemoval = pending.pendingRemoval
+      if (pendingRemoval == null) {
+        finishUpload()
+      } else {
+        pendingRemoval.invokeOnCompletion { removeError ->
+          if (removeError == null) {
+            pending.finished = true
+            if (pendingImageSources[sourceId] === pending) pendingImageSources.remove(sourceId)
+            pending.pendingUpdates.clear()
+            outcome.complete(Unit)
+          } else {
+            // The engine refused the removal, so the source stayed installed and still needs its
+            // initial pixels and any queued writes.
+            finishUpload()
+          }
+        }
+      }
     }
-    return added
+    return outcome
   }
 
   fun updateImageSource(
@@ -548,12 +622,20 @@ internal class StyleBinding(
     image: PreparedImage? = null,
   ) {
     val corners = coordinates?.map { it.toLatLng() }
-    write {
-      it.updateImageSource(
-        sourceId,
-        ImageSourceOptions(url = url, coordinates = corners, image = image?.pixels?.ffi),
-      )
+    val options = ImageSourceOptions(url = url, coordinates = corners, image = image?.pixels?.ffi)
+    val pending = pendingImageSources[sourceId]
+    if (pending != null && identity.sources.isCurrent(sourceId, pending.installation)) {
+      pending.pendingUpdates += options
+      return
     }
+    write { it.updateImageSource(sourceId, options) }
+  }
+
+  private class PendingImageSource(val installation: Any) {
+    val pendingUpdates = mutableListOf<ImageSourceOptions>()
+    var pendingRemoval: StyleCommand? = null
+    var invalidated = false
+    var finished = false
   }
 
   fun addGeoJsonSource(

@@ -131,6 +131,13 @@ internal class MapSession(
     private set
 
   internal var scaleFactor: Double = scaleFactor
+    private set
+
+  internal fun setScaleFactor(value: Double) {
+    if (scaleFactor == value) return
+    scaleFactor = value
+    styleBinding?.let { styleReconciler.resyncImagesForScale(it) }
+  }
 
   /** The map, once created and until destroyed. */
   @Volatile private var map: MapHandle? = null
@@ -332,7 +339,7 @@ internal class MapSession(
           if (isClosing) throw CancellationException("The map state is closed")
           backend = renderBackend
           presentation.backend = renderBackend
-          scaleFactor = density
+          setScaleFactor(density)
           if (map == null) createMap()
           presentationActive = true
           presentation.resume()
@@ -408,7 +415,6 @@ internal class MapSession(
       }
       throw error
     }
-    viewport.prepareCamera(requestedCamera)?.let { created.discarding.updateCamera(it) }
     val initialGlobePanMode =
       gestureSettings.pan.globeMode.takeIf { it != GestureOptions.Standard.pan.globeMode }
     val initialElasticity =
@@ -439,6 +445,7 @@ internal class MapSession(
         projectionChanged = initialProjection != null,
       )
     }
+    viewport.prepareCamera(requestedCamera)?.let { created.discarding.updateCamera(it) }
 
     requestedStyle?.let { applyRequestedStyle(created, it, styleLoadTracker.requestId) }
     presentation.requestRender()

@@ -1083,6 +1083,33 @@ class MapCompositionTest {
     }
   }
 
+  @Test
+  fun initial_attachment_at_low_zoom_preserves_pitch_and_bearing_under_fixed_constraints() =
+    runFfiComposeUiTest {
+      lateinit var state: MapState
+      setFfiTestMapContent(runtimeOptions) {
+        state =
+          rememberMapState(
+            baseStyle = BaseStyle.Empty,
+            initialCameraPosition = CameraPosition(zoom = 3.0, pitch = 30.0, bearing = 45.0),
+          )
+        MaplibreMap(
+          state = state,
+          modifier = Modifier.size(128.dp),
+          cameraConstraints = CameraConstraints.Fixed,
+        )
+      }
+      waitUntil(timeoutMillis = RenderTimeoutMillis) {
+        state.currentMapAttachment != null &&
+          state.style.loadState == StyleLoadState.Ready &&
+          state.viewport != null
+      }
+      val actual = state.cameraPosition
+      assertEquals(3.0, actual.zoom, 1e-3)
+      assertEquals(30.0, actual.pitch, 1e-3)
+      assertEquals(45.0, actual.bearing, 1e-3)
+    }
+
   /** Composes [content], then runs [body] after the first frame, failing on any reported error. */
   private fun runBridgeMapTest(
     body: ComposeUiTest.(RecordingList<String>) -> Unit = {},

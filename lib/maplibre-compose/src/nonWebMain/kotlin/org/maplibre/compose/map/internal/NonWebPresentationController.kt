@@ -429,8 +429,13 @@ internal class NonWebPresentationController(
           presentedView = acquired.getResult().view
           val info = acquired.getInfo()
           frame.slot = info.slot.toInt()
-          frame.renderedExtent =
+          val renderedExtent =
             MapExtent.fromPhysical(info.width.toInt(), info.height.toInt(), info.scaleFactor)
+          frame.renderedExtent = renderedExtent
+          val target = frame.target
+          if (target is ExportedRingTarget && target.extent != renderedExtent) {
+            frame.target = target.copy(extent = renderedExtent)
+          }
           frame.acquiredFrame = acquired
           acquired.withProducerSync { sync -> attachment.host.awaitProducerSync(sync) }
         } catch (error: Throwable) {

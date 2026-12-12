@@ -2,6 +2,7 @@ package org.maplibre.compose.interaction
 
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.interaction.internal.requireNonnegativeFinite
 
 /**
@@ -34,9 +35,9 @@ internal constructor(
    *
    * Building throws [IllegalArgumentException] unless [maxOverscroll] is finite and nonnegative,
    * [resistance] is finite and in `0..1` (positive when [enabled] and [maxOverscroll] is positive),
-   * [response] is finite and positive when [enabled] and [maxOverscroll] is positive, and
-   * [dampingRatio] is finite and nonnegative (positive when [enabled] and [maxOverscroll] is
-   * positive).
+   * [response] is finite and at least `1.milliseconds` when [enabled] and [maxOverscroll] is
+   * positive, and [dampingRatio] is finite and nonnegative (positive when [enabled] and
+   * [maxOverscroll] is positive).
    */
   @MapInteractionDsl
   public class Builder internal constructor(from: GestureElasticity) {
@@ -68,8 +69,8 @@ internal constructor(
         require(resistance > 0.0) {
           "resistance must be positive when enabled and maxOverscroll is positive, was $resistance"
         }
-        require(response.isPositive() && response.isFinite()) {
-          "response must be finite and positive when enabled and maxOverscroll is positive, was $response"
+        require(response.isFinite() && response >= 1.milliseconds) {
+          "response must be finite and at least 1 ms when enabled and maxOverscroll is positive, was $response"
         }
         require(dampingRatio > 0.0) {
           "dampingRatio must be positive when enabled and maxOverscroll is positive, was $dampingRatio"

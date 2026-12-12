@@ -6,9 +6,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.BearingLimit
 import org.maplibre.compose.camera.CameraConstraints
+import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CubicBezier
 import org.maplibre.compose.camera.PitchLimit
 import org.maplibre.compose.interaction.GestureOptions
@@ -89,6 +91,26 @@ class CameraConstraintsTest {
   }
 
   @Test
+  fun initial_attachment_at_low_zoom_preserves_pitch_and_bearing_under_fixed_constraints() =
+    runMapTest {
+      BridgeMapFixture.create(present = false).use { fixture ->
+        val initialCamera = CameraPosition(zoom = 3.0, pitch = 30.0, bearing = 45.0)
+        val token = fixture.state.reservePresentation()
+        fixture.state.setCameraPosition(initialCamera)
+        fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+        fixture.session.setCameraPosition(initialCamera)
+        fixture.session.beginPresentationAttachment()
+        fixture.state.publishPresentation(token, fixture.session)
+        fixture.loadStyle(BaseStyle.Empty)
+
+        val actual = assertNotNull(fixture.session.readMap { it.camera() })
+        assertEquals(3.0, actual.zoom, 1e-3)
+        assertEquals(30.0, actual.pitch, 1e-3)
+        assertEquals(45.0, actual.bearing, 1e-3)
+      }
+    }
+
+  @Test
   fun invalid_limit_and_elasticity_parameters_are_rejected() {
     assertFailsWith<IllegalArgumentException> { PitchLimit.Fixed(-1.0) }
     assertFailsWith<IllegalArgumentException> { PitchLimit.Fixed(181.0) }
@@ -128,6 +150,16 @@ class CameraConstraintsTest {
           elasticity {
             maxOverscroll = 1.0
             response = Duration.ZERO
+          }
+        }
+      }
+    }
+    assertFailsWith<IllegalArgumentException> {
+      GestureOptions {
+        zoom {
+          elasticity {
+            maxOverscroll = 1.0
+            response = 500.microseconds
           }
         }
       }

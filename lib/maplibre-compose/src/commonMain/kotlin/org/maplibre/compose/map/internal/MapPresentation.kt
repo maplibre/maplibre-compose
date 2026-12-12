@@ -126,12 +126,15 @@ internal fun <T> mapPresentation(
             state.attachmentAuthority.synchronizeCamera(map)
           }
         }
-      val publish: (MapSession) -> Unit = publish@{ session ->
-        if (state.isClosed) return@publish
+      val applyOptions: (MapSession) -> Unit = { session ->
         session.setViewportInsets(options.viewportInsets)
         session.setCameraConstraints(options.cameraConstraints)
         session.setGestureOptions(options.gestureOptions)
         session.setRenderSettings(options.renderOptions)
+      }
+      val publish: (MapSession) -> Unit = publish@{ session ->
+        if (state.isClosed) return@publish
+        applyOptions(session)
         attachment.publish(session)
       }
       val reset: () -> Unit = {
@@ -155,7 +158,6 @@ internal fun <T> mapPresentation(
         }
       session.durableCallbacks = state.durableStyleCallbacks()
       session.callbacks = callbacks
-      session.scaleFactor = scaleFactor
       session.layoutDirection = layoutDirection
       val currentCallbacks = rememberUpdatedState(callbacks)
       val currentPublish = rememberUpdatedState(publish)
@@ -172,7 +174,9 @@ internal fun <T> mapPresentation(
       // being replaced (see #269).
       SideEffect { session.setBaseStyle(baseStyle) }
       SideEffect {
-        if (!session.isPresentationPublished) {
+        session.setScaleFactor(scaleFactor)
+        if (!session.isPresentationPublished && !state.isClosed) {
+          applyOptions(session)
           session.setCameraPosition(Snapshot.withoutReadObservation { state.cameraPosition })
         }
         if (

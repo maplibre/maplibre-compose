@@ -28,7 +28,11 @@ internal data class MapDestination(
  * successful completion, the host keeps [target] presentable until a newer completed target is
  * drawn or the host closes, including across resize.
  */
-internal data class MapFrame(val target: MapRenderTarget) {
+internal class MapFrame(target: MapRenderTarget) {
+  /** The target rendered into. Updated to the acquired extent when an exported ring rounds size. */
+  var target: MapRenderTarget = target
+    internal set
+
   /** The index of the texture in [target]'s ring that the acquired frame is in. */
   var slot: Int = 0
 

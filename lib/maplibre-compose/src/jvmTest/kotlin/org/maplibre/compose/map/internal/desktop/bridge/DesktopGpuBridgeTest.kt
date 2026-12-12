@@ -84,6 +84,17 @@ class DesktopGpuBridgeTest {
     }
   }
 
+  @Test
+  fun odd_physical_extent_at_high_density_renders_and_presents() = runMapTest {
+    BridgeMapFixture.create(MapExtent.fromPhysical(191, 127, 2.0)).use { fixture ->
+      fixture.loadStyle(background("#ff0000"))
+      fixture.awaitUntil("the odd-sized retina frame") {
+        fixture.tryReadPixel(32, 32)?.isNear(RgbaPixel(255, 0, 0, 255)) == true
+      }
+      assertTrue(fixture.readPixel(190, 126).isNear(RgbaPixel(255, 0, 0, 255)))
+    }
+  }
+
   private fun background(color: String) =
     BaseStyle.Json(
       """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"$color"}}]}""",
