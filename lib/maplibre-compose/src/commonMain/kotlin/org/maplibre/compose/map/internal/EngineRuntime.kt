@@ -118,12 +118,15 @@ internal class EngineRuntime(
 
   /** Opens the native runtime off the calling thread and delivers its events on main. */
   fun start() {
-    opening =
+    val job =
       scope.launch(EngineBackgroundDispatcher) {
         val native =
           try {
             open()
           } catch (error: Throwable) {
+            if (error is CancellationException && lock.withLock { closed }) {
+              return@launch
+            }
             withContext(NonCancellable + mainDispatcher) {
               opened.completeExceptionally(error)
               fail(error)
@@ -137,6 +140,13 @@ internal class EngineRuntime(
           }
         }
       }
+    val cancelNow = lock.withLock {
+      opening = job
+      closed
+    }
+    if (cancelNow) {
+      job.cancel(CancellationException("The map runtime closed before it opened"))
+    }
   }
 
   /**
@@ -154,7 +164,9 @@ internal class EngineRuntime(
           .await()
         options.resourceProviderFactory(resourceConfig)
       } catch (error: Throwable) {
-        runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
+        withContext(NonCancellable) {
+          runCatching { runtime.release().await() }.exceptionOrNull()?.let(error::addSuppressed)
+        }
         throw error
       }
     val native = Opened(runtime, provider)
@@ -207,8 +219,13 @@ internal class EngineRuntime(
 
   /** Refuses new maps. Returns at once; see [awaitClosed]. */
   fun close() {
-    lock.withLock { closed = true }
-    opened.cancel(CancellationException("The map runtime closed before it opened"))
+    val openingJob = lock.withLock {
+      closed = true
+      opening
+    }
+    val reason = CancellationException("The map runtime closed before it opened")
+    opened.cancel(reason)
+    openingJob?.cancel(reason)
   }
 
   /** Releases the runtime after its maps. Throws what cleanup reported. */
