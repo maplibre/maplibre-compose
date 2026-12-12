@@ -20,6 +20,7 @@ internal data class FeatureInteractions(
   val onClick: FeatureClickHandler? = null,
   val onDoubleClick: FeatureClickHandler? = null,
   val onLongClick: FeatureClickHandler? = null,
+  val secondTapGestures: Boolean = false,
 )
 
 internal data class FeatureInteractionRow(

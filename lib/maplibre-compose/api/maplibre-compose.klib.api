@@ -1689,7 +1689,7 @@ final class org.maplibre.compose.interaction/FeatureInteractionsBuilder { // org
         final fun <get-hitPadding>(): androidx.compose.ui.unit/Dp // org.maplibre.compose.interaction/FeatureInteractionsBuilder.hitPadding.<get-hitPadding>|<get-hitPadding>(){}[0]
         final fun <set-hitPadding>(androidx.compose.ui.unit/Dp) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.hitPadding.<set-hitPadding>|<set-hitPadding>(androidx.compose.ui.unit.Dp){}[0]
 
-    final fun onClick(org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onClick|onClick(org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
+    final fun onClick(kotlin/Boolean = ..., org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onClick|onClick(kotlin.Boolean;org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
     final fun onDoubleClick(org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onDoubleClick|onDoubleClick(org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
     final fun onLongClick(org.maplibre.compose.interaction/FeatureClickHandler?) // org.maplibre.compose.interaction/FeatureInteractionsBuilder.onLongClick|onLongClick(org.maplibre.compose.interaction.FeatureClickHandler?){}[0]
 }

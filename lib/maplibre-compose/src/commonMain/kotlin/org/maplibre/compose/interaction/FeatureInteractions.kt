@@ -98,15 +98,28 @@ public class FeatureInteractionsBuilder internal constructor() {
     }
 
   private var click: FeatureClickHandler? = null
+  private var clickSecondTapGestures = false
   private var doubleClick: FeatureClickHandler? = null
   private var longClick: FeatureClickHandler? = null
 
-  /** Responds to a click or tap. Null removes the handler. */
-  public fun onClick(handler: FeatureClickHandler?) {
+  /**
+   * Responds to a click or tap. Null removes the handler.
+   *
+   * @param secondTapGestures whether the map gestures that a second tap starts, such as double-tap
+   *   zoom and quick zoom, work on the row's features. False: a second tap on them is another
+   *   click, so the handler runs when the pointer lifts, without waiting. True: the handler waits
+   *   about 300 ms and runs only if no second tap follows. Use true for layers that cover much of
+   *   the map. [MapInteractions] lists the other taps that wait.
+   */
+  public fun onClick(secondTapGestures: Boolean = false, handler: FeatureClickHandler?) {
     click = handler
+    clickSecondTapGestures = secondTapGestures
   }
 
-  /** Responds to a double click or double tap. Null removes the handler. */
+  /**
+   * Responds to a double click or double tap. Null removes the handler. While the row has this
+   * handler, a tap on its features waits for the double-tap interval before it is a click.
+   */
   public fun onDoubleClick(handler: FeatureClickHandler?) {
     doubleClick = handler
   }
@@ -117,7 +130,7 @@ public class FeatureInteractionsBuilder internal constructor() {
   }
 
   internal fun build(): FeatureInteractions =
-    FeatureInteractions(hitPadding, click, doubleClick, longClick)
+    FeatureInteractions(hitPadding, click, doubleClick, longClick, clickSecondTapGestures)
 }
 
 /**

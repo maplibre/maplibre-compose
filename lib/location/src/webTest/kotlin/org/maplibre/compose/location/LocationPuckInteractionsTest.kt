@@ -281,14 +281,15 @@ class LocationPuckInteractionsTest {
               interactions {
                 hitPadding = 12.dp
                 onClick(
-                  if (clickEnabled) {
-                    { event ->
-                      calls += "click" to event
-                      ClickResult.Consume
-                    }
-                  } else {
-                    null
-                  },
+                  handler =
+                    if (clickEnabled) {
+                      { event ->
+                        calls += "click" to event
+                        ClickResult.Consume
+                      }
+                    } else {
+                      null
+                    },
                 )
                 onDoubleClick { event ->
                   calls += "double" to event

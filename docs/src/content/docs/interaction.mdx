@@ -84,6 +84,12 @@ layer's features at the click, topmost first, and it also has the click's
 that counts as a hit, which makes small circles and thin lines easier to tap.
 `onLongClick` and `onDoubleClick` work the same way.
 
+The handler runs as soon as the finger lifts, so a double tap on a feature is
+two clicks and does not zoom the map. On a layer that covers much of the map,
+pass `secondTapGestures = true` to
+<Api of="FeatureInteractionsBuilder.onClick" display="onClick" /> to keep
+double-tap zoom and quick zoom there. Its clicks then run about 300 ms later.
+
 When several layers have features at the click, they receive it from the top
 layer down until one handler returns `ClickResult.Consume`. If none does,
 

@@ -51,15 +51,28 @@ public class LocationPuckInteractionsBuilder internal constructor() {
     }
 
   private var click: ClickHandler? = null
+  private var clickSecondTapGestures = false
   private var doubleClick: ClickHandler? = null
   private var longClick: ClickHandler? = null
 
-  /** Responds to a click or tap on the puck or arrow. Null removes the handler. */
-  public fun onClick(handler: ClickHandler?) {
+  /**
+   * Responds to a click or tap on the puck or arrow. Null removes the handler.
+   *
+   * @param secondTapGestures whether the map gestures that a second tap starts, such as double-tap
+   *   zoom and quick zoom, work on the puck. False: a second tap on it is another click, so the
+   *   handler runs when the pointer lifts, without waiting. True: the handler waits about 300 ms
+   *   and runs only if no second tap follows. A tap that a double-click handler could receive as a
+   *   double click always waits.
+   */
+  public fun onClick(secondTapGestures: Boolean = false, handler: ClickHandler?) {
     click = handler
+    clickSecondTapGestures = secondTapGestures
   }
 
-  /** Responds to a double click or double tap on the puck or arrow. Null removes the handler. */
+  /**
+   * Responds to a double click or double tap on the puck or arrow. Null removes the handler. While
+   * the puck has this handler, a tap on it waits for the double-tap interval before it is a click.
+   */
   public fun onDoubleClick(handler: ClickHandler?) {
     doubleClick = handler
   }
@@ -78,6 +91,7 @@ public class LocationPuckInteractionsBuilder internal constructor() {
       onClick = click?.asFeatureClickHandler(),
       onDoubleClick = doubleClick?.asFeatureClickHandler(),
       onLongClick = longClick?.asFeatureClickHandler(),
+      secondTapGestures = clickSecondTapGestures,
     )
 }
 
@@ -87,6 +101,7 @@ internal data class PuckInteractions(
   val onClick: FeatureClickHandler? = null,
   val onDoubleClick: FeatureClickHandler? = null,
   val onLongClick: FeatureClickHandler? = null,
+  val secondTapGestures: Boolean = false,
 )
 
 /** Builder for styling, visibility, and interaction properties of [LocationPuckLayer]. */
@@ -283,7 +298,7 @@ private fun ComposeLocationPuck(
   Layer(id = id, type = LocationPuckLayerType) {
     interactions {
       hitPadding = interactions.hitPadding
-      onClick(interactions.onClick)
+      onClick(interactions.secondTapGestures, interactions.onClick)
       onDoubleClick(interactions.onDoubleClick)
       onLongClick(interactions.onLongClick)
     }

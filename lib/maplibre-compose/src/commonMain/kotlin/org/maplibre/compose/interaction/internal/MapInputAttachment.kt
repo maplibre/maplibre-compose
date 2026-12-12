@@ -7,14 +7,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 
-/** The live camera target and click path of one presented [MapState]. */
+/**
+ * The live camera target and click path of one presented [MapState]. [isInstantClick] returns
+ * whether a tap is a click at once, with no wait for a second tap.
+ */
 internal class MapInputAttachment(
   val target: GestureInputTarget,
   val captureClickPath: (TapFamily) -> ClickPath?,
+  val isInstantClick: suspend (ClickEvent) -> Boolean,
   val gestureOptions: () -> GestureOptions,
   val interactions: () -> MapInteractions,
   val setEngaged: (Boolean) -> Unit,
@@ -50,6 +55,7 @@ internal fun rememberMapInput(
       Modifier.mapInput(
         target,
         source.captureClickPath,
+        source.isInstantClick,
         InputConfiguration(source.gestureOptions(), source.interactions()),
         focusRequester,
         focus,

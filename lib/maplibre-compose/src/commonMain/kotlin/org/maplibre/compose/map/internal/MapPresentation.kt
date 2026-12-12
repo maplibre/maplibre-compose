@@ -91,6 +91,7 @@ internal fun <T> mapPresentation(
             captureTarget = { state.captureClickTarget(rememberedStyleState) },
             desiredRevision = currentDesiredRevision,
             interactions = currentInteractions,
+            gestureOptions = currentGestureOptions,
           )
         }
       val inputScope = rememberCoroutineScope()
@@ -109,6 +110,7 @@ internal fun <T> mapPresentation(
           MapInputAttachment(
             target,
             clickDispatcher::capture,
+            clickDispatcher::isInstantClick,
             { currentGestureOptions.value },
             { currentInteractions.value },
             { engaged -> state.attachmentAuthority.setEngaged(presented.session, engaged) },
