@@ -83,13 +83,27 @@ private class LinuxVulkanExportedMapHost(presentationHost: OpenGlPresentationHos
 
   override fun resolveDevice(context: DesktopOpenGlGpuContext): ExportedRingDevice =
     resolvedDevice
-      ?: ExportedRingDevice.Created(
-          GpuDeviceOptions(
-            backend = RenderBackend.VULKAN,
-            adapterUuid = currentOpenGlDeviceUuidBytes().firstOrNull() ?: byteArrayOf(),
-          ),
-        )
-        .also { resolvedDevice = it }
+      ?: run {
+        val capabilities = ensureCapabilities()
+        check(capabilities.GL_EXT_memory_object) {
+          "Compose's OpenGL context does not expose GL_EXT_memory_object, which is required to " +
+            "import MapLibre's Vulkan image"
+        }
+        check(capabilities.GL_EXT_memory_object_fd) {
+          "Compose's OpenGL context does not expose GL_EXT_memory_object_fd, which is required " +
+            "to import MapLibre's Vulkan image"
+        }
+        ExportedRingDevice.Created(
+            GpuDeviceOptions(
+              backend = RenderBackend.VULKAN,
+              adapterUuid =
+                currentOpenGlDeviceUuidBytes().firstOrNull()?.takeIf {
+                  it.size == GL_UUID_SIZE_EXT
+                },
+            ),
+          )
+          .also { resolvedDevice = it }
+      }
 
   override fun frameNativeKey(texture: AcquiredFrameTexture): Long =
     (texture as AcquiredFrameTexture.OpaqueFd).value.fd.toLong()

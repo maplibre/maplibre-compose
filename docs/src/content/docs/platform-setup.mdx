@@ -121,12 +121,18 @@ kotlin {
 }
 ```
 
-The OpenGL backend needs more from the graphics driver:
+For zero-copy GPU sharing with the OpenGL backend:
 
-- On Linux and Windows, OpenGL must be able to share GPU memory with other
-  graphics APIs (the `GL_EXT_memory_object` extensions).
+- On Linux and Windows, OpenGL must expose the `GL_EXT_memory_object`
+  extensions.
 - On Linux, the machine also needs a Vulkan driver, because the library uses
   Vulkan to allocate the memory that the map and Compose share.
+
+When GPU memory sharing is unavailable on Linux or Windows (for example, drivers
+without `GL_EXT_memory_object`, mismatched GPUs, or software Compose rendering),
+maps log a warning and copy each rendered frame through system memory instead at
+lower performance. The selected MapLibre render backend still needs a working
+driver.
 
 ### Java and native access
 

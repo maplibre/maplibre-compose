@@ -42,8 +42,9 @@ internal class TextureSurfaceController(
   private var targetAvailable: Boolean = true,
   private val onFailure: ((Throwable) -> Unit)? = null,
 ) : ComposeMapSurface {
-  private val host = (hostResult as? MapHostResult.Created)?.host
-  private var session: MapHostSession? = null
+  private var host = (hostResult as? MapHostResult.Created)?.host
+  private var createFallback = (hostResult as? MapHostResult.Created)?.createFallback
+  private var session: MapHostSessionImpl? = null
   @Volatile private var requestFrame: () -> Unit = {}
   private var enabled = true
   private val failed = AtomicBoolean(false)
@@ -80,6 +81,7 @@ internal class TextureSurfaceController(
 
   override fun attach(requestFrame: () -> Unit) {
     this.requestFrame = requestFrame
+    if (closed || failed.load()) return
     if (session != null) {
       requestFrame()
       return
@@ -89,23 +91,24 @@ internal class TextureSurfaceController(
         fail(hostResult.cause ?: IllegalStateException(hostResult.diagnostic))
       }
       is MapHostResult.Created -> {
-        val session = MapHostSessionImpl(hostResult.host, { closed }) { this.requestFrame() }
+        val activeHost = host ?: return
+        val session = MapHostSessionImpl(activeHost, { closed }) { this.requestFrame() }
         this.session = session
         offerSurface(session)
       }
     }
   }
 
-  private fun offerSurface(session: MapHostSession) {
+  private fun offerSurface(session: MapHostSessionImpl) {
     try {
       check(
         session.enqueueRenderer {
-          if (!closed) {
+          if (!closed && !session.retired) {
             try {
               renderer.onSurfaceAvailable(session)
-              this.requestFrame()
+              session.requestFrame()
             } catch (error: Throwable) {
-              fail(error)
+              if (!session.retired) fail(error)
             }
           }
         },
@@ -125,11 +128,18 @@ internal class TextureSurfaceController(
     val host = host ?: return false
     if (closed || failed.load() || !enabled || !targetAvailable || extent.isEmpty) return false
     val frameId = nextFrameId++
-    try {
-      if (configuredExtent != extent) {
+    if (configuredExtent != extent) {
+      try {
         renderer.onSurfaceChanged(extent)
         configuredExtent = extent
+      } catch (error: Throwable) {
+        rethrowIfFatal(error)
+        clearPresentation()
+        fail(error)
+        return false
       }
+    }
+    try {
       val acquired = host.acquireFrame(extent)
       if (acquired == MapFrameAcquisition.NotReady) {
         requestFrame()
@@ -239,8 +249,9 @@ internal class TextureSurfaceController(
   private fun recover(error: Throwable, frameId: Long) {
     rethrowIfFatal(error)
     clearPresentation()
+    val fallback = createFallback
     if (error !is RecoverableFrameException || ++failures > MaxRenderRecoveryAttempts) {
-      fail(error)
+      if (fallback != null) switchToFallback(fallback, error) else fail(error)
       return
     }
     MapLog.w(error) {
@@ -249,8 +260,37 @@ internal class TextureSurfaceController(
     try {
       session?.let(renderer::onSurfaceLost)
       offerSurface(checkNotNull(session))
-    } catch (error: Throwable) {
-      fail(error)
+    } catch (recoveryError: Throwable) {
+      fail(recoveryError)
+    }
+  }
+
+  private fun switchToFallback(fallback: (Throwable) -> MapHost, cause: Throwable) {
+    createFallback = null
+    val previousHost = host
+    val previousSession = session
+    previousSession?.retired = true
+    session = null
+    host = null
+    try {
+      try {
+        previousSession?.let(renderer::onSurfaceLost)
+      } finally {
+        previousHost?.let {
+          runCatching { it.close() }
+            .onFailure { MapLog.d(it) { "The unavailable map host failed to close" } }
+        }
+      }
+      val nextHost = fallback(cause)
+      val nextSession = MapHostSessionImpl(nextHost, { closed }) { this.requestFrame() }
+      host = nextHost
+      session = nextSession
+      failures = 0
+      configuredExtent = MapExtent.Empty
+      offerSurface(nextSession)
+    } catch (fallbackError: Throwable) {
+      fallbackError.addSuppressed(cause)
+      fail(fallbackError)
     }
   }
 
@@ -268,16 +308,20 @@ internal class TextureSurfaceController(
   override fun close() {
     if (closed) return
     closed = true
+    createFallback = null
     requestFrame = {}
     clearPresentation()
-    val host = host ?: return
+    val activeHost = host ?: return
+    val activeSession = session
+    activeSession?.retired = true
     runCatching {
       try {
-        session?.let(renderer::onSurfaceLost)
+        activeSession?.let(renderer::onSurfaceLost)
       } finally {
         try {
-          host.close()
+          activeHost.close()
         } finally {
+          host = null
           session = null
         }
       }
@@ -305,8 +349,10 @@ private class MapHostSessionImpl(
   private val closed: () -> Boolean,
   private val onRequestFrame: () -> Unit,
 ) : MapHostSession {
+  @Volatile var retired = false
+
   override val isClosed: Boolean
-    get() = closed()
+    get() = closed() || retired
 
   override val backends: RenderBackendPair
     get() = host.backends
@@ -317,7 +363,7 @@ private class MapHostSessionImpl(
   override fun awaitProducerSync(sync: GpuSync) = host.awaitProducerSync(sync)
 
   override fun requestFrame() {
-    onRequestFrame()
+    if (!retired) onRequestFrame()
   }
 
   override fun completeConsumerAccess() = host.completeConsumerAccess()

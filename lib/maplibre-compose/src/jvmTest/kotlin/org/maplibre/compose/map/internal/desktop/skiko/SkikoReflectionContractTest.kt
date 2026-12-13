@@ -30,6 +30,23 @@ class SkikoReflectionContractTest {
   }
 
   @Test
+  fun `requireRenderer throws IllegalStateException when Skiko runs a different renderer`() {
+    val expected = ExpectedRenderer(drawLock = Any())
+    val matchingLayer =
+      FakeSkiaLayer(FakeFrameDriverManager(FakeFrameDriver(FakeFrameProducer(expected))))
+    val mismatchedLayer =
+      FakeSkiaLayer(FakeFrameDriverManager(FakeFrameDriver(FakeFrameProducer(OtherRenderer()))))
+
+    assertSame(
+      expected,
+      SkikoReflection.requireRenderer(matchingLayer, ExpectedRenderer::class.java.name),
+    )
+    assertFailsWith<IllegalStateException> {
+      SkikoReflection.requireRenderer(mismatchedLayer, ExpectedRenderer::class.java.name)
+    }
+  }
+
+  @Test
   fun `static invocation accepts the null result of a void method`() {
     StaticTarget.called = false
     assertNull(with(SkikoReflection) { StaticTarget::class.java.staticInvoke("record") })

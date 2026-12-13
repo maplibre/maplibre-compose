@@ -261,6 +261,35 @@ class DesktopMapPresentationHostBridgeLifecycleTest {
     assertFalse(access.hasGpuAccess)
   }
 
+  @Test
+  fun linux_and_windows_presentation_hosts_supply_a_readback_fallback_and_metal_does_not() {
+    val access = GpuAccess()
+    val metal = MetalPresentationHost("metal", { null }, access::run)
+    for (backends in metal.bridges) {
+      val created = assertIs<MapHostResult.Created>(metal.create(backends))
+      created.host.use { assertEquals(null, created.createFallback) }
+    }
+
+    val fallbackHosts =
+      listOf(
+        Direct3D12PresentationHost("d3d12", { null }, access::run),
+        OpenGlPresentationHost("opengl", { null }, access::run),
+        AngleD3D11PresentationHost("angle", { null }, access::run),
+      )
+    for (windowHost in fallbackHosts) {
+      for (backends in windowHost.bridges) {
+        val created = assertIs<MapHostResult.Created>(windowHost.create(backends))
+        created.host.use {
+          val fallbackFactory = checkNotNull(created.createFallback) { "${windowHost.description}" }
+          fallbackFactory(IllegalStateException("deliberate")).use { fallback ->
+            assertIs<ReadbackMapHost>(fallback)
+            assertEquals(backends, fallback.backends)
+          }
+        }
+      }
+    }
+  }
+
   private fun contextlessHosts(access: GpuAccess): List<DesktopMapPresentationHostImpl<*>> =
     listOf(
       MetalPresentationHost("test", { access.read(null) }, access::run),

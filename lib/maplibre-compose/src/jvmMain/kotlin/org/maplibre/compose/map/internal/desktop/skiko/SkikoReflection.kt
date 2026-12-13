@@ -58,11 +58,9 @@ internal object SkikoReflection {
     val renderer =
       producer.getField("renderer")
         ?: throw MapHostException("$FrameProducerClass.renderer was null")
-    if (!Class.forName(expectedClass).isAssignableFrom(renderer.javaClass)) {
-      throw MapHostException(
-        "Skiko renderer was ${renderer.javaClass.name}, expected $expectedClass. " +
-          "Compose is probably rendering with a different backend than the map host assumed.",
-      )
+    check(Class.forName(expectedClass).isAssignableFrom(renderer.javaClass)) {
+      "Skiko renderer was ${renderer.javaClass.name}, expected $expectedClass. " +
+        "Compose is probably rendering with a different backend than the map host assumed."
     }
     return renderer
   }

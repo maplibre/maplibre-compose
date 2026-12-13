@@ -5,6 +5,7 @@ import org.maplibre.nativeffi.AcquiredFrameHandle
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.GpuSyncKindFlag
+import org.maplibre.nativeffi.TextureReadbackResult
 
 /** Pixel-aligned destination for a completed render target in a Compose draw scope. */
 internal data class MapDestination(
@@ -46,6 +47,9 @@ internal class MapFrame(target: MapRenderTarget) {
    * [MapHost.completeProducerAccess]. Valid until [releaseAfterReads] runs.
    */
   var acquiredFrame: AcquiredFrameHandle? = null
+
+  /** Pixels read back into system memory for a host presenting from an offscreen target. */
+  var readback: TextureReadbackResult? = null
 
   /**
    * Native ownership, transferred to the host after rendering. The argument reports whether the
@@ -158,6 +162,7 @@ internal interface MapHost : AutoCloseable {
   /** Releases ownership that was not transferred to the consumer, including on failure. */
   fun releaseFrame(frame: MapFrame) {
     frame.acquiredFrame = null
+    frame.readback = null
     frame.releaseAfterReads?.invoke(true)
     frame.releaseAfterReads = null
   }
