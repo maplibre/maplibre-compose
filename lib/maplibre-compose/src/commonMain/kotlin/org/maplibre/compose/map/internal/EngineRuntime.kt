@@ -68,6 +68,7 @@ internal class EngineRuntime(
   val acceptedWorkScope: CoroutineScope = CoroutineScope(acceptedWork + mainDispatcher)
   private val lock = reentrantLock()
   private val maps = mutableMapOf<ULong, MapChild>()
+  @Volatile private var singleMap: SingleMap? = null
   private var closed = false
   private var openingCancelled = false
   private val opened = CompletableDeferred<Opened>()
@@ -160,7 +161,11 @@ internal class EngineRuntime(
       try {
         runtime
           .setEventHandler(
-            RuntimeEventHandler { batch -> postToMain { batch.forEach(::dispatch) } },
+            RuntimeEventHandler { batch ->
+              postToMain {
+                for (i in batch.indices) dispatch(batch[i])
+              }
+            },
           )
           .await()
         options.resourceProviderFactory(resourceConfig)
@@ -191,18 +196,38 @@ internal class EngineRuntime(
   fun register(map: MapHandle, child: MapChild): Boolean = lock.withLock {
     if (closed) return@withLock false
     maps[map.id] = child
+    updateSingleMap()
     true
   }
 
   fun unregister(map: MapHandle) {
     val source = map.id
-    lock.withLock { maps.remove(source) }
+    lock.withLock {
+      maps.remove(source)
+      updateSingleMap()
+    }
+  }
+
+  private fun updateSingleMap() {
+    singleMap =
+      if (maps.size == 1) {
+        val entry = maps.entries.single()
+        SingleMap(entry.key, entry.value)
+      } else {
+        null
+      }
+  }
+
+  private fun lookupMap(source: ULong): MapChild? {
+    val single = singleMap
+    if (single != null) return if (single.source == source) single.child else null
+    return lock.withLock { maps[source] }
   }
 
   private fun dispatch(event: RuntimeEvent) {
     try {
       if (event.sourceType == RuntimeEventSourceType.MAP) {
-        lock.withLock { maps[event.source] }?.onEvent(event)
+        lookupMap(event.source)?.onEvent(event)
       } else {
         onRuntimeEvent(event)
       }
@@ -211,6 +236,8 @@ internal class EngineRuntime(
       MapLog.e(error) { "Failed to handle MapLibre event ${event.type}" }
     }
   }
+
+  private class SingleMap(val source: ULong, val child: MapChild)
 
   private fun fail(error: Throwable) {
     failure = error

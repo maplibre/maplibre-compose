@@ -105,16 +105,34 @@ internal fun CameraUpdate.toCameraOptions(viewportInsets: EdgeInsets): CameraOpt
 
 /** This padding inside [viewportInsets], as native padding. */
 internal fun DpPadding.inside(viewportInsets: EdgeInsets): EdgeInsets =
-  (viewportInsets.toCameraPadding() + this).toEdgeInsets()
+  if (this == DpPadding.Zero) viewportInsets
+  else
+    EdgeInsets(
+      top = viewportInsets.top + top.value,
+      left = viewportInsets.left + left.value,
+      bottom = viewportInsets.bottom + bottom.value,
+      right = viewportInsets.right + right.value,
+    )
 
 internal fun EdgeInsets.relativeTo(insets: EdgeInsets): DpPadding =
-  toCameraPadding().relativeTo(insets.toCameraPadding())
-
-internal fun EdgeInsets.toCameraPadding(): CameraPadding = CameraPadding(top, left, bottom, right)
+  if (this == insets) DpPadding.Zero
+  else
+    DpPadding(
+      left = (left - insets.left).coerceAtLeast(0.0).dp,
+      top = (top - insets.top).coerceAtLeast(0.0).dp,
+      right = (right - insets.right).coerceAtLeast(0.0).dp,
+      bottom = (bottom - insets.bottom).coerceAtLeast(0.0).dp,
+    )
 
 internal fun CameraPadding.toEdgeInsets(): EdgeInsets = EdgeInsets(top, left, bottom, right)
 
-internal fun DpPadding.toEdgeInsets(): EdgeInsets = (CameraPadding() + this).toEdgeInsets()
+internal fun DpPadding.toEdgeInsets(): EdgeInsets =
+  EdgeInsets(
+    top = top.value.toDouble(),
+    left = left.value.toDouble(),
+    bottom = bottom.value.toDouble(),
+    right = right.value.toDouble(),
+  )
 
 internal fun CubicBezier.toUnitBezier(): UnitBezier = UnitBezier(x1, y1, x2, y2)
 
