@@ -68,6 +68,7 @@ internal class NonWebPresentationController(
     var attachToken: Long = 0L
     var driver: RenderDriverKind = RenderDriverKind.CORE_WORKER
     var acquiresFrames = false
+    var readsBack = false
     @Volatile var ready = false
     @Volatile var target: MapRenderTarget? = null
     var demandPending = false
@@ -486,7 +487,7 @@ internal class NonWebPresentationController(
       FrameCheck.AwaitUpdate -> return FrameResult.AwaitUpdate
     }
     if (
-      frame.target is ExportedRingTarget &&
+      (frame.target is ExportedRingTarget || frame.target is ReadbackTarget) &&
         result.view.extent != frame.target.extent.toLogicalExtent()
     ) {
       return retry(attachment)
@@ -547,6 +548,28 @@ internal class NonWebPresentationController(
         // texture holds an acquired frame renders nothing more until then.
         attachment.host.requestFrame()
       }
+      if (attachment.readsBack) {
+        val readback =
+          try {
+            attachment.await(map, map.readTexture())
+          } catch (error: MaplibreException) {
+            if (error.status == Status.INVALID_STATE) return retry(attachment)
+            throw error
+          }
+        val info = readback.info
+        val renderedExtent =
+          MapExtent.fromPhysical(
+            info.width.toInt(),
+            info.height.toInt(),
+            frame.target.extent.scaleFactor,
+          )
+        frame.renderedExtent = renderedExtent
+        val target = frame.target
+        if (target is ReadbackTarget && target.extent != renderedExtent) {
+          frame.target = target.copy(extent = renderedExtent)
+        }
+        frame.readback = readback
+      }
     } catch (error: MaplibreException) {
       throw RecoverableFrameException(sessionFailureMessage, error)
     }
@@ -582,10 +605,10 @@ internal class NonWebPresentationController(
       sameTarget &&
         (target is MetalSurfaceTarget ||
           target is ExportedRingTarget ||
+          target is ReadbackTarget ||
           target is PlatformWindowTarget)
     ) {
-      // Window surfaces, Metal layers, and exported rings resize their targets and update scale
-      // factor in place.
+      // Window surfaces, Metal layers, exported rings, and readback targets resize in place.
       try {
         attachment.await(live, live.resize(extent.toLogicalExtent()))
         if (target is PlatformWindowTarget) {
@@ -598,14 +621,19 @@ internal class NonWebPresentationController(
       }
       resizeCount++
       attachment.target = target
-      if (target is ExportedRingTarget) attachment.redrawRequested.store(true)
+      if (target is ExportedRingTarget || target is ReadbackTarget) {
+        attachment.redrawRequested.store(true)
+      }
       onAttached()
       return true
     }
     // Borrowed texture rings do not carry a scale factor in setTarget, so a scale-factor change on
     // a borrowed ring reattaches the target (while keeping the map and its loaded tiles).
     val canRetarget =
-      live != null && attached != null && attached.extent.scaleFactor == extent.scaleFactor
+      live != null &&
+        attached != null &&
+        target !is ReadbackTarget &&
+        attached.extent.scaleFactor == extent.scaleFactor
     val retargeted = canRetarget && retarget(attachment, live, target, extent)
     if (retargeted) {
       retargetCount++
@@ -631,8 +659,9 @@ internal class NonWebPresentationController(
 
   private fun driverFor(target: MapRenderTarget): RenderDriverKind =
     when (target.firstSlot) {
-      // Exported rings always run on FFI's worker thread.
-      is ExportedRingTarget -> RenderDriverKind.CORE_WORKER
+      // Exported rings and offscreen readback targets always run on FFI's worker thread.
+      is ExportedRingTarget,
+      is ReadbackTarget -> RenderDriverKind.CORE_WORKER
       // Metal queues are thread-safe, so the target renders on its own worker.
       is MetalTextureTarget,
       is MetalSurfaceTarget -> RenderDriverKind.CORE_WORKER
@@ -671,8 +700,14 @@ internal class NonWebPresentationController(
     try {
       attachment.updatePacing(map)
       attachment.await(map, attachCompletion)
-      attachment.acquiresFrames =
-        RenderCapabilityFlag.FRAME_ACQUISITION in map.getRenderCapabilities().flags
+      val capabilities = map.getRenderCapabilities().flags
+      attachment.acquiresFrames = RenderCapabilityFlag.FRAME_ACQUISITION in capabilities
+      attachment.readsBack = target is ReadbackTarget
+      if (attachment.readsBack) {
+        check(RenderCapabilityFlag.READBACK in capabilities) {
+          "Offscreen render target does not support texture readback"
+        }
+      }
     } catch (error: Throwable) {
       // A failed attachment still needs detach or abandon before another target can attach.
       runCatching { attachment.closeSession(lost = error.isTargetLost) }

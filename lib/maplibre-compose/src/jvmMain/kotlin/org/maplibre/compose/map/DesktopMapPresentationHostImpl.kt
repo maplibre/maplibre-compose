@@ -3,6 +3,7 @@
 package org.maplibre.compose.map
 
 import org.maplibre.compose.internal.rethrowIfFatal
+import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.MapHost
 import org.maplibre.compose.map.internal.MapHostFactory
@@ -13,6 +14,7 @@ import org.maplibre.compose.map.internal.desktop.bridge.AngleGl
 import org.maplibre.compose.map.internal.desktop.bridge.Direct3D12MapHost
 import org.maplibre.compose.map.internal.desktop.bridge.LinuxOpenGlMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.MetalMapHost
+import org.maplibre.compose.map.internal.desktop.bridge.ReadbackMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.WindowsAngleMapHost
 import org.maplibre.compose.map.internal.desktop.bridge.ensureCapabilities
 import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
@@ -44,12 +46,28 @@ internal abstract class DesktopMapPresentationHostImpl<C : DesktopGpuContext>(
     action(context)
   }
 
+  protected open val supportsReadbackFallback: Boolean
+    get() = false
+
   final override fun create(backends: RenderBackendPair): MapHostResult =
     try {
       if (backends !in bridges) {
         return MapHostResult.Failed("$description cannot bridge $backends")
       }
-      MapHostResult.Created(createMapHost(backends.producer))
+      val fallback: ((Throwable) -> MapHost)? =
+        if (supportsReadbackFallback) {
+          { cause ->
+            ReadbackMapHost(backends) {
+              MapLog.w(cause) {
+                "$description cannot share GPU memory with MapLibre (${backends.producer}); " +
+                  "copying map frames through system memory instead, which reduces frame rate"
+              }
+            }
+          }
+        } else {
+          null
+        }
+      MapHostResult.Created(createMapHost(backends.producer), fallback)
     } catch (error: Throwable) {
       rethrowIfFatal(error)
       MapHostResult.Failed(
@@ -88,6 +106,9 @@ internal class Direct3D12PresentationHost(
       RenderBackendPair(it, ComposeRenderBackend.Direct3D12)
     },
   ) {
+  override val supportsReadbackFallback: Boolean
+    get() = true
+
   override fun createMapHost(producer: MapRenderBackend): MapHost =
     Direct3D12MapHost(this, producer)
 }
@@ -106,6 +127,9 @@ internal class OpenGlPresentationHost(
       RenderBackendPair(it, ComposeRenderBackend.OpenGl)
     },
   ) {
+  override val supportsReadbackFallback: Boolean
+    get() = true
+
   override val xdgPortalWindow: XdgPortalWindow?
     get() = portalWindow()
 
@@ -134,6 +158,9 @@ internal class AngleD3D11PresentationHost(
       RenderBackendPair(it, ComposeRenderBackend.OpenGl)
     },
   ) {
+  override val supportsReadbackFallback: Boolean
+    get() = true
+
   override fun createMapHost(producer: MapRenderBackend): MapHost =
     WindowsAngleMapHost(this, producer)
 

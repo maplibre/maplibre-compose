@@ -4,11 +4,13 @@ import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.ExportedRingTarget as FfiExportedRingTarget
 import org.maplibre.nativeffi.GpuDeviceDescriptor
 import org.maplibre.nativeffi.GpuDeviceHandle
+import org.maplibre.nativeffi.GpuDeviceOptions
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MetalBorrowedTexturesTarget
 import org.maplibre.nativeffi.MetalDeviceDescriptor
 import org.maplibre.nativeffi.MetalLayerTarget
 import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.OffscreenTarget
 import org.maplibre.nativeffi.OpenGlBorrowedTexturesTarget
 import org.maplibre.nativeffi.OpenGlSurfaceTarget as FfiOpenGlSurfaceTarget
 import org.maplibre.nativeffi.RenderAttachOptions
@@ -51,6 +53,7 @@ internal fun acquireTargetDevice(target: MapRenderTarget): DeviceLease<GpuDevice
 
 private fun wrapTargetDevice(target: MapRenderTarget): GpuDeviceHandle? =
   when (val slot = target.firstSlot) {
+    is ReadbackTarget -> GpuDeviceHandle.create(GpuDeviceOptions(backend = slot.backend.ffi))
     is VulkanImageTarget ->
       GpuDeviceHandle.wrap(
         GpuDeviceDescriptor.Vulkan(VulkanDeviceDescriptor(context = slot.context)),
@@ -81,6 +84,7 @@ internal val MapRenderTarget.deviceKey: Any?
   get() =
     when (val slot = firstSlot) {
       is ExportedRingTarget -> slot.device
+      is ReadbackTarget -> slot.backend
       is VulkanImageTarget -> slot.context
       is MetalTextureTarget -> slot.device
       is MetalSurfaceTarget -> slot.device
@@ -104,6 +108,7 @@ private fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget =
           androidHardwareBufferUsage = androidHardwareBufferUsage,
         ),
       )
+    is ReadbackTarget -> RenderTarget.Offscreen(OffscreenTarget(extent.toLogicalSize()))
     is TextureRingTarget -> borrowedRing(slots, extent)
     is VulkanImageTarget,
     is MetalTextureTarget,

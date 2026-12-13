@@ -11,6 +11,9 @@ internal class ComposeFrameCompletion {
   val hasFrame: Boolean
     get() = releaseFrame != null
 
+  val isIdle: Boolean
+    get() = currentContext == null && preserveFrame == null && releaseFrame == null
+
   fun holdFrame(release: (Boolean) -> Unit) {
     check(releaseFrame == null) { "The previous frame is still acquired" }
     releaseFrame = release

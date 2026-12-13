@@ -120,6 +120,7 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
   }
 
   final override fun completeConsumerAccess() {
+    if (presentationHost.onGpuThread { frameCompletion.isIdle }) return
     val completed =
       try {
         withPreparedContext {} != null

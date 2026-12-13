@@ -17,6 +17,11 @@ import org.maplibre.compose.map.internal.desktop.skiko.HostOperatingSystem
  *
  * A host belongs to one window. Each map in the window gets its own GPU resources. To change the
  * window or graphics API, create a new host and install it instead.
+ *
+ * On Linux and Windows, maps share GPU memory directly with the window's graphics context when the
+ * drivers support it. When memory sharing is unavailable (for example, missing external-memory
+ * extensions, mismatched GPUs, or software Compose rendering), the map logs a warning and copies
+ * each rendered frame through system memory instead, keeping its selected MapLibre render backend.
  */
 public sealed interface DesktopMapPresentationHost {
   /** A short description of this host, shown in logs and error messages. */

@@ -193,6 +193,14 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
     // Advance the generation before the session detaches its exported ring so a replacement ring
     // that reuses closed FD numbers, handles, or pointers does not collide with retired slots,
     // while keeping the last rendered generation presentable until the new generation draws.
+    val idle = presentationHost.onGpuThread {
+      if (!frameCompletion.isIdle) false
+      else {
+        targetGeneration += 1
+        true
+      }
+    }
+    if (idle) return
     val completed =
       try {
         withPreparedContext { targetGeneration += 1 } != null

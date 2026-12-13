@@ -54,6 +54,18 @@ internal class DeviceLease<T : AutoCloseable>(
 }
 
 /**
+ * An offscreen texture MapLibre allocates and owns on a device matching [backend]. After each
+ * rendered frame, the presentation controller reads pixels back into [MapFrame.readback] for a host
+ * that cannot share GPU memory with Compose.
+ */
+@Immutable
+internal data class ReadbackTarget(
+  override val backend: MapRenderBackend,
+  override val extent: MapExtent,
+  override val generation: Long,
+) : MapRenderTarget
+
+/**
  * A platform window that MapLibre presents to with a graphics context that it creates, rendering on
  * its own worker.
  */
