@@ -12,14 +12,11 @@ import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.nativeffi.Camera
 import org.maplibre.nativeffi.CameraBounds
 import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
-import org.maplibre.nativeffi.ImageStretch
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapTileSettings
-import org.maplibre.nativeffi.StyleImageInfo
 import org.maplibre.nativeffi.StyleLayerInfo
-import org.maplibre.nativeffi.StyleLayerVisibility
 
 // Reads of a map's state for tests. An ordered query observes every command submitted before it;
 // a snapshot field shows the state published by the latest command that ran.
@@ -50,45 +47,8 @@ internal val MapHandle.isFullyLoaded: Boolean
 internal suspend fun MapHandle.styleLayerIds(): List<String> =
   listStyleLayers().await().map { it.id }
 
-internal suspend fun MapHandle.styleLayer(layerId: String): StyleLayerInfo? =
-  listStyleLayers().await().firstOrNull { it.id == layerId }
-
-internal suspend fun MapHandle.styleLayerExists(layerId: String): Boolean =
-  styleLayer(layerId) != null
-
-internal suspend fun MapHandle.layerProperty(layerId: String, name: String): String? =
-  getStyleLayerProperty(layerId, name).await()
-
-internal suspend fun MapHandle.layerFilter(layerId: String): String? =
-  getStyleLayerProperty(layerId, "filter").await()
-
-internal suspend fun MapHandle.layerMinZoom(layerId: String): Double =
-  checkNotNull(styleLayer(layerId)).minZoom
-
-internal suspend fun MapHandle.layerMaxZoom(layerId: String): Double =
-  checkNotNull(styleLayer(layerId)).maxZoom
-
-internal suspend fun MapHandle.layerSourceId(layerId: String): String =
-  checkNotNull(styleLayer(layerId)).sourceId.orEmpty()
-
-internal suspend fun MapHandle.layerSourceLayer(layerId: String): String =
-  checkNotNull(styleLayer(layerId)).sourceLayer.orEmpty()
-
-internal suspend fun MapHandle.layerVisibility(layerId: String): StyleLayerVisibility =
-  checkNotNull(styleLayer(layerId)).visibility
-
 internal suspend fun MapHandle.styleSourceIds(): List<String> =
   Json.parseToJsonElement(listStyleSources().await()).jsonObject.keys.toList()
-
-internal suspend fun MapHandle.styleImageInfo(imageId: String): StyleImageInfo? =
-  getStyleImage(imageId).await()
-
-internal suspend fun MapHandle.styleImageStretches(
-  imageId: String,
-): Pair<List<ImageStretch>, List<ImageStretch>>? =
-  styleImageInfo(imageId)?.let { it.stretchX to it.stretchY }
-
-internal suspend fun MapHandle.loadedStyleJson(): String = getLoadedStyleJson().await()
 
 /**
  * Runs [action] with this session's map, or returns null when the map does not exist. Tests only;
@@ -100,10 +60,6 @@ internal suspend fun MapSession.currentStyleLayerIds(): List<String> = readMap {
   it.styleLayerIds()
 }
   .orEmpty()
-
-internal suspend fun MapSession.styleImageInfo(imageId: String): StyleImageInfo? = readMap {
-  it.styleImageInfo(imageId)
-}
 
 /**
  * Waits until the map's style layer ids satisfy [condition]. Each check reads the answer to the
