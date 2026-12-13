@@ -321,7 +321,7 @@ internal constructor(
  *   null.
  * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
  *   light, transition, and global state), updated on recomposition.
- * @param initialCameraPosition Only seeds the camera; use [MapState.setCameraPosition] to move it.
+ * @param initialCameraPosition Only seeds the camera; use [MapState.moveCamera] to move it.
  * @param content Declares the map's sources, layers, and images. Changes to it update the declared
  *   resources. It reads the returned state through [LocalMapState] and its viewport through
  *   [LocalViewport]. It composes from the start for each style the map loads, so values it

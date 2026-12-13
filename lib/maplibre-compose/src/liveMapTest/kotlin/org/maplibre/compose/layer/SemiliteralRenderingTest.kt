@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.call
 import org.maplibre.compose.expression.dsl.const
@@ -43,7 +43,9 @@ class SemiliteralRenderingTest {
             """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"black"}}]}""",
           ),
         )
-        fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 1.0))
+        fixture.state.moveCamera(
+          CameraUpdate(center = Position(0.0, 0.0), zoom = 1.0),
+        )
         val source =
           GeoJsonSource(
             "points",

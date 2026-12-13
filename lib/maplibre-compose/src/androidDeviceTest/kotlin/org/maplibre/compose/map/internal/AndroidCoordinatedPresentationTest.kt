@@ -33,6 +33,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.junit.Assume.assumeTrue
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.AndroidRenderMode
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapState
@@ -69,8 +70,8 @@ class AndroidCoordinatedPresentationTest {
           // steps make even one frame of separation visible, rather than hiding it in rounding.
           var index = 0
           while (isActive) {
-            activity.map.setCameraPosition(
-              CameraPosition(center = Position((index % 5 - 2) * 4.0, 0.0), zoom = 3.0),
+            activity.map.moveCamera(
+              CameraUpdate(center = Position((index % 5 - 2) * 4.0, 0.0), zoom = 3.0),
             )
             index++
             delay(16)
@@ -95,12 +96,12 @@ class AndroidCoordinatedPresentationTest {
       val initial = awaitPixels { it.aligned }
       scenario.onActivity {
         it.fps = 1
-        it.map.setCameraPosition(CameraPosition(center = Position(2.0, 0.0), zoom = 3.0))
+        it.map.moveCamera(CameraUpdate(center = Position(2.0, 0.0), zoom = 3.0))
       }
       val retained = awaitPixels { it.aligned && abs(it.redX - initial.redX) > 5 }
       val started = System.nanoTime()
       scenario.onActivity {
-        it.map.setCameraPosition(CameraPosition(center = Position(8.0, 0.0), zoom = 3.0))
+        it.map.moveCamera(CameraUpdate(center = Position(8.0, 0.0), zoom = 3.0))
       }
       awaitCondition {
         var longitude = 0.0
@@ -122,7 +123,9 @@ class AndroidCoordinatedPresentationTest {
       repeat(3) { index ->
         scenario.onActivity {
           it.width = if (index % 2 == 0) 200 else 280
-          it.map.setCameraPosition(CameraPosition(center = Position(index + 1.0, 0.0), zoom = 3.0))
+          it.map.moveCamera(
+            CameraUpdate(center = Position(index + 1.0, 0.0), zoom = 3.0),
+          )
         }
         previous = awaitPixels { it.aligned && abs(it.redX - previous.redX) > 5 }
         scenario.onActivity { it.showMap = false }

@@ -27,7 +27,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.promise
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.style.BaseStyle
@@ -129,7 +129,7 @@ class WebMapPresentationTest {
         second.close()
         assertNull(replacement.firstElementChild)
         f.color = Color.Blue
-        f.state.setCameraPosition(CameraPosition(zoom = 5.0))
+        f.state.moveCamera(CameraUpdate(zoom = 5.0))
         f.await("detached style and camera updates") {
           f.composedColor == Color.Blue && f.state.cameraPosition.zoom == 5.0
         }

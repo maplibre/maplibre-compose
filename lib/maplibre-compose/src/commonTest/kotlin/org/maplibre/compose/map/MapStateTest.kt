@@ -46,7 +46,7 @@ class MapStateTest {
   fun a_camera_set_without_a_presentation_is_kept() = withState { state ->
     val position = CameraPosition(center = Position(12.0, 34.0), zoom = 8.0)
 
-    state.setCameraPosition(position)
+    state.moveCamera(position.toCameraUpdate())
 
     assertEquals(position, state.cameraPosition)
     assertNull(state.viewport)
@@ -64,7 +64,7 @@ class MapStateTest {
           pitch = 20.0,
           padding = DpPadding(top = 16.dp),
         )
-      state.setCameraPosition(initial)
+      state.moveCamera(initial.toCameraUpdate())
 
       state.moveCamera(CameraUpdate(center = Position(-74.0, 40.7), zoom = 12.0))
       state.moveCamera(CameraUpdate(pitch = 35.0))
@@ -100,7 +100,6 @@ class MapStateTest {
     state.close()
 
     assertTrue(state.isClosed)
-    assertFailsWith<IllegalStateException> { state.setCameraPosition(CameraPosition()) }
     assertFailsWith<IllegalStateException> { state.moveCamera(CameraUpdate(zoom = 1.0)) }
     assertFailsWith<IllegalStateException> { state.stopCameraMovement() }
     assertFailsWith<IllegalStateException> { state.reservePresentation() }

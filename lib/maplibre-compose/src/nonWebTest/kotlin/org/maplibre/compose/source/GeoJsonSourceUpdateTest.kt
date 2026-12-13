@@ -18,7 +18,7 @@ import kotlinx.io.buffered
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
 import kotlinx.serialization.json.JsonObject
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.layer.asLayerProperty
@@ -66,7 +66,7 @@ class GeoJsonSourceUpdateTest {
         )
     map.use { fixture ->
       fixture.loadStyle(Style)
-      fixture.state.setCameraPosition(CameraPosition(center = Origin, zoom = 14.0))
+      fixture.state.moveCamera(CameraUpdate(center = Origin, zoom = 14.0))
       val style = checkNotNull(fixture.style) { "Errors: ${fixture.errors}" }
       val source =
         GeoJsonSource(
@@ -126,7 +126,7 @@ class GeoJsonSourceUpdateTest {
   fun a_base_style_update_preserves_the_loaded_sources_minimum_zoom(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(MinZoomStyle)
-      fixture.state.setCameraPosition(CameraPosition(center = Origin, zoom = 8.0))
+      fixture.state.moveCamera(CameraUpdate(center = Origin, zoom = 8.0))
       val handle = assertIs<GeoJsonSourceHandle>(fixture.state.style.sources[SourceId])
       fixture.pumpUntil("the source to render above its minimum zoom") {
         fixture.readPixel(256, 256).isNear(Circle)
@@ -138,9 +138,9 @@ class GeoJsonSourceUpdateTest {
       handle.asMutable!!.setData(GeoJsonData.Features(pointAt(Origin)))
       fixture.style!!.awaitGeoJsonUpdates()
       fixture.awaitRequestedPixel(Circle)
-      fixture.state.setCameraPosition(CameraPosition(center = Origin, zoom = 6.0))
+      fixture.state.moveCamera(CameraUpdate(center = Origin, zoom = 6.0))
       fixture.awaitRequestedPixel(Background)
-      fixture.state.setCameraPosition(CameraPosition(center = Origin, zoom = 8.0))
+      fixture.state.moveCamera(CameraUpdate(center = Origin, zoom = 8.0))
       fixture.awaitRequestedPixel(Circle)
       assertEquals(emptyList(), fixture.errors)
     }
@@ -151,7 +151,7 @@ class GeoJsonSourceUpdateTest {
     MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(Style)
-      fixture.state.setCameraPosition(CameraPosition(center = Origin, zoom = 14.0))
+      fixture.state.moveCamera(CameraUpdate(center = Origin, zoom = 14.0))
       val binding = fixture.style!!
       val source =
         GeoJsonSource(

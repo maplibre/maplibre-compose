@@ -14,7 +14,6 @@ import kotlinx.coroutines.async
 import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
-import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.map.internal.BridgeMapFixture
@@ -30,11 +29,11 @@ class IndependentCameraTest {
     fixture().use { fixture ->
       val state = fixture.state
       val padding = DpPadding(bottom = 80.dp)
-      state.setCameraPosition(state.cameraPosition.copy(padding = padding))
+      state.moveCamera(CameraUpdate(padding = padding))
       fixture.awaitUntil("the initial padding") { state.cameraPosition.padding == padding }
 
-      state.setCameraPosition(
-        state.cameraPosition.copy(center = Position(1.0, 1.0), padding = DpPadding.Zero),
+      state.moveCamera(
+        CameraUpdate(center = Position(1.0, 1.0), padding = DpPadding.Zero),
       )
       val animation =
         async(start = CoroutineStart.UNDISPATCHED) {
@@ -317,7 +316,7 @@ class IndependentCameraTest {
     return BridgeMapFixture.create().also {
       it.session.setCameraConstraints(CameraConstraints.Fixed)
       it.loadStyle(BaseStyle.Empty)
-      it.state.setCameraPosition(CameraPosition(zoom = 3.0))
+      it.state.moveCamera(CameraUpdate(zoom = 3.0))
       it.awaitUntil("the initial camera") { it.state.cameraPosition.zoom == 3.0 }
     }
   }

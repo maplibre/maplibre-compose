@@ -98,11 +98,11 @@ class MapCameraTransitionTest {
           fit = CameraFit(fitPadding = FitPadding),
         )
       assertEquals(padding, fit.padding)
-      fixture.state.setCameraPosition(fit)
+      fixture.state.moveCamera(fit.toCameraUpdate())
       fixture.pump(frames = 3)
       fixture.assertBoundsInside(ReplacementViewportInsets + framing + FitPadding)
       fixture.assertCameraTarget(fit, ReplacementViewportInsets + framing)
-      fixture.state.setCameraPosition(fit.copy(padding = DpPadding.Zero))
+      fixture.state.moveCamera(fit.copy(padding = DpPadding.Zero).toCameraUpdate())
       fixture.pump(frames = 3)
       fixture.assertCameraTarget(fit, ReplacementViewportInsets)
       assertEquals(DpPadding.Zero, fixture.session.getCameraPosition().padding)
@@ -165,7 +165,7 @@ class MapCameraTransitionTest {
           assertEquals(destination, camera.padding)
           assertSameFit(queries.first(), camera, "fit queries disagree on destination padding")
         }
-        fixture.state.setCameraPosition(queries.first())
+        fixture.state.moveCamera(queries.first().toCameraUpdate())
         fixture.pump(frames = 3)
         fixture.assertCameraTarget(queries.first(), ViewportInsets + framing)
         fixture.assertPositionsInside(corners, ViewportInsets + framing + FitPadding)
@@ -210,7 +210,7 @@ class MapCameraTransitionTest {
       it.pump(frames = 2)
       assertSameFit(before, it.session.getCameraPosition(), "the query moved the camera")
 
-      it.state.setCameraPosition(camera)
+      it.state.moveCamera(camera.toCameraUpdate())
       it.pumpUntil("the calculated camera to be applied") {
         abs(it.session.getCameraPosition().zoom - camera.zoom) < 0.01
       }
@@ -245,7 +245,7 @@ class MapCameraTransitionTest {
           "the pitched fit should differ from the flat fit (${camera.zoom} vs ${flat.zoom})",
         )
 
-        it.state.setCameraPosition(camera)
+        it.state.moveCamera(camera.toCameraUpdate())
         it.pumpUntil("the calculated camera to be applied") {
           abs(it.session.getCameraPosition().pitch - 50.0) < 0.01
         }
@@ -304,7 +304,7 @@ class MapCameraTransitionTest {
       assertEquals(destination, camera.padding)
       assertNear(50.0, camera.pitch, "the query pitch")
 
-      it.state.setCameraPosition(camera)
+      it.state.moveCamera(camera.toCameraUpdate())
       it.pumpUntil("the calculated camera to be applied") {
         abs(it.session.getCameraPosition().pitch - 50.0) < 0.01
       }
@@ -401,7 +401,7 @@ class MapCameraTransitionTest {
           "the diamond fit should zoom in past the bounds fit (${camera.zoom} vs ${fromBounds.zoom})",
         )
 
-        it.state.setCameraPosition(camera)
+        it.state.moveCamera(camera.toCameraUpdate())
         it.pumpUntil("the calculated camera to be applied") {
           abs(it.session.getCameraPosition().zoom - camera.zoom) < 0.01
         }
@@ -923,11 +923,9 @@ class MapCameraTransitionTest {
   }
 
   @Test
-  fun a_new_camera_command_cancels_an_anchored_animation(): MapTestResult = runMapTest {
+  fun stopping_camera_movement_cancels_an_anchored_animation(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
-      fixture.assertAnchoredCancellation(settledZoom = Start.zoom) {
-        fixture.state.setCameraPosition(Start)
-      }
+      fixture.assertAnchoredCancellation { fixture.state.stopCameraMovement() }
     }
   }
 
@@ -950,13 +948,9 @@ class MapCameraTransitionTest {
 
   /**
    * Starts a long anchored animation, applies [change], and checks that the animation cancels and
-   * the camera stays where it stopped. When [change] moves the camera itself, [settledZoom] is the
-   * zoom it moves to, which the engine may report after the cancellation.
+   * the camera stays where it stopped.
    */
-  private suspend fun MapFixture.assertAnchoredCancellation(
-    settledZoom: Double? = null,
-    change: () -> Unit,
-  ) = coroutineScope {
+  private suspend fun MapFixture.assertAnchoredCancellation(change: () -> Unit) = coroutineScope {
     if (systemAnimatorDurationScale() == 0f) skipMapTest("System animations are disabled")
     startAtOrigin()
     val animation = launch {
@@ -970,11 +964,6 @@ class MapCameraTransitionTest {
     change()
     pumpUntil("the anchored animation to cancel") { animation.isCompleted && !state.isCameraMoving }
     assertTrue(animation.isCancelled)
-    if (settledZoom != null) {
-      pumpUntil("the camera to reach the new position") {
-        abs(session.getCameraPosition().zoom - settledZoom) < 1e-9
-      }
-    }
     val stopped = session.getCameraPosition()
     assertTrue(stopped.zoom < 9.0, "cancellation must not jump to the destination")
     var frames = 0
@@ -995,7 +984,7 @@ class MapCameraTransitionTest {
   private suspend fun MapFixture.startAt(position: CameraPosition) {
     session.setCameraConstraints(TestConstraints)
     loadStyle(BaseStyle.Empty)
-    state.setCameraPosition(position)
+    state.moveCamera(position.toCameraUpdate())
     // Render first: before the map exists, a camera read echoes back whatever was last set.
     awaitMapReady()
     pumpUntil("the map to reach its starting camera") {

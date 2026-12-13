@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraConstraints
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
@@ -35,7 +35,9 @@ class AntimeridianContractTest {
     createMapFixture(extent).use {
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
-      it.state.setCameraPosition(CameraPosition(center = Position(179.0, 0.0), zoom = 1.0))
+      it.state.moveCamera(
+        CameraUpdate(center = Position(179.0, 0.0), zoom = 1.0),
+      )
       it.pumpUntil("the repeated-world camera to apply") {
         abs(it.session.getCameraPosition().zoom - 1.0) < 0.01 &&
           abs(it.session.getCameraPosition().center.longitude - 179.0) < 0.01
@@ -62,7 +64,9 @@ class AntimeridianContractTest {
     createMapFixture().use {
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
-      it.state.setCameraPosition(CameraPosition(center = Position(539.5, 20.0), zoom = 3.0))
+      it.state.moveCamera(
+        CameraUpdate(center = Position(539.5, 20.0), zoom = 3.0),
+      )
       it.pumpUntil("the out-of-range camera to apply") {
         abs(it.session.getCameraPosition().zoom - 3.0) < 0.01
       }
@@ -88,7 +92,9 @@ class AntimeridianContractTest {
         it.loadStyle(BaseStyle.Empty)
         it.awaitMapReady()
         it.session.setCameraConstraints(CameraConstraints { boundingBox = box })
-        it.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 2.0))
+        it.state.moveCamera(
+          CameraUpdate(center = Position(0.0, 0.0), zoom = 2.0),
+        )
         it.settle()
 
         // The camera is clamped into the allowed band, whose longitudes wrap to [170, 180] or
@@ -114,7 +120,9 @@ class AntimeridianContractTest {
       createMapFixture(extent).use {
         it.loadStyle(BaseStyle.Json(StraddlingFillStyle))
         it.awaitMapReady()
-        it.state.setCameraPosition(CameraPosition(center = Position(180.0, 0.0), zoom = 0.0))
+        it.state.moveCamera(
+          CameraUpdate(center = Position(180.0, 0.0), zoom = 0.0),
+        )
         // Cross the tile boundary: a point exactly on it can hit only one copy in WebKit.
         val queryArea = DpRect(799.dp, 255.dp, 801.dp, 257.dp)
         it.pumpUntil("the style's features to become queryable") {

@@ -172,7 +172,7 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
   }
 
   override fun camera(value: BenchmarkCamera) {
-    state.setCameraPosition(value.toCompose())
+    state.moveCamera(value.toCompose().toCameraUpdate())
   }
 
   override suspend fun animate(value: BenchmarkCamera, durationMs: Long) {

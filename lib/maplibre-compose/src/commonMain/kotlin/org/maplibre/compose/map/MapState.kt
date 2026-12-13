@@ -393,22 +393,8 @@ internal constructor(
   public suspend fun awaitClosed(): Unit = lifecycle.awaitClosed()
 
   /**
-   * Moves the camera to [position] immediately, replacing every camera property and cancelling
-   * running camera animations and active input. Use [moveCamera] to change only some properties
-   * while keeping independent animations running.
-   *
-   * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
-   * the move. Before a viewport exists or while detached, this updates the retained
-   * [cameraPosition] immediately for the next presentation.
-   *
-   * @see moveCamera
-   * @see animateCamera
-   */
-  public fun setCameraPosition(position: CameraPosition): Unit =
-    attachmentAuthority.setCameraPosition(position)
-
-  /**
-   * Applies [update] to the camera immediately without animation.
+   * Applies [update] to the camera immediately without animation. Use
+   * [CameraPosition.toCameraUpdate] to replace every property at once.
    *
    * Omitted properties keep their current value and any running animation that the engine keeps
    * independent of the updated properties. Specified properties supersede running animations on
@@ -421,7 +407,6 @@ internal constructor(
    * the retained [cameraPosition] immediately for the next presentation and cancels camera commands
    * waiting for a viewport.
    *
-   * @see setCameraPosition
    * @see animateCamera
    */
   public fun moveCamera(update: CameraUpdate): Unit = attachmentAuthority.moveCamera(update)
@@ -545,7 +530,7 @@ internal constructor(
    *
    * Returns when this command finishes or all its properties have been superseded. Other commands
    * may still be moving. Cancelling the coroutine stops waiting, but an already-started animation
-   * continues. Use [stopCameraMovement] to stop all motion. Accepted input, full camera assignment,
+   * continues. Use [stopCameraMovement] to stop all motion. Accepted input, [stopCameraMovement],
    * or attachment loss cancels the call.
    *
    * Android's animator duration scale multiplies the duration; zero applies the update immediately.
@@ -613,9 +598,9 @@ internal constructor(
   }
 
   /**
-   * Waits for a viewport, then moves the camera to fit [boundingBox] with [animation]. A newer
-   * full-camera assignment or accepted input cancels this call. Further partial updates follow
-   * [animateCamera]'s replacement and coroutine-cancellation behavior. Detaching cancels the call.
+   * Waits for a viewport, then moves the camera to fit [boundingBox] with [animation]. Accepted
+   * input, [stopCameraMovement], or detaching cancels this call. Further updates follow
+   * [animateCamera]'s replacement and coroutine-cancellation behavior.
    *
    * On Android, the system animator duration scale multiplies the duration of [animation]. A scale
    * of zero jumps to fit [boundingBox].

@@ -33,7 +33,7 @@ class MapVisibleAreaTest {
     createMapFixture().use {
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
-      it.state.setCameraPosition(Camera)
+      it.state.moveCamera(Camera.toCameraUpdate())
       it.pumpUntil("the camera to apply") { it.session.hasNativeCamera(Camera) }
 
       val box = assertNotNull(it.state.viewport?.visibleBounds())
@@ -49,7 +49,7 @@ class MapVisibleAreaTest {
       it.session.setCameraConstraints(CameraConstraints.Fixed)
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
-      it.state.setCameraPosition(RotatedCamera)
+      it.state.moveCamera(RotatedCamera.toCameraUpdate())
       it.pumpUntil("the camera to rotate") { it.session.hasNativeCamera(RotatedCamera) }
 
       val region = assertNotNull(it.state.viewport?.visibleRegion())
@@ -76,7 +76,7 @@ class MapVisibleAreaTest {
     createMapFixture().use {
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
-      it.state.setCameraPosition(AntimeridianCamera)
+      it.state.moveCamera(AntimeridianCamera.toCameraUpdate())
       it.pumpUntil("the camera to apply") { it.session.hasNativeCamera(AntimeridianCamera) }
 
       val box = assertNotNull(it.state.viewport?.visibleBounds())
@@ -100,7 +100,7 @@ class MapVisibleAreaTest {
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
       val camera = CameraPosition(center = Position(179.0, 0.0), zoom = 1.0)
-      it.state.setCameraPosition(camera)
+      it.state.moveCamera(camera.toCameraUpdate())
       it.pumpUntil("the repeated-world camera to apply") {
         abs(it.session.getCameraPosition().zoom - camera.zoom) < 0.01 &&
           abs(it.session.getCameraPosition().center.longitude - camera.center.longitude) < 0.01
@@ -130,14 +130,18 @@ class MapVisibleAreaTest {
         it.loadStyle(BaseStyle.Empty)
         it.awaitMapReady()
         // A camera centered on the west edge, then bounds that exclude its left half.
-        it.state.setCameraPosition(CameraPosition(center = Position(-10.0, 56.0), zoom = 4.0))
+        it.state.moveCamera(
+          CameraPosition(center = Position(-10.0, 56.0), zoom = 4.0).toCameraUpdate(),
+        )
         it.settle()
         it.session.setCameraConstraints(CameraConstraints { boundingBox = bounds })
         it.settle()
         assertRegionInside(bounds, it.session, "after the bounds apply")
 
         // Too far out for the bounds to fill the view: the zoom stops where they do.
-        it.state.setCameraPosition(CameraPosition(center = Position(15.0, 55.0), zoom = 1.0))
+        it.state.moveCamera(
+          CameraPosition(center = Position(15.0, 55.0), zoom = 1.0).toCameraUpdate(),
+        )
         it.settle()
         assertTrue(it.session.getCameraPosition().zoom > 2.0, "the zoom should be raised")
         assertRegionInside(bounds, it.session, "after zooming out")
@@ -150,7 +154,7 @@ class MapVisibleAreaTest {
       it.session.setCameraConstraints(CameraConstraints.Fixed)
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
-      it.state.setCameraPosition(RotatedCamera)
+      it.state.moveCamera(RotatedCamera.toCameraUpdate())
       it.pumpUntil("the camera to rotate") { it.session.hasNativeCamera(RotatedCamera) }
       val viewport = assertNotNull(it.state.viewport)
       val center = viewport.cameraPosition.center
@@ -159,7 +163,7 @@ class MapVisibleAreaTest {
       val screenCenter = DpOffset(viewport.size.width / 2, viewport.size.height / 2)
 
       val moved = Camera.copy(center = Position(25.0, 40.0), zoom = 7.0)
-      it.state.setCameraPosition(moved)
+      it.state.moveCamera(moved.toCameraUpdate())
       it.pumpUntil("the camera to move") { it.session.hasNativeCamera(moved) }
 
       assertNear(screenCenter, viewport.screenLocationFromPosition(center), "the kept center")
@@ -183,11 +187,11 @@ class MapVisibleAreaTest {
     createMapFixture().use {
       it.loadStyle(BaseStyle.Empty)
       it.awaitMapReady()
-      it.state.setCameraPosition(Camera)
+      it.state.moveCamera(Camera.toCameraUpdate())
       it.pumpUntil("the camera to apply") { it.session.hasNativeCamera(Camera) }
       val first = assertNotNull(it.state.viewport)
       val next = Camera.copy(zoom = 7.0)
-      it.state.setCameraPosition(next)
+      it.state.moveCamera(next.toCameraUpdate())
       it.pumpUntil("the second camera to apply") { it.session.hasNativeCamera(next) }
       it.state.close()
       it.state.awaitClosed()

@@ -96,7 +96,7 @@ class CameraConstraintsTest {
       BridgeMapFixture.create(present = false).use { fixture ->
         val initialCamera = CameraPosition(zoom = 3.0, pitch = 30.0, bearing = 45.0)
         val token = fixture.state.reservePresentation()
-        fixture.state.setCameraPosition(initialCamera)
+        fixture.state.moveCamera(initialCamera.toCameraUpdate())
         fixture.session.setCameraConstraints(CameraConstraints.Fixed)
         fixture.session.setCameraPosition(initialCamera)
         fixture.session.beginPresentationAttachment()

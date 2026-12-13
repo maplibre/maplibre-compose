@@ -116,7 +116,7 @@ object MagnifyingLensDemo : Demo {
           } ?: position.center
         position.copy(center = target, zoom = position.zoom + magnification)
       }
-        .collect { lensState.setCameraPosition(it) }
+        .collect { lensState.moveCamera(it.toCameraUpdate()) }
     }
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { overlayCoordinates = it }) {

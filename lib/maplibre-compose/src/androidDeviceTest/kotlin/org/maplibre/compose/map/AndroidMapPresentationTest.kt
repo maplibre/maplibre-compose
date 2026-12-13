@@ -270,7 +270,7 @@ class AndroidMapPresentationTest {
           fixture.onMain { presenter.attachSurface(consumer.surface, 256, 192, 1f) }
           consumer.awaitColor(Red)
           val retainedCamera = CameraPosition(zoom = 4.0)
-          fixture.onMain { state.setCameraPosition(retainedCamera) }
+          fixture.onMain { state.moveCamera(retainedCamera.toCameraUpdate()) }
           fixture.await("the camera update before leaving the direct host") {
             state.cameraPosition.isCloseTo(retainedCamera)
           }

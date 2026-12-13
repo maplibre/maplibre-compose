@@ -33,22 +33,8 @@ public suspend fun LocationChange.updateCamera(
     mapState.viewport?.bearingForHeading(headingDegrees, currentLocation.position) ?: headingDegrees
   }
 
-  val newPosition =
-    mapState.cameraPosition.copy(
-      center = currentLocation.position,
-      bearing =
-        when (updateBearing) {
-          BearingUpdate.Ignore -> mapState.cameraPosition.bearing
-          else -> resolvedBearing ?: mapState.cameraPosition.bearing
-        },
-    )
-
-  if (animation == null) mapState.setCameraPosition(newPosition)
-  else
-    mapState.animateCamera(
-      CameraUpdate(center = currentLocation.position, bearing = resolvedBearing),
-      animation,
-    )
+  val update = CameraUpdate(center = currentLocation.position, bearing = resolvedBearing)
+  if (animation == null) mapState.moveCamera(update) else mapState.animateCamera(update, animation)
 }
 
 /**

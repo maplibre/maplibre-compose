@@ -3044,7 +3044,6 @@ final class org.maplibre.compose.map/MapState { // org.maplibre.compose.map/MapS
     final fun moveCamera(org.maplibre.compose.camera/CameraUpdate) // org.maplibre.compose.map/MapState.moveCamera|moveCamera(org.maplibre.compose.camera.CameraUpdate){}[0]
     final fun panBy(androidx.compose.ui.unit/DpOffset) // org.maplibre.compose.map/MapState.panBy|panBy(androidx.compose.ui.unit.DpOffset){}[0]
     final fun scaleBy(kotlin/Double, androidx.compose.ui.unit/DpOffset? = ...) // org.maplibre.compose.map/MapState.scaleBy|scaleBy(kotlin.Double;androidx.compose.ui.unit.DpOffset?){}[0]
-    final fun setCameraPosition(org.maplibre.compose.camera/CameraPosition) // org.maplibre.compose.map/MapState.setCameraPosition|setCameraPosition(org.maplibre.compose.camera.CameraPosition){}[0]
     final fun stopCameraMovement() // org.maplibre.compose.map/MapState.stopCameraMovement|stopCameraMovement(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.map/MapState.toString|toString(){}[0]
     final suspend fun animateCamera(org.maplibre.compose.camera/CameraUpdate, org.maplibre.compose.camera/CameraAnimation = ...) // org.maplibre.compose.map/MapState.animateCamera|animateCamera(org.maplibre.compose.camera.CameraUpdate;org.maplibre.compose.camera.CameraAnimation){}[0]
