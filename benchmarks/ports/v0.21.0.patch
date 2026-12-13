@@ -1,0 +1,327 @@
+diff --git a/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkDriver.kt b/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkDriver.kt
+index 22ce3cb94..5a2cb7471 100644
+--- a/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkDriver.kt
++++ b/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkDriver.kt
+@@ -84,7 +84,7 @@ abstract class BenchmarkDriver(
+     height(1.0)
+     padding(0.0)
+     repeat(2) {
+-      val _ = nextFrame()
++      nextFrame()
+     }
+     settled {
+       if (config.scenario in setOf(BenchmarkScenario.Style, BenchmarkScenario.StyleOverlay))
+@@ -207,7 +207,7 @@ abstract class BenchmarkDriver(
+   private suspend fun awaitOverlay(show: Boolean) {
+     withTimeout(10000) {
+       do {
+-        val _ = nextFrame()
++        nextFrame()
+       } while (overlayVisible() != show)
+     }
+   }
+@@ -216,7 +216,7 @@ abstract class BenchmarkDriver(
+   private suspend fun awaitRendered(predicate: (List<Int>) -> Boolean) {
+     withTimeout(10000) {
+       do {
+-        val _ = nextFrame()
++        nextFrame()
+       } while (!predicate(renderedRevisions()))
+     }
+   }
+@@ -324,7 +324,7 @@ suspend fun runBenchmark(driver: BenchmarkDriver, host: BenchmarkHost): String?
+       // Frame callbacks precede recomposition, so cross two frames before counting.
+       host.status("Measuring")
+       repeat(2) {
+-        val _ = driver.nextFrame()
++        driver.nextFrame()
+       }
+       driver.recordFrames(recorder)
+       start()
+diff --git a/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkReturn.kt b/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkReturn.kt
+index c381a908c..d1a66d3dc 100644
+--- a/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkReturn.kt
++++ b/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkReturn.kt
+@@ -76,7 +76,7 @@ suspend fun runMapReturnBenchmark(
+       printRunHeader(config, viewport, startup)
+       host.status("Measuring returns")
+       repeat(2) {
+-        val _ = nextFrame()
++        nextFrame()
+       }
+       start()
+       val clock = BenchmarkWorkload(config.durationMs, nextFrame, timeSource)
+@@ -91,14 +91,14 @@ suspend fun runMapReturnBenchmark(
+               cover(progress)
+             } while (progress < 1.0)
+           }
+-          val _ = create(recorder)
++          create(recorder)
+           clock.submitted(completionMs = started.elapsedNow().inWholeNanoseconds / 1e6)
+         }
+         // Keep the map visible briefly, then dispose it behind the panel.
+         delay(200)
+         cover(0.0)
+         repeat(2) {
+-          val _ = nextFrame()
++          nextFrame()
+         }
+         dispose(clock)
+         delay(500)
+diff --git a/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkRuntime.kt b/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkRuntime.kt
+index 5045aaab8..d6c04de34 100644
+--- a/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkRuntime.kt
++++ b/benchmarks/core/src/commonMain/kotlin/org/maplibre/compose/benchmark/BenchmarkRuntime.kt
+@@ -46,7 +46,7 @@ suspend fun <T : Any> runRuntimeBenchmark(
+       dispose()
+       printRunHeader(config, viewport, startup = null)
+       repeat(2) {
+-        val _ = nextFrame()
++        nextFrame()
+       }
+       host.status("Measuring runtime readiness")
+       start()
+diff --git a/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkStyles.kt b/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkStyles.kt
+index 40c5c2144..9f244847e 100644
+--- a/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkStyles.kt
++++ b/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkStyles.kt
+@@ -6,10 +6,10 @@ import kotlinx.coroutines.withContext
+ import org.maplibre.compose.benchmark.*
+ import org.maplibre.compose.camera.CameraPosition
+ import org.maplibre.compose.demoapp.generated.Res
+-import org.maplibre.compose.source.GeoJsonData
++import org.maplibre.compose.map.ResolvedStyleImage
++import org.maplibre.compose.sources.GeoJsonData
+ import org.maplibre.compose.style.BaseStyle
+-import org.maplibre.compose.style.PreparedImage
+-import org.maplibre.compose.style.ResolvedStyleImage
++import org.maplibre.compose.util.PreparedImage
+ import org.maplibre.spatialk.geojson.Position
+ 
+ internal val BenchmarkOrigin = Position(BenchmarkLongitude, BenchmarkLatitude)
+diff --git a/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/ComposeBenchmarkDriver.kt b/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/ComposeBenchmarkDriver.kt
+index 0e2379313..84d27759f 100644
+--- a/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/ComposeBenchmarkDriver.kt
++++ b/demo-app/common/src/commonMain/kotlin/org/maplibre/compose/demoapp/benchmark/ComposeBenchmarkDriver.kt
+@@ -11,23 +11,19 @@ import kotlinx.coroutines.flow.map
+ import kotlinx.serialization.json.JsonPrimitive
+ import kotlinx.serialization.json.intOrNull
+ import kotlinx.serialization.json.jsonPrimitive
+-import org.maplibre.compose.DelicateMaplibreComposeApi
+-import org.maplibre.compose.ExperimentalMaplibreComposeApi
+-import org.maplibre.compose.MaplibreComposable
+ import org.maplibre.compose.benchmark.*
+ import org.maplibre.compose.camera.CameraAnimation
+-import org.maplibre.compose.expression.dsl.*
+-import org.maplibre.compose.layer.Anchor
+-import org.maplibre.compose.layer.CircleLayer
+-import org.maplibre.compose.layer.LineLayer
++import org.maplibre.compose.expressions.dsl.*
++import org.maplibre.compose.layers.Anchor
++import org.maplibre.compose.layers.CircleLayer
++import org.maplibre.compose.layers.LineLayer
+ import org.maplibre.compose.map.*
+-import org.maplibre.compose.source.GeoJsonSource
+-import org.maplibre.compose.source.GeoJsonSourceHandle
+-import org.maplibre.compose.source.getBaseSource
+-import org.maplibre.compose.source.rememberGeoJsonSource
+-import org.maplibre.compose.style.PreparedImage
+-import org.maplibre.compose.style.ResolvedStyleImage
+-import org.maplibre.compose.style.StyleLoadState
++import org.maplibre.compose.sources.GeoJsonSource
++import org.maplibre.compose.sources.GeoJsonSourceHandle
++import org.maplibre.compose.sources.getBaseSource
++import org.maplibre.compose.sources.rememberGeoJsonSource
++import org.maplibre.compose.util.MaplibreComposable
++import org.maplibre.compose.util.PreparedImage
+ 
+ /**
+  * The Compose host of the shared workloads. Only this adapter knows whether a workload step is a
+@@ -74,10 +70,12 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
+       if (config.scenario == BenchmarkScenario.StyleOverlay || overlayShown) {
+         val source = checkNotNull(getBaseSource<GeoJsonSource>("data"))
+         Anchor.Above(predicate = { it.id == "workload-0" }) {
+-          CircleLayer(metadataOverlayId, source) {
+-            radius = const(8.dp)
+-            color = const(BenchmarkColors[1])
+-          }
++          CircleLayer(
++            metadataOverlayId,
++            source,
++            radius = const(8.dp),
++            color = const(BenchmarkColors[1]),
++          )
+         }
+       }
+       return
+@@ -89,39 +87,36 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
+     // Declared sources are reference-counted by layers. Keep a hidden reference so
+     // structural layer work does not also remove and reparse the source.
+     if (config.scenario == BenchmarkScenario.Layers) {
+-      if (resources.line)
+-        LineLayer("source-anchor", source) {
+-          visible = false
+-        }
+-      else
+-        CircleLayer("source-anchor", source) {
+-          visible = false
+-        }
++      if (resources.line) LineLayer("source-anchor", source, visible = false)
++      else CircleLayer("source-anchor", source, visible = false)
+     }
+     val partitioned = resources.partitioned
+     repeat(layerCount) { index ->
+       // A sparse update recolors only the first layer.
+       val layerColor =
+         if (config.scenario == BenchmarkScenario.SparsePaint && index != 0) 0 else colorIndex
+-      val isVisible = this.visible
+       if (resources.line)
+-        LineLayer("workload-$index", source) {
+-          color = const(BenchmarkColors[layerColor])
+-          width = const(3.dp)
+-          visible = isVisible
+-        }
++        LineLayer(
++          "workload-$index",
++          source,
++          color = const(BenchmarkColors[layerColor]),
++          width = const(3.dp),
++          visible = visible,
++        )
+       else
+-        CircleLayer("workload-$index", source) {
+-          color = const(BenchmarkColors[layerColor])
++        CircleLayer(
++          "workload-$index",
++          source,
++          color = const(BenchmarkColors[layerColor]),
+           radius =
+             if (partitioned)
+               interpolate(linear(), zoom(), 0 to const(2.dp), 12 to const(5.dp), 20 to const(9.dp))
+-            else const(5.dp)
++            else const(5.dp),
+           filter =
+             if (partitioned) (feature.id().asNumber() % const(config.layers)) eq const(index)
+-            else null
+-          visible = isVisible
+-        }
++            else null,
++          visible = visible,
++        )
+     }
+   }
+ 
+@@ -142,12 +137,17 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
+         }
+       }
+     }
++    // The browser reports no frame completeness, so its first complete frame is the idle event.
+     val firstFrame =
+       scope.async(start = CoroutineStart.UNDISPATCHED) {
+         state.events.first { event ->
+-          event is MapEvent.FrameRendered &&
+-            event.stats.mode == RenderStats.Mode.Full &&
+-            state.style.loadState is StyleLoadState.Ready
++          val complete =
++            when (event) {
++              is MapEvent.FrameRendered -> event.stats?.mode == RenderStats.Mode.Full
++              MapEvent.Idle -> true
++              else -> false
++            }
++          complete && state.style.loadState is StyleLoadState.Ready
+         }
+         sinceCreation()
+       }
+@@ -172,7 +172,7 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
+   }
+ 
+   override fun camera(value: BenchmarkCamera) {
+-    state.moveCamera(value.toCompose().toCameraUpdate())
++    state.setCameraPosition(value.toCompose())
+   }
+ 
+   override suspend fun animate(value: BenchmarkCamera, durationMs: Long) {
+@@ -313,11 +313,11 @@ internal class ComposeBenchmarkDriver(private val resources: BenchmarkFixture) :
+           .filterIsInstance<MapEvent.FrameRendered>()
+           .map { event ->
+             FrameSample(
+-              encodingMs = event.stats.encodingTime.inWholeMicroseconds.div(1e3),
+-              renderingMs = event.stats.renderingTime.inWholeMicroseconds.div(1e3),
+-              drawCalls = event.stats.drawCallCount,
+-              frameCount = event.stats.frameCount,
+-              mode = event.stats.mode.value.lowercase(),
++              encodingMs = event.stats?.encodingTime?.inWholeMicroseconds?.div(1e3),
++              renderingMs = event.stats?.renderingTime?.inWholeMicroseconds?.div(1e3),
++              drawCalls = event.stats?.drawCallCount,
++              frameCount = event.stats?.frameCount,
++              mode = event.stats?.mode?.value?.lowercase(),
+             )
+           }
+           .collect(recorder::record)
+@@ -345,8 +345,7 @@ internal suspend fun awaitSettled(state: MapState) {
+             is MapEvent.SourceDataFailed -> throw event.cause
+             MapEvent.Idle -> state.style.loadState is StyleLoadState.Ready
+             is MapEvent.FrameRendered ->
+-              event.stats.mode == RenderStats.Mode.Full &&
+-                !event.stats.needsRepaint &&
++              event.stats?.let { it.mode == RenderStats.Mode.Full && !it.needsRepaint } == true &&
+                 state.style.loadState is StyleLoadState.Ready
+             else -> false
+           }
+@@ -359,8 +358,4 @@ internal suspend fun awaitSettled(state: MapState) {
+   }
+ }
+ 
+-@OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
+-private suspend fun benchmarkRequestRepaint(state: MapState) {
+-  // The command is ordered with the map's other work; wait for it outside the borrowed access.
+-  state.withMapHandle { map.requestRepaint() }.await()
+-}
++internal expect suspend fun benchmarkRequestRepaint(state: MapState)
+diff --git a/demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRepaint.kt b/demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRepaint.kt
+new file mode 100644
+index 000000000..f2776d3d7
+--- /dev/null
++++ b/demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRepaint.kt
+@@ -0,0 +1,12 @@
++package org.maplibre.compose.demoapp.benchmark
++
++import org.maplibre.compose.map.MapState
++import org.maplibre.compose.map.withPlatformMap
++import org.maplibre.compose.util.DelicateMaplibreComposeApi
++import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
++
++@OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
++internal actual suspend fun benchmarkRequestRepaint(state: MapState) {
++  // The command is ordered with the map's other work; wait for it outside the borrowed access.
++  state.withPlatformMap { map.requestRepaint() }.await()
++}
+diff --git a/demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRuntime.kt b/demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRuntime.kt
+index c7b3f09eb..889d09ff7 100644
+--- a/demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRuntime.kt
++++ b/demo-app/common/src/nonWebMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRuntime.kt
+@@ -1,4 +1,4 @@
+-@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
++@file:OptIn(org.maplibre.compose.util.ExperimentalMaplibreComposeApi::class)
+ 
+ package org.maplibre.compose.demoapp.benchmark
+ 
+diff --git a/demo-app/common/src/webMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRepaint.kt b/demo-app/common/src/webMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRepaint.kt
+new file mode 100644
+index 000000000..6a1331c73
+--- /dev/null
++++ b/demo-app/common/src/webMain/kotlin/org/maplibre/compose/demoapp/benchmark/BenchmarkRepaint.kt
+@@ -0,0 +1,13 @@
++package org.maplibre.compose.demoapp.benchmark
++
++import org.maplibre.compose.map.MapState
++import org.maplibre.compose.map.withPlatformMap
++import org.maplibre.compose.util.DelicateMaplibreComposeApi
++import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
++
++@OptIn(DelicateMaplibreComposeApi::class, ExperimentalMaplibreComposeApi::class)
++internal actual suspend fun benchmarkRequestRepaint(state: MapState) {
++  state.withPlatformMap { requestRepaint(map) }
++}
++
++private fun requestRepaint(map: kotlin.js.JsAny): Unit = js("{ map.triggerRepaint() }")
