@@ -6,9 +6,6 @@ import androidx.compose.runtime.Immutable
  * A feature property whose value MapLibre promotes to each feature's ID, used for feature-state and
  * `id` expression lookups: the style spec's `promoteId` source property.
  *
- * The value replaces the ID in the tile data. A string or number value is the ID as it is, `true`
- * is 1, and `false` is 0. A feature without the property, or with any other value, has no ID.
- *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 @Immutable
@@ -25,8 +22,7 @@ public sealed interface PromoteId {
   }
 
   /**
-   * Promotes a different feature property for each source layer. Features in a source layer that
-   * [properties] does not name keep the ID from the tile data.
+   * Promotes a different feature property for each source layer.
    *
    * @property properties Maps each source-layer name to the property name promoted in that layer.
    * @throws IllegalArgumentException if [properties] is empty or contains a blank key or value.

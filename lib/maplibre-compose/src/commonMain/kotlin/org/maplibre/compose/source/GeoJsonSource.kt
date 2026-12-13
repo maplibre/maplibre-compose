@@ -164,13 +164,9 @@ public sealed interface GeoJsonData {
  * @property attributionHtml Attribution shown for this source, as HTML, or null for none.
  * @property filter Expression that filters features before tiling or clustering, or null to include
  *   every feature.
- * @property generateId Whether each feature's ID is its position in the data, counted from 0, in
- *   place of the `id` in the data. Features that [filter] removes are not counted. A feature's
- *   position, and so its ID, changes when the data adds, removes, or reorders features before it.
- *   Has no effect when [promoteId] is set. Defaults to `false`.
- * @property promoteId Name of the property whose value is each feature's ID, in place of the `id`
- *   in the data, or null to keep that `id`. A string or number value is the ID as it is, `true` is
- *   1, and `false` is 0. A feature without the property, or with any other value, has no ID.
+ * @property generateId Whether each feature's ID is its index in the data, replacing any `id` it
+ *   has. Ignored when [promoteId] is set. Defaults to `false`.
+ * @property promoteId Property name whose value becomes each feature's ID, or null for none.
  */
 @Immutable
 public data class GeoJsonOptions

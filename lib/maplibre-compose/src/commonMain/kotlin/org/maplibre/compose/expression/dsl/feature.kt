@@ -49,11 +49,8 @@ public object Feature {
    * A feature's state is runtime data for one loaded style. It is separate from GeoJSON and vector
    * tile data.
    *
-   * MapLibre finds a feature's state by the feature's ID, and a feature without an ID has no state.
-   * The ID comes from the source data, unless the source sets `promoteId` or `generateId`; see
-   * [GeoJsonOptions][org.maplibre.compose.source.GeoJsonOptions] and
-   * [PromoteId][org.maplibre.compose.source.PromoteId]. Only data-driven paint properties
-   * documented as supporting feature state accept [state].
+   * Features are identified by their `id`, or by the property that the source's `promoteId` names.
+   * Only data-driven paint properties documented as supporting feature state accept [state].
    */
   public fun state(key: Expression<StringValue>): Expression<AnyValue?> = call("feature-state", key)
 
@@ -65,11 +62,8 @@ public object Feature {
    * A feature's state is runtime data for one loaded style. It is separate from GeoJSON and vector
    * tile data.
    *
-   * MapLibre finds a feature's state by the feature's ID, and a feature without an ID has no state.
-   * The ID comes from the source data, unless the source sets `promoteId` or `generateId`; see
-   * [GeoJsonOptions][org.maplibre.compose.source.GeoJsonOptions] and
-   * [PromoteId][org.maplibre.compose.source.PromoteId]. Only data-driven paint properties
-   * documented as supporting feature state accept [state].
+   * Features are identified by their `id`, or by the property that the source's `promoteId` names.
+   * Only data-driven paint properties documented as supporting feature state accept [state].
    */
   public fun state(key: String): Expression<AnyValue?> = state(const(key))
 

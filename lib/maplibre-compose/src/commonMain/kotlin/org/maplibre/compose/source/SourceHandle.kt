@@ -105,9 +105,8 @@ public sealed interface GeoJsonSourceHandle : SourceHandle {
   /**
    * Merges [state] into the runtime state of the feature identified by [featureId].
    *
-   * @param featureId The feature's ID as text, such as `"7"` for an ID of `7`. The ID is the `id`
-   *   in the data, unless [GeoJsonOptions.promoteId] or [GeoJsonOptions.generateId] replaces it.
-   *   For a feature from a query or a click, that is `feature.id?.content`.
+   * @param featureId The feature's ID as text, such as `"7"` for an ID of `7`. For a feature from a
+   *   query or a click, that is `feature.id?.content`.
    * @param state The values to merge. The state and its nested values are captured before the
    *   update is submitted.
    */
@@ -178,11 +177,6 @@ public sealed interface VectorTileSourceHandle : SourceHandle {
   /**
    * Merges [state] into the runtime state of one feature. Captures the state and its nested values
    * before submitting the update.
-   *
-   * @param sourceLayerId The source layer that contains the feature.
-   * @param featureId The feature's ID as text, such as `"7"` for an ID of `7`. The ID is the one in
-   *   the tile data, unless the source's [PromoteId] replaces it. For a feature from a query or a
-   *   click, that is `feature.id?.content`.
    */
   public fun setFeatureState(sourceLayerId: String, featureId: String, state: JsonObject): Unit
 
