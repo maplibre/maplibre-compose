@@ -194,54 +194,16 @@ class MapViewportTest {
   fun pre_viewport_write_observer_cannot_reverse_camera_command_order() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       val state = fixture.state
-      val first = CameraPosition(zoom = 4.0)
-      val second = CameraPosition(zoom = 9.0)
-      fixture.session.detachPresentation()
-      state.attachmentAuthority.clearPresentation()
-      state.attachmentAuthority.commitPresentation(
-        org.maplibre.compose.map.MapPresentationToken(1L),
-        fixture.session,
-      )
-      kotlin.test.assertNull(state.viewport)
-
-      var nestedIssued = false
-      val observer =
-        androidx.compose.runtime.snapshots.Snapshot.takeMutableSnapshot(
-          writeObserver = {
-            if (!nestedIssued) {
-              nestedIssued = true
-              state.setCameraPosition(second)
-            }
-          },
-        )
-      try {
-        observer.enter { state.setCameraPosition(first) }
-        observer.apply().check()
-      } finally {
-        observer.dispose()
-      }
-      assertEquals(second, state.cameraPosition)
-      assertEquals(
-        second.zoom,
-        requireNotNull(fixture.session.readMap { it.camera().zoom }),
-        0.0001,
-      )
-    }
-  }
-
-  @Test
-  fun pre_viewport_write_observer_with_move_camera_preserves_command_order() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      val state = fixture.state
-      fixture.session.detachPresentation()
-      state.attachmentAuthority.clearPresentation()
-      state.attachmentAuthority.commitPresentation(
-        org.maplibre.compose.map.MapPresentationToken(1L),
-        fixture.session,
-      )
-      kotlin.test.assertNull(state.viewport)
-
       val targetCenter = Position(1.0, 2.0)
+      val first = CameraPosition(center = targetCenter, zoom = 4.0)
+      fixture.session.detachPresentation()
+      state.attachmentAuthority.clearPresentation()
+      state.attachmentAuthority.commitPresentation(
+        org.maplibre.compose.map.MapPresentationToken(1L),
+        fixture.session,
+      )
+      kotlin.test.assertNull(state.viewport)
+
       var nestedIssued = false
       val observer =
         androidx.compose.runtime.snapshots.Snapshot.takeMutableSnapshot(
@@ -253,7 +215,7 @@ class MapViewportTest {
           },
         )
       try {
-        observer.enter { state.moveCamera(CameraUpdate(center = targetCenter, zoom = 4.0)) }
+        observer.enter { state.setCameraPosition(first) }
         observer.apply().check()
       } finally {
         observer.dispose()
@@ -264,6 +226,45 @@ class MapViewportTest {
       assertEquals(targetCenter.longitude, engineCamera.center.longitude, 0.0001)
       assertEquals(targetCenter.latitude, engineCamera.center.latitude, 0.0001)
       assertEquals(9.0, engineCamera.zoom, 0.0001)
+    }
+  }
+
+  @Test
+  fun move_camera_cancels_pending_fit_waiting_for_viewport() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      val state = fixture.state
+      fixture.bindState(state)
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyleBeforeRendering(BaseStyle.Empty)
+      kotlin.test.assertNull(state.viewport)
+      val fitJob =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          state.fitCameraToBounds(
+            org.maplibre.spatialk.geojson.BoundingBox(
+              southwest = Position(-10.0, -10.0),
+              northeast = Position(10.0, 10.0),
+            ),
+          )
+        }
+      assertTrue(fitJob.isActive)
+
+      val target = Position(11.0, 47.0)
+      state.moveCamera(CameraUpdate(center = target, zoom = 8.0))
+      fitJob.join()
+      assertTrue(fitJob.isCancelled)
+
+      fixture.renderingPaused = false
+      fixture.awaitUntil("moved camera to apply after viewport arrives") {
+        val current = state.viewport?.cameraPosition ?: return@awaitUntil false
+        fixture.hasRendered &&
+          abs(current.center.longitude - target.longitude) < 1e-4 &&
+          abs(current.center.latitude - target.latitude) < 1e-4 &&
+          abs(current.zoom - 8.0) < 1e-4
+      }
+      val applied = requireNotNull(state.viewport?.cameraPosition)
+      assertEquals(target.longitude, applied.center.longitude, 1e-4)
+      assertEquals(target.latitude, applied.center.latitude, 1e-4)
+      assertEquals(8.0, applied.zoom, 1e-4)
     }
   }
 

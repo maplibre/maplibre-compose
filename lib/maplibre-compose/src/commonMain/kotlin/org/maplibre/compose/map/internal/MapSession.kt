@@ -782,17 +782,12 @@ internal class MapSession(
   }
 
   fun moveCamera(update: CameraUpdate) {
-    val map = map
-    if (map == null) {
-      requestedCamera = update.applyTo(requestedCamera ?: CameraPosition())
-      return
-    }
-    val applied = viewport.cameraUpdateForMove(update) ?: return
+    val map = map ?: return
     if (cameraTransitions.hasAnchor) cameraTransitions.fieldsReplaced(update.fields())
     map.discarding.updateCamera(
       FfiCameraUpdate(
         mode = CameraUpdateMode.JUMP,
-        camera = applied.toCameraOptions(viewport.appliedViewportInsets),
+        camera = update.toCameraOptions(viewport.appliedViewportInsets),
       ),
     )
   }

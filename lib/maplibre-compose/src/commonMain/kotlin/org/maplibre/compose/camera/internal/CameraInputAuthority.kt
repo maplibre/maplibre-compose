@@ -49,6 +49,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
   private var cameraGeneration = 0L
   private var active: Token? = null
   private val programmaticJobs = mutableSetOf<Job>()
+  private val supersededOnAnyCommandJobs = mutableSetOf<Job>()
   private var options = GestureOptions.Standard
   private var callbacks = GestureCallbacks()
 
@@ -101,10 +102,12 @@ internal class CameraInputAuthority(private val owner: MapState) {
     val previous = revokeActive()
     val previousJobs = if (programmaticJobs.isEmpty()) emptyList() else programmaticJobs.toList()
     if (previousJobs.isNotEmpty()) programmaticJobs.clear()
+    val superseded = takeSupersededJobs()
     cameraGeneration++
     immediateRevision++
     active = token
     previousJobs.forEach { it.cancel(CancellationException("A newer input owns the camera")) }
+    superseded.forEach { it.cancel(CancellationException("A newer input owns the camera")) }
     previous?.cancelWork()
     return token
   }
@@ -121,6 +124,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
     val previous = revokeActive()
     commandRevision++
     val revision = ++immediateRevision
+    val superseded = takeSupersededJobs()
     if (!concurrent) {
       cameraGeneration++
       if (programmaticJobs.isNotEmpty()) {
@@ -129,6 +133,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
         previousJobs.forEach { it.cancel(CancellationException("A newer command owns the camera")) }
       }
     }
+    superseded.forEach { it.cancel(CancellationException("A newer command owns the camera")) }
     previous?.cancelWork()
     return if (isCurrentImmediate(revision)) revision else null
   }
@@ -149,16 +154,24 @@ internal class CameraInputAuthority(private val owner: MapState) {
     val revision = ++commandRevision
     val previousJobs =
       if (concurrent || programmaticJobs.isEmpty()) emptyList() else programmaticJobs.toList()
+    val superseded = takeSupersededJobs()
     if (!concurrent) {
       if (previousJobs.isNotEmpty()) programmaticJobs.clear()
       cameraGeneration++
       immediateRevision++
     }
-    job?.let(programmaticJobs::add)
+    if (job != null) {
+      programmaticJobs.add(job)
+      if (supersededByAnyCommand) supersededOnAnyCommandJobs.add(job)
+    }
     val generation = cameraGeneration
     previousJobs.forEach { it.cancel(CancellationException("A newer command owns the camera")) }
+    superseded.forEach { it.cancel(CancellationException("A newer command owns the camera")) }
     job?.invokeOnCompletion {
-      owner.lifecycle.postToMain { programmaticJobs.remove(job) }
+      owner.lifecycle.postToMain {
+        programmaticJobs.remove(job)
+        supersededOnAnyCommandJobs.remove(job)
+      }
     }
     previous?.cancelWork()
     return CameraCommandGuard {
@@ -167,6 +180,13 @@ internal class CameraInputAuthority(private val owner: MapState) {
         job?.isCancelled != true &&
         (!supersededByAnyCommand || commandRevision == revision)
     }
+  }
+
+  private fun takeSupersededJobs(): List<Job> {
+    if (supersededOnAnyCommandJobs.isEmpty()) return emptyList()
+    val jobs = supersededOnAnyCommandJobs.toList()
+    supersededOnAnyCommandJobs.clear()
+    return jobs
   }
 
   /** Revokes input when its presentation ends. */

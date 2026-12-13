@@ -412,9 +412,11 @@ internal constructor(
   /**
    * Applies [update] to the camera immediately without animation.
    *
-   * Omitted properties keep their current value, animation, and timing. Specified properties
-   * supersede any running animation on those properties, including coupled flight paths and
-   * anchored animations. Active input is cancelled.
+   * Omitted properties keep their current value and any running animation that the engine keeps
+   * independent of the updated properties. Specified properties supersede running animations on
+   * those properties, as well as coupled transitions such as flight paths, anchored animations, and
+   * globe zoom animations affected by a center jump. Active input and pending bounds fits are
+   * cancelled.
    *
    * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
    * the move. Before a viewport exists or while detached, this merges the specified properties into
@@ -523,7 +525,11 @@ internal constructor(
     boundingBox: BoundingBox,
     fit: CameraFit = CameraFit(),
   ): Unit = coroutineScope {
-    val guard = gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job])
+    val guard =
+      gestureAuthority.beginProgrammatic(
+        currentCoroutineContext()[Job],
+        supersededByAnyCommand = true,
+      )
     attachmentAuthority
       .awaitAttachment()
       .fitCameraToBounds(

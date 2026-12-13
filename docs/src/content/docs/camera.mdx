@@ -67,8 +67,8 @@ to change how fast it travels. To change the length of an ease, set its
 ## Move without animation
 
 <Api of="MapState.moveCamera" /> applies a <Api of="CameraUpdate" /> at once.
-Properties you leave out keep their current values and any animations already
-running on them:
+Properties you leave out keep their current values, and animations that the
+engine keeps independent of the updated properties continue running:
 
 <Code code={region(camera, "move-camera")} lang="kotlin" title="App.kt" />
 

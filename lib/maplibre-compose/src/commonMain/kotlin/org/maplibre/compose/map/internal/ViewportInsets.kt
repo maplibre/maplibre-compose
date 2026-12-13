@@ -1,7 +1,6 @@
 package org.maplibre.compose.map.internal
 
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.nativeffi.EdgeInsets
 
@@ -51,17 +50,6 @@ internal class ViewportInsets {
     if (hasViewport) return position
     pendingCameraPadding = position.padding.takeUnless { it == DpPadding.Zero }
     return position.copy(padding = DpPadding.Zero)
-  }
-
-  fun cameraUpdateForMove(update: CameraUpdate, hasViewport: Boolean): CameraUpdate? {
-    if (hasViewport || update.padding == null) return update
-    pendingCameraPadding = update.padding.takeUnless { it == DpPadding.Zero }
-    if (
-      update.center == null && update.zoom == null && update.bearing == null && update.pitch == null
-    ) {
-      return null
-    }
-    return update.copy(padding = null)
   }
 
   /** Returns effective engine padding only when an inset or deferred camera padding changed. */
