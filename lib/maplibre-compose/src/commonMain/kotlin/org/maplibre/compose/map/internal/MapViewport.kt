@@ -5,18 +5,24 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
+import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.Viewport
+import org.maplibre.nativeffi.Camera
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.LatLng
+import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
+import org.maplibre.nativeffi.MapViewport as FfiMapViewport
+import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.ProjectionDefinition
 import org.maplibre.nativeffi.ViewConverterHandle
 import org.maplibre.nativeffi.ViewLocationInfoField
 import org.maplibre.spatialk.geojson.Position
@@ -36,14 +42,7 @@ internal class MapViewport {
   private var map: MapHandle? = null
   private var snapshot: MapSnapshot? = null
   @Volatile private var geometry = MapViewportGeometry(CameraPosition(), EdgeInsets(), DpSize.Zero)
-  private var cachedConverter: ViewConverterHandle? = null
-  private val converter: ViewConverterHandle?
-    get() =
-      cachedConverter
-        ?: snapshot
-          ?.view
-          ?.let { view -> map?.viewConverterCreate(view) }
-          ?.also { cachedConverter = it }
+  internal val liveConverter = LiveViewConverter()
 
   private var cachedViewport: Viewport? = null
 
@@ -162,14 +161,26 @@ internal class MapViewport {
   /** Read once on attachment, then whenever a camera event reports a newer generation. */
   fun refresh(map: MapHandle): Boolean {
     val next = map.getSnapshot()
-    if (next.generation == snapshot?.generation) return false
-    cachedConverter?.close()
-    cachedConverter = null
+    if (this.map === map && next.generation == snapshot?.generation) return false
+    liveConverter.update(map, next)
     this.map = map
     snapshot = next
     geometry = next.viewportGeometry(appliedViewportInsets)
     cachedViewport = null
     return true
+  }
+
+  /** Drops the cached converter so the next query picks up fresh style or terrain state. */
+  fun invalidateConverter() {
+    liveConverter.invalidate()
+  }
+
+  /**
+   * Disables converter reuse while terrain is active so queries always observe the latest rendered
+   * DEM ground.
+   */
+  fun setTerrainActive(active: Boolean) {
+    liveConverter.setTerrainActive(active)
   }
 
   fun attach(map: MapHandle) {
@@ -184,8 +195,8 @@ internal class MapViewport {
   fun retire() {
     snapshot = null
     map = null
-    cachedConverter?.close()
-    cachedConverter = null
+    cachedViewport = null
+    liveConverter.clear()
   }
 
   fun captureRenderPadding() {
@@ -197,6 +208,8 @@ internal class MapViewport {
   /** Main only. Returns the jump that moves a new map to [requested], if any. */
   fun prepareCamera(requested: CameraPosition?): CameraUpdate? {
     snapshot = null
+    cachedViewport = null
+    liveConverter.clear()
     return insets.prepareCamera(requested)?.let {
       CameraUpdate(camera = it.toCameraOptions(appliedViewportInsets))
     }
@@ -219,7 +232,14 @@ internal class MapViewport {
     val currentSnapshot = snapshot
     val view = currentSnapshot?.view
     val projection = map?.let { m ->
-      view?.let { v -> MapViewProjection(m, v, globeRendering = currentSnapshot.globeRendering) }
+      view?.let { v ->
+        MapViewProjection(
+          map = m,
+          view = v,
+          globeRendering = currentSnapshot.globeRendering,
+          liveConverter = liveConverter,
+        )
+      }
     }
     return Viewport(
         cameraPosition = camera,
@@ -231,14 +251,13 @@ internal class MapViewport {
       .also { cachedViewport = it }
   }
 
-  fun positionFromScreenLocation(offset: DpOffset): Position? =
-    converter
-      ?.latLngsForPixels(listOf(offset.toScreenPoint()), wrapped = false)
-      ?.single()
-      ?.toPosition()
+  fun positionFromScreenLocation(offset: DpOffset): Position? = liveConverter.withCurrent {
+    it.latLngsForPixels(listOf(offset.toScreenPoint()), wrapped = false).single().toPosition()
+  }
 
-  fun screenLocationFromPosition(position: Position): DpOffset? =
-    converter?.pixelsForLatLngs(listOf(position.toLatLng()))?.single()?.toDpOffset()
+  fun screenLocationFromPosition(position: Position): DpOffset? = liveConverter.withCurrent {
+    it.pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
+  }
 
   fun overlayScreenLocations(
     positions: List<Position>,
@@ -255,14 +274,16 @@ internal class MapViewport {
         point?.let(presented::toScreen)
       }
     }
-    val activeConverter = converter ?: return null
     if (positions.isEmpty()) return emptyList()
-    return projectBatch(
-      converter = activeConverter,
-      positions = positions,
-      checkOcclusion = checkOcclusion,
-      globeRendering = snapshot?.globeRendering != false,
-    )
+    val globeRendering = snapshot?.globeRendering != false
+    return liveConverter.withCurrent { activeConverter ->
+      projectBatch(
+        converter = activeConverter,
+        positions = positions,
+        checkOcclusion = checkOcclusion,
+        globeRendering = globeRendering,
+      )
+    }
   }
 }
 
@@ -295,5 +316,239 @@ private fun projectBatch(
   var pointIndex = 0
   return List(positions.size) { index ->
     if (occluded[index]) null else points[pointIndex++].toDpOffset()
+  }
+}
+
+/**
+ * One reusable [ViewConverterHandle] for the map's latest snapshot, with lazy creation and in-place
+ * camera updates.
+ *
+ * The converter stays unallocated until the first query and updates in place via
+ * [ViewConverterHandle.setCamera] across camera-only refreshes. Any structural change (map handle,
+ * extent, viewport configuration, projection, or globe rendering mode) or explicit [invalidate]
+ * closes the cached handle so the next query creates a fresh one.
+ *
+ * Access to the live handle is serialized under [lock], so [MapViewProjection] for the current
+ * viewport can borrow it safely from any thread without racing [update], [invalidate], or [clear].
+ * Retained historical viewports see a different [MapView] reference and fall back to a short-lived
+ * converter without contending on [lock].
+ */
+internal class LiveViewConverter {
+  private val lock = reentrantLock()
+
+  @Volatile private var currentView: MapView? = null
+  @Volatile private var terrainActive: Boolean = false
+  private var currentConfig: ConverterConfig? = null
+
+  private var handle: ViewConverterHandle? = null
+  private var handleConfig: ConverterConfig? = null
+  private var handleCamera: Camera? = null
+
+  private val createCount = atomic(0)
+  private val setCameraCount = atomic(0)
+  private val fallbackCount = atomic(0)
+
+  /** Test seam: number of live handles created. */
+  internal val createCountForTest: Int
+    get() = createCount.value
+
+  /** Test seam: number of in-place [ViewConverterHandle.setCamera] calls on the live handle. */
+  internal val setCameraCountForTest: Int
+    get() = setCameraCount.value
+
+  /** Test seam: number of short-lived fallback handles created for non-current views. */
+  internal val fallbackCountForTest: Int
+    get() = fallbackCount.value
+
+  /**
+   * Records [snapshot] as current, closing the live handle only if its structural config changed.
+   */
+  fun update(map: MapHandle, snapshot: MapSnapshot) {
+    val nextConfig = snapshot.converterConfig(map)
+    val toClose = lock.withLock {
+      currentView = snapshot.view
+      currentConfig = nextConfig
+      if (handleConfig != nextConfig) {
+        handleConfig = null
+        handleCamera = null
+        handle.also { handle = null }
+      } else {
+        null
+      }
+    }
+    toClose?.close()
+  }
+
+  /**
+   * Controls whether terrain is active on the current style. While active, queries bypass the
+   * cached handle so newly rendered DEM ground is observed immediately.
+   */
+  fun setTerrainActive(active: Boolean) {
+    val toClose = lock.withLock {
+      terrainActive = active
+      if (active) {
+        handleConfig = null
+        handleCamera = null
+        handle.also { handle = null }
+      } else {
+        null
+      }
+    }
+    toClose?.close()
+  }
+
+  /**
+   * Drops the cached handle while keeping the current view active, so the next query recreates it
+   * against fresh map state such as style changes.
+   */
+  fun invalidate() {
+    val toClose = lock.withLock {
+      handleConfig = null
+      handleCamera = null
+      handle.also { handle = null }
+    }
+    toClose?.close()
+  }
+
+  /** Retires the current view and closes any cached handle. */
+  fun clear() {
+    val toClose = lock.withLock {
+      currentView = null
+      currentConfig = null
+      terrainActive = false
+      handleConfig = null
+      handleCamera = null
+      handle.also { handle = null }
+    }
+    toClose?.close()
+  }
+
+  /**
+   * Runs [block] against the live handle for the latest snapshot, or returns null if unavailable.
+   */
+  fun <T> withCurrent(block: (ViewConverterHandle) -> T): T? {
+    val bypass = lock.withLock {
+      val view = currentView ?: return null
+      val config = currentConfig ?: return null
+      if (terrainActive) {
+        config.map to view
+      } else {
+        val converter = acquireLocked(config, view) ?: return null
+        return runWithConverterLocked(config.map, converter, block)
+      }
+    }
+    return withShortLivedConverter(
+      map = bypass.first,
+      view = bypass.second,
+      onCreate = { fallbackCount.incrementAndGet() },
+      block = block,
+    )
+  }
+
+  /**
+   * Runs [block] for [view] on [map], borrowing the live handle when [view] is still current and
+   * terrain is inactive, and falling back to a short-lived converter otherwise.
+   */
+  fun <T> withView(map: MapHandle, view: MapView, block: (ViewConverterHandle) -> T): T? {
+    if (!terrainActive && currentView === view) {
+      lock.withLock {
+        val config = currentConfig
+        if (!terrainActive && currentView === view && config != null && config.map === map) {
+          val converter = acquireLocked(config, view) ?: return null
+          return runWithConverterLocked(map, converter, block)
+        }
+      }
+    }
+    return withShortLivedConverter(
+      map = map,
+      view = view,
+      onCreate = { fallbackCount.incrementAndGet() },
+      block = block,
+    )
+  }
+
+  private fun acquireLocked(config: ConverterConfig, view: MapView): ViewConverterHandle? {
+    val map = config.map
+    if (map.isClosed) {
+      closeHandleLocked()
+      return null
+    }
+    val existing = handle
+    if (existing != null && !existing.isClosed && handleConfig == config) {
+      if (handleCamera == view.camera) return existing
+      // setCamera wraps longitude into the canonical world copy; recreate for unwrapped centers.
+      val longitude = view.camera.center.longitude
+      if (longitude > -180.0 && longitude < 180.0) {
+        try {
+          existing.setCamera(view.camera.toOptions())
+          handleCamera = view.camera
+          setCameraCount.incrementAndGet()
+          return existing
+        } catch (error: Throwable) {
+          closeHandleLocked()
+          if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
+            return null
+          }
+          throw error
+        }
+      }
+    }
+    closeHandleLocked()
+    val created =
+      try {
+        map.viewConverterCreate(view)
+      } catch (error: Throwable) {
+        if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
+          return null
+        }
+        throw error
+      }
+    handle = created
+    handleConfig = config
+    handleCamera = view.camera
+    createCount.incrementAndGet()
+    return created
+  }
+
+  private inline fun <T> runWithConverterLocked(
+    map: MapHandle,
+    converter: ViewConverterHandle,
+    block: (ViewConverterHandle) -> T,
+  ): T? =
+    try {
+      block(converter)
+    } catch (error: Throwable) {
+      if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
+        closeHandleLocked()
+        null
+      } else {
+        throw error
+      }
+    }
+
+  private fun closeHandleLocked() {
+    val old = handle.also { handle = null }
+    handleConfig = null
+    handleCamera = null
+    old?.close()
+  }
+
+  private data class ConverterConfig(
+    val map: MapHandle,
+    val extent: LogicalExtent,
+    val viewport: FfiMapViewport,
+    val projection: ProjectionDefinition,
+    val globeRendering: Boolean,
+  )
+
+  private companion object {
+    fun MapSnapshot.converterConfig(map: MapHandle): ConverterConfig =
+      ConverterConfig(
+        map = map,
+        extent = view.extent,
+        viewport = view.viewport,
+        projection = view.projection,
+        globeRendering = globeRendering,
+      )
   }
 }

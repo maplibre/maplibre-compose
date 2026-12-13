@@ -1,6 +1,8 @@
 package org.maplibre.compose.map
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
@@ -9,24 +11,39 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.VisibleRegion
 import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.map.internal.BridgeMapFixture
+import org.maplibre.compose.map.internal.MapExtent
+import org.maplibre.compose.map.internal.MapViewportExtents
+import org.maplibre.compose.map.internal.toDpOffset
+import org.maplibre.compose.map.internal.toLatLng
 import org.maplibre.compose.map.internal.toPosition
+import org.maplibre.compose.map.internal.toScreenPoint
+import org.maplibre.compose.map.internal.unprojectedCorners
+import org.maplibre.compose.network.MapResourceLoad
+import org.maplibre.compose.network.MapResourceProvider
+import org.maplibre.compose.network.internal.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.Projection
 import org.maplibre.compose.style.internal.systemAnimatorDurationScale
@@ -40,7 +57,9 @@ import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.ObliqueProjection
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.nativeffi.ViewLocationInfoField
+import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
+import org.maplibre.spatialk.units.International.Meters
 
 class MapViewportTest {
   @Test
@@ -549,6 +568,326 @@ class MapViewportTest {
     }
   }
 
+  @Test
+  fun live_converter_is_lazy_and_reused_across_camera_only_updates() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyle(BaseStyle.Empty)
+      val converterStats = fixture.session.viewportForTest.liveConverter
+
+      // Camera-only moves without any projection query must not create a converter.
+      val firstCamera = CameraPosition(center = Position(11.0, 47.0), zoom = 5.0)
+      fixture.session.setCameraPosition(firstCamera)
+      fixture.awaitUntil("the first camera to apply") {
+        val current = fixture.session.getViewport()?.cameraPosition ?: return@awaitUntil false
+        abs(current.zoom - firstCamera.zoom) < 1e-4 &&
+          abs(current.center.longitude - firstCamera.center.longitude) < 1e-4 &&
+          abs(current.center.latitude - firstCamera.center.latitude) < 1e-4
+      }
+      assertEquals(0, converterStats.createCountForTest)
+      assertEquals(0, converterStats.setCameraCountForTest)
+      assertEquals(0, converterStats.fallbackCountForTest)
+
+      val moves =
+        listOf(
+          CameraPosition(
+            center = Position(-122.4194, 37.7749),
+            zoom = 10.0,
+            bearing = 35.0,
+            pitch = 25.0,
+            padding = DpPadding(top = 16.dp, left = 24.dp),
+          ),
+          CameraPosition(
+            center = Position(139.6917, 35.6895),
+            zoom = 12.5,
+            bearing = 140.0,
+            pitch = 45.0,
+            padding = DpPadding(bottom = 32.dp, right = 12.dp),
+          ),
+          CameraPosition(center = Position(2.3522, 48.8566), zoom = 8.0),
+        )
+
+      for ((index, target) in moves.withIndex()) {
+        fixture.session.setCameraPosition(target)
+        fixture.awaitUntil("camera move $index to apply") {
+          val current = fixture.session.getViewport()?.cameraPosition ?: return@awaitUntil false
+          abs(current.zoom - target.zoom) < 1e-4 &&
+            abs(current.center.longitude - target.center.longitude) < 1e-4 &&
+            abs(current.center.latitude - target.center.latitude) < 1e-4 &&
+            abs(current.bearing - target.bearing) < 1e-4 &&
+            abs(current.pitch - target.pitch) < 1e-4 &&
+            current.padding == target.padding
+        }
+
+        val viewport = assertNotNull(fixture.session.getViewport())
+        val samplePoint = DpOffset(90.dp, 140.dp)
+        val bounds = assertNotNull(viewport.visibleBounds())
+        val region = assertNotNull(viewport.visibleRegion())
+        val metersPerDp = assertNotNull(viewport.metersPerDpAtCenter())
+        val projectedCenter = assertNotNull(viewport.screenLocationFromPosition(target.center))
+        val unprojectedPoint = assertNotNull(viewport.positionFromScreenLocation(samplePoint))
+        // Direct MapViewport queries share the exact same live converter.
+        assertEquals(projectedCenter, fixture.session.screenLocationFromPosition(target.center))
+        assertEquals(unprojectedPoint, fixture.session.positionFromScreenLocation(samplePoint))
+
+        // Every result must match a freshly created converter for the same snapshot.
+        fixture.session.readMap { map ->
+          val freshView = map.getSnapshot().view
+          map.viewConverterCreate(freshView).use { fresh ->
+            val expectedExtents = MapViewportExtents(unprojectedCorners(fresh, viewport.size))
+            assertEquals(expectedExtents.bounds, bounds)
+            assertEquals(expectedExtents.region, region)
+            assertEquals(
+              fresh
+                .getLocationInfo(coordinate = null, fields = ViewLocationInfoField.METERS_PER_PIXEL)
+                .metersPerPixel,
+              metersPerDp,
+            )
+            assertEquals(
+              fresh.pixelsForLatLngs(listOf(target.center.toLatLng())).single().toDpOffset(),
+              projectedCenter,
+            )
+            assertEquals(
+              fresh
+                .latLngsForPixels(listOf(samplePoint.toScreenPoint()), wrapped = false)
+                .single()
+                .toPosition(),
+              unprojectedPoint,
+            )
+          }
+        }
+      }
+
+      assertEquals(1, converterStats.createCountForTest)
+      assertEquals(moves.size - 1, converterStats.setCameraCountForTest)
+      assertEquals(0, converterStats.fallbackCountForTest)
+
+      // Antimeridian unwrapped longitude (> 180°) must recreate rather than wrap via setCamera.
+      fixture.session.setCameraConstraints(
+        CameraConstraints {
+          boundingBox =
+            BoundingBox(southwest = Position(170.0, -20.0), northeast = Position(220.0, 20.0))
+        },
+      )
+      val antimeridian = CameraPosition(center = Position(195.0, 10.0), zoom = 6.0)
+      fixture.session.setCameraPosition(antimeridian)
+      fixture.awaitUntil("antimeridian camera to apply") {
+        val current = fixture.session.getViewport()?.cameraPosition ?: return@awaitUntil false
+        abs(current.center.longitude - antimeridian.center.longitude) < 1e-4 &&
+          abs(current.center.latitude - antimeridian.center.latitude) < 1e-4
+      }
+      val antimeridianViewport = assertNotNull(fixture.session.getViewport())
+      val antimeridianPos =
+        assertNotNull(antimeridianViewport.positionFromScreenLocation(DpOffset(100.dp, 100.dp)))
+      assertTrue(
+        antimeridianPos.longitude > 180.0,
+        "Expected unwrapped longitude > 180°, got $antimeridianPos",
+      )
+      val antimeridianBounds = assertNotNull(antimeridianViewport.visibleBounds())
+      fixture.session.readMap { map ->
+        map.viewConverterCreate(map.getSnapshot().view).use { fresh ->
+          assertEquals(
+            MapViewportExtents(unprojectedCorners(fresh, antimeridianViewport.size)).bounds,
+            antimeridianBounds,
+          )
+        }
+      }
+      assertEquals(2, converterStats.createCountForTest)
+    }
+  }
+
+  @Test
+  fun stationary_viewport_observes_terrain_ground_after_dem_tile_renders() = runMapTest {
+    val releaseTile = CompletableDeferred<Unit>()
+    val provider =
+      MapResourceProvider(
+        accepts = { it.url.startsWith("https://dem.test/") },
+        load = {
+          releaseTile.await()
+          MapResourceLoad.Bytes(TerrariumDemTile1024m)
+        },
+      )
+    BridgeMapFixture.create(resourceConfig = MapResourceConfig(provider = provider)).use { fixture
+      ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      val center = Position(0.0, 0.0)
+      fixture.loadStyle(
+        BaseStyle.Json(
+          """
+          {
+            "version": 8,
+            "sources": {
+              "dem": {
+                "type": "raster-dem",
+                "encoding": "terrarium",
+                "tiles": ["https://dem.test/{z}/{x}/{y}.png"],
+                "minzoom": 0,
+                "maxzoom": 0
+              }
+            },
+            "terrain": { "source": "dem", "exaggeration": 1.0 },
+            "layers": []
+          }
+          """
+            .trimIndent(),
+        ),
+      )
+      fixture.session.setCameraPosition(CameraPosition(center = center, zoom = 2.0))
+      fixture.awaitUntil("the terrain viewport to apply") {
+        val vp = fixture.session.getViewport() ?: return@awaitUntil false
+        abs(vp.cameraPosition.zoom - 2.0) < 1e-4
+      }
+      fixture.awaitRendered()
+      val stationaryViewport = assertNotNull(fixture.session.getViewport())
+      val beforeDem = stationaryViewport.terrainElevation(center)
+      assertTrue(
+        beforeDem == null || abs(beforeDem.toDouble(Meters)) < 1.0,
+        "Expected flat/missing elevation before DEM tile loads, got $beforeDem",
+      )
+
+      releaseTile.complete(Unit)
+      fixture.awaitUntil("the rendered DEM tile to publish ground elevation") {
+        val elevation = stationaryViewport.terrainElevation(center)
+        elevation != null && abs(elevation.toDouble(Meters) - 1024.0) < 5.0
+      }
+    }
+  }
+
+  @Test
+  fun rejected_terrain_enable_resumes_converter_reuse_on_flat_map() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyle(
+        BaseStyle.Json(
+          """
+          {
+            "version": 8,
+            "sources": {
+              "points": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } }
+            },
+            "layers": []
+          }
+          """
+            .trimIndent(),
+        ),
+      )
+      val converterStats = fixture.session.viewportForTest.liveConverter
+      assertEquals(0, converterStats.createCountForTest)
+      fixture.style?.setTerrain(buildJsonObject { put("source", "points") })
+
+      // Wait for the rejected terrain write and ordered terrain readback to resume converter reuse.
+      fixture.awaitUntil("the rejected terrain enable to resume converter reuse") {
+        val vp = fixture.session.getViewport() ?: return@awaitUntil false
+        assertNotNull(vp.visibleBounds())
+        converterStats.createCountForTest > 0
+      }
+      val createsBeforeMove = converterStats.createCountForTest
+      val setCamerasBeforeMove = converterStats.setCameraCountForTest
+
+      fixture.session.setCameraPosition(CameraPosition(center = Position(10.0, 20.0), zoom = 6.0))
+      fixture.awaitUntil("post-rejection camera") {
+        val vp = fixture.session.getViewport() ?: return@awaitUntil false
+        abs(vp.cameraPosition.zoom - 6.0) < 1e-4 &&
+          abs(vp.cameraPosition.center.longitude - 10.0) < 1e-4
+      }
+      assertNotNull(fixture.session.getViewport()?.visibleBounds())
+      assertEquals(createsBeforeMove, converterStats.createCountForTest)
+      assertEquals(setCamerasBeforeMove + 1, converterStats.setCameraCountForTest)
+    }
+  }
+
+  @Test
+  fun retained_viewport_stays_isolated_across_moves_threads_and_close() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyle(BaseStyle.Empty)
+      val cameraA =
+        CameraPosition(center = Position(11.0, 47.0), zoom = 6.0, bearing = 30.0, pitch = 20.0)
+      fixture.session.setCameraPosition(cameraA)
+      fixture.awaitUntil("camera A") {
+        val current = fixture.session.getViewport()?.cameraPosition ?: return@awaitUntil false
+        abs(current.zoom - cameraA.zoom) < 1e-4 && abs(current.bearing - cameraA.bearing) < 1e-4
+      }
+      val viewportA = assertNotNull(fixture.session.getViewport())
+      val boundsA = assertNotNull(viewportA.visibleBounds())
+
+      val cameraB =
+        CameraPosition(center = Position(-74.0, 40.7), zoom = 11.0, bearing = 120.0, pitch = 50.0)
+      fixture.session.setCameraPosition(cameraB)
+      fixture.awaitUntil("camera B") {
+        val current = fixture.session.getViewport()?.cameraPosition ?: return@awaitUntil false
+        abs(current.zoom - cameraB.zoom) < 1e-4 && abs(current.bearing - cameraB.bearing) < 1e-4
+      }
+      val viewportB = assertNotNull(fixture.session.getViewport())
+      assertNotEquals(boundsA, viewportB.visibleBounds())
+
+      withContext(Dispatchers.Default) { assertEquals(boundsA, viewportA.visibleBounds()) }
+
+      fixture.session.close()
+      fixture.session.awaitClosed()
+      assertNull(viewportA.visibleBounds())
+    }
+  }
+
+  @Test
+  fun projection_extent_and_style_changes_invalidate_the_live_converter() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyle(BaseStyle.Empty)
+      val converterStats = fixture.session.viewportForTest.liveConverter
+
+      val startCamera = CameraPosition(center = Position(0.0, 0.0), zoom = 8.0, pitch = 45.0)
+      fixture.session.setCameraPosition(startCamera)
+      fixture.awaitUntil("the starting camera") {
+        val vp = fixture.session.getViewport() ?: return@awaitUntil false
+        abs(vp.cameraPosition.zoom - startCamera.zoom) < 1e-4 &&
+          abs(vp.cameraPosition.pitch - startCamera.pitch) < 1e-4
+      }
+      val perspectiveRegion = assertNotNull(fixture.session.getViewport()?.visibleRegion())
+      val createsAfterStart = converterStats.createCountForTest
+      assertEquals(1, createsAfterStart)
+
+      // Changing camera projection invalidates and recreates the converter.
+      fixture.session.setRenderSettings(
+        RenderOptions { cameraProjection = CameraProjection.Oblique(0.5, -0.5) },
+      )
+      fixture.awaitUntil("oblique projection to apply") {
+        fixture.session.getViewport()?.visibleRegion() != perspectiveRegion
+      }
+      val obliqueRegion = assertNotNull(fixture.session.getViewport()?.visibleRegion())
+      assertEquals(fixture.session.readMap { it.visibleRegion() }, obliqueRegion)
+      val createsAfterProjection = converterStats.createCountForTest
+      assertTrue(createsAfterProjection > createsAfterStart)
+
+      // Resizing the extent invalidates and recreates the converter.
+      fixture.extent = MapExtent.fromLogical(width = 640, height = 360, scaleFactor = 1.0)
+      fixture.awaitUntil("resized extent to apply") {
+        fixture.session.getViewport()?.size == DpSize(640.dp, 360.dp)
+      }
+      val resizedRegion = assertNotNull(fixture.session.getViewport()?.visibleRegion())
+      assertNotEquals(obliqueRegion, resizedRegion)
+      assertEquals(fixture.session.readMap { it.visibleRegion() }, resizedRegion)
+      val createsAfterResize = converterStats.createCountForTest
+      assertTrue(createsAfterResize > createsAfterProjection)
+
+      // Switching style projection to globe invalidates and recreates the converter.
+      fixture.style?.setProjection(Projection(ProjectionType.VerticalPerspective).toJson())
+      fixture.session.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 1.0))
+      fixture.awaitUntil("globe projection to apply") {
+        val vp = fixture.session.getViewport() ?: return@awaitUntil false
+        abs(vp.cameraPosition.zoom - 1.0) < 1e-4 && vp.isPositionOccluded(Position(180.0, 0.0))
+      }
+      val createsAfterGlobe = converterStats.createCountForTest
+      assertTrue(createsAfterGlobe > createsAfterResize)
+
+      // Reloading a style invalidates the cached converter so fresh style/terrain state is
+      // captured.
+      fixture.loadStyle(BaseStyle.Json("""{"version":8,"sources":{},"layers":[]}"""))
+      assertNotNull(fixture.session.getViewport()?.visibleBounds())
+      assertTrue(converterStats.createCountForTest > createsAfterGlobe)
+    }
+  }
+
   private suspend fun MapHandle.visibleRegion(): VisibleRegion {
     val extent = size()
     val width = extent.width.toDouble()
@@ -597,3 +936,81 @@ class MapViewportTest {
     }
   }
 }
+
+/** 4x4 RGB Terrarium DEM tile encoding a uniform +1024 m elevation (R=132, G=0, B=0). */
+private val TerrariumDemTile1024m =
+  byteArrayOf(
+    -119,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
+    0,
+    0,
+    0,
+    13,
+    73,
+    72,
+    68,
+    82,
+    0,
+    0,
+    0,
+    4,
+    0,
+    0,
+    0,
+    4,
+    8,
+    2,
+    0,
+    0,
+    0,
+    38,
+    -109,
+    9,
+    41,
+    0,
+    0,
+    0,
+    16,
+    73,
+    68,
+    65,
+    84,
+    120,
+    -38,
+    99,
+    104,
+    97,
+    96,
+    -128,
+    35,
+    6,
+    -30,
+    56,
+    0,
+    -34,
+    -12,
+    8,
+    65,
+    28,
+    126,
+    24,
+    -125,
+    0,
+    0,
+    0,
+    0,
+    73,
+    69,
+    78,
+    68,
+    -82,
+    66,
+    96,
+    -126,
+  )

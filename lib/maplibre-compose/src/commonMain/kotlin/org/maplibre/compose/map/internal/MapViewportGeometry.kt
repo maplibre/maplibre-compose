@@ -10,6 +10,7 @@ import org.maplibre.compose.camera.ViewportProjection
 import org.maplibre.compose.camera.VisibleBounds
 import org.maplibre.compose.camera.VisibleRegion
 import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
@@ -90,13 +91,16 @@ internal fun unprojectedCorners(
 
 /**
  * Projects for one [view] of [map]. A view is plain data, so this holds no native resource and
- * stays valid after the map moves; each call opens a short-lived converter, which converts over the
- * terrain that the map has loaded by then. Once [map] is released, every call returns null.
+ * stays valid after the map moves. While [view] is still the live viewport of [liveConverter],
+ * queries borrow its reusable converter without handle churn; retained historical viewports fall
+ * back to a short-lived converter, which converts over the terrain that the map has loaded by then.
+ * Once [map] is released, every call returns null.
  */
 internal class MapViewProjection(
   private val map: MapHandle,
   private val view: MapView,
   private val globeRendering: Boolean? = null,
+  private val liveConverter: LiveViewConverter? = null,
 ) : ViewportProjection {
   @Volatile private var cachedCenterMetersPerDp: Double = Double.NaN
 
@@ -124,14 +128,15 @@ internal class MapViewProjection(
       if (!cached.isNaN()) return cached
     }
     val result = convert {
-      val centerLongitude = view.camera.center.longitude
+      val coordinate =
+        if (isCenter) null
+        else
+          LatLng(
+            latitude = latitude.coerceIn(-90.0, 90.0),
+            longitude = view.camera.center.longitude,
+          )
       it
-        .getLocationInfo(
-          coordinate =
-            Position(longitude = centerLongitude, latitude = latitude.coerceIn(-90.0, 90.0))
-              .toLatLng(),
-          fields = ViewLocationInfoField.METERS_PER_PIXEL,
-        )
+        .getLocationInfo(coordinate = coordinate, fields = ViewLocationInfoField.METERS_PER_PIXEL)
         .metersPerPixel
     }
     if (isCenter && result != null) cachedCenterMetersPerDp = result
@@ -175,18 +180,38 @@ internal class MapViewProjection(
     if (result.hasBearing) result.bearing else null
   }
 
-  private inline fun <T> convert(block: (ViewConverterHandle) -> T): T? {
-    if (map.isClosed) return null
-    val converter =
-      try {
-        map.viewConverterCreate(view)
-      } catch (error: Throwable) {
-        // The map was released concurrently after the check.
-        if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
-          return null
-        }
+  private fun <T> convert(block: (ViewConverterHandle) -> T): T? =
+    if (liveConverter != null) liveConverter.withView(map, view, block)
+    else withShortLivedConverter(map, view, block = block)
+}
+
+internal inline fun <T> withShortLivedConverter(
+  map: MapHandle,
+  view: MapView,
+  onCreate: () -> Unit = {},
+  block: (ViewConverterHandle) -> T,
+): T? {
+  if (map.isClosed) return null
+  val converter =
+    try {
+      map.viewConverterCreate(view)
+    } catch (error: Throwable) {
+      // The map was released concurrently after the check.
+      if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
+        return null
+      }
+      throw error
+    }
+  onCreate()
+  return converter.use {
+    try {
+      block(it)
+    } catch (error: Throwable) {
+      if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
+        null
+      } else {
         throw error
       }
-    return converter.use(block)
+    }
   }
 }

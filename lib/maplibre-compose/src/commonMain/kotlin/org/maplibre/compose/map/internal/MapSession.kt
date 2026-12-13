@@ -153,6 +153,11 @@ internal class MapSession(
     get() = presentation.host
 
   private val viewport = MapViewport()
+
+  /** Test seam: the viewport cache owned by this session. */
+  internal val viewportForTest: MapViewport
+    get() = viewport
+
   internal val presentation: MapPresentationController =
     createPresentationController(
       backend = backend,
@@ -205,6 +210,9 @@ internal class MapSession(
 
   private var styleBinding: StyleBinding? = null
 
+  /** Monotonic generation of main-thread terrain writes, guarding async clears and readbacks. */
+  private var terrainStateGeneration = 0L
+
   /**
    * Missing images that the engine reported while the current style request had no binding yet,
    * with each event's generation. MapLibre asks for a missing image once, then lays the tile out
@@ -233,6 +241,19 @@ internal class MapSession(
         }
       },
       getScale = { scaleFactor.toFloat() },
+      onTerrainWriteStart = { enabled ->
+        val token = ++terrainStateGeneration
+        if (enabled) viewport.setTerrainActive(true)
+        token
+      },
+      onTerrainClearComplete = { token ->
+        if (token == terrainStateGeneration) viewport.setTerrainActive(false)
+      },
+      onTerrainWriteFailed = { token ->
+        if (token == terrainStateGeneration && !isClosing && this.map === map) {
+          reconcileTerrainState(map, token)
+        }
+      },
     )
 
   @Volatile
@@ -717,6 +738,7 @@ internal class MapSession(
       }
       // Reading the loaded style suspends, and the images it misses meanwhile still wait for the
       // binding, so the load stays pending until the binding exists.
+      val terrainToken = ++terrainStateGeneration
       val binding = createStyleBinding(map)
       if (loadingStyleRequest === request) loadingStyleRequest = null
       if (!isCurrentStyleRequest(request) || !styleLoadTracker.loaded(request, binding.identity)) {
@@ -725,6 +747,10 @@ internal class MapSession(
       }
       styleBinding?.invalidate()
       styleBinding = binding
+      if (terrainToken == terrainStateGeneration) {
+        viewport.setTerrainActive(binding.baseTerrain != null)
+      }
+      viewport.invalidateConverter()
       callbacks.onStyleChanged(this, binding)
       callbacks.onEvent(this, MapEvent.StyleLoaded)
       val missing = pendingMissingImages.toList()
@@ -1166,15 +1192,37 @@ internal class MapSession(
   internal fun <T> withMapHandle(block: MapHandleScope.() -> T): T {
     check(!isClosing) { "The map state is closed" }
     val map = checkNotNull(map) { "The presented map does not exist" }
-    val result = MapHandleScope(map).block()
-    // The block's commands run later. The snapshot reflects them once a later query completes, so
-    // the viewport refreshes then, in case they changed the transform without a camera event.
-    owner.inEventOrder(map.getCamera()).invokeOnCompletion { error ->
-      if (error == null && !isClosing && this.map === map) {
-        refreshViewport(map)
+    return try {
+      MapHandleScope(map).block()
+    } finally {
+      if (!isClosing && this.map === map) {
+        // The block's commands run later. The snapshot reflects them once a later query completes,
+        // so the viewport refreshes then, in case they changed the transform without a camera
+        // event.
+        val _ = runCatching {
+          owner.inEventOrder(map.getCamera()).invokeOnCompletion { error ->
+            if (error == null && !isClosing && this.map === map) {
+              viewport.invalidateConverter()
+              refreshViewport(map)
+            }
+          }
+        }
+        reconcileTerrainState(map, ++terrainStateGeneration)
       }
     }
-    return result
+  }
+
+  @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+  private fun reconcileTerrainState(map: MapHandle, token: Long) {
+    val _ = runCatching {
+      val terrainQuery = owner.inEventOrder(map.getStyleRootProperty("terrain"))
+      terrainQuery.invokeOnCompletion { error ->
+        if (error == null && !isClosing && this.map === map && terrainStateGeneration == token) {
+          val raw = terrainQuery.getCompleted()
+          viewport.setTerrainActive(raw != null && raw.trim() != "null")
+        }
+      }
+    }
   }
 
   suspend fun queryRenderedFeatures(
