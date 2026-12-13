@@ -105,8 +105,8 @@ public sealed interface GeoJsonSourceHandle : SourceHandle {
   /**
    * Merges [state] into the runtime state of the feature identified by [featureId].
    *
-   * @param featureId The feature's GeoJSON `id` as text, such as `"7"` for an `id` of `7`. For a
-   *   feature from a query or a click, that is `feature.id?.content`.
+   * @param featureId The feature's ID as text, such as `"7"` for an ID of `7`. For a feature from a
+   *   query or a click, that is `feature.id?.content`.
    * @param state The values to merge. The state and its nested values are captured before the
    *   update is submitted.
    */

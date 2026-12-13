@@ -1,6 +1,7 @@
 package org.maplibre.compose.source
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,17 +52,7 @@ class FeatureStateTest {
             ),
         )
       fixture.state.style.sources.add(source)
-      val layer = TestLayer("circles", "circle", source)
-      layer.paint("circle-radius", const(48.dp).asLayerProperty())
-      layer.paint(
-        "circle-color",
-        case(
-            branch(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
-            fallback = const(Color.Blue),
-          )
-          .asLayerProperty(),
-      )
-      binding.install(layer)
+      binding.install(selectableCircles(source))
       val handle = assertIs<GeoJsonSourceHandle>(fixture.state.style.sources["points"])
 
       fixture.pumpUntilPixel("the default circle", Center, Center, Blue)
@@ -88,6 +79,67 @@ class FeatureStateTest {
       fixture.pumpUntilPixel("the reset circle", Center, Center, Blue)
       assertEquals(JsonObject(emptyMap()), handle.getFeatureState("1"))
     }
+  }
+
+  @Test
+  fun a_promoted_property_identifies_a_feature(): MapTestResult =
+    selectsTheFeatureBy("sfo") { promoteId = "code" }
+
+  @Test
+  fun a_generated_id_identifies_a_feature(): MapTestResult =
+    selectsTheFeatureBy("0") { generateId = true }
+
+  /** Draws one feature whose own `id` is 41 and whose `code` is `sfo`, then selects it. */
+  private fun selectsTheFeatureBy(
+    featureId: String,
+    options: GeoJsonOptions.Builder.() -> Unit,
+  ): MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(BlackStyle)
+      fixture.state.moveCamera(
+        CameraUpdate(center = Position(0.0, 0.0), zoom = 1.0),
+      )
+      val binding = checkNotNull(fixture.style)
+      val source =
+        GeoJsonSource(
+          id = "points",
+          data =
+            GeoJsonData.JsonString(
+              """
+              {"type":"Feature","id":41,"properties":{"code":"sfo"},
+               "geometry":{"type":"Point","coordinates":[0,0]}}
+              """
+                .trimIndent(),
+            ),
+          block = options,
+        )
+      fixture.state.style.sources.add(source)
+      binding.install(selectableCircles(source))
+      val handle = assertIs<GeoJsonSourceHandle>(fixture.state.style.sources["points"])
+
+      fixture.pumpUntilPixel("the default circle", Center, Center, Blue)
+      val rendered = fixture.state.queryRenderedFeatures(DpRect(0.dp, 0.dp, 512.dp, 512.dp))
+      assertEquals(setOf<String?>(featureId), rendered.map { it.id?.content }.toSet())
+      handle.setFeatureState(featureId, buildJsonObject { put("selected", true) })
+      fixture.pumpUntilPixel("the selected circle", Center, Center, Red)
+    }
+  }
+
+  /**
+   * A circle layer that draws features red when their `selected` state is true, and blue if not.
+   */
+  private fun selectableCircles(source: Source): TestLayer {
+    val layer = TestLayer("circles", "circle", source)
+    layer.paint("circle-radius", const(48.dp).asLayerProperty())
+    layer.paint(
+      "circle-color",
+      case(
+          branch(feature.state("selected").asBoolean(const(false)), const(Color.Red)),
+          fallback = const(Color.Blue),
+        )
+        .asLayerProperty(),
+    )
+    return layer
   }
 
   private companion object {

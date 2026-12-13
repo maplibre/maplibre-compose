@@ -164,8 +164,8 @@ public sealed interface GeoJsonData {
  * @property attributionHtml Attribution shown for this source, as HTML, or null for none.
  * @property filter Expression that filters features before tiling or clustering, or null to include
  *   every feature.
- * @property generateId Whether to automatically generate a numeric ID for each feature. Defaults to
- *   `false`.
+ * @property generateId Whether each feature's ID is its index in the data, replacing any `id` it
+ *   has. Ignored when [promoteId] is set. Defaults to `false`.
  * @property promoteId Property name whose value becomes each feature's ID, or null for none.
  */
 @Immutable
