@@ -25,7 +25,6 @@ internal class StyleNode(
   private val baseLayerIds = style.baseLayers.mapTo(mutableSetOf()) { it.id } - replaceableLayerIds
   private val baseSourceIds = style.baseSources.keys - replaceableSourceIds
   private val sourceIds = IncrementingId("source")
-  private val sourceDefinitions = mutableMapOf<Source, SourceDefinition>()
   private var previous: StyleSnapshot? = null
   private var committedLayers = emptyList<LayerNode>()
   private var committedSources = emptyList<SourceDefinition>()
@@ -43,7 +42,6 @@ internal class StyleNode(
   fun close() {
     closed = true
     images.close()
-    sourceDefinitions.clear()
   }
 
   fun commit() {
@@ -66,8 +64,7 @@ internal class StyleNode(
         "Layer ID '${it.definition.id}' already exists in base style"
       }
     }
-    sourceDefinitions.keys.retainAll(sources.toSet())
-    committedSources = sources.map { sourceDefinitions.getOrPut(it) { it.definition() } }
+    committedSources = sources.map { it.definition }
     committedLayers = layerNodes
     committedOptions = options
     animatorDurationScale = environment?.animatorDurationScale ?: 1f

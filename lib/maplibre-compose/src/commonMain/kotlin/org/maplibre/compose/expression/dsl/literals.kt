@@ -2,6 +2,7 @@ package org.maplibre.compose.expression.dsl
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.TextUnit
@@ -10,24 +11,13 @@ import kotlin.jvm.JvmName
 import kotlin.time.Duration
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyPairOrTriple
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.expression.Expression
-import org.maplibre.compose.expression.internal.BooleanLiteral
-import org.maplibre.compose.expression.internal.ColorLiteral
-import org.maplibre.compose.expression.internal.DpLiteral
-import org.maplibre.compose.expression.internal.DpOffsetLiteral
-import org.maplibre.compose.expression.internal.DpPaddingLiteral
 import org.maplibre.compose.expression.internal.DpTextOffsetCalculation
-import org.maplibre.compose.expression.internal.FloatLiteral
-import org.maplibre.compose.expression.internal.IntLiteral
-import org.maplibre.compose.expression.internal.ListLiteral
-import org.maplibre.compose.expression.internal.Literal
-import org.maplibre.compose.expression.internal.MillisecondsLiteral
-import org.maplibre.compose.expression.internal.NullLiteral
-import org.maplibre.compose.expression.internal.OffsetLiteral
-import org.maplibre.compose.expression.internal.ProjectionTransitionLiteral
-import org.maplibre.compose.expression.internal.StringLiteral
+import org.maplibre.compose.expression.internal.JsonLiteral
 import org.maplibre.compose.expression.internal.TextUnitCalculation
 import org.maplibre.compose.expression.internal.TextUnitOffsetCalculation
 import org.maplibre.compose.expression.value.BooleanValue
@@ -37,7 +27,6 @@ import org.maplibre.compose.expression.value.DpOffsetValue
 import org.maplibre.compose.expression.value.DpPaddingValue
 import org.maplibre.compose.expression.value.DpValue
 import org.maplibre.compose.expression.value.EnumValue
-import org.maplibre.compose.expression.value.ExpressionValue
 import org.maplibre.compose.expression.value.FloatOffsetValue
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.expression.value.IntValue
@@ -54,19 +43,19 @@ import org.maplibre.compose.expression.value.VectorValue
 import org.maplibre.compose.style.ProjectionTransition
 
 /** Creates a literal expression for a [String] value. */
-public fun const(string: String): Expression<StringValue> = StringLiteral.of(string)
+public fun const(string: String): Expression<StringValue> = JsonLiteral(JsonPrimitive(string))
 
 /** Creates a literal expression for a named style value. */
-public fun <T : EnumValue> const(value: T): Expression<T> = StringLiteral.of(value.value).cast()
+public fun <T : EnumValue> const(value: T): Expression<T> = JsonLiteral(JsonPrimitive(value.value))
 
 /** Creates a literal expression for a dimensionless [Float] value. */
-public fun const(float: Float): Expression<FloatValue> = FloatLiteral.of(float)
+public fun const(float: Float): Expression<FloatValue> = JsonLiteral(JsonPrimitive(float))
 
 /** Creates a literal expression for an dimensionless [Int] value. */
-public fun const(int: Int): Expression<IntValue> = IntLiteral.of(int)
+public fun const(int: Int): Expression<IntValue> = JsonLiteral(JsonPrimitive(int.toFloat()))
 
 /** Creates a literal expression for a [Dp] value. */
-public fun const(dp: Dp): Expression<DpValue> = DpLiteral.of(dp)
+public fun const(dp: Dp): Expression<DpValue> = JsonLiteral(JsonPrimitive(dp.value))
 
 /**
  * Creates a literal expression for a specified [TextUnit] value in SP or EM. It can be provided in
@@ -80,50 +69,75 @@ public fun const(textUnit: TextUnit): Expression<TextUnitValue> = TextUnitCalcul
  * The duration will be rounded to the nearest whole milliseconds.
  */
 public fun const(duration: Duration): Expression<MillisecondsValue> =
-  MillisecondsLiteral.of(duration)
+  JsonLiteral(JsonPrimitive(duration.inWholeMilliseconds.toFloat()))
 
 /** Creates a literal expression for a [Boolean] value. */
-public fun const(bool: Boolean): Expression<BooleanValue> = BooleanLiteral.of(bool)
+public fun const(bool: Boolean): Expression<BooleanValue> =
+  if (bool) JsonLiteral.True else JsonLiteral.False
 
 /** Creates a literal expression for a [Color] value. */
-public fun const(color: Color): Expression<ColorValue> = ColorLiteral.of(color)
+public fun const(color: Color): Expression<ColorValue> = JsonLiteral(color.toRgbaJson())
 
 /** Creates a literal expression for an [Offset] value. */
-public fun const(offset: Offset): Expression<FloatOffsetValue> = OffsetLiteral.of(offset)
+public fun const(offset: Offset): Expression<FloatOffsetValue> =
+  JsonLiteral(JsonArray(listOf(JsonPrimitive(offset.x), JsonPrimitive(offset.y))), wrapArray = true)
 
 /** Creates a literal expression for a [DpOffset] value. */
-public fun const(dpOffset: DpOffset): Expression<DpOffsetValue> = DpOffsetLiteral.of(dpOffset)
+public fun const(dpOffset: DpOffset): Expression<DpOffsetValue> =
+  JsonLiteral(
+    JsonArray(listOf(JsonPrimitive(dpOffset.x.value), JsonPrimitive(dpOffset.y.value))),
+    wrapArray = true,
+  )
 
 /** Creates a literal expression for a [DpPadding] value. */
-public fun const(padding: DpPadding): Expression<DpPaddingValue> = DpPaddingLiteral.of(padding)
+public fun const(padding: DpPadding): Expression<DpPaddingValue> =
+  // Style order is top, right, bottom, left.
+  JsonLiteral(
+    JsonArray(
+      listOf(
+        JsonPrimitive(padding.top.value),
+        JsonPrimitive(padding.right.value),
+        JsonPrimitive(padding.bottom.value),
+        JsonPrimitive(padding.left.value),
+      ),
+    ),
+    wrapArray = true,
+  )
 
 /** Creates a literal expression for a [ProjectionTransition] value. */
 @ExperimentalMaplibreComposeApi
 public fun const(transition: ProjectionTransition): Expression<ProjectionValue> =
-  ProjectionTransitionLiteral.of(transition)
-
-internal fun <T : ExpressionValue?> const(list: List<Literal<T, *>>): ListLiteral<T> =
-  ListLiteral.of(list)
+  // Never wrapped: the spec reads a bare `[from, to, progress]` as a projection transition state,
+  // while a `literal` array is typed as an array and fails projection validation.
+  JsonLiteral(
+    JsonArray(
+      listOf(
+        JsonPrimitive(transition.from.value),
+        JsonPrimitive(transition.to.value),
+        JsonPrimitive(transition.progress),
+      ),
+    ),
+  )
 
 /** Creates a literal expression for a list of strings. */
 @JvmName("constStringList")
 public fun const(list: List<String>): Expression<ListValue<StringValue>> =
-  const(list.map { StringLiteral.of(it) })
+  JsonLiteral(JsonArray(list.map(::JsonPrimitive)), wrapArray = true)
 
 /** Creates a literal expression for a list of named style values. */
 @JvmName("constEnumList")
 public fun <T : EnumValue> const(list: List<T>): Expression<ListValue<T>> =
-  const(list.map { StringLiteral.of(it.value).cast<T>() })
+  JsonLiteral(JsonArray(list.map { JsonPrimitive(it.value) }), wrapArray = true)
 
 /** Creates a literal expression for a list of numbers. */
 @JvmName("constNumberList")
 public fun const(list: List<Number>): Expression<VectorValue<Number>> =
-  const(list.map { FloatLiteral.of(it.toFloat()) }).cast()
+  JsonLiteral(JsonArray(list.map { JsonPrimitive(it.toFloat()) }), wrapArray = true)
 
 /** Creates a literal expression for a list of colors. */
 @JvmName("constColorList")
 public fun const(list: List<Color>): Expression<ColorListValue> =
-  const(list.map { ColorLiteral.of(it) }).cast()
+  JsonLiteral(JsonArray(list.map { it.toRgbaJson() }), wrapArray = true)
 
 /**
  * Creates an expression for [TextVariableAnchorOffsetValue], used by
@@ -142,10 +156,10 @@ public fun textVariableAnchorOffset(
   list(pairs.flatMap { (anchor, offset) -> listOf(const(anchor), offset) }).cast()
 
 /** Creates a literal expression for a 2D [Offset]. */
-public fun offset(x: Float, y: Float): Expression<FloatOffsetValue> = OffsetLiteral.of(Offset(x, y))
+public fun offset(x: Float, y: Float): Expression<FloatOffsetValue> = const(Offset(x, y))
 
 /** Creates a literal expression for a 2D [DpOffset]. */
-public fun offset(x: Dp, y: Dp): Expression<DpOffsetValue> = DpOffsetLiteral.of(DpOffset(x, y))
+public fun offset(x: Dp, y: Dp): Expression<DpOffsetValue> = const(DpOffset(x, y))
 
 /**
  * Creates a text offset with a fixed DP distance, independent of font scale and label size.
@@ -177,4 +191,9 @@ public fun padding(left: Dp, top: Dp, right: Dp, bottom: Dp): Expression<DpPaddi
  * `Expression<StringValue?>`. See [NullValue] for where it can be used. To leave a layer property
  * unset, pass Kotlin `null` to the layer instead.
  */
-public fun nil(): Expression<NullValue> = NullLiteral
+public fun nil(): Expression<NullValue> = JsonLiteral.Null
+
+private fun Color.toRgbaJson(): JsonPrimitive =
+  toArgb().let {
+    JsonPrimitive("rgba(${(it shr 16) and 0xFF}, ${(it shr 8) and 0xFF}, ${it and 0xFF}, $alpha)")
+  }

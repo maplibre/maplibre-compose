@@ -51,7 +51,7 @@ internal fun scaledTextOffset(
   val components =
     listOf(x, y).map { convertUnits(JsonPrimitive(it), compiledScale, divide = false) }
   return if (components.all { it.isNumber() }) {
-    literalArray(inLiteral = false, components)
+    literalArray(components)
   } else {
     semiliteral(components)
   }

@@ -21,7 +21,6 @@ import org.maplibre.compose.map.internal.StyleResourceCommands
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.SourceHandle
 import org.maplibre.compose.source.sourceHandle
-import org.maplibre.compose.source.sourceKind
 import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.style.internal.StyleMutationException
@@ -314,7 +313,7 @@ internal constructor(
   private suspend fun <T> readStyle(read: suspend (StyleBinding) -> T?): T? {
     owner.requireOpen()
     val current = readyLoadedStyle() ?: return null
-    return operationGuard(current).read({ true }) { read(current) }
+    return readHandle(current) { read(current) }
   }
 
   /** Submits a write inline on main, or logs that no style is ready. */
@@ -334,10 +333,6 @@ internal constructor(
     } catch (error: StyleMutationException) {
       reportRejectedStyleWrite(target, value, error)
     }
-  }
-
-  internal fun forgetSourceHandle(id: String) {
-    sourcesState = sourcesState - id
   }
 
   internal fun sourceHandle(id: String): SourceHandle? {
@@ -394,12 +389,10 @@ internal constructor(
   internal fun resources(current: StyleBinding): LoadedStyleResources {
     val sourceMetadata =
       current.contents.sources.mapValues { (id, entry) ->
-        val definition = desiredSourceDefinition(id)
         LoadedSourceMetadata(
           identity = current.identity.sources.get(id),
           kind = entry.kind,
           attributionHtml = entry.attributionHtml,
-          composed = definition != null,
         )
       }
     val layerMetadata =
@@ -415,20 +408,20 @@ internal constructor(
    */
   internal suspend fun refreshSource(current: StyleBinding, id: String) {
     val entry = current.contents.sources[id] ?: return
-    val source = current.getSource(id) ?: return
+    val metadata = current.sourceMetadata(id) ?: return
     if (!isCurrentLoadedStyle(current) || !current.isLoaded) return
     if (current.contents.sources[id] !== entry) return
-    current.contents.updateSource(id, source, desiredSourceDefinition(id))
+    current.contents.updateSource(id, metadata, desiredSourceDefinition(id))
     publish(current)
   }
 
   /** [refreshSource] for every source, in one ordered read. */
   internal suspend fun refreshSources(current: StyleBinding) {
     val entries = current.contents.sources.toMap()
-    val sources = current.sources()
+    val metadata = current.sourceMetadata()
     if (!isCurrentLoadedStyle(current) || !current.isLoaded) return
     entries.forEach { (id, entry) ->
-      val source = sources[id] ?: return@forEach
+      val source = metadata[id] ?: return@forEach
       if (current.contents.sources[id] === entry) {
         current.contents.updateSource(id, source, desiredSourceDefinition(id))
       }
@@ -461,13 +454,7 @@ internal constructor(
                 id = id,
                 kind = kind,
                 attributionHtml = metadata.attributionHtml,
-                currentKind = {
-                  if (!current.identity.sources.isCurrent(id, metadata.identity)) null
-                  else if (metadata.composed)
-                    desiredSourceDefinition(id)?.let { sourceKind(it, null) } ?: kind
-                  else kind
-                },
-                operations = operationGuard(current),
+                styleState = this,
               )
           id to handle
         }
@@ -478,11 +465,7 @@ internal constructor(
           val summary = metadata.summary ?: return@mapNotNull null
           val handle =
             layersState[id]?.takeIf { previous?.layers?.get(id) == metadata }
-              ?: current.layerHandle(
-                summary,
-                isCurrentResource = { current.identity.layers.isCurrent(id, metadata.identity) },
-                operations = operationGuard(current),
-              )
+              ?: current.layerHandle(summary, styleState = this)
           id to handle
         }
         .toMap()
@@ -497,57 +480,27 @@ internal constructor(
   internal fun layerHandles(): Map<String, LayerHandle> =
     if (readyLoadedStyle() == null) emptyMap() else layersState
 
-  internal fun operationGuard(style: StyleBinding): StyleHandleOperationGuard =
-    object : StyleHandleOperationGuard {
-      override fun requireOpen() = owner.requireOpen()
+  internal fun isStyleLive(binding: StyleBinding): Boolean =
+    owner.isCurrent(binding) && binding.isLoaded
 
-      override fun isReady(): Boolean = owner.isCurrent(style)
-
-      override fun post(target: String, isResourceCurrent: () -> Boolean, action: () -> Unit) {
-        if (!isReady() || !style.isLoaded) {
-          MapLog.w { "$target was not written: the loaded style changed first" }
-          return
-        }
-        if (!isResourceCurrent()) {
-          MapLog.w { "$target was not written: it was removed or replaced first" }
-          return
-        }
-        try {
-          action()
-        } catch (error: StyleMutationException) {
-          reportRejectedStyleWrite(target, null, error)
-        }
+  internal suspend fun <T> readHandle(
+    binding: StyleBinding,
+    isResourceCurrent: () -> Boolean = { true },
+    action: suspend () -> T?,
+  ): T? {
+    fun live() = isStyleLive(binding) && isResourceCurrent()
+    if (!live()) return null
+    val result =
+      try {
+        action()
+      } catch (error: CancellationException) {
+        throw error
+      } catch (error: Exception) {
+        if (live()) throw error
+        return null
       }
-
-      override suspend fun <T> read(
-        isResourceCurrent: () -> Boolean,
-        action: suspend () -> T?,
-      ): T? {
-        fun live() = isReady() && style.isLoaded && isResourceCurrent()
-        if (!live()) return null
-        val result =
-          try {
-            action()
-          } catch (error: CancellationException) {
-            throw error
-          } catch (error: Exception) {
-            if (live()) throw error
-            return null
-          }
-        return result.takeIf { live() }
-      }
-
-      override fun isSourceWritable(id: String): Boolean = this@MapStyleState.isSourceWritable(id)
-
-      override fun isLayerWritable(id: String): Boolean = this@MapStyleState.isLayerWritable(id)
-
-      override fun removeSource(id: String, identity: Any, onRemoved: () -> Unit) =
-        owner.resourceCommands.removeSource(id, style, identity, onRemoved)
-
-      override fun requireSourceWritable(id: String) = this@MapStyleState.requireSourceWritable(id)
-
-      override fun requireLayerWritable(id: String) = this@MapStyleState.requireLayerWritable(id)
-    }
+    return result.takeIf { live() }
+  }
 }
 
 private class StyleDeclarations(val revision: StyleSnapshot) {
@@ -566,7 +519,6 @@ internal data class LoadedSourceMetadata(
   val identity: Any,
   val kind: String?,
   val attributionHtml: String,
-  val composed: Boolean,
 )
 
 internal data class LoadedLayerMetadata(val identity: Any, val summary: LayerSummary?)

@@ -6,6 +6,7 @@ import kotlin.test.assertIs
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.maplibre.compose.source.internal.reconstructedSource
+import org.maplibre.compose.style.internal.SourceDefinition
 
 class ReconstructedSourceTest {
 
@@ -17,7 +18,7 @@ class ReconstructedSourceTest {
       put("attribution", "© nobody")
     }
     val source = assertIs<VectorTileSource>(reconstructedSource("tiles", definition))
-    assertEquals(definition, source.toJson())
+    assertEquals(definition, assertIs<SourceDefinition.Json>(source.definition).value)
     assertEquals("© nobody", source.attributionHtml)
   }
 

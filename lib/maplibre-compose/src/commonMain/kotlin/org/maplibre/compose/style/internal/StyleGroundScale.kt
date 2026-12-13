@@ -3,7 +3,6 @@ package org.maplibre.compose.style.internal
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
-import org.maplibre.compose.camera.internal.metersPerDpAtLatitude
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.const
@@ -29,7 +28,8 @@ private const val GroundScaleMaxZoom = 26
 /** Globe views reach past Mercator's 85.05° limit; at the pole itself the scale is zero. */
 private const val GroundScaleMaxLatitude = 89.999999
 
-private val equatorGroundScale = metersPerDpAtLatitude(zoom = 0.0, latitude = 0.0)
+/** Meters per dp at the equator and zoom 0 (MapLibre's 512px world tile). */
+private const val EquatorGroundScale = 2.0 * PI * 6378137.0 / 512.0
 
 private val globalGroundScale =
   globalState(GroundScaleGlobalState).asNumber(const(groundScale(latitude = 0.0)))
@@ -40,7 +40,7 @@ private val globalGroundScale =
  */
 internal fun groundScale(latitude: Double): Float {
   val clamped = latitude.coerceIn(-GroundScaleMaxLatitude, GroundScaleMaxLatitude)
-  return (equatorGroundScale * cos(clamped * PI / 180)).toFloat()
+  return (EquatorGroundScale * cos(clamped * PI / 180)).toFloat()
 }
 
 // Zoom moves the camera every frame, so the renderer applies it through an exponential zoom curve,

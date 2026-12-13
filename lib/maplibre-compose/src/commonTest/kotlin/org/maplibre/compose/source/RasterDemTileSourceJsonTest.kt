@@ -23,7 +23,7 @@ class RasterDemTileSourceJsonTest {
         ) {
           scheme = TileScheme.Tms
         }
-        .toJson()
+        .installedJson()
 
     assertEquals("tms", json["scheme"]?.jsonPrimitive?.content)
     assertEquals("custom", json["encoding"]?.jsonPrimitive?.content)
@@ -56,7 +56,7 @@ class RasterDemTileSourceJsonTest {
           encoding = RasterDemEncoding.Terrarium,
           redFactor = 2f,
         )
-        .toJson()
+        .installedJson()
 
     assertEquals("terrarium", json["encoding"]?.jsonPrimitive?.content)
     assertFalse("redFactor" in json)
@@ -65,7 +65,7 @@ class RasterDemTileSourceJsonTest {
   @Test
   fun a_definition_keeps_the_tiles_present_when_it_was_created() {
     val tiles = mutableListOf(TileTemplate)
-    val definition = RasterDemTileSource(id = "dem", tiles = tiles).definition()
+    val definition = RasterDemTileSource(id = "dem", tiles = tiles).definition
     tiles[0] = "https://changed.invalid/{z}/{x}/{y}.png"
 
     val installedTile =
@@ -89,7 +89,7 @@ class RasterDemTileSourceJsonTest {
 
   /** The source object that installing this source sends to the engine. */
   private fun RasterDemTileSource.installedJson(): JsonObject =
-    assertIs<SourceDefinition.Json>(definition()).value
+    assertIs<SourceDefinition.Json>(definition).value
 
   private companion object {
     /** Unresolvable on purpose: tests must not reach the network. */

@@ -8,8 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.maplibre.compose.expression.Expression
-import org.maplibre.compose.expression.internal.FloatLiteral
-import org.maplibre.compose.expression.internal.ListLiteral
 import org.maplibre.compose.expression.value.ColorValue
 import org.maplibre.compose.expression.value.ExpressionType
 import org.maplibre.compose.expression.value.FormattedValue
@@ -157,17 +155,6 @@ class CollectionsAndStringsTest {
     assertEquals(
       """["literal",["round","butt"]]""",
       styleJson(const(listOf(LineCap.Round, LineCap.Butt))),
-    )
-    assertEquals(
-      """["literal",[[1,2],[3,4]]]""",
-      styleJson(
-        const(
-          listOf(
-            ListLiteral.of(listOf(FloatLiteral.of(1f), FloatLiteral.of(2f))),
-            ListLiteral.of(listOf(FloatLiteral.of(3f), FloatLiteral.of(4f))),
-          ),
-        ),
-      ),
     )
   }
 

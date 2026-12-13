@@ -9,7 +9,7 @@ import org.maplibre.compose.style.internal.SourceInstallation
 import org.maplibre.compose.style.internal.StyleBinding
 
 internal fun StyleBinding.install(source: Source): SourceInstallation =
-  SourceInstallation(this, source.definition())
+  SourceInstallation(this, source.definition)
 
 internal fun StyleBinding.install(definition: SourceDefinition): SourceInstallation =
   SourceInstallation(this, definition)

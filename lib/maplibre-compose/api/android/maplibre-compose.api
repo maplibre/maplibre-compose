@@ -4202,8 +4202,6 @@ public final class org/maplibre/compose/source/CustomGeometrySource : org/maplib
 }
 
 public abstract interface class org/maplibre/compose/source/CustomGeometrySourceHandle : org/maplibre/compose/source/SourceHandle {
-	public abstract fun getAsMutable ()Lorg/maplibre/compose/source/MutableCustomGeometrySourceHandle;
-	public synthetic fun getAsMutable ()Lorg/maplibre/compose/source/MutableSourceHandle;
 	public abstract fun invalidateBounds (Lorg/maplibre/spatialk/geojson/BoundingBox;)V
 	public abstract fun invalidateTile (Lorg/maplibre/compose/source/TileCoordinate;)V
 }
@@ -4262,9 +4260,6 @@ public final class org/maplibre/compose/source/CustomVectorTileSource : org/mapl
 }
 
 public abstract interface class org/maplibre/compose/source/CustomVectorTileSourceHandle : org/maplibre/compose/source/VectorTileSourceHandle {
-	public abstract fun getAsMutable ()Lorg/maplibre/compose/source/MutableCustomVectorTileSourceHandle;
-	public synthetic fun getAsMutable ()Lorg/maplibre/compose/source/MutableSourceHandle;
-	public synthetic fun getAsMutable ()Lorg/maplibre/compose/source/MutableVectorTileSourceHandle;
 	public abstract fun invalidateBounds (Lorg/maplibre/spatialk/geojson/BoundingBox;)V
 	public abstract fun invalidateTile (Lorg/maplibre/compose/source/TileCoordinate;)V
 }
@@ -4480,12 +4475,6 @@ public final class org/maplibre/compose/source/MbtilesUrlKt {
 	public static final fun rememberMbtilesUrl (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
 }
 
-public abstract interface class org/maplibre/compose/source/MutableCustomGeometrySourceHandle : org/maplibre/compose/source/CustomGeometrySourceHandle, org/maplibre/compose/source/MutableSourceHandle {
-}
-
-public abstract interface class org/maplibre/compose/source/MutableCustomVectorTileSourceHandle : org/maplibre/compose/source/CustomVectorTileSourceHandle, org/maplibre/compose/source/MutableVectorTileSourceHandle {
-}
-
 public abstract interface class org/maplibre/compose/source/MutableGeoJsonSourceHandle : org/maplibre/compose/source/GeoJsonSourceHandle, org/maplibre/compose/source/MutableSourceHandle {
 	public abstract fun setData (Lorg/maplibre/compose/source/GeoJsonData;)V
 }
@@ -4496,17 +4485,8 @@ public abstract interface class org/maplibre/compose/source/MutableImageSourceHa
 	public abstract fun setUri (Ljava/lang/String;)V
 }
 
-public abstract interface class org/maplibre/compose/source/MutableRasterDemTileSourceHandle : org/maplibre/compose/source/MutableSourceHandle, org/maplibre/compose/source/RasterDemTileSourceHandle {
-}
-
-public abstract interface class org/maplibre/compose/source/MutableRasterTileSourceHandle : org/maplibre/compose/source/MutableSourceHandle, org/maplibre/compose/source/RasterTileSourceHandle {
-}
-
 public abstract interface class org/maplibre/compose/source/MutableSourceHandle : org/maplibre/compose/source/SourceHandle {
 	public abstract fun remove ()V
-}
-
-public abstract interface class org/maplibre/compose/source/MutableVectorTileSourceHandle : org/maplibre/compose/source/MutableSourceHandle, org/maplibre/compose/source/VectorTileSourceHandle {
 }
 
 public final class org/maplibre/compose/source/PositionQuad {
@@ -4584,8 +4564,6 @@ public final class org/maplibre/compose/source/RasterDemTileSource : org/maplibr
 }
 
 public abstract interface class org/maplibre/compose/source/RasterDemTileSourceHandle : org/maplibre/compose/source/SourceHandle {
-	public abstract fun getAsMutable ()Lorg/maplibre/compose/source/MutableRasterDemTileSourceHandle;
-	public synthetic fun getAsMutable ()Lorg/maplibre/compose/source/MutableSourceHandle;
 }
 
 public final class org/maplibre/compose/source/RasterDemTileSourceKt {
@@ -4596,7 +4574,7 @@ public final class org/maplibre/compose/source/RasterDemTileSourceKt {
 
 public abstract class org/maplibre/compose/source/RasterSource : org/maplibre/compose/source/Source {
 	public static final field $stable I
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lorg/maplibre/compose/style/internal/SourceDefinition;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public final class org/maplibre/compose/source/RasterTileSource : org/maplibre/compose/source/RasterSource {
@@ -4608,8 +4586,6 @@ public final class org/maplibre/compose/source/RasterTileSource : org/maplibre/c
 }
 
 public abstract interface class org/maplibre/compose/source/RasterTileSourceHandle : org/maplibre/compose/source/SourceHandle {
-	public abstract fun getAsMutable ()Lorg/maplibre/compose/source/MutableRasterTileSourceHandle;
-	public synthetic fun getAsMutable ()Lorg/maplibre/compose/source/MutableSourceHandle;
 }
 
 public final class org/maplibre/compose/source/RasterTileSourceKt {
@@ -4619,7 +4595,7 @@ public final class org/maplibre/compose/source/RasterTileSourceKt {
 
 public abstract class org/maplibre/compose/source/Source {
 	public static final field $stable I
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lorg/maplibre/compose/style/internal/SourceDefinition;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAttributionHtml ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
@@ -4720,7 +4696,7 @@ public final class org/maplibre/compose/source/TileSetOptions$Companion {
 
 public abstract class org/maplibre/compose/source/VectorSource : org/maplibre/compose/source/Source {
 	public static final field $stable I
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lorg/maplibre/compose/style/internal/SourceDefinition;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public final class org/maplibre/compose/source/VectorTileEncoding {
@@ -4755,8 +4731,6 @@ public final class org/maplibre/compose/source/VectorTileSource : org/maplibre/c
 }
 
 public abstract interface class org/maplibre/compose/source/VectorTileSourceHandle : org/maplibre/compose/source/SourceHandle {
-	public synthetic fun getAsMutable ()Lorg/maplibre/compose/source/MutableSourceHandle;
-	public abstract fun getAsMutable ()Lorg/maplibre/compose/source/MutableVectorTileSourceHandle;
 	public abstract fun getFeatureState (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun querySourceFeatures (Ljava/util/Set;Lorg/maplibre/compose/expression/Expression;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun querySourceFeatures$default (Lorg/maplibre/compose/source/VectorTileSourceHandle;Ljava/util/Set;Lorg/maplibre/compose/expression/Expression;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -5173,14 +5147,9 @@ public final class org/maplibre/compose/style/StyleSky {
 
 public final class org/maplibre/compose/style/StyleSources : java/lang/Iterable, kotlin/jvm/internal/markers/KMappedMarker {
 	public static final field $stable I
-	public final fun add (Lorg/maplibre/compose/source/CustomGeometrySource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun add (Lorg/maplibre/compose/source/CustomVectorTileSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun add (Lorg/maplibre/compose/source/GeoJsonSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun add (Lorg/maplibre/compose/source/ImageSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun add (Lorg/maplibre/compose/source/RasterDemTileSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun add (Lorg/maplibre/compose/source/RasterTileSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun add (Lorg/maplibre/compose/source/Source;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun add (Lorg/maplibre/compose/source/VectorTileSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun get (Ljava/lang/String;)Lorg/maplibre/compose/source/SourceHandle;
 	public final fun get (Lorg/maplibre/compose/source/CustomGeometrySource;)Lorg/maplibre/compose/source/CustomGeometrySourceHandle;
 	public final fun get (Lorg/maplibre/compose/source/CustomVectorTileSource;)Lorg/maplibre/compose/source/CustomVectorTileSourceHandle;

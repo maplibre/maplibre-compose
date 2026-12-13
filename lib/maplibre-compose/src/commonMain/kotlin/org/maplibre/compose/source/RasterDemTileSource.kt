@@ -7,14 +7,11 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
 import org.maplibre.compose.source.internal.putTileSetOptions
-import org.maplibre.compose.source.internal.styleSpecTypeOrNull
+import org.maplibre.compose.style.internal.SourceDefinition
 
 /** A map data source of DEM raster images. */
 public class RasterDemTileSource : Source {
-
-  private val json: JsonObject
 
   /**
    * @param id Unique identifier for this source
@@ -43,24 +40,28 @@ public class RasterDemTileSource : Source {
     blueFactor: Float = 1f,
     baseShift: Float = 0f,
     volatile: Boolean = false,
-  ) : super(id) {
-    json = buildJsonObject {
-      put("type", "raster-dem")
-      put("url", uri)
-      // "tileSize" is one of the few camelCase names in the style spec; "tilesize" is ignored.
-      put("tileSize", tileSize)
-      encoding?.let { enc ->
-        put("encoding", enc.value)
-        if (enc == RasterDemEncoding.Custom) {
-          put("redFactor", redFactor)
-          put("greenFactor", greenFactor)
-          put("blueFactor", blueFactor)
-          put("baseShift", baseShift)
+  ) : super(
+    id,
+    SourceDefinition.Json(
+      id,
+      buildJsonObject {
+        put("type", "raster-dem")
+        put("url", uri)
+        // "tileSize" is one of the few camelCase names in the style spec; "tilesize" is ignored.
+        put("tileSize", tileSize)
+        encoding?.let { enc ->
+          put("encoding", enc.value)
+          if (enc == RasterDemEncoding.Custom) {
+            put("redFactor", redFactor)
+            put("greenFactor", greenFactor)
+            put("blueFactor", blueFactor)
+            put("baseShift", baseShift)
+          }
         }
-      }
-      if (volatile) put("volatile", true)
-    }
-  }
+        if (volatile) put("volatile", true)
+      },
+    ),
+  )
 
   /**
    * @param id Unique identifier for this source
@@ -92,33 +93,30 @@ public class RasterDemTileSource : Source {
     baseShift: Float = 0f,
     from: TileSetOptions = TileSetOptions.Standard,
     block: TileSetOptions.Builder.() -> Unit = {},
-  ) : super(id) {
-    json = buildJsonObject {
-      put("type", "raster-dem")
-      putJsonArray("tiles") { tiles.forEach { add(it) } }
-      put("tileSize", tileSize)
-      put("encoding", encoding.value)
-      if (encoding == RasterDemEncoding.Custom) {
-        put("redFactor", redFactor)
-        put("greenFactor", greenFactor)
-        put("blueFactor", blueFactor)
-        put("baseShift", baseShift)
-      }
-      putTileSetOptions(TileSetOptions(from, block))
-    }
-  }
+  ) : super(
+    id,
+    SourceDefinition.Json(
+      id,
+      buildJsonObject {
+        put("type", "raster-dem")
+        putJsonArray("tiles") { tiles.forEach { add(it) } }
+        put("tileSize", tileSize)
+        put("encoding", encoding.value)
+        if (encoding == RasterDemEncoding.Custom) {
+          put("redFactor", redFactor)
+          put("greenFactor", greenFactor)
+          put("blueFactor", blueFactor)
+          put("baseShift", baseShift)
+        }
+        putTileSetOptions(TileSetOptions(from, block))
+      },
+    ),
+  )
 
-  internal constructor(id: String, definition: JsonObject) : super(id) {
-    json = definition
-  }
-
-  override fun toJson(): JsonObject = json
-
-  override val styleSpecType: String?
-    get() = json.styleSpecTypeOrNull()
-
-  override val declaredAttributionHtml: String
-    get() = json.attributionHtmlOrEmpty()
+  internal constructor(
+    id: String,
+    definition: JsonObject,
+  ) : super(id, SourceDefinition.Json(id, definition))
 }
 
 /** Remember a new [RasterDemTileSource] from the given [uri]. */

@@ -56,8 +56,8 @@ class SourceInstallationTest {
         val redBitmap =
           PreparedImage.fromBitmap(FakeImageBitmap(1, 1, intArrayOf(0xffff0000.toInt())))
         val initialSource = ImageSource("image", bounds, redBitmap)
-        val initial = initialSource.definition()
-        val next = ImageSource("image", changedBounds, imageUrl).definition()
+        val initial = initialSource.definition
+        val next = ImageSource("image", changedBounds, imageUrl).definition
         val installation = SourceInstallation(binding, initial)
         installation.added.await()
         binding.install(TestLayer("image-layer", "raster", initialSource))
@@ -103,13 +103,13 @@ class SourceInstallationTest {
                 "geojson",
                 GeoJsonData.Uri("https://example.invalid/first.json"),
               )
-              .definition()
+              .definition
           val next =
             GeoJsonSource(
                 "geojson",
                 GeoJsonData.Uri("https://example.invalid/next.json"),
               )
-              .definition()
+              .definition
           val installation = SourceInstallation(binding, initial)
           binding.removeSource(initial.id)
           installation.update(next)

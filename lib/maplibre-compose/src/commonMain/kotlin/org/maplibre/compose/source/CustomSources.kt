@@ -10,10 +10,6 @@ import kotlin.math.sinh
 import kotlinx.library.watchdog.ExemptionReason
 import kotlinx.library.watchdog.IntentionallyMutableCollection
 import kotlinx.library.watchdog.IntentionallyOpen
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import org.maplibre.compose.map.MapOptionsDsl
 import org.maplibre.compose.map.MapSnapshotter
 import org.maplibre.compose.style.internal.SourceDefinition
@@ -128,29 +124,9 @@ public fun interface VectorTileProvider {
  */
 public class CustomGeometrySource(
   id: String,
-  private val options: CustomGeometrySourceOptions = CustomGeometrySourceOptions.Standard,
-  private val provider: GeometryTileProvider,
-) : VectorSource(id) {
-
-  override fun definition(): SourceDefinition =
-    SourceDefinition.CustomGeometry(id, options, provider)
-
-  override val styleSpecType: String
-    get() = "custom-geometry"
-
-  override val declaredAttributionHtml: String
-    get() = ""
-
-  override fun toJson(): JsonObject = buildJsonObject {
-    put("type", "custom-geometry")
-    put("minzoom", options.minZoom)
-    put("maxzoom", options.maxZoom)
-    put("buffer", options.buffer)
-    put("tolerance", options.tolerance)
-    put("clip", options.clip)
-    put("wrap", options.wrap)
-  }
-}
+  options: CustomGeometrySourceOptions = CustomGeometrySourceOptions.Standard,
+  provider: GeometryTileProvider,
+) : VectorSource(id, SourceDefinition.CustomGeometry(id, options, provider))
 
 /**
  * A source whose tiles contain uncompressed MVT protobuf documents that the application supplies.
@@ -161,25 +137,9 @@ public class CustomGeometrySource(
  */
 public class CustomVectorTileSource(
   id: String,
-  private val options: CustomVectorTileSourceOptions = CustomVectorTileSourceOptions.Standard,
-  private val provider: VectorTileProvider,
-) : VectorSource(id) {
-
-  override fun definition(): SourceDefinition = SourceDefinition.CustomVector(id, options, provider)
-
-  override val styleSpecType: String
-    get() = "vector"
-
-  override val declaredAttributionHtml: String
-    get() = ""
-
-  override fun toJson(): JsonObject = buildJsonObject {
-    put("type", "vector")
-    putJsonArray("tiles") {}
-    put("minzoom", options.minZoom)
-    put("maxzoom", options.maxZoom)
-  }
-}
+  options: CustomVectorTileSourceOptions = CustomVectorTileSourceOptions.Standard,
+  provider: VectorTileProvider,
+) : VectorSource(id, SourceDefinition.CustomVector(id, options, provider))
 
 /**
  * Controls the feature tiles that MapLibre creates.

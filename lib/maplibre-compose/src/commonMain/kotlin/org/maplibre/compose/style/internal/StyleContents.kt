@@ -1,10 +1,7 @@
 package org.maplibre.compose.style.internal
 
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.source.Source
-import org.maplibre.compose.source.sourceKind
 
 /**
  * The sources and layers of one loaded style, as main has submitted them.
@@ -27,7 +24,7 @@ internal class StyleContents(baseSources: Map<String, Source>, baseLayers: List<
     private set
 
   init {
-    baseSources.forEach { (id, source) -> sourceEntries[id] = source.entry(definition = null) }
+    baseSources.forEach { (id, source) -> sourceEntries[id] = source.definition.toEntry() }
     layerEntries += baseLayers
   }
 
@@ -44,7 +41,7 @@ internal class StyleContents(baseSources: Map<String, Source>, baseLayers: List<
   fun hasLayer(id: String): Boolean = layerEntries.any { it.id == id }
 
   fun addSource(definition: SourceDefinition) {
-    sourceEntries[definition.id] = SourceEntry(sourceKind(definition, null), definition.attribution)
+    sourceEntries[definition.id] = definition.toEntry()
   }
 
   fun restoreSource(id: String, entry: SourceEntry) {
@@ -54,8 +51,11 @@ internal class StyleContents(baseSources: Map<String, Source>, baseLayers: List<
   fun removeSource(id: String): SourceEntry? = sourceEntries.remove(id)
 
   /** Takes the engine's metadata for [id], keeping the kind its definition gave it. */
-  fun updateSource(id: String, source: Source, definition: SourceDefinition?) {
-    if (id in sourceEntries) sourceEntries[id] = source.entry(definition)
+  fun updateSource(id: String, metadata: SourceEntry, definition: SourceDefinition?) {
+    if (id in sourceEntries) {
+      sourceEntries[id] =
+        SourceEntry(definition?.styleSpecType ?: metadata.kind, metadata.attributionHtml)
+    }
   }
 
   /** Places [layer] directly below [beforeLayerId], or on top when that is empty. */
@@ -91,16 +91,4 @@ internal class StyleContents(baseSources: Map<String, Source>, baseLayers: List<
   }
 }
 
-private fun Source.entry(definition: SourceDefinition?) =
-  StyleContents.SourceEntry(sourceKind(definition, this), attributionHtml)
-
-/** The attribution a definition declares, before the engine reports any of its own. */
-private val SourceDefinition.attribution: String
-  get() =
-    when (this) {
-      is SourceDefinition.Json -> (value["attribution"] as? JsonPrimitive)?.contentOrNull
-      is SourceDefinition.GeoJson -> options.attributionHtml
-      is SourceDefinition.Image,
-      is SourceDefinition.CustomGeometry,
-      is SourceDefinition.CustomVector -> null
-    }.orEmpty()
+private fun SourceDefinition.toEntry() = StyleContents.SourceEntry(styleSpecType, attributionHtml)

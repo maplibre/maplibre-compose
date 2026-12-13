@@ -9,7 +9,7 @@ import org.maplibre.compose.expression.compile
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.internal.BitmapLiteral
 import org.maplibre.compose.expression.internal.ExpressionContext
-import org.maplibre.compose.expression.internal.NullLiteral
+import org.maplibre.compose.expression.internal.JsonLiteral
 import org.maplibre.compose.expression.internal.PainterLiteral
 import org.maplibre.compose.expression.internal.UnitConversion
 import org.maplibre.compose.expression.value.ExpressionValue
@@ -31,7 +31,7 @@ internal class LayerPropertyCompiler(
     expression: Expression<T>?,
     units: LayerExpressionContext,
   ): LayerProperty<T> {
-    val expression = expression ?: NullLiteral.cast()
+    val expression = expression ?: JsonLiteral.Null.cast()
     val images =
       layerPropertyImages(
         listOfNotNull(expression, units.emScale, units.spScale, fontScale),
