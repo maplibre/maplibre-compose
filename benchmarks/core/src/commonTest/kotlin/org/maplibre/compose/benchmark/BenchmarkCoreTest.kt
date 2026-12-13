@@ -339,6 +339,55 @@ class BenchmarkCoreTest {
   }
 
   @Test
+  fun frameWindowsEndBeforePostWorkloadCpuSampling() = runTest {
+    val order = mutableListOf<String>()
+    lateinit var capturedRecorder: BenchmarkFrameRecorder
+    val frames =
+      object : BenchmarkUiFrames {
+        override fun start(durationMillis: Long?) {
+          order += "ui-start"
+        }
+
+        override fun end() {
+          order += "ui-end"
+        }
+
+        override suspend fun stop() {
+          order += "ui-stop"
+        }
+      }
+    val failure =
+      measured(
+        BenchmarkHost(
+          cpu = { active ->
+            order += if (active) "cpu-start" else "cpu-stop"
+            if (!active) {
+              testScheduler.advanceTimeBy(500)
+              capturedRecorder.record(FrameSample())
+            }
+          },
+          collectGarbage = {},
+          uiFrames = frames,
+        ),
+        timeSource = testScheduler.timeSource,
+        measure = { recorder, start ->
+          capturedRecorder = recorder
+          start()
+          recorder.record(FrameSample())
+          delay(1000)
+          BenchmarkWorkload(1000, { error("Unused") }, testScheduler.timeSource).report()
+        },
+        cleanup = {},
+      )
+    assertNull(failure)
+    assertTrue(order.indexOf("ui-end") < order.indexOf("cpu-stop"), "Unexpected order: $order")
+    assertTrue(order.indexOf("cpu-stop") < order.indexOf("ui-stop"), "Unexpected order: $order")
+    val stats = assertNotNull(capturedRecorder.lastStats)
+    assertEquals(1, stats.frames)
+    assertEquals(1000.0, stats.durationMs)
+  }
+
+  @Test
   fun delayedCallbacksKeepTheConfiguredFrameWindow() = runTest {
     var collectedDuration: Long? = null
     val frames =

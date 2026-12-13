@@ -20,9 +20,9 @@ const platformNames: Record<Scope["platform"], string> = {
 
 const definitions = {
   cpuPerOperation:
-    "Processor time used for each app update, including work in the background.",
+    "Processor time used for each app update, including work in the background. On Android, scaled to the device's fastest core at full clock speed.",
   cpuPerSecond:
-    "Processor time used in one second while the map is idle, including work in the background.",
+    "Processor time used in one second while the map is idle, including work in the background. On Android, scaled to the device's fastest core at full clock speed.",
   completion:
     "Time from starting a change until the map confirms it is ready. Half the updates finish within this time. It may still need to appear on screen.",
   submission:

@@ -1,7 +1,6 @@
 package org.maplibre.compose.benchmark.classic
 
 import android.os.Bundle
-import android.os.Process
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
@@ -62,13 +61,10 @@ class MainActivity : ComponentActivity() {
             if (resumed) view.onResume()
           }
         }
-        var startCpu = 0L
+        val cpuClock = AndroidCpuClock()
         val host =
           BenchmarkHost(
-            cpu = { active ->
-              if (active) startCpu = Process.getElapsedCpuTime()
-              else println("MAP_BENCHMARK CPU ${Process.getElapsedCpuTime() - startCpu}")
-            },
+            cpu = cpuClock::invoke,
             collectGarbage = System::gc,
             uiFrames = AndroidUiFrames(window),
           )
