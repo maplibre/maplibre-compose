@@ -722,14 +722,12 @@ class MapOverlayTest {
     }
 
   @Test
-  fun geographic_layout_with_no_geographic_children_skips_projection() = runComposeUiTest {
+  fun placed_at_with_match_parent_size_still_enters_the_projection_batch() = runComposeUiTest {
     val runtime = mapRuntimeForTest()
     val map = runtime.createMapState(BaseStyle.Empty)
-    var projectionCalls = 0
     map.setViewportForTest(
-      projectingViewport(DpSize(300.dp, 300.dp)) {
-        projectionCalls++
-        DpOffset(100.dp, 100.dp)
+      projectingViewport(DpSize(300.dp, 300.dp)) { position ->
+        DpOffset(position.longitude.dp, position.latitude.dp)
       },
     )
     setUnitDensityContent {
@@ -737,16 +735,28 @@ class MapOverlayTest {
         mapState = map,
         modifier = Modifier.size(300.dp).testTag("map"),
         overlay = {
-          Box(Modifier.size(12.dp).align(Alignment.TopStart).testTag("start"))
-          Box(Modifier.size(16.dp).align(Alignment.BottomEnd).testTag("end"))
+          Box(
+            Modifier.matchParentSize()
+              .placedAt(Position(10.0, 20.0), Alignment.TopStart)
+              .testTag("full-placed"),
+          )
+          Box(
+            Modifier.placedAt(Position(80.0, 90.0), Alignment.TopStart)
+              .size(10.dp)
+              .testTag("second-placed"),
+          )
         },
       )
     }
     waitForIdle()
     val mapBounds = onNodeWithTag("map").getUnclippedBoundsInRoot()
-    assertEquals(mapBounds.left, onNodeWithTag("start").getUnclippedBoundsInRoot().left)
-    assertEquals(mapBounds.right, onNodeWithTag("end").getUnclippedBoundsInRoot().right)
-    assertEquals(0, projectionCalls)
+    val fullBounds = onNodeWithTag("full-placed").getUnclippedBoundsInRoot()
+    assertEquals(mapBounds.left + 10.dp, fullBounds.left)
+    assertEquals(mapBounds.top + 20.dp, fullBounds.top)
+    assertEquals(300.dp, fullBounds.right - fullBounds.left)
+    val secondBounds = onNodeWithTag("second-placed").getUnclippedBoundsInRoot()
+    assertEquals(mapBounds.left + 80.dp, secondBounds.left)
+    assertEquals(mapBounds.top + 90.dp, secondBounds.top)
     map.close()
     runtime.close()
   }

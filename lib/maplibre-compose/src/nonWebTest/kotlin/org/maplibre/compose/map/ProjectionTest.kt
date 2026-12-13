@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -43,7 +42,9 @@ class ProjectionTest {
         fixture.renderFrameProjection().use { projection ->
           fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
           val initial =
-            assertNotNull(fixture.session.overlayScreenLocationFromPosition(RotatedCamera.center))
+            assertNotNull(
+              fixture.session.overlayScreenLocations(listOf(RotatedCamera.center))?.single(),
+            )
           assertTrue(initial.isNear(DpOffset(100.dp, 100.dp)))
 
           val movedCamera = StartCamera.copy(center = Position(25.0, 40.0))
@@ -53,7 +54,7 @@ class ProjectionTest {
           }
           assertEquals(
             initial,
-            fixture.session.overlayScreenLocationFromPosition(RotatedCamera.center),
+            fixture.session.overlayScreenLocations(listOf(RotatedCamera.center))?.single(),
           )
           assertTrue(
             !fixture.session.screenLocationFromPosition(RotatedCamera.center).isNear(initial),
@@ -64,7 +65,8 @@ class ProjectionTest {
           val expected = DpOffset(75.dp, 75.dp)
           assertTrue(
             fixture.session
-              .overlayScreenLocationFromPosition(RotatedCamera.center)
+              .overlayScreenLocations(listOf(RotatedCamera.center))
+              ?.single()
               .isNear(expected),
           )
           assertTrue(fixture.session.screenLocationFromPosition(movedCamera.center).isNear(initial))
@@ -75,7 +77,9 @@ class ProjectionTest {
       try {
         // A Compose snapshot can outlive the frame whose handle has just been closed.
         oldSnapshot.enter {
-          assertNotNull(fixture.session.overlayScreenLocationFromPosition(StartCamera.center))
+          assertNotNull(
+            fixture.session.overlayScreenLocations(listOf(StartCamera.center))?.single(),
+          )
         }
       } finally {
         oldSnapshot.dispose()
@@ -191,26 +195,24 @@ class ProjectionTest {
 
         // Flat Mercator: nothing is occluded on either the live snapshot or a presented frame.
         assertEquals(emptyList(), fixture.session.overlayScreenLocations(emptyList()))
-        assertFalse(fixture.session.overlayIsPositionOccluded(far))
         val flatLiveBatch =
           assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
         assertEquals(positions.size, flatLiveBatch.size)
         for (index in positions.indices) {
           assertEquals(
-            fixture.session.overlayScreenLocationFromPosition(positions[index]),
+            fixture.session.screenLocationFromPosition(positions[index]),
             flatLiveBatch[index],
           )
         }
 
         fixture.renderFrameProjection().use { projection ->
           fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
-          assertFalse(fixture.session.overlayIsPositionOccluded(far))
           val flatFrameBatch =
             assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
           assertEquals(positions.size, flatFrameBatch.size)
           for (index in positions.indices) {
             assertEquals(
-              fixture.session.overlayScreenLocationFromPosition(positions[index]),
+              fixture.session.screenLocationFromPosition(positions[index]),
               flatFrameBatch[index],
             )
           }
@@ -222,24 +224,16 @@ class ProjectionTest {
         fixture.style?.setProjection(Projection(ProjectionType.VerticalPerspective).toJson())
         fixture.session.setCameraPosition(CameraPosition(center = near, zoom = 1.0))
         fixture.awaitUntil("the globe viewport to report occlusion") {
-          fixture.session.overlayIsPositionOccluded(far)
+          fixture.session.overlayScreenLocations(listOf(far), booleanArrayOf(true))?.single() ==
+            null
         }
 
         val globeLiveBatch =
           assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
-        assertEquals(
-          fixture.session.overlayScreenLocationFromPosition(near),
-          globeLiveBatch[0],
-        )
+        assertEquals(fixture.session.screenLocationFromPosition(near), globeLiveBatch[0])
         assertNull(globeLiveBatch[1])
-        assertEquals(
-          fixture.session.overlayScreenLocationFromPosition(far),
-          globeLiveBatch[2],
-        )
-        assertEquals(
-          fixture.session.overlayScreenLocationFromPosition(beside),
-          globeLiveBatch[3],
-        )
+        assertEquals(fixture.session.screenLocationFromPosition(far), globeLiveBatch[2])
+        assertEquals(fixture.session.screenLocationFromPosition(beside), globeLiveBatch[3])
         assertEquals(
           listOf(null),
           fixture.session.overlayScreenLocations(listOf(far), booleanArrayOf(true)),
@@ -247,23 +241,12 @@ class ProjectionTest {
 
         fixture.renderFrameProjection().use { projection ->
           fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
-          assertFalse(fixture.session.overlayIsPositionOccluded(near))
-          assertTrue(fixture.session.overlayIsPositionOccluded(far))
           val globeFrameBatch =
             assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
-          assertEquals(
-            fixture.session.overlayScreenLocationFromPosition(near),
-            globeFrameBatch[0],
-          )
+          assertEquals(fixture.session.screenLocationFromPosition(near), globeFrameBatch[0])
           assertNull(globeFrameBatch[1])
-          assertEquals(
-            fixture.session.overlayScreenLocationFromPosition(far),
-            globeFrameBatch[2],
-          )
-          assertEquals(
-            fixture.session.overlayScreenLocationFromPosition(beside),
-            globeFrameBatch[3],
-          )
+          assertEquals(fixture.session.screenLocationFromPosition(far), globeFrameBatch[2])
+          assertEquals(fixture.session.screenLocationFromPosition(beside), globeFrameBatch[3])
           fixture.session.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
         }
       }

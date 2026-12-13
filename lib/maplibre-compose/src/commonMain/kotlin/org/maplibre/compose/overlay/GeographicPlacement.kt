@@ -164,16 +164,16 @@ public fun GeographicLayout(
     var hasPlacedAt = false
     val children = measurables.map { measurable ->
       val data = measurable.parentData as? OverlayChildData ?: OverlayChildData()
+      if (data.position != null) {
+        val positions =
+          geographicPositions ?: ArrayList<Position>().also { geographicPositions = it }
+        positions.add(data.position)
+        if (data.alignment != null) hasPlacedAt = true
+      }
       val childConstraints =
         when {
           data.matchParentSize -> Constraints.fixed(width, height)
-          data.position != null -> {
-            val positions =
-              geographicPositions ?: ArrayList<Position>().also { geographicPositions = it }
-            positions.add(data.position)
-            if (data.alignment != null) hasPlacedAt = true
-            Constraints()
-          }
+          data.position != null -> Constraints()
           else -> constraints.copy(minWidth = 0, minHeight = 0)
         }
       measurable.measure(childConstraints) to data

@@ -106,10 +106,6 @@ internal class MapViewport {
       return converter ?: map.viewConverterCreate(view).also { converter = it }
     }
 
-    override fun screenLocation(position: Position): DpOffset = lock.withLock {
-      requireConverter().pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
-    }
-
     override fun screenLocations(
       positions: List<Position>,
       checkOcclusion: BooleanArray?,
@@ -122,14 +118,6 @@ internal class MapViewport {
         checkOcclusion = checkOcclusion,
         globeRendering = globeRendering,
       )
-    }
-
-    override fun isOccluded(position: Position): Boolean = lock.withLock {
-      check(!closed) { "Frame projection has been closed" }
-      if (!globeRendering) return false
-      requireConverter()
-        .getLocationInfo(position.toLatLng(), ViewLocationInfoField.OCCLUDED)
-        .occluded == true
     }
 
     override fun close() {
@@ -252,13 +240,6 @@ internal class MapViewport {
   fun screenLocationFromPosition(position: Position): DpOffset? =
     converter?.pixelsForLatLngs(listOf(position.toLatLng()))?.single()?.toDpOffset()
 
-  fun overlayScreenLocationFromPosition(position: Position): DpOffset? {
-    presentationRevision.longValue
-    val presented = presentedProjection
-    if (presented != null) return presented.toScreen(presented.frame.screenLocation(position))
-    return screenLocationFromPosition(position)
-  }
-
   fun overlayScreenLocations(
     positions: List<Position>,
     checkOcclusion: BooleanArray? = null,
@@ -282,16 +263,6 @@ internal class MapViewport {
       checkOcclusion = checkOcclusion,
       globeRendering = snapshot?.globeRendering != false,
     )
-  }
-
-  fun overlayIsPositionOccluded(position: Position): Boolean {
-    presentationRevision.longValue
-    val presented = presentedProjection
-    if (presented != null) return presented.frame.isOccluded(position)
-    if (snapshot?.globeRendering == false) return false
-    return converter
-      ?.getLocationInfo(position.toLatLng(), ViewLocationInfoField.OCCLUDED)
-      ?.occluded == true
   }
 }
 

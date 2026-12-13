@@ -1151,7 +1151,10 @@ class MapCompositionTest {
         val viewport = state.viewport
         viewport != null &&
           viewport.isPositionOccluded(far) &&
-          state.currentMapAttachment?.session?.overlayIsPositionOccluded(far) == true
+          state.currentMapAttachment
+            ?.session
+            ?.overlayScreenLocations(listOf(far), booleanArrayOf(true))
+            ?.single() == null
       }
       waitForIdle()
       onNodeWithTag("globe-near").assertIsDisplayed()
