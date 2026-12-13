@@ -119,10 +119,6 @@ class ReadbackMapHostTest {
     val created = result as MapHostResult.Created
     val renderer =
       object : org.maplibre.compose.map.internal.MapRenderer {
-        override val backend = MapRenderBackend.Vulkan
-
-        override fun onSurfaceChanged(extent: MapExtent) {}
-
         override fun onSurfaceAvailable(
           session: org.maplibre.compose.map.internal.MapHostSession,
         ) {}

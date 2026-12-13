@@ -203,26 +203,6 @@ class TextureMapSurfaceFallbackTest {
   }
 
   @Test
-  fun resize_failure_closes_renderer_without_falling_back() {
-    val primary = FakeMapHost()
-    val renderer = ScriptedRenderer(failOnSurfaceChanged = true)
-    var fallbackCalls = 0
-    val controller =
-      TextureSurfaceController(
-        renderer,
-        MapHostResult.Created(primary) {
-          fallbackCalls++
-          FakeMapHost()
-        },
-      )
-    controller.attach {}
-    assertFalse(controller.prepare(MapExtent.fromPhysical(64, 64, 1.0)))
-    assertEquals(0, fallbackCalls)
-    assertEquals(1, renderer.closes)
-    controller.close()
-  }
-
-  @Test
   fun not_ready_never_triggers_fallback() = runFfiComposeUiTest {
     val primary = FakeMapHost().apply { notReadyAcquires = 5 }
     var fallbackCalls = 0
@@ -246,19 +226,12 @@ class TextureMapSurfaceFallbackTest {
     private val events: MutableList<String> = mutableListOf(),
     private var nonRecoverableRenderFailures: Int = 0,
     private var recoverableRenderFailures: Int = 0,
-    private val failOnSurfaceChanged: Boolean = false,
   ) : MapRenderer {
-    override val backend: MapRenderBackend = MapRenderBackend.Vulkan
-
     var availableCount = 0
       private set
 
     var closes = 0
       private set
-
-    override fun onSurfaceChanged(extent: MapExtent) {
-      if (failOnSurfaceChanged) throw IllegalStateException("Resize failure")
-    }
 
     override fun onSurfaceAvailable(session: MapHostSession) {
       availableCount++

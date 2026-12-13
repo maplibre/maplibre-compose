@@ -10,9 +10,6 @@ internal sealed interface FrameResult {
 
   /** Retain the last image and wait for an engine update. */
   data object AwaitUpdate : FrameResult
-
-  /** The target is temporarily unavailable; retry on a later frame. */
-  data object RetryNextFrame : FrameResult
 }
 
 /** The physical pixel in a render target that contains the padded camera center. */
@@ -29,9 +26,6 @@ internal fun MapExtent.centerPresentationAnchor(): MapPresentationAnchor =
  * completed projection on the Compose thread.
  */
 internal interface MapRenderer : AutoCloseable {
-  /** The backend this renderer needs MapLibre Native to render with. */
-  val backend: MapRenderBackend
-
   val maximumFps: Int?
     get() = null
 
@@ -42,9 +36,6 @@ internal interface MapRenderer : AutoCloseable {
    * is awaiting renderer cleanup.
    */
   fun onSurfaceAvailable(session: MapHostSession) {}
-
-  /** Called when the surface size or scale factor changed, before the next frame. */
-  fun onSurfaceChanged(extent: MapExtent) {}
 
   /** Applies a direct surface or pacing change. The native driver renders and presents it. */
   fun updateSurface(host: MapHostSession, target: MapRenderTarget) {}

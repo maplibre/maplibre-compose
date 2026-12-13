@@ -13,9 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -145,8 +143,6 @@ class LinuxOpenGlInteropTest {
       val host = LinuxOpenGlMapHost(presentationHost, testProducer())
       val renderer =
         object : MapRenderer {
-          override val backend = host.backends.producer
-
           override fun render(
             host: MapHostSession,
             frame: MapFrame,
@@ -374,7 +370,6 @@ class LinuxOpenGlInteropTest {
     private val hostSession =
       object : MapHostSession {
         override val isClosed = false
-        override val backends = host.backends
 
         override fun requestFrame() {
           frameRequests.update { it + 1 }
@@ -427,8 +422,7 @@ class LinuxOpenGlInteropTest {
           lastResult = visit.result
           rendered = visit.frame
           if (rendered != null) break
-          if (visit.result == FrameResult.RetryNextFrame) delay(FrameInterval)
-          else frameRequests.first { it != requested }
+          frameRequests.first { it != requested }
         }
       }
       return rendered
@@ -687,9 +681,6 @@ class LinuxOpenGlInteropTest {
         abs(expected.alpha - actual.alpha) <= ChannelTolerance
 
     val TestTimeout = 30.seconds
-
-    /** About one display frame at 120 Hz. */
-    val FrameInterval = 8.milliseconds
 
     val FirstExtent = MapExtent.fromLogical(256, 192, 1.0)
     val SecondExtent = MapExtent.fromLogical(320, 240, 1.0)

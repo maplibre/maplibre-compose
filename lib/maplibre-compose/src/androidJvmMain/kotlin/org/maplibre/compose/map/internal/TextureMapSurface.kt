@@ -38,7 +38,6 @@ internal fun TextureMapSurface(
 internal class TextureSurfaceController(
   private val renderer: MapRenderer,
   private val hostResult: MapHostResult,
-  override val preparesOnFrame: Boolean = false,
   private var targetAvailable: Boolean = true,
   private val onFailure: ((Throwable) -> Unit)? = null,
 ) : ComposeMapSurface {
@@ -51,7 +50,6 @@ internal class TextureSurfaceController(
   @Volatile private var closed = false
   private var nextFrameId = 1L
   private var failures = 0
-  private var configuredExtent = MapExtent.Empty
   private var presentation: CompletedPresentation? = null
   private var destination: MapDestination? = null
   private var presentationExtent = MapExtent.Empty
@@ -128,17 +126,6 @@ internal class TextureSurfaceController(
     val host = host ?: return false
     if (closed || failed.load() || !enabled || !targetAvailable || extent.isEmpty) return false
     val frameId = nextFrameId++
-    if (configuredExtent != extent) {
-      try {
-        renderer.onSurfaceChanged(extent)
-        configuredExtent = extent
-      } catch (error: Throwable) {
-        rethrowIfFatal(error)
-        clearPresentation()
-        fail(error)
-        return false
-      }
-    }
     try {
       val acquired = host.acquireFrame(extent)
       if (acquired == MapFrameAcquisition.NotReady) {
@@ -164,7 +151,6 @@ internal class TextureSurfaceController(
               candidate!!.anchor = result.projection?.anchor ?: renderer.presentationAnchor(extent)
             }
             FrameResult.AwaitUpdate -> Unit
-            FrameResult.RetryNextFrame -> requestFrame()
           }
           if (presentationExtent != extent || candidate != null) {
             destinationAnchor = candidate?.anchor ?: renderer.presentationAnchor(extent)
@@ -286,7 +272,6 @@ internal class TextureSurfaceController(
       host = nextHost
       session = nextSession
       failures = 0
-      configuredExtent = MapExtent.Empty
       offerSurface(nextSession)
     } catch (fallbackError: Throwable) {
       fallbackError.addSuppressed(cause)
@@ -353,9 +338,6 @@ private class MapHostSessionImpl(
 
   override val isClosed: Boolean
     get() = closed() || retired
-
-  override val backends: RenderBackendPair
-    get() = host.backends
 
   override val producerSyncKinds: GpuSyncKindFlag
     get() = host.producerSyncKinds

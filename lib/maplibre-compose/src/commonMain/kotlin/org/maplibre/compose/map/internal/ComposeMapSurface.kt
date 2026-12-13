@@ -14,7 +14,6 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import kotlin.concurrent.atomics.AtomicBoolean
@@ -27,15 +26,6 @@ import org.maplibre.compose.map.extent
 /** The platform transaction behind a Compose map surface. Accessed on the Compose thread. */
 internal interface ComposeMapSurface {
   val maximumFps: Int?
-
-  /**
-   * True when [prepare] and [present] run in the display frame callback, before layout, instead of
-   * during measurement. The browser's WebGL surface shares Compose's GL context, so it must finish
-   * rendering before Compose starts its own pass. Android must queue the map buffer before the
-   * window collects transactions for the draw. Measurement also calls [present] after a resize.
-   */
-  val preparesOnFrame: Boolean
-    get() = false
 
   /** Connects a node, including reattachment after a temporary [detach]. */
   fun attach(requestFrame: () -> Unit)
@@ -164,30 +154,23 @@ private class MapSurfaceNode(
   private var pacer = FrameClockPacer()
   private var wakeJob: Job? = null
   private var extent = MapExtent.Empty
-  private var permittedFrameTimeNanos: Long? = null
 
   override fun onAttach() {
     requests = MapFrameRequests()
     pacer = FrameClockPacer()
     extent = MapExtent.Empty
-    permittedFrameTimeNanos = null
     val currentRequests = requests
     surface.setPresentFrames(presentFrames)
     surface.attach(currentRequests::request)
     wakeJob = coroutineScope.launch {
       while (currentRequests.awaitWake()) {
         // Draws on the first display frame that the frame rate cap allows.
-        while (currentRequests.pending && permittedFrameTimeNanos == null) {
+        while (currentRequests.pending) {
           if (extent.isEmpty) break
           withFrameNanos { frameTimeNanos ->
             val fps = surface.maximumFps
-            if (currentRequests.pending && pacer.allows(frameTimeNanos, fps)) {
-              if (surface.preparesOnFrame) {
-                if (!extent.isEmpty) prepareOnFrame(currentRequests, frameTimeNanos, fps)
-              } else {
-                permittedFrameTimeNanos = frameTimeNanos
-                invalidateMeasurement()
-              }
+            if (currentRequests.pending && pacer.allows(frameTimeNanos, fps) && !extent.isEmpty) {
+              prepareOnFrame(currentRequests, frameTimeNanos, fps)
             }
           }
         }
@@ -236,29 +219,10 @@ private class MapSurfaceNode(
     val resized = next != extent
     extent = next
     if (resized) requests.request()
-    var attempted = false
-    val frameTimeNanos = permittedFrameTimeNanos
-    val uncapped = surface.maximumFps?.takeIf { it > 0 } == null
-    if (next.isEmpty) {
-      permittedFrameTimeNanos = null
-    } else if (
-      !surface.preparesOnFrame &&
-        (frameTimeNanos != null || (resized && uncapped)) &&
-        requests.pending
-    ) {
-      permittedFrameTimeNanos = null
-      requests.consume()
-      attempted = true
-      // Publish before sibling overlays are placed; drawing would be too late.
-      if (Snapshot.withoutReadObservation { surface.prepare(next) }) {
-        if (frameTimeNanos != null) pacer.rendered(frameTimeNanos, surface.maximumFps)
-        else pacer.rendered(0L, null)
-      }
-    }
     Snapshot.withoutReadObservation { surface.present(next) }
     // Placement readers must observe the projection published during this measurement.
     Snapshot.sendApplyNotifications()
-    if (resized || attempted) invalidateDraw()
+    if (resized) invalidateDraw()
     return layout(child.width, child.height) { child.place(0, 0) }
   }
 

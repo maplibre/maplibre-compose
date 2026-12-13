@@ -62,13 +62,8 @@ private abstract class WebComposeSurfaceController(protected val renderer: MapRe
   override val isClosed: Boolean
     get() = closed
 
-  override val backends: RenderBackendPair =
-    RenderBackendPair(MapRenderBackend.OpenGl, ComposeRenderBackend.OpenGl)
-
   override val maximumFps: Int?
     get() = renderer.maximumFps
-
-  override val preparesOnFrame: Boolean = true
 
   override fun requestFrame() {
     if (!closed) wake()
@@ -170,10 +165,6 @@ private class WebGlComposeSurfaceController(
           true
         }
         FrameResult.AwaitUpdate -> false
-        FrameResult.RetryNextFrame -> {
-          requestFrame()
-          false
-        }
       }
     } catch (error: Throwable) {
       failed = true
@@ -245,10 +236,6 @@ private class DetachedWebComposeSurfaceController(
         true
       }
       FrameResult.AwaitUpdate -> false
-      FrameResult.RetryNextFrame -> {
-        requestFrame()
-        false
-      }
     }
   }
 

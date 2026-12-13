@@ -165,7 +165,6 @@ private constructor(
   private val hostSession =
     object : MapHostSession {
       override val isClosed = false
-      override val backends: RenderBackendPair = driver.backends
 
       override fun requestFrame() {
         frameRequested.store(true)
@@ -311,7 +310,6 @@ private constructor(
               // A display-paced host visits again, which drains results and re-arms the demand.
               hostSession.requestFrame()
             }
-            FrameResult.RetryNextFrame -> hostSession.requestFrame()
             FrameResult.AwaitUpdate -> Unit
           }
         }
@@ -326,7 +324,6 @@ private constructor(
     val wasPaused = renderingPaused
     renderingPaused = true
     try {
-      session.onSurfaceChanged(extent)
       val map = checkNotNull(session.mapForTest)
       // Drain any frame already completed or in flight before this call so the captured projection
       // reflects style and camera changes applied before renderFrameProjection() started.
