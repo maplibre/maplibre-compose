@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,10 +64,6 @@ import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.attribution
 import org.maplibre.compose.generated.info
 import org.maplibre.compose.map.LocalMapState
-import org.maplibre.compose.overlay.internal.horizontal
-import org.maplibre.compose.overlay.internal.reverse
-import org.maplibre.compose.overlay.internal.toArrangement
-import org.maplibre.compose.overlay.internal.vertical
 import org.maplibre.compose.style.MapStyleState
 
 /**
@@ -140,20 +138,35 @@ public fun BasicExpandingAttributionButton(
       .semantics { isTraversalGroup = true },
   ) {
     val layoutDir = LocalLayoutDirection.current
+    val horizontalBias = contentAlignment.horizontalBias()
+    val verticalBias = contentAlignment.verticalBias()
 
     val animationAlignment =
       Alignment.CenterVertically +
-        (if (layoutDir == LayoutDirection.Rtl) contentAlignment else contentAlignment.reverse())
-          .horizontal
+        BiasAlignment.Horizontal(
+          if (layoutDir == LayoutDirection.Rtl) horizontalBias else -horizontalBias,
+        )
 
-    val rowArrangement = contentAlignment.horizontal.toArrangement()
+    val aligned = BiasAlignment.Horizontal(horizontalBias).align(0, 2, LayoutDirection.Ltr)
+    val rowArrangement =
+      when {
+        aligned < 1 -> Arrangement.Start
+        aligned == 1 -> Arrangement.Center
+        else -> Arrangement.End
+      }
 
-    CompositionLocalProvider(
-      LocalLayoutDirection provides
-        if (rowArrangement == Arrangement.End) layoutDir.reverse() else layoutDir,
-    ) {
+    val effectiveLayoutDir =
+      if (rowArrangement == Arrangement.End) {
+        if (layoutDir == LayoutDirection.Ltr) LayoutDirection.Rtl else LayoutDirection.Ltr
+      } else {
+        layoutDir
+      }
+
+    CompositionLocalProvider(LocalLayoutDirection provides effectiveLayoutDir) {
       Row(horizontalArrangement = rowArrangement, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.align(contentAlignment.vertical)) { toggleButton { expanded = !expanded } }
+        Box(Modifier.align(BiasAlignment.Vertical(verticalBias))) {
+          toggleButton { expanded = !expanded }
+        }
 
         AnimatedVisibility(
           visible = expanded,
@@ -298,3 +311,9 @@ public data class AttributionStyle(
   /** Border of the attribution container. */
   public val border: BorderStroke? = null,
 )
+
+private fun Alignment.horizontalBias(): Float =
+  align(IntSize.Zero, IntSize(10_000_000, 1), LayoutDirection.Ltr).x / 5_000_000f - 1f
+
+private fun Alignment.verticalBias(): Float =
+  align(IntSize.Zero, IntSize(1, 10_000_000), LayoutDirection.Ltr).y / 5_000_000f - 1f

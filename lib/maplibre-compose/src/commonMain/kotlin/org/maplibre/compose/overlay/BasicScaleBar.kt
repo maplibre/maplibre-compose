@@ -15,12 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import org.maplibre.compose.overlay.internal.drawTextWithHalo
 import org.maplibre.compose.overlay.internal.rememberNumberFormatter
 import org.maplibre.spatialk.units.International.Meters
 import org.maplibre.spatialk.units.Length
@@ -138,6 +142,7 @@ public fun BasicScaleBar(
     )
 
     ScaleBarLabels(
+      textMeasurer = textMeasurer,
       primary = primaryText,
       secondary = secondaryText,
       textStyle = textStyle,
@@ -206,15 +211,14 @@ private fun ScaleBarBars(
     val secondaryY = textHeightPx + textVerticalPaddingPx + fullStrokeWidthPx / 2f + barEndsHeightPx
     val secondaryLength = currentLayout.secondaryBarLengthPx.toFloat()
 
-    if (haloWidthPx > 0f && haloColor != Color.Transparent) {
-      val haloStrokeWidth = barWidthPx + haloWidthPx * 2
+    fun drawBrackets(strokeColor: Color, strokeWidth: Float) {
       drawScaleBarBracket(
         x = primaryX,
         y = primaryY,
         length = primaryLength,
         tickDy = barEndsHeightPx,
-        color = haloColor,
-        strokeWidth = haloStrokeWidth,
+        color = strokeColor,
+        strokeWidth = strokeWidth,
       )
       if (hasSecondary) {
         drawScaleBarBracket(
@@ -222,30 +226,16 @@ private fun ScaleBarBars(
           y = secondaryY,
           length = secondaryLength,
           tickDy = -barEndsHeightPx,
-          color = haloColor,
-          strokeWidth = haloStrokeWidth,
+          color = strokeColor,
+          strokeWidth = strokeWidth,
         )
       }
     }
 
-    drawScaleBarBracket(
-      x = primaryX,
-      y = primaryY,
-      length = primaryLength,
-      tickDy = barEndsHeightPx,
-      color = color,
-      strokeWidth = barWidthPx,
-    )
-    if (hasSecondary) {
-      drawScaleBarBracket(
-        x = secondaryX,
-        y = secondaryY,
-        length = secondaryLength,
-        tickDy = -barEndsHeightPx,
-        color = color,
-        strokeWidth = barWidthPx,
-      )
+    if (haloWidthPx > 0f && haloColor != Color.Transparent) {
+      drawBrackets(haloColor, barWidthPx + haloWidthPx * 2)
     }
+    drawBrackets(color, barWidthPx)
   }
 }
 
@@ -284,6 +274,7 @@ private fun DrawScope.drawScaleBarBracket(
 
 @Composable
 private fun ScaleBarLabels(
+  textMeasurer: TextMeasurer,
   primary: String,
   secondary: String?,
   textStyle: TextStyle,
@@ -296,7 +287,6 @@ private fun ScaleBarLabels(
   textVerticalPadding: Dp,
   alignment: Alignment.Horizontal,
 ) {
-  val textMeasurer = rememberTextMeasurer()
   val primaryLayout =
     remember(textMeasurer, primary, textStyle) { textMeasurer.measure(primary, textStyle) }
   val secondaryLayout =
@@ -306,27 +296,29 @@ private fun ScaleBarLabels(
   Canvas(Modifier.fillMaxSize().graphicsLayer()) {
     val fullStrokeWidthPx = fullStrokeWidth.toPx()
     val textVerticalPaddingPx = textVerticalPadding.toPx()
+    val haloWidthPx = haloWidth.toPx()
+    val haloStroke =
+      if (haloWidthPx > 0f && haloColor != Color.Transparent) {
+        // * 2 because the stroke is painted half outside and half inside of the text shape.
+        Stroke(width = haloWidthPx * 2, cap = StrokeCap.Round, join = StrokeJoin.Round)
+      } else {
+        null
+      }
     val x = textHorizontalPadding.toPx() + fullStrokeWidthPx
-    val texts = ArrayList<Pair<Offset, TextLayoutResult>>(2)
-    texts.add(Pair(Offset(x, 0f), primaryLayout))
-    if (secondaryLayout != null) {
-      val y = textHeightPx + textVerticalPaddingPx
-      texts.add(Pair(Offset(x, y + textVerticalPaddingPx + fullStrokeWidthPx), secondaryLayout))
+    val space = ceil(size.width - 2 * x).toInt()
+
+    fun drawLabel(y: Float, textLayoutResult: TextLayoutResult) {
+      val topLeft =
+        Offset(alignment.align(textLayoutResult.size.width, space, layoutDirection) + x, y)
+      if (haloStroke != null) {
+        drawText(textLayoutResult, color = haloColor, topLeft = topLeft, drawStyle = haloStroke)
+      }
+      drawText(textLayoutResult, color = color, topLeft = topLeft, drawStyle = Fill)
     }
-    for ((offset, textLayoutResult) in texts) {
-      val offsetX =
-        alignment.align(
-          size = textLayoutResult.size.width,
-          space = ceil(size.width - 2 * offset.x).toInt(),
-          layoutDirection = layoutDirection,
-        ) + offset.x
-      drawTextWithHalo(
-        textLayoutResult = textLayoutResult,
-        topLeft = Offset(offsetX, offset.y),
-        color = color,
-        haloColor = haloColor,
-        haloWidth = haloWidth.toPx(),
-      )
+
+    drawLabel(0f, primaryLayout)
+    if (secondaryLayout != null) {
+      drawLabel(textHeightPx + textVerticalPaddingPx * 2 + fullStrokeWidthPx, secondaryLayout)
     }
   }
 }

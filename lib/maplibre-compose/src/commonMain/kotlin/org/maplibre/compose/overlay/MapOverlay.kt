@@ -94,10 +94,7 @@ public class MapOverlay(
      * the app shows the attribution somewhere else.
      */
     public val AttributionOnly: MapOverlay = MapOverlay {
-      DefaultControls {
-        MaplibreLogo(Modifier.align(Alignment.BottomStart))
-        BasicExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
-      }
+      DefaultControls { AttributionControls() }
     }
 
     /**
@@ -113,15 +110,9 @@ public class MapOverlay(
           "MapOverlay.Default must be included inside a MaplibreMap overlay"
         }
       DefaultControls {
-        BasicDisappearingScaleBar(
-          metersPerDp = { mapState.viewport?.metersPerDpAtCenter() ?: 0.0 },
-          zoom = { mapState.cameraPosition.zoom },
-          modifier = Modifier.align(Alignment.TopStart),
-        )
-
-        BasicDisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
+        DefaultTopControls(mapState)
+        AttributionControls()
       }
-      include(AttributionOnly)
     }
 
     /**
@@ -131,10 +122,33 @@ public class MapOverlay(
      * The zoom buttons complement the zoom gestures; they serve pointer devices and accessibility.
      */
     public val Full: MapOverlay = MapOverlay {
-      include(Default)
-      DefaultControls { BasicZoomButtons(Modifier.align(Alignment.CenterEnd)) }
+      val mapState =
+        checkNotNull(LocalMapState.current) {
+          "MapOverlay.Full must be included inside a MaplibreMap overlay"
+        }
+      DefaultControls {
+        DefaultTopControls(mapState)
+        AttributionControls()
+        BasicZoomButtons(Modifier.align(Alignment.CenterEnd))
+      }
     }
   }
+}
+
+@Composable
+private fun BoxScope.AttributionControls() {
+  MaplibreLogo(Modifier.align(Alignment.BottomStart))
+  BasicExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
+}
+
+@Composable
+private fun BoxScope.DefaultTopControls(mapState: MapState) {
+  BasicDisappearingScaleBar(
+    metersPerDp = { mapState.viewport?.metersPerDpAtCenter() ?: 0.0 },
+    zoom = { mapState.cameraPosition.zoom },
+    modifier = Modifier.align(Alignment.TopStart),
+  )
+  BasicDisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
 }
 
 @Composable

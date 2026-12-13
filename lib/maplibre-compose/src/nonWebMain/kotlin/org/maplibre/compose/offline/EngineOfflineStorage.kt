@@ -296,13 +296,14 @@ internal class EngineOfflineStorage(
       MapLog.w { "Cannot change the download state of pack ${pack.regionId}: storage disposed" }
       return
     }
-    scope.launch {
-      val runtime = owner.awaitRuntime()
-      launchOperation("change the download state of offline pack ${pack.regionId}") {
-        runtime
-          .updateOfflineRegion(pack.regionId, OfflineRegionUpdate(downloadState = state))
-          .await()
-      }
+    launchOperation(
+      "change the download state of offline pack ${pack.regionId}",
+      start = CoroutineStart.DEFAULT,
+    ) {
+      owner
+        .awaitRuntime()
+        .updateOfflineRegion(pack.regionId, OfflineRegionUpdate(downloadState = state))
+        .await()
     }
   }
 
@@ -423,12 +424,16 @@ internal class EngineOfflineStorage(
   }
 
   /** Starts an operation nobody waits on, logging its failure. */
-  private fun launchOperation(description: String, start: suspend () -> Unit) =
+  private fun launchOperation(
+    description: String,
+    start: CoroutineStart = CoroutineStart.UNDISPATCHED,
+    block: suspend () -> Unit,
+  ) =
     if (!open) null
     else
-      scope.launch(start = CoroutineStart.UNDISPATCHED) {
+      scope.launch(start = start) {
         try {
-          run(description, start)
+          run(description, block)
         } catch (error: Throwable) {
           if (error is CancellationException) throw error
           MapLog.e(error) { "Failed to $description" }
