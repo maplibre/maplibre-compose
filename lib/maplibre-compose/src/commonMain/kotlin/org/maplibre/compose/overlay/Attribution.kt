@@ -112,7 +112,7 @@ public fun BasicExpandingAttributionButton(
   // stays expanded.
   LaunchedEffect(currentMapState) {
     snapshotFlow {
-      currentMapState.isCameraMoving && currentMapState.cameraMoveReason == CameraMoveReason.Gesture
+      currentMapState.cameraMoveReason == CameraMoveReason.Gesture && currentMapState.isCameraMoving
     }
       .filter { it }
       .collect { expanded = false }
