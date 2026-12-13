@@ -36,7 +36,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.moveBy
@@ -68,6 +70,7 @@ import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.BackgroundLayer
@@ -85,7 +88,9 @@ import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.include
 import org.maplibre.compose.source.RasterTileSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.Projection
 import org.maplibre.compose.style.StyleLoadState
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.compose.testing.RecordingList
 import org.maplibre.spatialk.geojson.Position
 
@@ -1108,6 +1113,59 @@ class MapCompositionTest {
       assertEquals(3.0, actual.zoom, 1e-3)
       assertEquals(30.0, actual.pitch, 1e-3)
       assertEquals(45.0, actual.bearing, 1e-3)
+    }
+
+  @Test
+  fun globe_overlay_places_visible_markers_and_hides_far_side_placed_at_children() =
+    runFfiComposeUiTest {
+      lateinit var state: MapState
+      val near = Position(0.0, 0.0)
+      val east = Position(20.0, 0.0)
+      val far = Position(180.0, 0.0)
+      setFfiTestMapContent(runtimeOptions) {
+        CompositionLocalProvider(LocalDensity provides Density(1f)) {
+          state =
+            rememberMapState(
+              baseStyle = BaseStyle.Empty,
+              styleOptions =
+                StyleOptions { projection = Projection(ProjectionType.VerticalPerspective) },
+              initialCameraPosition = CameraPosition(center = near, zoom = 1.0),
+            )
+          MaplibreMap(
+            state = state,
+            modifier = Modifier.size(256.dp),
+            cameraConstraints = CameraConstraints.Fixed,
+          ) {
+            include(
+              MapOverlay {
+                Box(Modifier.placedAt(near, Alignment.Center).size(8.dp).testTag("globe-near"))
+                Box(Modifier.placedAt(east, Alignment.Center).size(8.dp).testTag("globe-east"))
+                Box(Modifier.placedAt(far, Alignment.Center).size(8.dp).testTag("globe-far"))
+                Box(Modifier.size(8.dp).align(Alignment.TopStart).testTag("globe-aligned"))
+              },
+            )
+          }
+        }
+      }
+      waitUntil(timeoutMillis = RenderTimeoutMillis) {
+        val viewport = state.viewport
+        viewport != null &&
+          viewport.isPositionOccluded(far) &&
+          state.currentMapAttachment
+            ?.session
+            ?.overlayScreenLocations(listOf(far), booleanArrayOf(true)) == listOf(null)
+      }
+      waitForIdle()
+      onNodeWithTag("globe-near").assertIsDisplayed()
+      onNodeWithTag("globe-east").assertIsDisplayed()
+      onNodeWithTag("globe-far").assertIsNotDisplayed()
+      onNodeWithTag("globe-aligned").assertIsDisplayed()
+      val nearBounds = onNodeWithTag("globe-near").getUnclippedBoundsInRoot()
+      val eastBounds = onNodeWithTag("globe-east").getUnclippedBoundsInRoot()
+      assertTrue(
+        eastBounds.left > nearBounds.left,
+        "east marker ($eastBounds) should sit right of center marker ($nearBounds)",
+      )
     }
 
   /** Composes [content], then runs [body] after the first frame, failing on any reported error. */

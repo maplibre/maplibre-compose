@@ -42,7 +42,11 @@ internal fun viewportFor(request: MapSnapshotRequest): Viewport =
   Viewport(cameraPosition = request.cameraPosition, size = request.size)
 
 /** A viewport of [size] that projects each position with [project]. */
-internal fun projectingViewport(size: DpSize, project: (Position) -> DpOffset?): Viewport =
+internal fun projectingViewport(
+  size: DpSize,
+  isOccluded: (Position) -> Boolean = { false },
+  project: (Position) -> DpOffset?,
+): Viewport =
   viewportFor(MapSnapshotRequest(size))
     .withProjection(
       object : ViewportProjection {
@@ -51,5 +55,7 @@ internal fun projectingViewport(size: DpSize, project: (Position) -> DpOffset?):
         override fun positionFromScreenLocation(offset: DpOffset): Position? = null
 
         override fun metersPerDpAtLatitude(latitude: Double): Double? = null
+
+        override fun isPositionOccluded(position: Position): Boolean = isOccluded(position)
       },
     )

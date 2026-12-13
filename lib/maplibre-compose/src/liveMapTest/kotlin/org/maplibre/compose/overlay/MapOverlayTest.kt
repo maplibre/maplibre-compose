@@ -628,6 +628,138 @@ class MapOverlayTest {
     map.close()
     runtime.close()
   }
+
+  @Test
+  fun geographic_layout_places_mixed_aligned_placed_at_and_placed_towards_children_together() =
+    runComposeUiTest {
+      val runtime = mapRuntimeForTest()
+      val map = runtime.createMapState(BaseStyle.Empty)
+      val occludedTarget = Position(180.0, 150.0)
+      val occludedOutsideTarget = Position(1000.0, 250.0)
+      map.setViewportForTest(
+        projectingViewport(
+          size = DpSize(300.dp, 300.dp),
+          isOccluded = { it == occludedTarget || it == occludedOutsideTarget },
+        ) { position ->
+          DpOffset(position.longitude.dp, position.latitude.dp)
+        },
+      )
+      val outsideState = PlacedTowardsState()
+      val occludedTowardsState = PlacedTowardsState()
+      val insideState = PlacedTowardsState()
+
+      setUnitDensityContent {
+        MapOverlayHost(
+          mapState = map,
+          modifier = Modifier.size(300.dp).testTag("map"),
+          overlay = {
+            Box(Modifier.size(12.dp).align(Alignment.TopStart).testTag("aligned-start"))
+            Box(
+              Modifier.placedAt(Position(60.0, 80.0), Alignment.Center).size(10.dp).testTag("at-1"),
+            )
+            Box(
+              Modifier.placedAt(occludedTarget, Alignment.Center)
+                .size(10.dp)
+                .testTag("at-occluded"),
+            )
+            Box(
+              Modifier.placedTowards(Position(1000.0, 150.0), outsideState)
+                .size(10.dp)
+                .testTag("towards-outside"),
+            )
+            Box(
+              Modifier.placedAt(Position(200.0, 220.0), Alignment.TopStart)
+                .size(16.dp)
+                .testTag("at-2"),
+            )
+            Box(
+              Modifier.placedTowards(occludedOutsideTarget, occludedTowardsState)
+                .size(10.dp)
+                .testTag("towards-occluded"),
+            )
+            Box(
+              Modifier.placedTowards(Position(150.0, 150.0), insideState)
+                .size(10.dp)
+                .testTag("towards-inside"),
+            )
+            Box(Modifier.size(14.dp).align(Alignment.BottomEnd).testTag("aligned-end"))
+          },
+        )
+      }
+      waitForIdle()
+
+      val mapBounds = onNodeWithTag("map").getUnclippedBoundsInRoot()
+      val alignedStart = onNodeWithTag("aligned-start").getUnclippedBoundsInRoot()
+      assertEquals(mapBounds.left, alignedStart.left)
+      assertEquals(mapBounds.top, alignedStart.top)
+
+      val alignedEnd = onNodeWithTag("aligned-end").getUnclippedBoundsInRoot()
+      assertEquals(mapBounds.right, alignedEnd.right)
+      assertEquals(mapBounds.bottom, alignedEnd.bottom)
+
+      val at1 = onNodeWithTag("at-1").getUnclippedBoundsInRoot()
+      assertEquals(mapBounds.left + 55.dp, at1.left)
+      assertEquals(mapBounds.top + 75.dp, at1.top)
+
+      val at2 = onNodeWithTag("at-2").getUnclippedBoundsInRoot()
+      assertEquals(mapBounds.left + 200.dp, at2.left)
+      assertEquals(mapBounds.top + 220.dp, at2.top)
+
+      onNodeWithTag("at-occluded").assertIsNotDisplayed()
+      onNodeWithTag("towards-outside").assertIsDisplayed()
+      assertTrue(outsideState.isPlaced)
+      assertEquals(90f, outsideState.angleDegrees, 1f)
+
+      // placedTowards is not hidden by globe occlusion.
+      onNodeWithTag("towards-occluded").assertIsDisplayed()
+      assertTrue(occludedTowardsState.isPlaced)
+
+      onNodeWithTag("towards-inside").assertIsNotDisplayed()
+      assertFalse(insideState.isPlaced)
+
+      map.close()
+      runtime.close()
+    }
+
+  @Test
+  fun placed_at_with_match_parent_size_still_enters_the_projection_batch() = runComposeUiTest {
+    val runtime = mapRuntimeForTest()
+    val map = runtime.createMapState(BaseStyle.Empty)
+    map.setViewportForTest(
+      projectingViewport(DpSize(300.dp, 300.dp)) { position ->
+        DpOffset(position.longitude.dp, position.latitude.dp)
+      },
+    )
+    setUnitDensityContent {
+      MapOverlayHost(
+        mapState = map,
+        modifier = Modifier.size(300.dp).testTag("map"),
+        overlay = {
+          Box(
+            Modifier.matchParentSize()
+              .placedAt(Position(10.0, 20.0), Alignment.TopStart)
+              .testTag("full-placed"),
+          )
+          Box(
+            Modifier.placedAt(Position(80.0, 90.0), Alignment.TopStart)
+              .size(10.dp)
+              .testTag("second-placed"),
+          )
+        },
+      )
+    }
+    waitForIdle()
+    val mapBounds = onNodeWithTag("map").getUnclippedBoundsInRoot()
+    val fullBounds = onNodeWithTag("full-placed").getUnclippedBoundsInRoot()
+    assertEquals(mapBounds.left + 10.dp, fullBounds.left)
+    assertEquals(mapBounds.top + 20.dp, fullBounds.top)
+    assertEquals(300.dp, fullBounds.right - fullBounds.left)
+    val secondBounds = onNodeWithTag("second-placed").getUnclippedBoundsInRoot()
+    assertEquals(mapBounds.left + 80.dp, secondBounds.left)
+    assertEquals(mapBounds.top + 90.dp, secondBounds.top)
+    map.close()
+    runtime.close()
+  }
 }
 
 @Composable

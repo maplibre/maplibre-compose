@@ -102,7 +102,8 @@ internal interface MapFrameProjection : AutoCloseable {
   val extent: MapExtent
   val anchor: MapPresentationAnchor
 
-  fun screenLocation(position: Position): DpOffset
-
-  fun isOccluded(position: Position): Boolean = false
+  fun screenLocations(
+    positions: List<Position>,
+    checkOcclusion: BooleanArray? = null,
+  ): List<DpOffset?>
 }

@@ -823,8 +823,11 @@ class DesktopMapSurfaceRecoveryTest {
   ) : MapFrameProjection {
     override val anchor = extent.centerPresentationAnchor()
 
-    override fun screenLocation(position: org.maplibre.spatialk.geojson.Position) =
-      androidx.compose.ui.unit.DpOffset.Zero
+    override fun screenLocations(
+      positions: List<org.maplibre.spatialk.geojson.Position>,
+      checkOcclusion: BooleanArray?,
+    ): List<androidx.compose.ui.unit.DpOffset?> =
+      List(positions.size) { androidx.compose.ui.unit.DpOffset.Zero }
 
     override fun close() {
       onClose()

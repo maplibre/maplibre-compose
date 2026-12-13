@@ -317,15 +317,22 @@ private constructor(
     }
   }
 
-  /** Renders a frame that captures its projection. */
+  /** Renders a fresh frame after this call and captures its projection. */
   suspend fun renderFrameProjection(): MapFrameProjection {
     // Automatic frames would draw the repaint first and leave the capturing frame nothing to draw.
     val wasPaused = renderingPaused
     renderingPaused = true
     try {
       session.onSurfaceChanged(extent)
+      val map = checkNotNull(session.mapForTest)
+      // Drain any frame already completed or in flight before this call so the captured projection
+      // reflects style and camera changes applied before renderFrameProjection() started.
+      map.requestRepaint()
+      awaitUntil("any in-flight frame to finish before capturing a projection") {
+        frame(captureProjection = false) is FrameResult.Rendered
+      }
       // A surface demand needs an update even when the last frame already shows this camera.
-      checkNotNull(session.mapForTest).requestRepaint()
+      map.requestRepaint()
       var projection: MapFrameProjection? = null
       awaitUntil("a rendered frame projection") {
         val result = frame(captureProjection = true)

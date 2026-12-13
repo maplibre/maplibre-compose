@@ -491,12 +491,12 @@ internal class NonWebPresentationController(
     ) {
       return retry(attachment)
     }
-    var presentedView = result.view
+    var presentedResult = result
     try {
       if (attachment.acquiresFrames) {
         val acquired = map.acquireFrame() ?: return retry(attachment)
         try {
-          presentedView = acquired.getResult().view
+          presentedResult = acquired.getResult()
           val info = acquired.getInfo()
           frame.slot = info.slot.toInt()
           val renderedExtent =
@@ -551,7 +551,7 @@ internal class NonWebPresentationController(
       throw RecoverableFrameException(sessionFailureMessage, error)
     }
     attachment.ready = true
-    return presented(map, frame, presentedView, captureProjection)
+    return presented(map, frame, presentedResult, captureProjection)
   }
 
   /** A frame to ask for again, which this pass demands. */

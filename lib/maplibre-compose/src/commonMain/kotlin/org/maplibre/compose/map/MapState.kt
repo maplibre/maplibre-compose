@@ -169,12 +169,10 @@ internal constructor(
     )
   }
 
-  fun overlayScreenLocationFromPosition(position: Position): DpOffset? = withViewport {
-    it.overlayScreenLocationFromPosition(position)
-  }
-
-  fun overlayIsPositionOccluded(position: Position): Boolean =
-    withViewport { it.overlayIsPositionOccluded(position) } == true
+  fun overlayScreenLocations(
+    positions: List<Position>,
+    checkOcclusion: BooleanArray? = null,
+  ): List<DpOffset?>? = withViewport { it.overlayScreenLocations(positions, checkOcclusion) }
 
   suspend fun queryRenderedFeatures(
     offset: DpOffset,
@@ -662,16 +660,27 @@ internal constructor(
     recognizedInput?.click(offset)
   }
 
-  internal fun overlayScreenLocationFromPosition(position: Position): DpOffset? {
-    val attachment =
-      currentMapAttachment ?: return viewportForTest?.screenLocationFromPosition(position)
-    return attachment.overlayScreenLocationFromPosition(position)
-  }
-
-  internal fun overlayIsPositionOccluded(position: Position): Boolean {
-    val attachment =
-      currentMapAttachment ?: return viewportForTest?.isPositionOccluded(position) == true
-    return attachment.overlayIsPositionOccluded(position)
+  internal fun overlayScreenLocations(
+    positions: List<Position>,
+    checkOcclusion: BooleanArray? = null,
+  ): List<DpOffset?>? {
+    val attachment = currentMapAttachment
+    if (attachment == null) {
+      val testViewport = viewportForTest ?: return null
+      return List(positions.size) { index ->
+        val position = positions[index]
+        if (
+          checkOcclusion != null &&
+            checkOcclusion[index] &&
+            testViewport.isPositionOccluded(position)
+        ) {
+          null
+        } else {
+          testViewport.screenLocationFromPosition(position)
+        }
+      }
+    }
+    return attachment.overlayScreenLocations(positions, checkOcclusion)
   }
 
   /**
