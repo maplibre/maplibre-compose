@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraInputAuthority
 import org.maplibre.compose.interaction.internal.CameraComponent
@@ -65,7 +66,7 @@ internal class MapAttachmentAuthority(
 
   fun setCameraPosition(position: CameraPosition) {
     lifecycle.requireMain()
-    val generation = gestureAuthority.beginImmediateProgrammatic() ?: return
+    val revision = gestureAuthority.beginImmediateProgrammatic() ?: return
     val attachment = current
     if (attachment == null) {
       detachedCameraPositionState = position
@@ -74,9 +75,31 @@ internal class MapAttachmentAuthority(
     if (attachment.viewport == null) {
       detachedCameraPositionState = position
       // A synchronous snapshot write observer can issue a newer command or detach the map.
-      if (!gestureAuthority.isCurrentGeneration(generation) || current !== attachment) return
+      if (!gestureAuthority.isCurrentImmediate(revision) || current !== attachment) return
     }
     attachment.session.setCameraPosition(position)
+  }
+
+  fun moveCamera(update: CameraUpdate) {
+    lifecycle.requireMain()
+    // Before a viewport exists, no animation is running yet; cancel pending commands waiting on
+    // the viewport so they cannot start later and overwrite this move.
+    val revision =
+      gestureAuthority.beginImmediateProgrammatic(concurrent = current?.viewport != null) ?: return
+    val attachment = current
+    if (attachment == null) {
+      detachedCameraPositionState = update.applyTo(detachedCameraPositionState)
+      return
+    }
+    if (attachment.viewport == null) {
+      val position = update.applyTo(detachedCameraPositionState)
+      detachedCameraPositionState = position
+      // A synchronous snapshot write observer can issue a newer command or detach the map.
+      if (!gestureAuthority.isCurrentImmediate(revision) || current !== attachment) return
+      attachment.session.setCameraPosition(position)
+      return
+    }
+    attachment.session.moveCamera(update)
   }
 
   suspend fun awaitViewport(): Viewport {

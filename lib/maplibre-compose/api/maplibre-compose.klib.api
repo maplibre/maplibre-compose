@@ -3041,6 +3041,7 @@ final class org.maplibre.compose.map/MapState { // org.maplibre.compose.map/MapS
     final fun click(androidx.compose.ui.unit/DpOffset) // org.maplibre.compose.map/MapState.click|click(androidx.compose.ui.unit.DpOffset){}[0]
     final fun close() // org.maplibre.compose.map/MapState.close|close(){}[0]
     final fun fling(androidx.compose.ui.unit/DpOffset) // org.maplibre.compose.map/MapState.fling|fling(androidx.compose.ui.unit.DpOffset){}[0]
+    final fun moveCamera(org.maplibre.compose.camera/CameraUpdate) // org.maplibre.compose.map/MapState.moveCamera|moveCamera(org.maplibre.compose.camera.CameraUpdate){}[0]
     final fun panBy(androidx.compose.ui.unit/DpOffset) // org.maplibre.compose.map/MapState.panBy|panBy(androidx.compose.ui.unit.DpOffset){}[0]
     final fun scaleBy(kotlin/Double, androidx.compose.ui.unit/DpOffset? = ...) // org.maplibre.compose.map/MapState.scaleBy|scaleBy(kotlin.Double;androidx.compose.ui.unit.DpOffset?){}[0]
     final fun setCameraPosition(org.maplibre.compose.camera/CameraPosition) // org.maplibre.compose.map/MapState.setCameraPosition|setCameraPosition(org.maplibre.compose.camera.CameraPosition){}[0]

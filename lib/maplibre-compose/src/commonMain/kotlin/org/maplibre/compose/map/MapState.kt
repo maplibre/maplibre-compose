@@ -393,14 +393,38 @@ internal constructor(
   public suspend fun awaitClosed(): Unit = lifecycle.awaitClosed()
 
   /**
-   * Moves the camera to [position] immediately.
+   * Moves the camera to [position] immediately, replacing every camera property and cancelling
+   * running camera animations and active input. Use [moveCamera] to change only some properties
+   * while keeping independent animations running.
    *
    * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
    * the move. Before a viewport exists or while detached, this updates the retained
    * [cameraPosition] immediately for the next presentation.
+   *
+   * @see moveCamera
+   * @see animateCamera
    */
   public fun setCameraPosition(position: CameraPosition): Unit =
     attachmentAuthority.setCameraPosition(position)
+
+  /**
+   * Applies [update] to the camera immediately without animation.
+   *
+   * Omitted properties keep their current value and any running animation that the engine keeps
+   * independent of the updated properties. Specified properties supersede running animations on
+   * those properties, as well as coupled transitions such as flight paths, anchored animations, and
+   * globe zoom animations affected by a center jump. Active input and pending bounds fits are
+   * cancelled.
+   *
+   * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
+   * the move. Before a viewport exists or while detached, this merges the specified properties into
+   * the retained [cameraPosition] immediately for the next presentation and cancels camera commands
+   * waiting for a viewport.
+   *
+   * @see setCameraPosition
+   * @see animateCamera
+   */
+  public fun moveCamera(update: CameraUpdate): Unit = attachmentAuthority.moveCamera(update)
 
   /**
    * Stops camera movement at the position reached when the backend processes this command.

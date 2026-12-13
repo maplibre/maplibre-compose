@@ -233,6 +233,12 @@ class GestureTest {
         }
       fixture.awaitUntil("the held pointer to be cancelled") { cancelled == 1 }
       animation.cancel()
+
+      val token2 = session.acquireGesture()
+      assertTrue(token2.acceptsCommands, "the fixture's map took no second gesture")
+      fixture.state.moveCamera(CameraUpdate(zoom = 4.0))
+      assertTrue(!token2.acceptsCommands, "moveCamera must revoke the active gesture token")
+      fixture.awaitUntil("the second held pointer to be cancelled") { cancelled == 2 }
     }
   }
 

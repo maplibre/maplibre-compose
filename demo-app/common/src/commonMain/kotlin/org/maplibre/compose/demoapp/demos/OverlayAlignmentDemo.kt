@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.demoapp.DefaultMapControls
 import org.maplibre.compose.demoapp.Demo
@@ -132,7 +133,7 @@ object OverlayAlignmentDemo : Demo {
               // Under pitch a pan moves points by different screen distances, so the discs could
               // not simply follow the finger. Drags start once the camera is flat.
               if (mapState.cameraPosition.pitch != 0.0) {
-                mapState.setCameraPosition(mapState.cameraPosition.copy(pitch = 0.0))
+                mapState.moveCamera(CameraUpdate(pitch = 0.0))
                 return@start
               }
               val viewport = mapState.viewport ?: return@start
@@ -156,7 +157,7 @@ object OverlayAlignmentDemo : Demo {
             active.viewport.positionFromScreenLocation(
               DpOffset(active.target.x - active.delta.x, active.target.y - active.delta.y),
             ) ?: return@detectDragGestures
-          mapState.setCameraPosition(active.viewport.cameraPosition.copy(center = center))
+          mapState.moveCamera(CameraUpdate(center = center))
         }
       },
     )

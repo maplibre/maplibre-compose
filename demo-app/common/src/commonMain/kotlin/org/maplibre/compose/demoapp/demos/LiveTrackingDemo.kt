@@ -19,6 +19,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.time.Duration
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
@@ -159,9 +160,7 @@ object LiveTrackingDemo : Demo {
           crossing = Crossing(distance, outbound)
         }
         if (followVehicle && !mapState.isCameraMoving) {
-          mapState.setCameraPosition(
-            mapState.cameraPosition.copy(center = positionAt(crossing.distance)),
-          )
+          mapState.moveCamera(CameraUpdate(center = positionAt(crossing.distance)))
         }
       }
     }

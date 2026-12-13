@@ -72,6 +72,10 @@ internal class CameraTransitions(
   val isMoving: Boolean
     get() = moving > 0
 
+  /** Whether an anchored transition is currently tracked. */
+  val hasAnchor: Boolean
+    get() = anchor != null
+
   /** Returns the started transition, or null if it didn't start. */
   fun start(
     map: MapHandle,
@@ -111,9 +115,21 @@ internal class CameraTransitions(
     moving++
     // Native stops a replaced anchor. Geometry changes from here on no longer belong to it, so
     // they must not cancel the replacement.
-    if (anchor?.fields?.any { it in fields } == true) anchor = null
+    fieldsReplaced(fields)
     if (size != null) anchor = Anchor(transition, size, fields + Field.Center)
     return transition
+  }
+
+  /**
+   * Clears anchor tracking when another command replaces any of the anchored transition's fields.
+   */
+  fun fieldsReplaced(fields: Set<Field>) {
+    if (anchor?.fields?.any { it in fields } == true) anchor = null
+  }
+
+  /** Clears anchor tracking when a full camera assignment replaces all fields. */
+  fun clearAnchor() {
+    anchor = null
   }
 
   fun viewportChanged(size: DpSize) {
