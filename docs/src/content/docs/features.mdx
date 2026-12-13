@@ -67,10 +67,15 @@ which resets at the same time. `removeFeatureState` removes them, and
 content block of `rememberMapState`, <Api of="LocalMapState" /> gives the map
 state, and `style.sources` gives the source's handle.
 
-Feature state finds a feature by its `id`. Give each GeoJSON feature an integer
-`id`, and pass the `id` to `setFeatureState` as text, as
-`event.hits.first().feature.id?.content` does in the example. For a vector tile source,
-also pass the source layer, and the tile data must give each feature an `id`.
+Feature state finds a feature by its ID. Pass the ID to `setFeatureState` as
+text, as `event.hits.first().feature.id?.content` does in the example. A GeoJSON
+feature's ID is its `id`. When your data identifies features by a property
+instead, such as a station code, name that property in
+<Api of="GeoJsonOptions.promoteId" />. When it has no identifier at all,
+<Api of="GeoJsonOptions.generateId" /> numbers the features in the order of the
+data. For a vector tile source, also pass the source layer. The ID comes from
+the tile data, or from the property that the source's <Api of="PromoteId" />
+names.
 
 Only some layer properties can read feature state, such as the `color` and
 `radius` of a circle layer. The API reference for each layer property says

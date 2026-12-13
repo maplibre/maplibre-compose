@@ -94,7 +94,7 @@ suspend fun loadedCafes(state: MapState): List<Feature<Geometry, JsonObject?>> {
 fun SelectableStops() {
   val stops = remember {
     buildFeatureCollection<Point, JsonObject?> {
-      // Feature state needs an integer id on each feature.
+      // Feature state finds each feature by its id.
       addFeature(geometry = Point(Position(longitude = -122.4194, latitude = 37.7793))) {
         setId(1)
       }
