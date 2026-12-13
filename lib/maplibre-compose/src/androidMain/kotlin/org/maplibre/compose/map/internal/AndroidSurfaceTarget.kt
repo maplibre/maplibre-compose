@@ -20,9 +20,7 @@ internal data class AndroidSurfaceTarget(
   override val generation: Long,
 ) : PlatformWindowTarget {
   // One runtime carries both backends, so the device picks the one the map renders with.
-  override fun acquireDevice(): DeviceLease<GpuDeviceHandle> =
-    if (backend == MapRenderBackend.Vulkan) VulkanDevice.acquire()
-    else DeviceLease(GpuDeviceHandle.create(GpuDeviceOptions(backend = backend.ffi)))
+  override fun acquireDevice() = AndroidMapDevice(backend).acquire()
 
   override fun attach(
     map: MapHandle,
@@ -33,6 +31,12 @@ internal data class AndroidSurfaceTarget(
 
   override fun replaceTarget(map: MapHandle, extent: MapExtent): Completion<*> =
     map.setAndroidSurfaceTarget(surface, extent.toLogicalSize())
+}
+
+internal class AndroidMapDevice(private val backend: MapRenderBackend) : ExportedRingDevice {
+  override fun acquire(): DeviceLease<GpuDeviceHandle> =
+    if (backend == MapRenderBackend.Vulkan) VulkanDevice.acquire()
+    else DeviceLease(GpuDeviceHandle.create(GpuDeviceOptions(backend = backend.ffi)))
 }
 
 private val VulkanDevice = SharedVulkanDevice {

@@ -75,7 +75,6 @@ import org.maplibre.compose.map.DesktopOpenGlGpuContext
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.OpenGlPresentationHost
 import org.maplibre.compose.map.createEngineMapRuntime
-import org.maplibre.compose.map.internal.DesktopSurfaceController
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.FrameResult
@@ -90,6 +89,7 @@ import org.maplibre.compose.map.internal.MapRenderer
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.map.internal.MapSessionCallbacks
 import org.maplibre.compose.map.internal.TestMapMain
+import org.maplibre.compose.map.internal.TextureSurfaceController
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.testing.RgbaPixel
@@ -157,7 +157,7 @@ class LinuxOpenGlInteropTest {
 
           override fun close() = Unit
         }
-      val controller = DesktopSurfaceController(renderer, MapHostResult.Created(host))
+      val controller = TextureSurfaceController(renderer, MapHostResult.Created(host))
       controller.attach {}
       controller.close()
       assertTrue(completions >= 2, "Both surface loss and host close must try completion")

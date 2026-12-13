@@ -174,6 +174,9 @@ internal interface MapHost : AutoCloseable {
     return true
   }
 
+  /** Queues a platform transaction that must precede the window draw. */
+  fun present(destination: MapDestination) {}
+
   /**
    * Draws the texture in [slot] of [target] at [destination], clipped in the Compose scene, and
    * returns whether anything was drawn.

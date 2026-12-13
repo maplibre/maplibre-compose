@@ -31,7 +31,8 @@ internal interface ComposeMapSurface {
   /**
    * True when [prepare] and [present] run in the display frame callback, before layout, instead of
    * during measurement. The browser's WebGL surface shares Compose's GL context, so it must finish
-   * rendering before Compose starts its own pass. Measurement presents too, as after a resize.
+   * rendering before Compose starts its own pass. Android must queue the map buffer before the
+   * window collects transactions for the draw. Measurement also calls [present] after a resize.
    */
   val preparesOnFrame: Boolean
     get() = false
