@@ -712,7 +712,7 @@ class MapCompositionTest {
         state.style.asMutable!!.baseStyle = RetainedStyle
         assertEquals(StyleLoadState.Loading, state.style.loadState)
         // A camera set while detached is kept, then applied to the next presentation.
-        state.setCameraPosition(moved)
+        state.moveCamera(moved.toCameraUpdate())
         assertNull(state.viewport)
       }
       assertCameraEquals(moved, state.cameraPosition)

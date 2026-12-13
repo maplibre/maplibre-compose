@@ -127,7 +127,7 @@ class MapViewportTest {
       fixture.bindState(state)
       fixture.loadStyle(BaseStyle.Empty)
       val start = CameraPosition(zoom = 3.0, padding = DpPadding(top = 12.dp))
-      state.setCameraPosition(start)
+      state.moveCamera(start.toCameraUpdate())
       fixture.awaitUntil("the starting camera") {
         fixture.session.getCameraPosition().zoom == start.zoom
       }
@@ -175,7 +175,7 @@ class MapViewportTest {
           state.events.collect { event ->
             if (!requested && event is MapEvent.CameraMoveStarted) {
               requested = true
-              state.setCameraPosition(next)
+              state.moveCamera(next.toCameraUpdate())
             }
             if (event is MapEvent.CameraMoveEnded && atFirstEnd == null) {
               atFirstEnd = state.cameraPosition
@@ -183,7 +183,7 @@ class MapViewportTest {
           }
         }
 
-      state.setCameraPosition(first)
+      state.moveCamera(first.toCameraUpdate())
       fixture.awaitUntil("the second camera to apply without rendering", timeout = 3.seconds) {
         state.viewport?.cameraPosition?.zoom == next.zoom
       }
@@ -201,7 +201,7 @@ class MapViewportTest {
       val state = fixture.state
       val applied = CameraPosition(zoom = 6.5)
 
-      state.setCameraPosition(applied)
+      state.moveCamera(applied.toCameraUpdate())
       fixture.awaitUntil("the camera to apply") { state.cameraPosition.zoom == applied.zoom }
       state.attachmentAuthority.clearPresentation()
 
@@ -234,7 +234,7 @@ class MapViewportTest {
           },
         )
       try {
-        observer.enter { state.setCameraPosition(first) }
+        observer.enter { state.moveCamera(first.toCameraUpdate()) }
         observer.apply().check()
       } finally {
         observer.dispose()
@@ -327,7 +327,7 @@ class MapViewportTest {
           bearing = 30.0,
           padding = DpPadding(top = 10.dp),
         )
-      state.setCameraPosition(start)
+      state.moveCamera(start.toCameraUpdate())
       fixture.awaitUntil("the starting camera") {
         state.cameraPosition.zoom == start.zoom &&
           state.cameraPosition.padding == start.padding &&
@@ -396,7 +396,7 @@ class MapViewportTest {
       val state = fixture.state
       fixture.session.setCameraConstraints(CameraConstraints.Fixed)
       val initial = CameraPosition(center = Position(1.0, 2.0), zoom = 6.0, bearing = 45.0)
-      state.setCameraPosition(initial)
+      state.moveCamera(initial.toCameraUpdate())
 
       val movedCenter = Position(10.0, 20.0)
       state.moveCamera(CameraUpdate(center = movedCenter))
@@ -428,7 +428,7 @@ class MapViewportTest {
       fixture.bindState(state)
       fixture.loadStyle(BaseStyle.Empty)
       val start = CameraPosition(zoom = 3.0)
-      state.setCameraPosition(start)
+      state.moveCamera(start.toCameraUpdate())
       fixture.awaitUntil("the starting camera") { state.cameraPosition.zoom == start.zoom }
       fixture.awaitSettled()
       val moved = mutableListOf<CameraPosition>()
@@ -504,7 +504,7 @@ class MapViewportTest {
       fixture.bindState(state)
       fixture.loadStyle(BaseStyle.Empty)
       val camera = CameraPosition(center = Position(-74.006, 40.7128), zoom = 9.0, pitch = 45.0)
-      state.setCameraPosition(camera)
+      state.moveCamera(camera.toCameraUpdate())
       fixture.awaitUntil("the starting viewport") {
         fixture.session.getCameraPosition().zoom == camera.zoom &&
           fixture.session.getViewport() != null

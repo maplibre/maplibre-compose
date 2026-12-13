@@ -143,7 +143,7 @@ class DesktopDensityPresentationTest {
           )
           val changedCamera = camera.copy(zoom = 5.0)
           val beforeCamera = frames.get()
-          runOnIdle { state.setCameraPosition(changedCamera) }
+          runOnIdle { state.moveCamera(changedCamera.toCameraUpdate()) }
           waitUntil(timeoutMillis = 10_000) {
             abs(state.cameraPosition.zoom - changedCamera.zoom) < 1e-4 &&
               frames.get() > beforeCamera

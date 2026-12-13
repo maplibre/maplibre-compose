@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.DelicateMaplibreComposeApi
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.runFfiComposeUiTest
 import org.maplibre.compose.map.internal.setFfiTestMapContent
@@ -71,7 +72,9 @@ class DesktopGroundScalePresentationTest {
           }
           assertGroundScale(0.0)
           runOnIdle {
-            state.setCameraPosition(CameraPosition(center = Position(0.0, 60.0), zoom = 4.0))
+            state.moveCamera(
+              CameraUpdate(center = Position(0.0, 60.0), zoom = 4.0),
+            )
           }
           waitUntil(timeoutMillis = 10_000) { presentsLatitude(60.0) }
           assertGroundScale(60.0)

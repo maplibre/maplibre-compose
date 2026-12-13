@@ -7,7 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.createEngineMapRuntime
@@ -31,7 +31,7 @@ internal class NonWebMapFixture(val bridge: BridgeMapFixture) : MapFixture {
   override val state = bridge.state
 
   init {
-    state.setCameraPosition(CameraPosition(zoom = 0.0))
+    state.moveCamera(CameraUpdate(zoom = 0.0))
   }
 
   override val session: MapSession

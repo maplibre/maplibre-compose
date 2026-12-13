@@ -11,7 +11,7 @@ import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.internal.MainThreadGuard
 import org.maplibre.compose.style.BaseStyle
 
@@ -28,7 +28,7 @@ class MainThreadGuardTest {
       // Composition can reach this check in the current main-thread turn, ahead of queued work.
       assertFalse(state.lifecycle.isPresentedByOtherOwner(owner))
       state.reservePresentation(owner)
-      state.setCameraPosition(CameraPosition(zoom = 2.0))
+      state.moveCamera(CameraUpdate(zoom = 2.0))
       assertEquals(2.0, state.cameraPosition.zoom)
     } finally {
       state.close()
@@ -57,11 +57,11 @@ class MainThreadGuardTest {
   fun map_state_rejects_a_mutation_from_another_thread() = runTest {
     val runtime = mapRuntimeForTest(mainDispatcher = TestMainDispatcher())
     val state = runtime.createMapState(BaseStyle.Demo)
-    state.setCameraPosition(CameraPosition(zoom = 2.0))
+    state.moveCamera(CameraUpdate(zoom = 2.0))
 
     val failure =
       withContext(Dispatchers.Default) {
-        runCatching { state.setCameraPosition(CameraPosition(zoom = 3.0)) }.exceptionOrNull()
+        runCatching { state.moveCamera(CameraUpdate(zoom = 3.0)) }.exceptionOrNull()
       }
 
     val error = assertIs<IllegalStateException>(failure)

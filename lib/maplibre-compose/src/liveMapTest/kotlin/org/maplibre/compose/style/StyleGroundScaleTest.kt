@@ -5,7 +5,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.JsonObject
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.meters
 import org.maplibre.compose.layer.CircleLayer
@@ -56,19 +56,25 @@ class StyleGroundScaleTest {
             } == true
           }
         fixture.loadStyle(BlackStyle)
-        fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 60.0), zoom = 10.0))
+        fixture.state.moveCamera(
+          CameraUpdate(center = Position(0.0, 60.0), zoom = 10.0),
+        )
         awaitLatitude(60.0)
         declare()
         fixture.pumpUntilPixel("inside 24 dp at latitude 60", 276, 256, Red)
         fixture.pumpUntilPixel("outside 24 dp at latitude 60", 284, 256, Black)
 
-        fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 60.0), zoom = 11.0))
+        fixture.state.moveCamera(
+          CameraUpdate(center = Position(0.0, 60.0), zoom = 11.0),
+        )
         fixture.pumpUntilPixel("inside 48 dp after zooming in", 300, 256, Red)
         fixture.pumpUntilPixel("outside 48 dp after zooming in", 308, 256, Black)
 
         // At the equator one dp covers twice the meters, so the same circle halves once the
         // declaration reads the new camera.
-        fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 11.0))
+        fixture.state.moveCamera(
+          CameraUpdate(center = Position(0.0, 0.0), zoom = 11.0),
+        )
         awaitLatitude(0.0)
         declare()
         fixture.pumpUntilPixel("inside 24 dp at the equator", 276, 256, Red)

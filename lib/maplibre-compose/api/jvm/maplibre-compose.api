@@ -3300,7 +3300,6 @@ public final class org/maplibre/compose/map/MapState {
 	public static synthetic fun queryRenderedFeatures-uVxBXkw$default (Lorg/maplibre/compose/map/MapState;JLjava/util/Set;Lorg/maplibre/compose/expression/Expression;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun scaleBy-3C1MFA8 (DLandroidx/compose/ui/unit/DpOffset;)V
 	public static synthetic fun scaleBy-3C1MFA8$default (Lorg/maplibre/compose/map/MapState;DLandroidx/compose/ui/unit/DpOffset;ILjava/lang/Object;)V
-	public final fun setCameraPosition (Lorg/maplibre/compose/camera/CameraPosition;)V
 	public final fun setMissingImageResolver (Lorg/maplibre/compose/style/MissingImageResolver;)V
 	public final fun stopCameraMovement ()V
 	public fun toString ()Ljava/lang/String;

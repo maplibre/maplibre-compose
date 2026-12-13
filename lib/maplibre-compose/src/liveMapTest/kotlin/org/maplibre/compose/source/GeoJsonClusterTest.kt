@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.install
@@ -31,7 +31,9 @@ class GeoJsonClusterTest {
   fun cluster_queries_resolve_features_and_report_missing_clusters(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
-      fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = Zoom))
+      fixture.state.moveCamera(
+        CameraUpdate(center = Position(0.0, 0.0), zoom = Zoom),
+      )
       val binding = checkNotNull(fixture.style)
       val source =
         GeoJsonSource(
@@ -85,7 +87,9 @@ class GeoJsonClusterTest {
   fun cluster_queries_return_null_for_a_source_without_clustering(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
-      fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = Zoom))
+      fixture.state.moveCamera(
+        CameraUpdate(center = Position(0.0, 0.0), zoom = Zoom),
+      )
       val binding = checkNotNull(fixture.style)
       val source =
         GeoJsonSource(

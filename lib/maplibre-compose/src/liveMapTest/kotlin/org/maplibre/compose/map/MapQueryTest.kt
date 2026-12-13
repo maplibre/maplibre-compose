@@ -21,7 +21,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.Feature
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
@@ -191,7 +191,7 @@ class MapQueryTest {
     createMapFixture().use {
       it.loadStyle(BaseStyle.Json(TwoHalvesStyle))
       // Zoom 0 keeps ±90 inside the 512 px viewport.
-      it.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 0.0))
+      it.state.moveCamera(CameraUpdate(center = Position(0.0, 0.0), zoom = 0.0))
       it.awaitMapReady()
       it.pumpUntil("the style's features to become queryable") {
         it.state.queryRenderedFeatures(rect = DpRect(0.dp, 0.dp, 512.dp, 512.dp)).isNotEmpty()
@@ -286,7 +286,7 @@ class MapQueryTest {
     createMapFixture().use {
       it.loadStyle(BaseStyle.Json(TwoHalvesStyle))
       // At zoom 0, the 20° gap between the halves is about 28dp wide at the center.
-      it.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 0.0))
+      it.state.moveCamera(CameraUpdate(center = Position(0.0, 0.0), zoom = 0.0))
       it.awaitMapReady()
       it.pumpUntil("the style's features to become queryable") {
         it.state.queryRenderedFeatures(rect = DpRect(0.dp, 0.dp, 512.dp, 512.dp)).isNotEmpty()

@@ -64,22 +64,6 @@ internal class MapAttachmentAuthority(
   /** What callers waiting for an attachment or viewport observe. Updated after [current]. */
   private val presence = MutableStateFlow(Presence())
 
-  fun setCameraPosition(position: CameraPosition) {
-    lifecycle.requireMain()
-    val revision = gestureAuthority.beginImmediateProgrammatic() ?: return
-    val attachment = current
-    if (attachment == null) {
-      detachedCameraPositionState = position
-      return
-    }
-    if (attachment.viewport == null) {
-      detachedCameraPositionState = position
-      // A synchronous snapshot write observer can issue a newer command or detach the map.
-      if (!gestureAuthority.isCurrentImmediate(revision) || current !== attachment) return
-    }
-    attachment.session.setCameraPosition(position)
-  }
-
   fun moveCamera(update: CameraUpdate) {
     lifecycle.requireMain()
     // Before a viewport exists, no animation is running yet; cancel pending commands waiting on

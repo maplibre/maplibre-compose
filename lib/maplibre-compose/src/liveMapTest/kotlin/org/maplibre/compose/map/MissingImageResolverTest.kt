@@ -12,7 +12,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.style.ResolvedStyleImage
@@ -115,7 +115,9 @@ class MissingImageResolverTest {
       // Bypass Compose's ownership records, as Native does when evicting unused images.
       val style = checkNotNull(fixture.style)
       style.run { style.removeImage(MissingIconId) }
-      fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 4.0))
+      fixture.state.moveCamera(
+        CameraUpdate(center = Position(0.0, 0.0), zoom = 4.0),
+      )
       fixture.pumpUntil("the removed image to be requested and restored") {
         requests.size >= 2 && fixture.state.style.images.get(MissingIconId) != null
       }
@@ -179,7 +181,9 @@ class MissingImageResolverTest {
       }
       // MapLibre asks once per tile parse, so a new zoom is what puts the request in front of
       // the replacement resolver.
-      fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 4.0))
+      fixture.state.moveCamera(
+        CameraUpdate(center = Position(0.0, 0.0), zoom = 4.0),
+      )
       assertNotNull(fixture.style)
       fixture.pumpUntil(
         "the replacement resolver's image to reach the style",

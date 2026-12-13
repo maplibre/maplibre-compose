@@ -10,7 +10,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.asBoolean
 import org.maplibre.compose.expression.dsl.branch
 import org.maplibre.compose.expression.dsl.case
@@ -36,7 +36,9 @@ class FeatureStateTest {
   fun a_geojson_handle_updates_feature_state_and_the_rendered_style(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       fixture.loadStyle(BlackStyle)
-      fixture.state.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 1.0))
+      fixture.state.moveCamera(
+        CameraUpdate(center = Position(0.0, 0.0), zoom = 1.0),
+      )
       val binding = checkNotNull(fixture.style)
       val source =
         GeoJsonSource(

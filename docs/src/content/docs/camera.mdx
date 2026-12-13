@@ -72,10 +72,9 @@ engine keeps independent of the updated properties continue running:
 
 <Code code={region(camera, "move-camera")} lang="kotlin" title="App.kt" />
 
-To replace every camera property at once and stop running animations, call
-<Api of="MapState.setCameraPosition" /> with a full <Api of="CameraPosition" />.
-You can call either function before the map is on screen; the map then starts at
-the resulting position.
+To replace every camera property at once, pass `position.toCameraUpdate()`. You
+can call <Api of="MapState.moveCamera" /> before the map is on screen; the map
+then starts at the resulting position.
 
 ## Zoom around a point
 
