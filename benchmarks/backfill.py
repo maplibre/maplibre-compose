@@ -6,8 +6,9 @@ the render backend its device scope pins. Every action takes the same --platform
 
 prepare: check out a ref under build/benchmarks/backfill/<ref>-<platform>-<backend> and
   overlay the harness and a small host app, keeping the ref's library sources and dependency
-  versions. With --from-archive, apply an archived manifest's harness patch instead, to build
-  the archived harness on another machine.
+  versions. A port in benchmarks/ports/<ref>.patch is applied to the harness first. With
+  --from-archive, apply an archived manifest's harness patch instead, to build the archived
+  harness on another machine.
 build: build the host apps there. Harness code that does not compile against the release's
   API is ported by hand in that checkout first.
 archive: write a manifest for each prepared ref and, with --upload, merge them into the
@@ -73,6 +74,8 @@ MODULES = {
     "desktop": (":benchmarks:core", ":demo-app:common", ":demo-app:desktop"),
 }
 HARNESS = "demo-app/common/src/{}/kotlin/org/maplibre/compose/demoapp/benchmark"
+# Per-ref harness ports, <ref>.patch, applied before the harness is overlaid.
+PORTS = ROOT / "benchmarks/ports"
 # The demo source sets each platform compiles, which the host flattens into one.
 SOURCE_SETS = {
     "android": ("commonMain", "nonWebMain", "androidJvmMain", "androidMain"),
@@ -244,9 +247,49 @@ def prepare(target, classic):
     if target.platform in publish.CLASSIC and not classic:
         classic = classic_version(target.platform, commit)
         print(f"Classic {target.platform} SDK {classic}", flush=True)
-    clone(commit, checkout)
-    classic_app = [f"benchmarks/{target.platform}"] if classic else []
-    for name in ("benchmarks/core", *classic_app):
+    with tempfile.TemporaryDirectory() as directory:
+        source, port = ported_harness(target.ref, Path(directory))
+        clone(commit, checkout)
+        overlay(target, checkout, classic, commit, source, port)
+    print(
+        f"Prepared {checkout}. Build it, and port harness code that does not compile."
+    )
+
+
+def ported_harness(ref, directory):
+    """This checkout's harness with the ref's port applied, and the port's hash.
+
+    A port in benchmarks/ports/<ref>.patch is a diff of the harness sources (the demo's
+    benchmark folders and benchmarks/core) that reaches each operation through the ref's API.
+    """
+    for folder in [ROOT / "benchmarks/core", *ROOT.glob(HARNESS.format("*"))]:
+        shutil.copytree(
+            folder,
+            directory / folder.relative_to(ROOT),
+            ignore=shutil.ignore_patterns("build"),
+        )
+    port = PORTS / f"{ref}.patch"
+    if not port.exists():
+        return directory, None
+    result = subprocess.run(
+        ["git", "apply", "--verbose", str(port)],
+        cwd=directory,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        raise SystemExit(f"{port} does not apply to the harness:\n{result.stderr}")
+    print(f"Applied {port.name}", flush=True)
+    return directory, sha256(port.read_bytes())
+
+
+def overlay(target, checkout, classic, commit, source, port):
+    """Overlay the harness from [source] and the host app onto the checkout of [commit]."""
+    shutil.rmtree(checkout / "benchmarks/core", ignore_errors=True)
+    shutil.copytree(source / "benchmarks/core", checkout / "benchmarks/core")
+    if classic:
+        name = f"benchmarks/{target.platform}"
         shutil.rmtree(checkout / name, ignore_errors=True)
         shutil.copytree(
             ROOT / name, checkout / name, ignore=shutil.ignore_patterns("build")
@@ -282,17 +325,15 @@ def prepare(target, classic):
             "platform": target.platform,
             "backend": target.backend,
             "harnessCommit": git("rev-parse", "HEAD"),
+            **({"harnessPort": port} if port else {}),
             "libraryTree": git("rev-parse", f"{commit}:lib"),
         },
     }
     core(checkout, target.platform, build)
-    HOSTS[target.platform](checkout, target.backend)
+    HOSTS[target.platform](checkout, target.backend, source)
     if target.platform == "android":
         record_output(checkout)
     write(target.build_info, json.dumps(build, indent=2) + "\n")
-    print(
-        f"Prepared {checkout}. Build it, and port harness code that does not compile."
-    )
 
 
 def prepare_from_archive(target, url):
@@ -409,14 +450,14 @@ kotlin {{
     )
 
 
-def harness(folder, checkout, platform, backend):
+def harness(folder, checkout, platform, backend, source):
     """Write the harness into [folder] as one source set, with the render options to measure.
 
     Expect declarations and their actuals become plain declarations.
     """
     names = set()
     for source_set in SOURCE_SETS[platform]:
-        directory = ROOT / HARNESS.format(source_set)
+        directory = source / HARNESS.format(source_set)
         for path in sorted(directory.glob("*.kt")) if directory.exists() else []:
             assert path.name not in names, path
             names.add(path.name)
@@ -444,7 +485,7 @@ def harness(folder, checkout, platform, backend):
     )
 
 
-def android_host(checkout, backend):
+def android_host(checkout, backend, source=ROOT):
     """Replace the release's demo app with an app that only runs the Compose harness."""
     if not selects_backend_at_runtime(checkout):
         module = f"lib/maplibre-compose-runtime-{backend}-android"
@@ -521,10 +562,10 @@ internal object Res {
 }
 """,
     )
-    harness(kotlin / "benchmark", checkout, "android", backend)
+    harness(kotlin / "benchmark", checkout, "android", backend, source)
 
 
-def common_host(checkout, platform, backend):
+def common_host(checkout, platform, backend, source):
     """Replace the demo's shared module with one that holds only the harness.
 
     It keeps the module's path and framework name, so the release's app projects build it,
@@ -536,7 +577,7 @@ def common_host(checkout, platform, backend):
     benchmark = (
         common / "src" / source_set / "kotlin/org/maplibre/compose/demoapp/benchmark"
     )
-    harness(benchmark, checkout, platform, backend)
+    harness(benchmark, checkout, platform, backend, source)
     write(
         benchmark / "BenchmarkApp.kt",
         """package org.maplibre.compose.demoapp.benchmark
@@ -627,9 +668,9 @@ compose.resources {{
     return common
 
 
-def ios_host(checkout, backend):
+def ios_host(checkout, backend, source=ROOT):
     """Build the release's iOS app around a framework that only runs the Compose harness."""
-    common = common_host(checkout, "ios", backend)
+    common = common_host(checkout, "ios", backend, source)
     write(
         common
         / "src/iosMain/kotlin/org/maplibre/compose/demoapp/MainViewController.kt",
@@ -673,9 +714,9 @@ struct iOSApp: App {
     )
 
 
-def desktop_host(checkout, backend):
+def desktop_host(checkout, backend, source=ROOT):
     """Package the release's desktop app with a window that only runs the Compose harness."""
-    common_host(checkout, "desktop", backend)
+    common_host(checkout, "desktop", backend, source)
     source = checkout / "demo-app/desktop/src"
     main = read(source / "main/kotlin/org/maplibre/compose/demoapp/Main.kt")
     # The presentation host's API has changed across releases; reuse the release's.

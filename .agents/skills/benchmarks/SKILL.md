@@ -88,8 +88,12 @@ backend, such as `pixel-8-vulkan`.
    or `ios-v*` release of maplibre/maplibre-native published before the ref;
    `--classic <version>` overrides it.
 2. `build <ref>`. When the harness does not compile against the release, port
-   the harness in the checkout. Never change the release's `lib/`. iOS builds
-   for a physical iPhone, signed with the project's development team.
+   the harness in the checkout. Never change the release's `lib/`. A port that
+   should outlive the checkout goes in `benchmarks/ports/<ref>.patch`: a
+   `git diff` of the harness sources in this repository (the demo's `benchmark`
+   folders and `benchmarks/core`), which `prepare` applies for every platform
+   before it overlays the harness. iOS builds for a physical iPhone, signed with
+   the project's development team.
 3. `archive <refs...> --skip <case>[@<ref>]` writes manifests, and `--upload`
    merges them into the bucket's archive, replacing the same targets. Before
    uploading, run `run --local --smoke --release <ref>` to catch runtime

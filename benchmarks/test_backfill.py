@@ -1,3 +1,4 @@
+import difflib
 import json
 import re
 import tempfile
@@ -6,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from backfill import (
+    HARNESS,
     ROOT,
     Android,
     Target,
@@ -14,6 +16,7 @@ from backfill import (
     desktop_host,
     ios_host,
     measure_one,
+    ported_harness,
     record_output,
     settings,
     skipped,
@@ -240,3 +243,42 @@ class SettingsTest(unittest.TestCase):
                     ":demo-app:desktop",
                 ],
             )
+
+
+class PortTest(unittest.TestCase):
+    def port(self, directory, old, new):
+        name = HARNESS.format("commonMain") + "/BenchmarkModels.kt"
+        lines = (ROOT / name).read_text().splitlines(keepends=True)
+        edited = [line.replace(old, new) for line in lines]
+        ports = Path(directory) / "ports"
+        ports.mkdir()
+        (ports / "v0.16.0.patch").write_text(
+            "".join(difflib.unified_diff(lines, edited, f"a/{name}", f"b/{name}"))
+        )
+        return ports, name
+
+    def test_a_port_edits_the_harness_copy_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ports, name = self.port(directory, "package", "package /* ported */")
+            source = Path(directory) / "source"
+            with patch("backfill.PORTS", ports):
+                _, port = ported_harness("v0.16.0", source)
+            self.assertIn("/* ported */", (source / name).read_text())
+            self.assertNotIn("/* ported */", (ROOT / name).read_text())
+            self.assertTrue((source / "benchmarks/core/build.gradle.kts").exists())
+            self.assertIsNotNone(port)
+            # Other refs have no port.
+            with patch("backfill.PORTS", ports):
+                _, port = ported_harness("v0.17.0", Path(directory) / "other")
+            self.assertIsNone(port)
+
+    def test_a_port_that_does_not_apply_stops_prepare(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ports, _ = self.port(directory, "package", "package /* ported */")
+            text = (ports / "v0.16.0.patch").read_text()
+            (ports / "v0.16.0.patch").write_text(text.replace("-package", "-pkg"))
+            with (
+                patch("backfill.PORTS", ports),
+                self.assertRaisesRegex(SystemExit, "does not apply"),
+            ):
+                ported_harness("v0.16.0", Path(directory) / "source")
