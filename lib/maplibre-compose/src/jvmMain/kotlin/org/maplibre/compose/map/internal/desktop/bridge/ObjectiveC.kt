@@ -1,158 +1,228 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
-import org.lwjgl.system.JNI
-import org.lwjgl.system.MemoryStack
-import org.lwjgl.system.MemoryUtil
-import org.lwjgl.system.MemoryUtil.NULL
-import org.lwjgl.system.macosx.DynamicLinkLoader.RTLD_LOCAL
-import org.lwjgl.system.macosx.DynamicLinkLoader.RTLD_NOW
-import org.lwjgl.system.macosx.DynamicLinkLoader.dlerror
-import org.lwjgl.system.macosx.DynamicLinkLoader.dlopen
-import org.lwjgl.system.macosx.ObjCRuntime
-import org.maplibre.compose.map.internal.MapHostException
+import java.lang.foreign.Arena
+import java.lang.foreign.FunctionDescriptor
+import java.lang.foreign.Linker
+import java.lang.foreign.MemorySegment
+import java.lang.foreign.SymbolLookup
+import java.lang.foreign.ValueLayout
+import java.util.concurrent.ConcurrentHashMap
+import org.maplibre.nativeffi.NativePointer
 
 /**
- * The little bit of Objective-C messaging the macOS host needs, without a native library of our
- * own.
- *
- * Messages are dispatched by calling the selector's implementation directly rather than through
- * `objc_msgSend`, which has no single C prototype: the correct entry point depends on the return
- * type, and on arm64 it is not callable through a generic `invokeP…` binding.
- *
- * Ported from the `maplibre-native-ffi` Compose example.
+ * Minimal Objective-C runtime bridge for macOS desktop hosts and haptics, built on the JDK
+ * foreign-function API.
  */
 internal object ObjectiveC {
-  private val selectors = mutableMapOf<String, Long>()
-  private val classes = mutableMapOf<String, Long>()
-  private val frameworks = mutableMapOf<String, Long>()
+  private const val SharedEventWaitTimeoutMs = 10_000L
 
-  fun allocInit(className: String): Long = sendPointer(sendPointer(cls(className), "alloc"), "init")
+  private val linker = Linker.nativeLinker()
+  private val libobjc = SymbolLookup.libraryLookup("/usr/lib/libobjc.A.dylib", Arena.global())
+  private val objcMsgSend = libobjc.find("objc_msgSend").orElseThrow()
+
+  private val retainHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_retain").orElseThrow(),
+      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS),
+    )
+  private val releaseHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_release").orElseThrow(),
+      FunctionDescriptor.ofVoid(ValueLayout.ADDRESS),
+    )
+  private val autoreleasePoolPushHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_autoreleasePoolPush").orElseThrow(),
+      FunctionDescriptor.of(ValueLayout.ADDRESS),
+    )
+  private val autoreleasePoolPopHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_autoreleasePoolPop").orElseThrow(),
+      FunctionDescriptor.ofVoid(ValueLayout.ADDRESS),
+    )
+  private val getClassHandle =
+    linker.downcallHandle(
+      libobjc.find("objc_getClass").orElseThrow(),
+      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS),
+    )
+  private val selRegisterNameHandle =
+    linker.downcallHandle(
+      libobjc.find("sel_registerName").orElseThrow(),
+      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS),
+    )
+  private val msgSendPointerHandle =
+    linker.downcallHandle(
+      objcMsgSend,
+      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
+    )
+  private val msgSendPointerArgHandle =
+    linker.downcallHandle(
+      objcMsgSend,
+      FunctionDescriptor.of(
+        ValueLayout.ADDRESS,
+        ValueLayout.ADDRESS,
+        ValueLayout.ADDRESS,
+        ValueLayout.ADDRESS,
+      ),
+    )
+  private val msgSendVoidLongLongHandle =
+    linker.downcallHandle(
+      objcMsgSend,
+      FunctionDescriptor.ofVoid(
+        ValueLayout.ADDRESS,
+        ValueLayout.ADDRESS,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+      ),
+    )
+  private val msgSendByteLongLongHandle =
+    linker.downcallHandle(
+      objcMsgSend,
+      FunctionDescriptor.of(
+        ValueLayout.JAVA_BYTE,
+        ValueLayout.ADDRESS,
+        ValueLayout.ADDRESS,
+        ValueLayout.JAVA_LONG,
+        ValueLayout.JAVA_LONG,
+      ),
+    )
+
+  private val selectors = ConcurrentHashMap<String, MemorySegment>()
+  private val classes = ConcurrentHashMap<String, MemorySegment>()
+  private val frameworks = ConcurrentHashMap<String, SymbolLookup>()
+
+  fun retain(pointer: NativePointer): NativePointer {
+    if (pointer.isNull) return NativePointer.NULL_POINTER
+    val retained =
+      retainHandle.invokeExact(MemorySegment.ofAddress(pointer.address)) as MemorySegment
+    return NativePointer.ofAddress(retained.address())
+  }
+
+  fun release(pointer: NativePointer) {
+    if (!pointer.isNull) release(pointer.address)
+  }
 
   fun release(objectAddress: Long) {
-    if (objectAddress != NULL) {
-      sendVoid(objectAddress, "release")
+    if (objectAddress != 0L) {
+      releaseHandle.invokeExact(MemorySegment.ofAddress(objectAddress))
     }
   }
 
-  /**
-   * Opens an autorelease pool that drains when the returned handle is closed. Metal returns
-   * autoreleased objects from most factory methods, and a thread with no pool on its stack leaks
-   * them.
-   */
-  fun autoreleasePool(): AutoreleasePool = AutoreleasePool(allocInit("NSAutoreleasePool"))
-
   /** Runs [action] inside an autorelease pool on the calling thread. */
-  fun <T> runInAutoreleasePool(action: () -> T): T = autoreleasePool().use { action() }
+  inline fun <T> runInAutoreleasePool(action: () -> T): T {
+    val pool = pushAutoreleasePool()
+    return try {
+      action()
+    } finally {
+      popAutoreleasePool(pool)
+    }
+  }
+
+  @PublishedApi
+  internal fun pushAutoreleasePool(): MemorySegment =
+    autoreleasePoolPushHandle.invokeExact() as MemorySegment
+
+  @PublishedApi
+  internal fun popAutoreleasePool(pool: MemorySegment) {
+    autoreleasePoolPopHandle.invokeExact(pool)
+  }
 
   fun sendPointer(receiver: Long, selectorName: String): Long {
-    val selector = selector(selectorName)
-    return JNI.invokePPP(receiver, selector, implementation(receiver, selector))
+    check(receiver != 0L) { "Objective-C receiver is null" }
+    val result =
+      msgSendPointerHandle.invokeExact(MemorySegment.ofAddress(receiver), selector(selectorName))
+        as MemorySegment
+    return result.address()
   }
 
   fun sendPointer(receiver: Long, selectorName: String, argument: Long): Long {
-    val selector = selector(selectorName)
-    return JNI.invokePPPP(receiver, selector, argument, implementation(receiver, selector))
+    check(receiver != 0L) { "Objective-C receiver is null" }
+    val result =
+      msgSendPointerArgHandle.invokeExact(
+        MemorySegment.ofAddress(receiver),
+        selector(selectorName),
+        MemorySegment.ofAddress(argument),
+      ) as MemorySegment
+    return result.address()
   }
 
-  fun sendClassPointer(className: String, selectorName: String): Long =
-    sendPointer(cls(className), selectorName)
-
-  fun sendVoid(receiver: Long, selectorName: String) {
-    val selector = selector(selectorName)
-    JNI.invokePPV(receiver, selector, implementation(receiver, selector))
-  }
-
-  fun sendVoid(receiver: Long, selectorName: String, argument: Long) {
-    val selector = selector(selectorName)
-    JNI.invokePPPV(receiver, selector, argument, implementation(receiver, selector))
-  }
-
-  fun sendVoid(receiver: Long, selectorName: String, first: Long, second: Long) {
-    val selector = selector(selectorName)
-    JNI.invokePPPPV(receiver, selector, first, second, implementation(receiver, selector))
+  fun sendClassPointer(className: String, selectorName: String): Long {
+    val result =
+      msgSendPointerHandle.invokeExact(cls(className), selector(selectorName)) as MemorySegment
+    return result.address()
   }
 
   fun nsString(value: String): Long =
-    MemoryStack.stackPush().use { stack ->
-      sendPointer(
-        cls("NSString"),
-        "stringWithUTF8String:",
-        MemoryUtil.memAddress(stack.UTF8(value)),
-      )
+    Arena.ofConfined().use { arena ->
+      val result =
+        msgSendPointerArgHandle.invokeExact(
+          cls("NSString"),
+          selector("stringWithUTF8String:"),
+          arena.allocateFrom(value),
+        ) as MemorySegment
+      result.address()
     }
 
   fun utf8String(nsString: Long): String? {
-    if (nsString == NULL) return null
+    if (nsString == 0L) return null
     val utf8 = sendPointer(nsString, "UTF8String")
-    return if (utf8 == NULL) null else MemoryUtil.memUTF8(utf8)
+    return if (utf8 == 0L) null
+    else MemorySegment.ofAddress(utf8).reinterpret(Long.MAX_VALUE).getString(0)
   }
 
-  @Synchronized
-  private fun cls(name: String): Long =
-    classes.getOrPut(name) {
-      loadFrameworkForClass(name)
-      val value = ObjCRuntime.objc_getClass(name)
-      check(value != NULL) { "Objective-C class not found: $name" }
-      value
-    }
+  fun sendVoid(receiver: Long, selectorName: String, first: Long, second: Long) {
+    check(receiver != 0L) { "Objective-C receiver is null" }
+    msgSendVoidLongLongHandle.invokeExact(
+      MemorySegment.ofAddress(receiver),
+      selector(selectorName),
+      first,
+      second,
+    )
+  }
 
-  /**
-   * Ensures the framework defining [className] is loaded before it is looked up: `objc_getClass`
-   * only sees registered classes, and a JVM that has not touched Metal has not loaded
-   * `Metal.framework`.
-   */
-  private fun loadFrameworkForClass(className: String) {
-    when {
-      className.startsWith("MTL") -> loadFramework("Metal")
-      className == "NSHapticFeedbackManager" -> loadFramework("AppKit")
-      else -> loadFramework("Foundation")
+  fun waitForSharedEvent(eventAddress: Long, value: Long) {
+    require(eventAddress != 0L) { "Metal shared event pointer must not be null" }
+    val signaled =
+      msgSendByteLongLongHandle.invokeExact(
+        MemorySegment.ofAddress(eventAddress),
+        selector("waitUntilSignaledValue:timeoutMS:"),
+        value,
+        SharedEventWaitTimeoutMs,
+      ) as Byte
+    check(signaled != 0.toByte()) {
+      "Timed out waiting for Metal shared event value $value after ${SharedEventWaitTimeoutMs}ms"
     }
   }
 
-  @Synchronized
-  private fun selector(name: String): Long =
-    selectors.getOrPut(name) { ObjCRuntime.sel_registerName(name) }
-
-  /**
-   * The function pointer implementing [selector] for [receiver]. `object_getClass` on a class
-   * object returns its metaclass, so class methods such as `alloc` resolve here too.
-   *
-   * `class_respondsToSelector` must be checked first: for an unimplemented selector
-   * `class_getMethodImplementation` returns the `_objc_msgForward` trampoline rather than null, and
-   * calling that aborts the process through a JNI frame with no exception handler.
-   */
-  private fun implementation(receiver: Long, selector: Long): Long {
-    check(receiver != NULL) { "Objective-C receiver is null" }
-    val objectClass = ObjCRuntime.object_getClass(receiver)
-    if (!ObjCRuntime.class_respondsToSelector(objectClass, selector)) {
-      throw MapHostException(
-        "Objective-C class ${ObjCRuntime.class_getName(objectClass)} does not respond to " +
-          "'${ObjCRuntime.sel_getName(selector)}'",
-      )
-    }
-    val implementation = ObjCRuntime.class_getMethodImplementation(objectClass, selector)
-    check(implementation != NULL) {
-      "Objective-C selector implementation not found: ${ObjCRuntime.sel_getName(selector)}"
-    }
-    return implementation
-  }
-
-  @Synchronized
-  private fun loadFramework(framework: String): Long =
-    frameworks.getOrPut(framework) {
-      val path = "/System/Library/Frameworks/$framework.framework/$framework"
-      val handle = dlopen(path, RTLD_NOW or RTLD_LOCAL)
-      check(handle != NULL) { "Failed to load framework $path: ${dlerror()}" }
-      handle
-    }
-
-  /** An `NSAutoreleasePool` scoped to a `use` block. */
-  internal class AutoreleasePool(private var pool: Long) : AutoCloseable {
-    override fun close() {
-      if (pool != NULL) {
-        sendVoid(pool, "drain")
-        pool = NULL
+  private fun selector(name: String): MemorySegment =
+    selectors.computeIfAbsent(name) {
+      Arena.ofConfined().use { arena ->
+        selRegisterNameHandle.invokeExact(arena.allocateFrom(name)) as MemorySegment
       }
+    }
+
+  private fun cls(name: String): MemorySegment =
+    classes.computeIfAbsent(name) {
+      loadFrameworkForClass(name)
+      Arena.ofConfined().use { arena ->
+        val value = getClassHandle.invokeExact(arena.allocateFrom(name)) as MemorySegment
+        check(value.address() != 0L) { "Objective-C class not found: $name" }
+        value
+      }
+    }
+
+  private fun loadFrameworkForClass(className: String) {
+    val framework =
+      when {
+        className.startsWith("MTL") -> "Metal"
+        className == "NSHapticFeedbackManager" -> "AppKit"
+        else -> "Foundation"
+      }
+    frameworks.computeIfAbsent(framework) {
+      SymbolLookup.libraryLookup(
+        "/System/Library/Frameworks/$framework.framework/$framework",
+        Arena.global(),
+      )
     }
   }
 }

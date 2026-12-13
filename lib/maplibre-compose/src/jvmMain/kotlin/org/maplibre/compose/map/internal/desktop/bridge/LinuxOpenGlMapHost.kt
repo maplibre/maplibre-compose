@@ -391,19 +391,10 @@ private fun currentOpenGlDeviceUuidBytes(): List<ByteArray> {
  * The device UUIDs Compose's OpenGL context can import memory from. Vulkan and OpenGL must be on
  * the same physical device for the export/import to work.
  */
-internal fun currentOpenGlDeviceUuids(): Set<String> {
-  val capabilities = ensureCapabilities()
-  if (!capabilities.GL_EXT_memory_object) return emptySet()
-  val count = glGetInteger(GL_NUM_DEVICE_UUIDS_EXT)
-  if (count <= 0) return emptySet()
-  MemoryStack.stackPush().use { stack ->
-    return (0..<count).mapTo(linkedSetOf()) { index ->
-      val uuid = stack.malloc(GL_UUID_SIZE_EXT)
-      glGetUnsignedBytei_vEXT(GL_DEVICE_UUID_EXT, index, uuid)
-      uuid.toUuidHex(GL_UUID_SIZE_EXT)
-    }
+internal fun currentOpenGlDeviceUuids(): Set<String> =
+  currentOpenGlDeviceUuidBytes().mapTo(linkedSetOf()) { bytes ->
+    bytes.joinToString(separator = "") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
   }
-}
 
 /**
  * A Vulkan device that can export memory as file descriptors, on one of [deviceUuids] when any are

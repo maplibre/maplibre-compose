@@ -3,12 +3,6 @@
 package org.maplibre.compose.map.internal.desktop.bridge
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import java.lang.foreign.Arena
-import java.lang.foreign.FunctionDescriptor
-import java.lang.foreign.Linker
-import java.lang.foreign.MemorySegment
-import java.lang.foreign.SymbolLookup
-import java.lang.foreign.ValueLayout
 import org.jetbrains.skia.SurfaceOrigin
 import org.maplibre.compose.map.DesktopMetalGpuContext
 import org.maplibre.compose.map.MetalPresentationHost
@@ -52,7 +46,7 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     when (sync.kind) {
       GpuSyncKind.CPU_COMPLETE -> Unit
       GpuSyncKind.METAL_SHARED_EVENT ->
-        MacosObjcInterop.waitForSharedEvent(sync.handle.toLong(), sync.value.toLong())
+        ObjectiveC.waitForSharedEvent(sync.handle.toLong(), sync.value.toLong())
       else -> super.awaitProducerSync(sync)
     }
   }
@@ -83,7 +77,7 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
     val frame = (texture as AcquiredFrameTexture.Metal).value
     return MetalTextureTarget(
       device = context.device,
-      texture = MacosObjcInterop.retain(frame.texture),
+      texture = ObjectiveC.retain(frame.texture),
       extent = extent,
       generation = 0L,
     )
@@ -98,83 +92,18 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
 
   override fun releaseSlot(texture: MetalTextureTarget) {
     presenter.forget(texture.texture.address)
-    MacosObjcInterop.release(texture.texture)
+    ObjectiveC.release(texture.texture)
   }
 
   override fun onContextReplaced(textures: List<MetalTextureTarget>) {
     presenter.closeAll()
-    textures.forEach { MacosObjcInterop.release(it.texture) }
+    textures.forEach { ObjectiveC.release(it.texture) }
   }
 
   override fun onCloseSlots(textures: List<MetalTextureTarget>) {
     presentationHost.runOnGpuThread {
       presenter.closeAll()
-      textures.forEach { MacosObjcInterop.release(it.texture) }
-    }
-  }
-}
-
-private object MacosObjcInterop {
-  private const val SharedEventWaitTimeoutMs = 10_000L
-
-  private val linker = Linker.nativeLinker()
-  private val libobjc = SymbolLookup.libraryLookup("/usr/lib/libobjc.A.dylib", Arena.global())
-  private val retainHandle =
-    linker.downcallHandle(
-      libobjc.find("objc_retain").orElseThrow(),
-      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS),
-    )
-  private val releaseHandle =
-    linker.downcallHandle(
-      libobjc.find("objc_release").orElseThrow(),
-      FunctionDescriptor.ofVoid(ValueLayout.ADDRESS),
-    )
-  private val selRegisterNameHandle =
-    linker.downcallHandle(
-      libobjc.find("sel_registerName").orElseThrow(),
-      FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS),
-    )
-  private val waitUntilSignaledValueSelector: MemorySegment =
-    Arena.ofConfined().use { arena ->
-      selRegisterNameHandle.invokeExact(
-        arena.allocateFrom("waitUntilSignaledValue:timeoutMS:"),
-      ) as MemorySegment
-    }
-  private val waitUntilSignaledHandle =
-    linker.downcallHandle(
-      libobjc.find("objc_msgSend").orElseThrow(),
-      FunctionDescriptor.of(
-        ValueLayout.JAVA_BYTE,
-        ValueLayout.ADDRESS,
-        ValueLayout.ADDRESS,
-        ValueLayout.JAVA_LONG,
-        ValueLayout.JAVA_LONG,
-      ),
-    )
-
-  fun retain(pointer: NativePointer): NativePointer {
-    if (pointer.isNull) return NativePointer.NULL_POINTER
-    val retained =
-      retainHandle.invokeExact(MemorySegment.ofAddress(pointer.address)) as MemorySegment
-    return NativePointer.ofAddress(retained.address())
-  }
-
-  fun release(pointer: NativePointer) {
-    if (pointer.isNull) return
-    releaseHandle.invokeExact(MemorySegment.ofAddress(pointer.address))
-  }
-
-  fun waitForSharedEvent(eventAddress: Long, value: Long) {
-    require(eventAddress != 0L) { "Metal shared event pointer must not be null" }
-    val signaled =
-      waitUntilSignaledHandle.invokeExact(
-        MemorySegment.ofAddress(eventAddress),
-        waitUntilSignaledValueSelector,
-        value,
-        SharedEventWaitTimeoutMs,
-      ) as Byte
-    check(signaled != 0.toByte()) {
-      "Timed out waiting for Metal shared event value $value after ${SharedEventWaitTimeoutMs}ms"
+      textures.forEach { ObjectiveC.release(it.texture) }
     }
   }
 }
