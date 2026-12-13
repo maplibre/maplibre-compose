@@ -4,88 +4,86 @@ import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.source.Source
 
 /**
- * The sources and layers of one loaded style, as main has submitted them.
+ * The sources and layers of one loaded style, as main has committed them.
  *
- * It starts from the base style and follows each structural write when it is submitted. The engine
- * runs writes in submission order, so this matches the engine unless the engine rejects a write;
- * whoever submitted that write then restores what the engine kept. Sources and layers that a caller
- * adds through [MapState.withMapHandle][org.maplibre.compose.map.withMapHandle] are not reflected.
- * Main only.
+ * This is the single source of truth for both published handles and handle liveness: each installed
+ * source and layer carries an opaque installation [token][SourceEntry.token] preserved across
+ * metadata updates, moves, and refused removals. Main only.
  */
 internal class StyleContents(baseSources: Map<String, Source>, baseLayers: List<LayerSummary>) {
-  /** What a source handle publishes: the source's style-spec type and its attribution. */
-  internal data class SourceEntry(val kind: String?, val attributionHtml: String)
+  /** What a source handle publishes, plus its installation [token]. */
+  internal data class SourceEntry(
+    val kind: String?,
+    val attributionHtml: String,
+    val token: Any = Any(),
+  )
+
+  /** One layer in stack order, plus its installation [token]. */
+  internal data class LayerEntry(val summary: LayerSummary, val token: Any = Any())
 
   private val sourceEntries = linkedMapOf<String, SourceEntry>()
-  private val layerEntries = mutableListOf<LayerSummary>()
-
-  /** Counts layer-order changes, so an engine read can tell whether a write followed it. */
-  var layerOrderVersion: Long = 0
-    private set
+  private val layerEntries = mutableListOf<LayerEntry>()
 
   init {
     baseSources.forEach { (id, source) -> sourceEntries[id] = source.definition.toEntry() }
-    layerEntries += baseLayers
+    baseLayers.forEach { summary -> layerEntries += LayerEntry(summary) }
   }
 
-  /** Sources in submission order. */
   val sources: Map<String, SourceEntry>
     get() = sourceEntries
 
   /** Layers from bottom to top. */
-  val layers: List<LayerSummary>
+  val layers: List<LayerEntry>
     get() = layerEntries
 
-  fun layerIds(): List<String> = layerEntries.map { it.id }
+  fun sourceToken(id: String): Any? = sourceEntries[id]?.token
 
-  fun hasLayer(id: String): Boolean = layerEntries.any { it.id == id }
+  fun layerToken(id: String): Any? = layerEntries.firstOrNull { it.summary.id == id }?.token
 
-  fun addSource(definition: SourceDefinition) {
-    sourceEntries[definition.id] = definition.toEntry()
+  fun hasLayer(id: String): Boolean = layerEntries.any { it.summary.id == id }
+
+  /** The layer ID directly above [id], or empty string when [id] is on top. */
+  fun layerAbove(id: String): String {
+    val index = layerEntries.indexOfFirst { it.summary.id == id }
+    check(index >= 0) { "Layer ID '$id' not found in style" }
+    return layerEntries.getOrNull(index + 1)?.summary?.id.orEmpty()
   }
 
-  fun restoreSource(id: String, entry: SourceEntry) {
-    sourceEntries[id] = entry
-  }
+  fun addSource(definition: SourceDefinition): SourceEntry =
+    definition.toEntry().also { sourceEntries[definition.id] = it }
 
   fun removeSource(id: String): SourceEntry? = sourceEntries.remove(id)
 
-  /** Takes the engine's metadata for [id], keeping the kind its definition gave it. */
-  fun updateSource(id: String, metadata: SourceEntry, definition: SourceDefinition?) {
-    if (id in sourceEntries) {
-      sourceEntries[id] =
-        SourceEntry(definition?.styleSpecType ?: metadata.kind, metadata.attributionHtml)
-    }
+  fun restoreSource(id: String, entry: SourceEntry) {
+    if (id !in sourceEntries) sourceEntries[id] = entry
+  }
+
+  /** Takes the engine's metadata for [id], keeping the installed entry's kind. */
+  fun updateSource(id: String, metadata: SourceEntry) {
+    val existing = sourceEntries[id] ?: return
+    sourceEntries[id] =
+      existing.copy(
+        kind = existing.kind ?: metadata.kind,
+        attributionHtml = metadata.attributionHtml,
+      )
   }
 
   /** Places [layer] directly below [beforeLayerId], or on top when that is empty. */
-  fun insertLayer(layer: LayerSummary, beforeLayerId: String) {
-    layerEntries.add(insertionIndex(beforeLayerId), layer)
-    layerOrderVersion++
-  }
+  fun insertLayer(layer: LayerSummary, beforeLayerId: String): LayerEntry =
+    LayerEntry(layer).also { layerEntries.add(insertionIndex(beforeLayerId), it) }
 
-  fun removeLayer(id: String) {
-    if (layerEntries.removeAll { it.id == id }) layerOrderVersion++
-  }
+  fun removeLayer(id: String): Boolean = layerEntries.removeAll { it.summary.id == id }
 
   fun moveLayer(id: String, beforeLayerId: String) {
-    val index = layerEntries.indexOfFirst { it.id == id }
+    val index = layerEntries.indexOfFirst { it.summary.id == id }
     check(index >= 0) { "Layer ID '$id' not found in style" }
     val layer = layerEntries.removeAt(index)
     layerEntries.add(insertionIndex(beforeLayerId), layer)
-    layerOrderVersion++
-  }
-
-  /** Replaces the layer order with the one the engine reported. */
-  fun replaceLayers(layers: List<LayerSummary>) {
-    layerEntries.clear()
-    layerEntries += layers
-    layerOrderVersion++
   }
 
   private fun insertionIndex(beforeLayerId: String): Int {
     if (beforeLayerId.isEmpty()) return layerEntries.size
-    val index = layerEntries.indexOfFirst { it.id == beforeLayerId }
+    val index = layerEntries.indexOfFirst { it.summary.id == beforeLayerId }
     check(index >= 0) { "Layer ID '$beforeLayerId' not found in style" }
     return index
   }

@@ -22,7 +22,7 @@ internal class LayerHandleImpl(
   private val style: StyleBinding,
   private val styleState: MapStyleState,
 ) : LayerHandle {
-  private val resourceIdentity = style.identity.layers.get(id)
+  private val resourceIdentity = style.contents.layerToken(id)
 
   override suspend fun getProperty(name: String): JsonElement? = read {
     style.layerProperty(id, name)
@@ -77,7 +77,8 @@ internal class LayerHandleImpl(
       return if (isLive() && styleState.isLayerWritable(id)) MutableLayerHandleImpl(this) else null
     }
 
-  private fun isResourceCurrent(): Boolean = style.identity.layers.isCurrent(id, resourceIdentity)
+  private fun isResourceCurrent(): Boolean =
+    resourceIdentity != null && style.contents.layerToken(id) === resourceIdentity
 
   /** False once the loaded style reloads or this layer is removed or replaced. */
   private fun isLive(): Boolean = styleState.isStyleLive(style) && isResourceCurrent()

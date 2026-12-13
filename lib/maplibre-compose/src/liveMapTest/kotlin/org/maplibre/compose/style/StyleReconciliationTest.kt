@@ -3,19 +3,28 @@ package org.maplibre.compose.style
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.map.FakeImageBitmap
+import org.maplibre.compose.source.CustomGeometrySource
+import org.maplibre.compose.source.CustomGeometrySourceHandle
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
+import org.maplibre.compose.source.GeometryTileProvider
+import org.maplibre.compose.source.ImageSource
+import org.maplibre.compose.source.ImageSourceHandle
+import org.maplibre.compose.source.PositionQuad
+import org.maplibre.compose.source.Source
 import org.maplibre.compose.style.internal.StyleImageDefinition
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.testing.MapFixture
@@ -23,7 +32,11 @@ import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.readLayerIds
+import org.maplibre.compose.testing.readSourceIds
 import org.maplibre.compose.testing.runMapTest
+import org.maplibre.spatialk.geojson.FeatureCollection
+import org.maplibre.spatialk.geojson.Geometry
+import org.maplibre.spatialk.geojson.Position
 
 /** How the map applies successive style revisions to the loaded style. */
 class StyleReconciliationTest {
@@ -111,6 +124,131 @@ class StyleReconciliationTest {
       }
     }
 
+  @Test
+  fun reordering_layers_without_definition_changes_updates_published_layer_order(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(EmptyStyle)
+        val first = TestLayer("first", "background")
+        val second = TestLayer("second", "background")
+
+        fixture.apply(revision(first, second))
+        assertEquals(listOf("first", "second"), fixture.state.style.layers.map { it.id })
+
+        fixture.apply(revision(second, first))
+        assertEquals(listOf("second", "first"), fixture.state.style.layers.map { it.id })
+        assertEquals(listOf("second", "first"), fixture.readLayerIds())
+      }
+    }
+
+  @Test
+  fun rejection_recovery_does_not_publish_raw_map_handle_sources(): MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(EmptyStyle)
+      val binding = assertNotNull(fixture.style)
+      binding.mapForTest
+        .addStyleSourceJson(
+          "raw",
+          """{"type":"geojson","data":{"type":"FeatureCollection","features":[]}}""",
+        )
+        .await()
+
+      captureWarnings {
+        fixture.apply(revision(TestLayer("invalid", "unknown", emptyGeoJson("missing"))))
+      }
+
+      assertNull(fixture.state.style.sources["raw"])
+      assertTrue("raw" in fixture.readSourceIds())
+    }
+  }
+
+  @Test
+  fun rejection_recovery_preserves_imperative_custom_source_handle_type(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(EmptyStyle)
+        val custom =
+          CustomGeometrySource(
+            id = "custom",
+            provider = GeometryTileProvider { FeatureCollection<Geometry, JsonObject?>() },
+          )
+        assertNotNull(fixture.state.style.sources.add(custom))
+        assertIs<CustomGeometrySourceHandle>(fixture.state.style.sources["custom"])
+
+        captureWarnings {
+          fixture.apply(revision(TestLayer("invalid", "unknown", emptyGeoJson("missing"))))
+        }
+
+        assertIs<CustomGeometrySourceHandle>(fixture.state.style.sources["custom"])
+      }
+    }
+
+  @Test
+  fun refused_composed_source_removal_hides_raw_layer_and_stops_after_one_pass(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(EmptyStyle)
+        val binding = assertNotNull(fixture.style)
+        val kept = emptyGeoJson("kept")
+        fixture.apply(revision(sources = listOf(kept)))
+        binding.mapForTest
+          .addStyleLayerJson("""{"id":"raw-layer","type":"circle","source":"kept"}""", "")
+          .await()
+
+        captureWarnings { warnings ->
+          fixture.apply(revision())
+          val removalWarnings = warnings.count { "Source 'kept' was not removed" in it }
+          assertEquals(1, removalWarnings, "warnings: $warnings")
+        }
+
+        assertNotNull(fixture.state.style.sources["kept"])
+        assertNull(fixture.state.style.layers["raw-layer"])
+        assertTrue("raw-layer" in fixture.readLayerIds())
+      }
+    }
+
+  @Test
+  fun blocked_source_replacement_stops_after_one_pass_and_recovers_once_unblocked(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(EmptyStyle)
+        val binding = assertNotNull(fixture.style)
+        val original = emptyGeoJson("shared")
+        fixture.apply(revision(sources = listOf(original)))
+        binding.mapForTest
+          .addStyleLayerJson("""{"id":"raw-layer","type":"circle","source":"shared"}""", "")
+          .await()
+
+        val replacement =
+          ImageSource(
+            id = "shared",
+            position =
+              PositionQuad(
+                topLeft = Position(0.0, 1.0),
+                topRight = Position(1.0, 1.0),
+                bottomRight = Position(1.0, 0.0),
+                bottomLeft = Position(0.0, 0.0),
+              ),
+            uri = "https://example.invalid/replacement.png",
+          )
+        val rasterLayer = TestLayer("raster-over-shared", "raster", replacement)
+        val replacementRevision = revision(rasterLayer, sources = listOf(replacement))
+
+        captureWarnings { warnings ->
+          fixture.apply(replacementRevision)
+          val removalWarnings = warnings.count { "Source 'shared' was not removed" in it }
+          assertEquals(1, removalWarnings, "warnings: $warnings")
+        }
+        assertNull(fixture.state.style.layers["raster-over-shared"])
+
+        binding.mapForTest.removeStyleLayer("raw-layer").await()
+        fixture.apply(replacementRevision)
+
+        assertIs<ImageSourceHandle>(fixture.state.style.sources["shared"])
+        assertNotNull(fixture.state.style.layers["raster-over-shared"])
+      }
+    }
+
   private suspend fun MapFixture.apply(revision: StyleSnapshot) {
     state.styleAuthority.applyStyleRevision(session, assertNotNull(style), revision)
   }
@@ -118,7 +256,7 @@ class StyleReconciliationTest {
   private fun emptyGeoJson(id: String) =
     GeoJsonSource(id, GeoJsonData.JsonString("""{"type":"FeatureCollection","features":[]}"""))
 
-  private fun revision(vararg layers: TestLayer, sources: List<GeoJsonSource> = emptyList()) =
+  private fun revision(vararg layers: TestLayer, sources: List<Source> = emptyList()) =
     StyleSnapshot(
       sources = sources.map { it.definition },
       layers = layers.map { StyleSnapshot.Layer(it.definition(), Anchor.Top) },

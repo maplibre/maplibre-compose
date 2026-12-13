@@ -16,14 +16,12 @@ import org.maplibre.compose.style.StyleOptions
 internal class StyleNode(
   val style: BaseStyleContext,
   imageScope: CoroutineScope,
-  replaceableSourceIds: Set<String> = emptySet(),
-  replaceableLayerIds: Set<String> = emptySet(),
   prepareImage: suspend (StyleImageRequest) -> ResolvedStyleImage = { it.prepare() },
   private val invalidated: () -> Unit = {},
 ) : MapNode {
   val children = mutableListOf<MapNode>()
-  private val baseLayerIds = style.baseLayers.mapTo(mutableSetOf()) { it.id } - replaceableLayerIds
-  private val baseSourceIds = style.baseSources.keys - replaceableSourceIds
+  private val baseLayerIds = style.baseLayers.mapTo(mutableSetOf()) { it.id }
+  private val baseSourceIds = style.baseSources.keys
   private val sourceIds = IncrementingId("source")
   private var previous: StyleSnapshot? = null
   private var committedLayers = emptyList<LayerNode>()

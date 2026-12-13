@@ -21,13 +21,11 @@ import org.maplibre.compose.map.internal.StyleResourceCommands
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.SourceHandle
 import org.maplibre.compose.source.sourceHandle
-import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.style.internal.StyleMutationException
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.style.internal.reportRejectedStyleWrite
 import org.maplibre.compose.style.internal.scaledBy
-import org.maplibre.compose.style.internal.summary
 import org.maplibre.compose.style.internal.withScaledTransitions
 
 /**
@@ -116,9 +114,6 @@ internal constructor(
     set(value) {
       declarations = StyleDeclarations(value)
     }
-
-  internal fun desiredSourceDefinition(id: String): SourceDefinition? =
-    declarations.sources[id] ?: owner.resourceCommands.sourceDefinition(id)
 
   internal fun isSourceWritable(id: String): Boolean = id !in declarations.sources
 
@@ -388,16 +383,16 @@ internal constructor(
   /** Builds the resources of [current] from what main submitted to it. */
   internal fun resources(current: StyleBinding): LoadedStyleResources {
     val sourceMetadata =
-      current.contents.sources.mapValues { (id, entry) ->
+      current.contents.sources.mapValues { (_, entry) ->
         LoadedSourceMetadata(
-          identity = current.identity.sources.get(id),
+          identity = entry.token,
           kind = entry.kind,
           attributionHtml = entry.attributionHtml,
         )
       }
     val layerMetadata =
-      current.contents.layers.associate { summary ->
-        summary.id to LoadedLayerMetadata(current.identity.layers.get(summary.id), summary)
+      current.contents.layers.associate { entry ->
+        entry.summary.id to LoadedLayerMetadata(entry.token, entry.summary)
       }
     return LoadedStyleResources(current, sourceMetadata, layerMetadata)
   }
@@ -411,7 +406,7 @@ internal constructor(
     val metadata = current.sourceMetadata(id) ?: return
     if (!isCurrentLoadedStyle(current) || !current.isLoaded) return
     if (current.contents.sources[id] !== entry) return
-    current.contents.updateSource(id, metadata, desiredSourceDefinition(id))
+    current.contents.updateSource(id, metadata)
     publish(current)
   }
 
@@ -423,7 +418,7 @@ internal constructor(
     entries.forEach { (id, entry) ->
       val source = metadata[id] ?: return@forEach
       if (current.contents.sources[id] === entry) {
-        current.contents.updateSource(id, source, desiredSourceDefinition(id))
+        current.contents.updateSource(id, source)
       }
     }
     publish(current)
@@ -441,9 +436,10 @@ internal constructor(
   /** Builds and publishes handles on the state owner, reusing unchanged resource identities. */
   internal fun updateResources(resources: LoadedStyleResources) {
     val current = resources.binding
-    current.identity.sources.retain(resources.sources.keys)
-    current.identity.layers.retain(resources.layers.keys)
     val previous = publishedResources?.takeIf { it.binding === current }
+    if (previous == resources && previous.layers.keys.toList() == resources.layers.keys.toList()) {
+      return
+    }
     val sources =
       resources.sources
         .mapNotNull { (id, metadata) ->
@@ -504,8 +500,8 @@ internal constructor(
 }
 
 private class StyleDeclarations(val revision: StyleSnapshot) {
-  val sources = revision.sources.associateBy { it.id }
-  val layers = revision.layers.associate { it.definition.id to it.definition.summary() }
+  val sources = revision.sources.mapTo(mutableSetOf()) { it.id }
+  val layers = revision.layers.mapTo(mutableSetOf()) { it.definition.id }
   val images = revision.images.mapTo(mutableSetOf()) { it.id }
 }
 

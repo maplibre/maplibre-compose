@@ -23,7 +23,7 @@ protected constructor(
   internal val style: StyleBinding,
   private val styleState: MapStyleState,
 ) : SourceHandle {
-  private val resourceIdentity = style.identity.sources.get(id)
+  private val resourceIdentity = style.contents.sourceToken(id)
   // Set once a removal through this handle was submitted; using the handle after that is misuse. A
   // source whose removal the engine refuses gets a new handle.
   @Volatile private var removed = false
@@ -38,13 +38,18 @@ protected constructor(
       else -> MutableSourceHandleImpl(this)
     }
 
-  internal fun remove() =
-    write("its removal") {
-      styleState.requireSourceWritable(id)
-      styleState.owner.resourceCommands.removeSource(id, style, resourceIdentity) { removed = true }
+  internal suspend fun remove() {
+    val identity = resourceIdentity
+    if (!begin() || identity == null) {
+      MapLog.w { "Source '$id' ignored its removal: the handle has expired" }
+      return
     }
+    styleState.requireSourceWritable(id)
+    styleState.owner.resourceCommands.removeSource(id, style, identity) { removed = true }
+  }
 
-  private fun isResourceCurrent(): Boolean = style.identity.sources.isCurrent(id, resourceIdentity)
+  private fun isResourceCurrent(): Boolean =
+    resourceIdentity != null && style.contents.sourceToken(id) === resourceIdentity
 
   private fun isLive(): Boolean = styleState.isStyleLive(style) && isResourceCurrent()
 
@@ -312,7 +317,7 @@ private class MutableGeoJsonSourceHandleImpl(val source: GeoJsonSourceHandleImpl
   MutableGeoJsonSourceHandle, GeoJsonSourceHandle by source {
   override fun setData(data: GeoJsonData) = source.setData(data)
 
-  override fun remove() = source.remove()
+  override suspend fun remove() = source.remove()
 }
 
 private class MutableImageSourceHandleImpl(val source: ImageSourceHandleImpl) :
@@ -323,12 +328,12 @@ private class MutableImageSourceHandleImpl(val source: ImageSourceHandleImpl) :
 
   override fun setUri(uri: String) = source.setUri(uri)
 
-  override fun remove() = source.remove()
+  override suspend fun remove() = source.remove()
 }
 
 private class MutableSourceHandleImpl(val source: SourceHandleImpl) :
   MutableSourceHandle, SourceHandle by source {
-  override fun remove() = source.remove()
+  override suspend fun remove() = source.remove()
 }
 
 internal val SourceHandle.implementation: SourceHandleImpl

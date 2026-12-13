@@ -43,11 +43,15 @@ public sealed interface SourceHandle {
  */
 public sealed interface MutableSourceHandle : SourceHandle {
   /**
-   * Enqueues removal of this source and expires this handle. An expired handle does nothing and
-   * logs a warning. An engine rejection, including a layer still referencing the source, is logged
-   * and leaves the source available under a new handle.
+   * Removes this source from the loaded style and expires this handle once the engine removes it.
+   * An expired handle does nothing and logs a warning.
+   *
+   * @throws StyleHandleException if the engine rejects the removal, such as when a layer still
+   *   references the source. The source and this handle remain valid.
+   * @throws IllegalStateException if the map is closed, composition declares this source, or this
+   *   handle has already removed it.
    */
-  public fun remove()
+  public suspend fun remove()
 }
 
 /**

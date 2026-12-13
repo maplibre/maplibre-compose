@@ -11,14 +11,15 @@ import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.style.TransitionOptions
+import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.Status
 
 /**
  * Reconciles complete desired revisions into one loaded base-style generation.
  *
- * Each structural write is recorded in the binding's [StyleContents] when it is submitted. A source
- * or layer the engine rejects is dropped with a warning and skipped until its definition changes;
- * [settle] reports the rejection so the caller applies the latest revision again, which installs
- * what the rejection had blocked.
+ * All diffs run synchronously on main inside one engine command group. Rejected structural writes
+ * clean up their Kotlin entries in main-thread completion callbacks without blocking sibling layers
+ * or re-querying the engine.
  */
 internal class StyleReconciler {
   private var fontScale: Float? = null
@@ -27,16 +28,11 @@ internal class StyleReconciler {
   private var binding: StyleBinding? = null
   private val sources = linkedMapOf<String, SourceInstallation>()
   private val layers = linkedMapOf<String, AppliedLayer>()
-  private var appliedLight: JsonObject? = null
-  private var lightDeclared = false
-  private var appliedSky: JsonObject? = null
-  private var skyDeclared = false
-  private var appliedProjection: JsonObject? = null
-  private var projectionDeclared = false
-  private var appliedTerrain: TerrainDefinition? = null
-  private var terrainDeclared = false
-  private var appliedTransition: TransitionOptions? = null
-  private var transitionDeclared = false
+  private val light = RootOverride<JsonObject?>()
+  private val sky = RootOverride<JsonObject?>()
+  private val projection = RootOverride<JsonObject?>()
+  private val terrain = RootOverride<TerrainDefinition?>()
+  private val transition = RootOverride<TransitionOptions>()
   private val appliedGlobalState = linkedMapOf<String, JsonElement>()
 
   /**
@@ -46,30 +42,25 @@ internal class StyleReconciler {
   private val images = linkedMapOf<String, AppliedImage?>()
 
   /**
-   * Sources whose removal the engine refused while a replacement with the same ID was pending. A
-   * rejected replacement leaves the engine with the refused source, which is tracked again.
+   * Sources whose removal failed during a same-ID replacement, restored when the replacement add
+   * fails right behind it in FIFO order.
    */
-  private val retainedSources =
+  private val refusedRemovals =
     mutableMapOf<String, Pair<SourceInstallation, StyleContents.SourceEntry>>()
 
   /** Source definitions the engine rejected, skipped until the revision changes them. */
   private val rejectedSources = mutableMapOf<String, SourceDefinition>()
 
   /**
-   * Layer additions the engine rejected. A revision skips each until something it depended on
-   * changes: its definition, the layer it is placed below, or whether its source exists.
+   * Layer additions the engine rejected, skipped until definition or source installation changes.
    */
   private val rejectedLayers = mutableMapOf<String, LayerRejection>()
 
   /**
-   * Structural writes whose outcome [settle] has not handled, each with its rejection handler. A
-   * write can complete before the call returns, so its handler waits until the revision has been
-   * applied.
+   * Structural commands still in flight on [binding], retained across revisions so a replacement
+   * composition that reuses pending resources still waits for them before reporting ready.
    */
-  private val pending = mutableListOf<Pair<StyleCommand, (StyleMutationException) -> Unit>>()
-
-  /** Whether the engine rejected a source, layer, or move since the last [settle]. */
-  private var rejected = false
+  private val pendingCommands = mutableListOf<StyleCommand>()
 
   /** Resolves application anchor predicates on the composition's caller, before any write. */
   fun prepare(style: StyleBinding, revision: StyleSnapshot): PreparedRevision {
@@ -79,21 +70,25 @@ internal class StyleReconciler {
       revision.layers.map { desired ->
         PlacedLayer(
           desired,
-          placements.getOrPut(desired.anchor) {
-            placement(desired.anchor, style.baseLayers)
-          },
+          placements.getOrPut(desired.anchor) { placement(desired.anchor, style.baseLayers) },
         )
       }
     return PreparedRevision(style.identity, revision, layers)
   }
 
-  fun apply(style: StyleBinding, revision: StyleSnapshot) = apply(style, prepare(style, revision))
-
-  /** Submits the revision's writes synchronously on main. */
-  fun apply(style: StyleBinding, prepared: PreparedRevision) {
+  /** Submits the revision's writes synchronously on main and returns all pending commands. */
+  fun apply(
+    style: StyleBinding,
+    prepared: PreparedRevision,
+    onContentsChanged: () -> Unit = {},
+  ): List<StyleCommand> {
     style.requireCurrent(prepared.identity)
     if (binding !== style) reset(style)
-    applyRevision(style, prepared)
+    val commands = mutableListOf<StyleCommand>()
+    applyRevision(style, prepared, commands, onContentsChanged)
+    pendingCommands.removeAll { it.isCompleted }
+    pendingCommands += commands
+    return pendingCommands.toList()
   }
 
   /**
@@ -103,48 +98,29 @@ internal class StyleReconciler {
   fun applyProjection(style: StyleBinding, projection: JsonObject?) {
     style.requireCurrent()
     if (binding !== style) reset(style)
-    syncProjection(style, projection)
+    this.projection.sync(projection, style.baseProjection, style::setProjection)
   }
 
-  /**
-   * Waits for the outcome of every structural write applied so far, and handles each rejection.
-   *
-   * @return true if the engine rejected a source, layer, or move. The layer order is then read back
-   *   from the engine, and the caller applies the latest revision again.
-   */
-  suspend fun settle(style: StyleBinding): Boolean {
-    while (pending.isNotEmpty()) {
-      val outcomes = pending.toList()
-      pending.clear()
-      outcomes.forEach { (command, onRejected) ->
-        try {
-          command.await()
-        } catch (error: StyleMutationException) {
-          onRejected(error)
-        } catch (error: CancellationException) {
-          // The command was cancelled, such as by its map closing, unless this caller was.
-          currentCoroutineContext().ensureActive()
-        }
+  /** Waits for the structural commands returned by [apply] so rejection callbacks have run. */
+  suspend fun awaitCommands(commands: List<StyleCommand>) {
+    for (command in commands) {
+      try {
+        command.await()
+      } catch (_: StyleMutationException) {
+        // Rejection cleanup already ran in the command's onRejected callback on main.
+      } catch (_: CancellationException) {
+        currentCoroutineContext().ensureActive()
       }
     }
-    if (!rejected) return false
-    rejected = false
-    if (binding !== style || !style.isLoaded) return false
-    // A rejected move or a write placed against a rejected layer leaves the engine's order unknown.
-    while (true) {
-      val version = style.contents.layerOrderVersion
-      val engineLayers = style.layerSummaries()
-      if (binding !== style || !style.isLoaded) return false
-      // A layer write submitted during the read makes it stale.
-      if (version != style.contents.layerOrderVersion) continue
-      style.contents.replaceLayers(engineLayers)
-      val engineIds = engineLayers.mapTo(hashSetOf()) { it.id }
-      layers.keys.retainAll(engineIds)
-      return true
-    }
+    pendingCommands.removeAll { it.isCompleted }
   }
 
-  private fun applyRevision(style: StyleBinding, prepared: PreparedRevision) {
+  private fun applyRevision(
+    style: StyleBinding,
+    prepared: PreparedRevision,
+    commands: MutableList<StyleCommand>,
+    onContentsChanged: () -> Unit,
+  ) {
     val revision = prepared.revision
     val contents = style.contents
     revision.fontScale?.let { next ->
@@ -175,146 +151,151 @@ internal class StyleReconciler {
           !desired.definition.hasSameConstructionProperties(applied.definition) ||
           desired.definition.sourceId in replacedSourceIds
       ) {
-        removeLayer(style, applied)
+        removeLayer(style, applied, commands)
       }
     }
 
     val desiredTerrainDef = revision.terrain?.definition
+    val currentTerrain = terrain.applied
     if (
-      terrainDeclared &&
-        appliedTerrain != null &&
+      terrain.declared &&
+        currentTerrain != null &&
         (revision.terrain == null ||
           desiredTerrainDef == null ||
-          desiredTerrainDef.sourceId != appliedTerrain?.sourceId ||
+          desiredTerrainDef.sourceId != currentTerrain.sourceId ||
           desiredTerrainDef.sourceId in replacedSourceIds)
     ) {
       if (revision.terrain == null) {
-        style.setTerrain(style.baseTerrain)
-        appliedTerrain = null
-        terrainDeclared = false
+        terrain.clear { style.setTerrain(style.baseTerrain) }
       } else {
         style.setTerrain(null)
-        appliedTerrain = null
+        terrain.applied = null
       }
     }
 
     sources.values.toList().forEach { applied ->
       val desired = desiredSources[applied.definition.id]
       when {
-        desired == null -> removeSource(style, applied)
+        desired == null -> removeSource(style, applied, commands, onContentsChanged)
         applied.definition.canUpdateTo(desired) -> applied.update(desired)
-        else -> {
-          removeSource(style, applied)
-          addSource(style, desired)
+        desired.id !in rejectedSources -> {
+          removeSource(style, applied, commands, onContentsChanged)
+          addSource(style, desired, commands, onContentsChanged)
         }
       }
     }
     revision.sources.forEach { definition ->
       if (definition.id !in sources && definition.id !in rejectedSources) {
-        addSource(style, definition)
+        addSource(style, definition, commands, onContentsChanged)
       }
     }
 
     syncRootObjects(style, revision)
-
     syncImages(style, revision.images)
+    syncLayers(style, placedLayers, revision.animatorDurationScale, commands, onContentsChanged)
+  }
 
-    placedLayers
-      .groupByTo(linkedMapOf()) { it.placement }
-      .forEach { (placement, group) ->
-        var previousId: String? = null
-        group.forEachIndexed { index, desired ->
-          val id = desired.definition.id
-          val nextDesiredId = group.getOrNull(index + 1)?.definition?.id
-          var applied = layers[id]
-          if (applied == null) {
-            // A layer over a rejected source waits for the source.
-            if (desired.definition.sourceId in rejectedSources) return@forEachIndexed
-            val before = beforeLayerId(contents.layerIds(), placement, previousId)
-            if (rejectedLayers[id] == layerRejection(style, desired.definition, before)) {
-              return@forEachIndexed
-            }
-            applied =
-              addLayer(style, desired, placement, before, revision.animatorDurationScale)
-                ?: return@forEachIndexed
-          } else {
-            applied.installation.update(desired.definition, revision.animatorDurationScale)
-            val ids = contents.layerIds()
-            if (shouldMoveLayer(ids, placement, previousId, id, nextDesiredId)) {
-              val before = beforeLayerId(ids, placement, previousId)
-              if (before != id) moveLayer(style, applied, before)
-            }
+  private fun syncLayers(
+    style: StyleBinding,
+    placedLayers: List<PlacedLayer>,
+    animatorDurationScale: Float,
+    commands: MutableList<StyleCommand>,
+    onContentsChanged: () -> Unit,
+  ) {
+    val contents = style.contents
+    val baseOrder = style.baseLayers.withIndex().associate { (index, layer) -> layer.id to index }
+    val groups =
+      placedLayers
+        .groupByTo(linkedMapOf()) { it.placement }
+        .entries
+        .sortedBy { (placement, _) ->
+          when (placement) {
+            Placement.Bottom -> -1
+            is Placement.Below -> baseOrder[placement.layerId] ?: Int.MAX_VALUE
+            Placement.Top -> Int.MAX_VALUE
           }
-          previousId = id
         }
+    groups.forEach { (placement, group) ->
+      val anchorBefore =
+        when (placement) {
+          Placement.Top -> ""
+          is Placement.Below -> placement.layerId
+          Placement.Bottom ->
+            contents.layers
+              .firstOrNull { entry ->
+                val applied = layers[entry.summary.id]
+                applied == null || (applied.confirmed && applied.placement != Placement.Bottom)
+              }
+              ?.summary
+              ?.id
+              .orEmpty()
+        }
+      // 1. Update and reorder confirmed layers back-to-front against confirmed anchors.
+      var nextAnchor = anchorBefore
+      for (index in group.lastIndex downTo 0) {
+        val desired = group[index]
+        val applied = layers[desired.definition.id]?.takeIf { it.confirmed } ?: continue
+        applied.installation.update(desired.definition, animatorDurationScale)
+        if (contents.layerAbove(applied.definition.id) != nextAnchor) {
+          moveLayer(style, applied, nextAnchor, commands)
+        }
+        nextAnchor = applied.definition.id
       }
+      // 2. Place unconfirmed and new layers forward, referencing only confirmed layers or anchor.
+      val confirmedIds = layers.filterValues { it.confirmed }.keys
+      for (index in group.indices) {
+        val desired = group[index]
+        val id = desired.definition.id
+        val existing = layers[id]
+        if (existing != null && existing.confirmed) continue
+        val before =
+          ((index + 1) until group.size).firstNotNullOfOrNull { next ->
+            group[next].definition.id.takeIf { it in confirmedIds }
+          } ?: anchorBefore
+        if (existing != null) {
+          existing.installation.update(desired.definition, animatorDurationScale)
+          if (contents.layerAbove(id) != before) moveLayer(style, existing, before, commands)
+          continue
+        }
+        if (desired.definition.sourceId in rejectedSources) continue
+        if (rejectedLayers[id] == layerRejection(style, desired.definition, before)) continue
+        addLayer(
+          style,
+          desired,
+          placement,
+          before,
+          animatorDurationScale,
+          commands,
+          onContentsChanged,
+        )
+      }
+    }
   }
 
   private fun syncRootObjects(style: StyleBinding, revision: StyleSnapshot) {
-    val desiredLight = revision.light?.withScaledTransitions(revision.animatorDurationScale)
-    if (desiredLight != null) {
-      if (!lightDeclared || appliedLight != desiredLight) {
-        style.setLight(desiredLight)
-        appliedLight = desiredLight
-        lightDeclared = true
-      }
-    } else if (lightDeclared) {
-      style.setLight(style.baseLight)
-      appliedLight = null
-      lightDeclared = false
-    }
-
-    val skyOverride = revision.sky
-    if (skyOverride != null) {
-      val desiredSky = skyOverride.value?.withScaledTransitions(revision.animatorDurationScale)
-      if (!skyDeclared || appliedSky != desiredSky) {
-        style.setSky(desiredSky)
-        appliedSky = desiredSky
-        skyDeclared = true
-      }
-    } else if (skyDeclared) {
-      style.setSky(style.baseSky)
-      appliedSky = null
-      skyDeclared = false
-    }
-
-    syncProjection(style, revision.projection)
-
+    val scale = revision.animatorDurationScale
+    light.sync(revision.light?.withScaledTransitions(scale), style.baseLight, style::setLight)
+    sky.syncOverride(
+      declared = revision.sky != null,
+      desired = revision.sky?.value?.withScaledTransitions(scale),
+      base = style.baseSky,
+      write = style::setSky,
+    )
+    projection.sync(revision.projection, style.baseProjection, style::setProjection)
     val terrainOverride = revision.terrain
-    if (terrainOverride != null) {
-      val desiredTerrain = terrainOverride.definition
-      if (desiredTerrain == null) {
-        if (!terrainDeclared || appliedTerrain != null) {
-          style.setTerrain(null)
-          appliedTerrain = null
-          terrainDeclared = true
-        }
-      } else if (
-        desiredTerrain.sourceId !in rejectedSources &&
-          (!terrainDeclared || appliedTerrain != desiredTerrain)
-      ) {
-        style.setTerrain(desiredTerrain.value)
-        appliedTerrain = desiredTerrain
-        terrainDeclared = true
+    if (terrainOverride == null) {
+      terrain.clear { style.setTerrain(style.baseTerrain) }
+    } else {
+      val desired = terrainOverride.definition
+      if (desired == null || desired.sourceId !in rejectedSources) {
+        terrain.set(desired) { style.setTerrain(it?.value) }
       }
-    } else if (terrainDeclared) {
-      style.setTerrain(style.baseTerrain)
-      appliedTerrain = null
-      terrainDeclared = false
     }
-
-    val desiredTransition = revision.transition?.scaledBy(revision.animatorDurationScale)
-    if (desiredTransition != null) {
-      if (!transitionDeclared || appliedTransition != desiredTransition) {
-        style.setTransition(desiredTransition)
-        appliedTransition = desiredTransition
-        transitionDeclared = true
-      }
-    } else if (transitionDeclared) {
-      style.setTransition(style.baseTransition)
-      appliedTransition = null
-      transitionDeclared = false
-    }
+    transition.sync(
+      revision.transition?.scaledBy(scale),
+      style.baseTransition,
+      style::setTransition,
+    )
 
     val desiredGlobalState = revision.globalState
     for (key in appliedGlobalState.keys.toList()) {
@@ -331,46 +312,30 @@ internal class StyleReconciler {
     }
   }
 
-  private fun syncProjection(style: StyleBinding, desiredProjection: JsonObject?) {
-    if (desiredProjection != null) {
-      if (!projectionDeclared || appliedProjection != desiredProjection) {
-        style.setProjection(desiredProjection)
-        appliedProjection = desiredProjection
-        projectionDeclared = true
-      }
-    } else if (projectionDeclared) {
-      style.setProjection(style.baseProjection)
-      appliedProjection = null
-      projectionDeclared = false
-    }
-  }
-
   private fun reset(style: StyleBinding) {
     binding = style
     fontScale = null
     sources.clear()
     layers.clear()
     images.clear()
-    appliedLight = null
-    lightDeclared = false
-    appliedSky = null
-    skyDeclared = false
-    appliedProjection = null
-    projectionDeclared = false
-    appliedTerrain = null
-    terrainDeclared = false
-    appliedTransition = null
-    transitionDeclared = false
+    light.reset()
+    sky.reset()
+    projection.reset()
+    terrain.reset()
+    transition.reset()
     appliedGlobalState.clear()
+    refusedRemovals.clear()
     rejectedSources.clear()
-    retainedSources.clear()
     rejectedLayers.clear()
-    pending.clear()
-    rejected = false
+    pendingCommands.clear()
   }
 
-  private fun addSource(style: StyleBinding, definition: SourceDefinition) {
-    // The engine would reject a second source with the ID, so the existing one is kept as it is.
+  private fun addSource(
+    style: StyleBinding,
+    definition: SourceDefinition,
+    commands: MutableList<StyleCommand>,
+    onContentsChanged: () -> Unit,
+  ) {
     if (definition.id in style.contents.sources) {
       rejectedSources[definition.id] = definition
       MapLog.w {
@@ -380,39 +345,51 @@ internal class StyleReconciler {
     }
     val installation = SourceInstallation(style, definition)
     sources[definition.id] = installation
-    style.contents.addSource(definition)
-    track(installation.added) { error ->
-      if (binding !== style || sources[definition.id] !== installation) return@track
+    val entry = style.contents.addSource(definition)
+    val command = installation.added
+    commands += command
+    command.onRejected { error ->
+      if (binding !== style || sources[definition.id] !== installation) return@onRejected
       sources.remove(definition.id)
-      style.contents.removeSource(definition.id)
-      style.identity.sources.remove(definition.id)
-      retainedSources.remove(definition.id)?.let { (retained, entry) ->
-        sources[definition.id] = retained
-        style.contents.restoreSource(definition.id, entry)
+      if (style.contents.sources[definition.id]?.token === entry.token) {
+        style.contents.removeSource(definition.id)
       }
-      rejectedSources[definition.id] = definition
-      rejected = true
-      MapLog.w(error) {
-        "Source '${definition.id}' was not added, and layers over it wait until its definition " +
-          "changes: ${error.message}"
+      val restored = refusedRemovals.remove(definition.id)
+      if (restored != null) {
+        sources[definition.id] = restored.first
+        style.contents.restoreSource(definition.id, restored.second)
+      } else {
+        rejectedSources[definition.id] = definition
+        MapLog.w(error) {
+          "Source '${definition.id}' was not added, and layers over it wait until its definition " +
+            "changes: ${error.message}"
+        }
       }
+      onContentsChanged()
     }
   }
 
-  private fun removeSource(style: StyleBinding, applied: SourceInstallation) {
+  private fun removeSource(
+    style: StyleBinding,
+    applied: SourceInstallation,
+    commands: MutableList<StyleCommand>,
+    onContentsChanged: () -> Unit,
+  ) {
     sources.remove(applied.id)
     val entry = style.contents.removeSource(applied.id)
-    track(applied.remove()) { error ->
+    val command = applied.remove()
+    commands += command
+    command.onRejected { error ->
+      if ((error.cause as? MaplibreException)?.status == Status.NOT_FOUND) return@onRejected
       MapLog.w(error) { "Source '${applied.id}' was not removed: ${error.message}" }
-      // The engine kept the source, such as for a layer added outside the style API. A pending
-      // replacement with the same ID will be rejected, and the source is tracked again then.
-      if (binding !== style || entry == null) return@track
-      if (applied.id in sources || applied.id in style.contents.sources) {
-        retainedSources[applied.id] = applied to entry
-        return@track
+      if (binding !== style || entry == null) return@onRejected
+      if (applied.id !in sources) {
+        sources[applied.id] = applied
+        style.contents.restoreSource(applied.id, entry)
+        onContentsChanged()
+      } else {
+        refusedRemovals[applied.id] = applied to entry
       }
-      sources[applied.id] = applied
-      style.contents.restoreSource(applied.id, entry)
     }
   }
 
@@ -422,15 +399,16 @@ internal class StyleReconciler {
     placement: Placement,
     before: String,
     animatorDurationScale: Float,
-  ): AppliedLayer? {
+    commands: MutableList<StyleCommand>,
+    onContentsChanged: () -> Unit,
+  ) {
     val definition = desired.definition
-    // The engine would reject a second layer with the ID, so the existing one is kept as it is.
     if (style.contents.hasLayer(definition.id)) {
       rejectedLayers[definition.id] = layerRejection(style, definition, before)
       MapLog.w {
         "Layer '${definition.id}' was not added: the style already has a layer with this ID"
       }
-      return null
+      return
     }
     val applied =
       AppliedLayer(
@@ -438,42 +416,53 @@ internal class StyleReconciler {
         installation = LayerInstallation(style, definition, before, animatorDurationScale),
       )
     layers[definition.id] = applied
-    style.contents.insertLayer(definition.summary(), before)
-    track(applied.installation.added) { error ->
-      if (binding !== style || layers[definition.id] !== applied) return@track
-      layers.remove(definition.id)
-      style.contents.removeLayer(definition.id)
-      style.identity.layers.remove(definition.id)
-      rejected = true
-      val rejection = layerRejection(style, definition, before)
-      rejectedLayers[definition.id] = rejection
-      // A layer placed against a rejected layer, or over a missing source, failed only because of
-      // that; it is placed again once the layer is gone or the source exists.
-      if ((before.isNotEmpty() && !style.contents.hasLayer(before)) || !rejection.sourceExists) {
-        return@track
-      }
-      MapLog.w(error) {
-        "${applied.installation.describe()} was not added, and stays out of the style until its " +
-          "definition changes: ${error.message}. Layer JSON: ${definition.value}"
+    val entry = style.contents.insertLayer(definition.summary(), before)
+    val command = applied.installation.added
+    commands += command
+    command.invokeOnCompletion { error ->
+      if (error == null && binding === style && layers[definition.id] === applied) {
+        applied.confirmed = true
       }
     }
-    return applied
+    command.onRejected { error ->
+      if (binding !== style || layers[definition.id] !== applied) return@onRejected
+      layers.remove(definition.id)
+      if (style.contents.layerToken(definition.id) === entry.token) {
+        style.contents.removeLayer(definition.id)
+      }
+      val rejection = layerRejection(style, definition, before)
+      rejectedLayers[definition.id] = rejection
+      if (
+        (before.isEmpty() || style.contents.hasLayer(before)) &&
+          (definition.sourceId == null || rejection.sourceToken != null)
+      ) {
+        MapLog.w(error) {
+          "${applied.installation.describe()} was not added, and stays out of the style until " +
+            "its definition changes: ${error.message}. Layer JSON: ${definition.value}"
+        }
+      }
+      onContentsChanged()
+    }
   }
 
-  private fun removeLayer(style: StyleBinding, applied: AppliedLayer) {
+  private fun removeLayer(
+    style: StyleBinding,
+    applied: AppliedLayer,
+    commands: MutableList<StyleCommand>,
+  ) {
     layers.remove(applied.definition.id)
     style.contents.removeLayer(applied.definition.id)
-    track(applied.installation.remove()) { if (binding === style) rejected = true }
+    commands += applied.installation.remove()
   }
 
-  private fun moveLayer(style: StyleBinding, applied: AppliedLayer, before: String) {
+  private fun moveLayer(
+    style: StyleBinding,
+    applied: AppliedLayer,
+    before: String,
+    commands: MutableList<StyleCommand>,
+  ) {
     style.contents.moveLayer(applied.definition.id, before)
-    track(applied.installation.move(before)) { if (binding === style) rejected = true }
-  }
-
-  /** Records [command] for [settle], which runs [onRejected] if the engine rejects it. */
-  private fun track(command: StyleCommand, onRejected: (StyleMutationException) -> Unit) {
-    pending += command to onRejected
+    commands += applied.installation.move(before)
   }
 
   /** Reapplies installed Compose style images after the map's display scale changes. */
@@ -495,7 +484,6 @@ internal class StyleReconciler {
     images.keys.toList().forEach { id ->
       if (id !in desiredById) {
         style.removeImage(id)
-        style.identity.images.remove(id)
         images.remove(id)
       }
     }
@@ -511,11 +499,7 @@ internal class StyleReconciler {
   private fun writeImage(style: StyleBinding, definition: StyleImageDefinition, scale: Float) {
     val id = definition.id
     val applied = AppliedImage(definition, scale)
-    // Replaced in place, so no frame renders without the image. A rejected write leaves the
-    // engine with either image, so the next revision writes it again, or removes it if the
-    // revision drops the ID.
     images[id] = applied
-    style.identity.images.remove(id)
     style.setImage(definition, scale).onRejected { error ->
       if (binding !== style || images[id] !== applied) return@onRejected
       images[id] = null
@@ -523,62 +507,64 @@ internal class StyleReconciler {
     }
   }
 
-  private fun shouldMoveLayer(
-    ids: List<String>,
-    placement: Placement,
-    previousId: String?,
-    id: String,
-    nextDesiredId: String?,
-  ): Boolean {
-    if (previousId != null) return ids.idAbove(previousId) != id
-    if (nextDesiredId != null) return ids.idAbove(id) != nextDesiredId
-    val before = beforeLayerId(ids, placement, null)
-    return before != id && ids.idAbove(id) != before
-  }
-
-  /**
-   * The ID a layer at [placement] is inserted below, or an empty string for the top of the stack.
-   * [Placement.Bottom] reads the tracked order at insertion time, so it sits under the engine's own
-   * layers as well as the base style's.
-   */
-  private fun beforeLayerId(ids: List<String>, placement: Placement, previousId: String?): String {
-    if (previousId != null) return ids.idAbove(previousId)
-    return when (placement) {
-      Placement.Top -> ""
-      Placement.Bottom -> ids.firstOrNull().orEmpty()
-      is Placement.Below -> placement.layerId
-    }
-  }
-
-  private fun List<String>.idAbove(id: String): String {
-    val index = indexOf(id)
-    check(index >= 0) { "Layer ID '$id' not found in style" }
-    return getOrNull(index + 1).orEmpty()
-  }
-
-  private fun layerRejection(
-    style: StyleBinding,
-    definition: LayerDefinition,
-    before: String,
-  ) =
+  private fun layerRejection(style: StyleBinding, definition: LayerDefinition, before: String) =
     LayerRejection(
       definition,
       before,
-      sourceExists = definition.sourceId?.let { it in style.contents.sources } ?: true,
+      sourceToken = definition.sourceId?.let(style.contents::sourceToken),
     )
+
+  /**
+   * Tracks one declarative root-property override (`light`, `sky`, `projection`, `terrain`,
+   * `transition`).
+   */
+  private class RootOverride<T> {
+    var applied: T? = null
+    var declared: Boolean = false
+
+    fun reset() {
+      applied = null
+      declared = false
+    }
+
+    inline fun set(desired: T, write: (T) -> Unit) {
+      if (!declared || applied != desired) {
+        write(desired)
+        applied = desired
+        declared = true
+      }
+    }
+
+    inline fun clear(restore: () -> Unit) {
+      if (declared) {
+        restore()
+        applied = null
+        declared = false
+      }
+    }
+
+    inline fun sync(desired: T?, base: T, write: (T) -> Unit) {
+      if (desired != null) set(desired, write) else clear { write(base) }
+    }
+
+    inline fun syncOverride(declared: Boolean, desired: T, base: T, write: (T) -> Unit) {
+      if (declared) set(desired, write) else clear { write(base) }
+    }
+  }
 
   private data class AppliedImage(val definition: StyleImageDefinition, val scale: Float)
 
   private data class LayerRejection(
     val definition: LayerDefinition,
     val before: String,
-    val sourceExists: Boolean,
+    val sourceToken: Any?,
   )
 
   private class AppliedLayer(
     val placement: Placement,
     val installation: LayerInstallation,
   ) {
+    var confirmed: Boolean = false
     val definition: LayerDefinition
       get() = installation.definition
   }

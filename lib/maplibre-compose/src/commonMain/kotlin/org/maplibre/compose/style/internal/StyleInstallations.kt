@@ -72,7 +72,6 @@ internal class SourceInstallation(
 
   fun remove(): StyleCommand {
     style.requireCurrent()
-    style.identity.sources.remove(id)
     return style.removeSource(id)
   }
 
@@ -133,7 +132,6 @@ internal class LayerInstallation(
 
   fun remove(): StyleCommand {
     style.requireCurrent()
-    style.identity.layers.remove(id)
     return style.removeLayer(id)
   }
 

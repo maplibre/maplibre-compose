@@ -32,8 +32,6 @@ internal fun <S : Any> rememberStyleComposition(
   maybeStyle: S?,
   baseStyle: (S) -> BaseStyleContext,
   styleOptions: () -> StyleOptions = { StyleOptions() },
-  replaceableSourceIds: Set<String> = emptySet(),
-  replaceableLayerIds: Set<String> = emptySet(),
   compositionLocals: CompositionLocalContext = currentCompositionLocalContext,
   applyRevision: suspend (S, StyleSnapshot) -> Unit = { _, _ -> },
   content: @Composable @MaplibreComposable () -> Unit,
@@ -56,8 +54,6 @@ internal fun <S : Any> rememberStyleComposition(
       StyleNode(
         context,
         scope,
-        replaceableSourceIds,
-        replaceableLayerIds,
         invalidated = { changes.trySend(Unit).getOrThrow() },
       )
     val composition = Composition(MapNodeApplier(rootNode), compositionContext)

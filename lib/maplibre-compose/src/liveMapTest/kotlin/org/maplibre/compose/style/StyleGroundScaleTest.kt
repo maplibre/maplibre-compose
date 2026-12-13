@@ -9,7 +9,6 @@ import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.meters
 import org.maplibre.compose.layer.CircleLayer
-import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.testing.MapTestResult
@@ -40,7 +39,7 @@ class StyleGroundScaleTest {
             ),
           )
         suspend fun declare() {
-          fixture.declare(ownership = SnapshotStyleOwnership(setOf("points"), setOf("circle"))) {
+          fixture.declare {
             // 24 dp at zoom 10 and latitude 60, where one dp covers about 38.2 meters.
             CircleLayer("circle", source) {
               radius = const(917f).meters

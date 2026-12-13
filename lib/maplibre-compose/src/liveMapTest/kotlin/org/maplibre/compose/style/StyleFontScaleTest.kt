@@ -15,7 +15,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.times
 import org.maplibre.compose.layer.CircleLayer
-import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.style.internal.FontScaleGlobalState
@@ -49,10 +48,7 @@ class StyleFontScaleTest {
             ),
           )
         suspend fun declare(scale: Float) {
-          fixture.declare(
-            density = Density(1f, scale),
-            ownership = SnapshotStyleOwnership(setOf("point"), setOf("circle")),
-          ) {
+          fixture.declare(density = Density(1f, scale)) {
             // Exercise the synchronized scale without a font download or platform glyph
             // differences.
             val fontScale = styleFontScale()

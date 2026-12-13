@@ -3,24 +3,31 @@ package org.maplibre.compose.style
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.layer.Anchor
 import org.maplibre.compose.layer.TestLayer
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.GeoJsonSourceHandle
+import org.maplibre.compose.source.ImageSource
+import org.maplibre.compose.source.PositionQuad
 import org.maplibre.compose.style.internal.StyleSnapshot
+import org.maplibre.compose.style.internal.toJsonElement
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.captureWarnings
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.readSourceIds
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.setImage
+import org.maplibre.spatialk.geojson.Position
 
 class LoadedStyleResourceMutationTest {
   @Test
@@ -78,15 +85,11 @@ class LoadedStyleResourceMutationTest {
         binding,
         layerRevision(TestLayer("over-used", "circle", source)),
       )
-      captureWarnings { warnings ->
+      assertFailsWith<StyleHandleException> {
         fixture.state.style.sources["used"]!!.asMutable!!.remove()
-        fixture.pumpUntil("the refused removal to restore the source") {
-          fixture.state.style.sources["used"] != null
-        }
-        assertTrue(warnings.any { "Source 'used'" in it }, "warnings: $warnings")
       }
       val restored = assertIs<GeoJsonSourceHandle>(fixture.state.style.sources["used"])
-      assertNotNull(restored.asMutable, "the restored source must stay imperatively owned")
+      assertNotNull(restored.asMutable, "the kept source must stay imperatively owned")
       assertEquals(true, "used" in fixture.readSourceIds())
     }
   }
@@ -127,6 +130,56 @@ class LoadedStyleResourceMutationTest {
         )
         assertNotNull(fixture.state.style.layers["rejected"])
         assertEquals(listOf("rejected", "valid"), fixture.state.style.layers.map { it.id })
+      }
+    }
+
+  @Test
+  fun a_stale_image_handle_does_not_remove_an_in_flight_replacement(): MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.loadStyle(EmptyStyle)
+      val binding = assertNotNull(fixture.style)
+      fixture.state.style.setImage("icon", ImageBitmap(1, 1))
+      fixture.settle()
+      val oldHandle = assertNotNull(fixture.state.style.images["icon"]?.asMutable)
+
+      // Replace the image and immediately try to remove through the old handle without settling.
+      fixture.state.style.setImage("icon", ImageBitmap(2, 2))
+      oldHandle.remove()
+      assertEquals(2u, binding.mapForTest.getStyleImage("icon").await()?.width)
+    }
+  }
+
+  @Test
+  fun a_failed_bitmap_image_source_add_does_not_overwrite_an_existing_source(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.loadStyle(EmptyStyle)
+        val binding = assertNotNull(fixture.style)
+        binding.mapForTest
+          .addStyleSourceJson(
+            "existing",
+            """{"type":"image","url":"https://example.invalid/original.png","coordinates":[[0,1],[1,1],[1,0],[0,0]]}""",
+          )
+          .await()
+
+        val replacement =
+          ImageSource(
+            id = "existing",
+            position =
+              PositionQuad(
+                topLeft = Position(0.0, 1.0),
+                topRight = Position(1.0, 1.0),
+                bottomRight = Position(1.0, 0.0),
+                bottomLeft = Position(0.0, 0.0),
+              ),
+            image = PreparedImage.fromBitmap(ImageBitmap(2, 2)),
+          )
+        assertFailsWith<StyleHandleException> { fixture.state.style.sources.add(replacement) }
+        val raw =
+          assertIs<JsonObject>(
+            binding.mapForTest.getStyleSourceJson("existing").await()?.toJsonElement(),
+          )
+        assertEquals("https://example.invalid/original.png", raw["url"]?.jsonPrimitive?.content)
       }
     }
 

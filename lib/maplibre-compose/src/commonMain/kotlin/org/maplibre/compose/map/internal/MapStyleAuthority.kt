@@ -8,12 +8,10 @@ import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.internal.MapLog
@@ -167,9 +165,8 @@ internal class MapStyleAuthority(
   }
 
   /**
-   * Accepts a committed snapshot only for the loaded style that evaluated it. When the engine
-   * rejects part of it, the latest revision is applied again: the rejected definitions stay out,
-   * and what they had blocked goes in.
+   * Accepts a committed snapshot only for the loaded style that evaluated it, submits its diff
+   * synchronously on main, and waits for its structural commands to settle.
    */
   internal suspend fun applyStyleRevision(
     session: MapSession,
@@ -179,19 +176,8 @@ internal class MapStyleAuthority(
     currentCoroutineContext().ensureActive()
     if (!beginStyleRevision(session, revision, binding)) return
     try {
-      withContext(NonCancellable) {
-        var next = revision
-        repeat(MaxStyleRevisionPasses) {
-          if (!acceptsResources(session, binding)) return@withContext
-          val rejected = session.reconcileStyleRevision(next)
-          if (!acceptsResources(session, binding)) return@withContext
-          publishResources(binding)
-          if (!rejected) return@withContext
-          next = style.declaredRevision
-        }
-        MapLog.w {
-          "Style content still had rejected writes after $MaxStyleRevisionPasses passes"
-        }
+      session.reconcileStyleRevision(revision) {
+        if (acceptsResources(session, binding)) publishResources(binding)
       }
     } catch (error: CancellationException) {
       throw error
@@ -349,9 +335,3 @@ internal class MapStyleAuthority(
     check(!lifecycle.isClosed) { "The map state is closed" }
   }
 }
-
-/**
- * How many times one revision is applied while the engine rejects part of it. Each pass skips the
- * definitions an earlier pass saw rejected, so a few passes settle any revision.
- */
-internal const val MaxStyleRevisionPasses = 8

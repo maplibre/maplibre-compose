@@ -14,7 +14,6 @@ import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
-import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.map.evaluateStyleComposition
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapSession
@@ -140,7 +139,6 @@ internal expect suspend fun withTestMapRuntime(
 /** Evaluates real composables, then publishes and reconciles through the map's production paths. */
 internal suspend fun MapFixture.declare(
   density: Density = Density(1f),
-  ownership: SnapshotStyleOwnership = SnapshotStyleOwnership.Empty,
   content: @Composable @MaplibreComposable () -> Unit,
 ) {
   awaitMapReady()
@@ -151,7 +149,6 @@ internal suspend fun MapFixture.declare(
       checkNotNull(session.getViewport()),
       density,
       LayoutDirection.Ltr,
-      ownership,
     )
   state.styleAuthority.applyStyleRevision(session, checkNotNull(style), revision)
 }
