@@ -14,7 +14,6 @@ import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.internal.FeatureQuery
-import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.nativeffi.PointerKind
 import org.maplibre.spatialk.geojson.Feature
@@ -200,32 +199,32 @@ internal class FeatureClickDispatcher(
 }
 
 /**
- * The map that a click starting now targets: the current attachment of this state with the style in
- * [loadedStyle], or null while no map is presented.
+ * The map that a click starting now targets: the current attachment of this state with its loaded
+ * style, or null while no map is presented.
  */
-internal fun MapState.captureClickTarget(loadedStyle: State<StyleBinding?>): MapClickTarget? {
+internal fun MapState.captureClickTarget(): MapClickTarget? {
   val attachment = currentMapAttachment ?: return null
-  val style = loadedStyle.value
+  val loaded = style.currentLoadedStyle()
   return object : MapClickTarget {
     override val isCurrent: Boolean
       get() =
         !isClosed &&
           attachment.isValid &&
           currentMapAttachment === attachment &&
-          loadedStyle.value === style &&
-          (style == null || style.isLoaded)
+          style.currentLoadedStyle() === loaded &&
+          (loaded == null || loaded.isLoaded)
 
     override suspend fun layerOrder(): List<String> {
       attachmentAuthority.awaitStyle(attachment)
-      return if (style?.isLoaded == true) this@captureClickTarget.style.layerHandles().keys.toList()
-      else emptyList()
+      return if (loaded?.isLoaded == true) style.layerHandles().keys.toList() else emptyList()
     }
 
     override suspend fun queryRenderedFeaturesByLayer(
       offset: DpOffset,
       queries: Set<FeatureQuery>,
-    ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> =
-      attachment.queryRenderedFeaturesByLayer(offset, queries)
+    ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> = attachment.afterViewport {
+      it.queryRenderedFeaturesByLayer(offset, queries)
+    }
   }
 }
 

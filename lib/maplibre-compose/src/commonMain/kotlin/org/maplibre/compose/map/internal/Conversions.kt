@@ -124,8 +124,6 @@ internal fun EdgeInsets.relativeTo(insets: EdgeInsets): DpPadding =
       bottom = (bottom - insets.bottom).coerceAtLeast(0.0).dp,
     )
 
-internal fun CameraPadding.toEdgeInsets(): EdgeInsets = EdgeInsets(top, left, bottom, right)
-
 internal fun DpPadding.toEdgeInsets(): EdgeInsets =
   EdgeInsets(
     top = top.value.toDouble(),

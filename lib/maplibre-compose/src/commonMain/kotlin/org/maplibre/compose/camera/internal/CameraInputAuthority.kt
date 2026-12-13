@@ -26,25 +26,8 @@ internal fun interface CameraCommandGuard {
   fun isValid(): Boolean
 }
 
-/**
- * Activation may stop transitions or report state, invoking callbacks that replace this command.
- */
-internal inline fun runCameraCommand(
-  token: CameraInputToken?,
-  guard: CameraCommandGuard? = null,
-  activate: () -> Unit,
-  command: () -> Unit,
-): Boolean {
-  if (token?.acceptsCommands == false || guard?.isValid() == false) return false
-  activate()
-  if (token?.acceptsCommands == false || guard?.isValid() == false) return false
-  command()
-  return true
-}
-
 /** Camera admission, takeover, execution, and completion are confined to main. */
 internal class CameraInputAuthority(private val owner: MapState) {
-  private var commandRevision = 0L
   private var immediateRevision = 0L
   private var cameraGeneration = 0L
   private var active: Token? = null
@@ -96,7 +79,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
         attachment.viewport != null &&
         target?.isGestureReady == true &&
         session === attachment.session
-    val token = Token(attachment, target, ready)
+    val token = Token(attachment, target)
     if (!ready) return token
     val previous = revokeActive()
     val previousJobs = if (programmaticJobs.isEmpty()) emptyList() else programmaticJobs.toList()
@@ -119,7 +102,6 @@ internal class CameraInputAuthority(private val owner: MapState) {
     owner.lifecycle.requireMain()
     check(!owner.lifecycle.isClosed) { "The map state is closed" }
     val previous = revokeActive()
-    commandRevision++
     val revision = ++immediateRevision
     if (!concurrent) {
       cameraGeneration++
@@ -140,19 +122,17 @@ internal class CameraInputAuthority(private val owner: MapState) {
   fun beginProgrammatic(
     job: Job? = null,
     concurrent: Boolean = false,
-    supersededByAnyCommand: Boolean = false,
   ): CameraCommandGuard {
     owner.lifecycle.requireMain()
     job?.ensureActive()
     check(!owner.lifecycle.isClosed) { "The map state is closed" }
     val previous = revokeActive()
-    val revision = ++commandRevision
+    immediateRevision++
     val previousJobs =
       if (concurrent || programmaticJobs.isEmpty()) emptyList() else programmaticJobs.toList()
     if (!concurrent) {
       if (previousJobs.isNotEmpty()) programmaticJobs.clear()
       cameraGeneration++
-      immediateRevision++
     }
     job?.let(programmaticJobs::add)
     val generation = cameraGeneration
@@ -162,10 +142,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
     }
     previous?.cancelWork()
     return CameraCommandGuard {
-      !owner.lifecycle.isClosed &&
-        cameraGeneration == generation &&
-        job?.isCancelled != true &&
-        (!supersededByAnyCommand || commandRevision == revision)
+      !owner.lifecycle.isClosed && cameraGeneration == generation && job?.isCancelled != true
     }
   }
 
@@ -188,35 +165,23 @@ internal class CameraInputAuthority(private val owner: MapState) {
 
   private fun revokeActive(): Token? = active?.also { it.revoke() }
 
-  private enum class Status {
-    Open,
-    Cancelled,
-    Completed,
-  }
-
   /** Backends execute and finish this main-confined input lifetime. */
   inner class Token
   internal constructor(
     val attachment: MapAttachment?,
     private val target: GestureInputTarget?,
-    ready: Boolean,
   ) : CameraInputToken {
-    private var status = if (ready) Status.Open else Status.Cancelled
-
     override val acceptsCommands: Boolean
       get() =
         active === this &&
           attachment?.let(owner.attachmentAuthority::isCurrent) == true &&
-          target?.isGestureReady == true &&
-          status == Status.Open
+          target?.isGestureReady == true
 
     override fun complete() {
-      if (status != Status.Cancelled) status = Status.Completed
       if (active === this) active = null
     }
 
     fun revoke() {
-      if (status != Status.Completed) status = Status.Cancelled
       if (active === this) active = null
     }
 

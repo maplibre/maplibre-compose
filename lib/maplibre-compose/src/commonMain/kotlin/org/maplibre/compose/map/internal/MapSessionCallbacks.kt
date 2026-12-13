@@ -78,17 +78,10 @@ internal object EmptyMapSessionCallbacks : MapSessionCallbacks {
   override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) = Unit
 }
 
-/**
- * Routes a session's reports to [owner]'s style and attachment authorities.
- *
- * [onStyleBound] hands an accepted binding to the presentation's style composition.
- */
-internal class MapStateCallbacks(
-  private val owner: MapState,
-  private val onStyleBound: (StyleBinding?) -> Unit = {},
-) : MapSessionCallbacks {
+/** Routes a session's reports to [owner]'s style and attachment authorities. */
+internal class MapStateCallbacks(private val owner: MapState) : MapSessionCallbacks {
   override fun onStyleChanged(map: MapSession, style: StyleBinding?) {
-    if (owner.styleAuthority.updateLoadedStyle(map, style)) onStyleBound(style)
+    val _ = owner.styleAuthority.updateLoadedStyle(map, style)
   }
 
   override fun onStyleReady(map: MapSession) {

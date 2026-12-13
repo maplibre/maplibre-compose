@@ -103,8 +103,12 @@ class StyleSupersessionTest {
       fixture.awaitUntil("the replacement failure", Timeout) {
         fixture.state.style.loadState is StyleLoadState.Failed
       }
-      // A new presentation republishes the retained style. The replaced one is no longer it.
-      fixture.session.publishRetainedStyle()
+      // Reopen the presentation on the same session and verify the failed replacement stays failed.
+      fixture.session.detachPresentation()
+      fixture.session.preparePresentation()
+      fixture.session.beginPresentationAttachment()
+      fixture.session.attachPresentation()
+      assertTrue(fixture.state.style.currentLoadedStyle() == null)
       assertTrue(fixture.state.style.loadState is StyleLoadState.Failed)
     }
   }

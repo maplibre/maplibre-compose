@@ -30,7 +30,6 @@ import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.internal.CameraCommandGuard
 import org.maplibre.compose.camera.internal.CameraInputToken
-import org.maplibre.compose.camera.internal.runCameraCommand
 import org.maplibre.compose.camera.resolveScreenPoint
 import org.maplibre.compose.camera.toDpPadding
 import org.maplibre.compose.interaction.GestureOptions
@@ -121,7 +120,6 @@ internal class MapSession(
 ) : MapRenderer, GestureInputTarget {
 
   internal var callbacks: MapSessionCallbacks = callbacks
-  internal var durableCallbacks: MapSessionCallbacks = EmptyMapSessionCallbacks
   @Volatile private var closing = false
   private val closure = CompletableDeferred<Result<Unit>>()
   private var attaching: CompletableDeferred<Result<Unit>>? = null
@@ -335,10 +333,6 @@ internal class MapSession(
         ?.let(failures::addCleanupFailure)
       runCatching { detachPresentation() }.exceptionOrNull()?.let(failures::addCleanupFailure)
       runCatching { stopMap() }.exceptionOrNull()?.let(failures::addCleanupFailure)
-      runCatching { map?.discarding?.cancelCameraTransitions() }
-        .exceptionOrNull()
-        ?.let(failures::addCleanupFailure)
-      runCatching { retireOwnerState() }.exceptionOrNull()?.let(failures::addCleanupFailure)
       closure.complete(failures.cleanupResult("Map"))
     }
   }
@@ -404,18 +398,8 @@ internal class MapSession(
     if (isClosing || !presentationActive) throw CancellationException("The presentation ended")
   }
 
-  internal fun publishRetainedStyle() {
-    // The installed binding stays after a replacement is requested, and after that replacement
-    // fails. Only the current request's style is republished.
-    styleBinding?.takeIf { it.isLoaded }?.let { callbacks.onStyleChanged(this, it) }
-  }
-
-  /**
-   * Ends the current presentation. From here on the engine reports to the map state's durable
-   * callbacks; the next presentation installs its own after it attaches.
-   */
+  /** Ends the current presentation. */
   suspend fun detachPresentation() {
-    callbacks = durableCallbacks
     val pendingAttach = attaching
     attaching = null
     presentationActive = false
@@ -508,14 +492,14 @@ internal class MapSession(
     pendingMissingImages.clear()
     loadingStyleRequest = null
     styleLoadTracker.engineBecameUnavailable()
-    // A frame queued behind this release sees the session closing in ensureAttached.
-    presentation.release(keepHost = keepHost)
-    viewport.retire()
-    val stopping = map.also { map = null }
-    recognizer?.dispose()
-    recognizer = null
-    styleCommandGroupOpen = false
     try {
+      // A frame queued behind this release sees the session closing in ensureAttached.
+      presentation.release(keepHost = keepHost)
+      viewport.retire()
+      val stopping = map.also { map = null }
+      recognizer?.dispose()
+      recognizer = null
+      styleCommandGroupOpen = false
       if (stopping != null) {
         owner.unregister(stopping)
         withContext(NonCancellable) {
@@ -1117,14 +1101,11 @@ internal class MapSession(
         val map = map
         if (isClosing || map == null) {
           release()
+        } else if (continuation.isActive && guard?.isValid() != false) {
+          transition =
+            cameraTransitions.start(map, animation, continuation, anchored, fields, start)
         } else {
-          val started =
-            continuation.isActive &&
-              runCameraCommand(null, guard, activate = {}) {
-                transition =
-                  cameraTransitions.start(map, animation, continuation, anchored, fields, start)
-              }
-          if (!started) release()
+          release()
         }
       }
     } finally {
@@ -1396,8 +1377,7 @@ internal class MapSession(
     if (presentationActive) callbacks.onGestureActive(this, active)
   }
 
-  fun stopCameraMovement(guard: CameraCommandGuard) {
-    if (!guard.isValid()) return
+  fun stopCameraMovement() {
     map?.discarding?.cancelCameraTransitions()
   }
 

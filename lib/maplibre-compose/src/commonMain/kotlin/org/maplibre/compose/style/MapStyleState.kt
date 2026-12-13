@@ -9,7 +9,6 @@ import androidx.compose.runtime.structuralEqualityPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.internal.formatToString
@@ -165,7 +164,7 @@ internal constructor(
   internal fun isReadyBinding(binding: StyleBinding): Boolean =
     loadState == StyleLoadState.Ready && isCurrentLoadedStyle(binding)
 
-  private var loadedStyle: StyleBinding? = null
+  private var loadedStyle: StyleBinding? by mutableStateOf(null, referentialEqualityPolicy())
   private var sourcesState: Map<String, SourceHandle> by
     mutableStateOf(emptyMap(), referentialEqualityPolicy())
   private var layersState: Map<String, LayerHandle> by
@@ -208,11 +207,6 @@ internal constructor(
 
   // The base style is left out: a style URL or JSON can contain an access token.
   override fun toString(): String = formatToString("MapStyleState", "loadState" to loadState)
-
-  /** Suspends while a style is loading. Source and layer handles are published when it ends. */
-  internal suspend fun awaitLoaded() {
-    loadStates.first { it !is StyleLoadState.Loading }
-  }
 
   /** Sources in the current loaded-style generation. */
   public val sources: StyleSources = StyleSources(this)
