@@ -218,7 +218,7 @@ internal class NonWebPresentationController(
       redrawRequested.store(false)
       // The session may have failed before the host drained its last frame.
       var deviceLost = lost
-      if (target.isVulkanWindow && !deviceLost) {
+      if (target?.backend == MapRenderBackend.Vulkan && !deviceLost) {
         deviceLost =
           runCatching { closing.getRenderSnapshot().failureStatus }.getOrNull() ==
             Status.TARGET_LOST

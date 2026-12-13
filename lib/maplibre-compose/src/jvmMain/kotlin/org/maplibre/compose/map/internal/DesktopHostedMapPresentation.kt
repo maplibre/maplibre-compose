@@ -42,7 +42,7 @@ internal fun rememberEngineComposeMapPresentation(
             Box(surfaceModifier)
           }
           is MapHostResult.Created ->
-            DesktopMapSurface(
+            TextureMapSurface(
               renderer = renderer,
               hostResult = result,
               modifier = surfaceModifier,

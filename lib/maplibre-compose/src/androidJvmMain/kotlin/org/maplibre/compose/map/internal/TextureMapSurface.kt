@@ -19,22 +19,29 @@ import org.maplibre.nativeffi.GpuSyncKindFlag
  * The node schedules preparation before overlay placement; the controller owns the presentation.
  */
 @Composable
-internal fun DesktopMapSurface(
+internal fun TextureMapSurface(
   renderer: MapRenderer,
   hostResult: MapHostResult,
   modifier: Modifier = Modifier,
   presentFrames: Boolean = true,
+  preparesOnFrame: Boolean = false,
+  onFailure: ((Throwable) -> Unit)? = null,
 ) {
-  val controller = remember(renderer, hostResult) { DesktopSurfaceController(renderer, hostResult) }
+  val controller =
+    remember(renderer, hostResult) {
+      TextureSurfaceController(renderer, hostResult, preparesOnFrame, onFailure)
+    }
   // Node detachment can be temporary; composition owns the platform resources.
   DisposableEffect(controller) { onDispose { controller.close() } }
   Box(modifier.mapSurface(controller, presentFrames))
 }
 
 @OptIn(ExperimentalAtomicApi::class)
-internal class DesktopSurfaceController(
+internal class TextureSurfaceController(
   private val renderer: MapRenderer,
   private val hostResult: MapHostResult,
+  override val preparesOnFrame: Boolean = false,
+  private val onFailure: ((Throwable) -> Unit)? = null,
 ) : ComposeMapSurface {
   private val host = (hostResult as? MapHostResult.Created)?.host
   private var session: MapHostSession? = null
@@ -181,6 +188,11 @@ internal class DesktopSurfaceController(
       )
     this.destination = destination
     renderer.presentFrame(completed.projection, destination, extent.scaleFactor)
+    try {
+      host?.present(destination)
+    } catch (error: Throwable) {
+      recover(error, nextFrameId - 1)
+    }
   }
 
   override fun draw(scope: DrawScope) {
@@ -232,8 +244,12 @@ internal class DesktopSurfaceController(
 
   private fun fail(error: Throwable) {
     rethrowIfFatal(error)
-    MapLog.e(error) { "Map surface failed" }
     if (!failed.compareAndSet(expectedValue = false, newValue = true)) return
+    if (onFailure != null) {
+      onFailure(error)
+      return
+    }
+    MapLog.e(error) { "Map surface failed" }
     runCatching { renderer.close() }.onFailure { MapLog.e(it) { "Map renderer failed to close" } }
   }
 

@@ -43,16 +43,14 @@ internal fun MapHandle.replaceTarget(
  * completes, or null for a device that the session creates and releases itself.
  */
 internal fun acquireTargetDevice(target: MapRenderTarget): DeviceLease<GpuDeviceHandle>? =
-  if (target is PlatformWindowTarget) target.acquireDevice()
-  else wrapTargetDevice(target)?.let { DeviceLease(it) }
+  when (target) {
+    is PlatformWindowTarget -> target.acquireDevice()
+    is ExportedRingTarget -> target.device.acquire()
+    else -> wrapTargetDevice(target)?.let { DeviceLease(it) }
+  }
 
 private fun wrapTargetDevice(target: MapRenderTarget): GpuDeviceHandle? =
   when (val slot = target.firstSlot) {
-    is ExportedRingTarget ->
-      when (val spec = slot.device) {
-        is ExportedRingDevice.Wrapped -> GpuDeviceHandle.wrap(spec.descriptor)
-        is ExportedRingDevice.Created -> GpuDeviceHandle.create(spec.options)
-      }
     is VulkanImageTarget ->
       GpuDeviceHandle.wrap(
         GpuDeviceDescriptor.Vulkan(VulkanDeviceDescriptor(context = slot.context)),
@@ -103,6 +101,7 @@ private fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget =
           logicalSize = extent.toLogicalSize(),
           textureCount = textureCount,
           exportKinds = exportKinds,
+          androidHardwareBufferUsage = androidHardwareBufferUsage,
         ),
       )
     is TextureRingTarget -> borrowedRing(slots, extent)

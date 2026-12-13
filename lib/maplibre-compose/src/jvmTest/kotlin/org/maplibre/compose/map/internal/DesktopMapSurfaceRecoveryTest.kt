@@ -43,7 +43,7 @@ class DesktopMapSurfaceRecoveryTest {
       }
     val factory = FakeMapHostFactory()
     val result = factory.create(factory.bridges.single())
-    setContent { DesktopMapSurface(capped, result, Modifier.size(64.dp)) }
+    setContent { TextureMapSurface(capped, result, Modifier.size(64.dp)) }
     waitUntil(timeoutMillis = TimeoutMillis) { starts.size == 4 }
     waitForIdle()
     for ((previous, next) in starts.zipWithNext()) {
@@ -73,7 +73,7 @@ class DesktopMapSurfaceRecoveryTest {
     val factory = FakeMapHostFactory()
     val result = factory.create(factory.bridges.single())
     val width = mutableStateOf(64.dp)
-    setContent { DesktopMapSurface(capped, result, Modifier.size(width.value, 64.dp)) }
+    setContent { TextureMapSurface(capped, result, Modifier.size(width.value, 64.dp)) }
     waitUntil(timeoutMillis = TimeoutMillis) {
       mainClock.advanceTimeByFrame()
       starts.size == 1
@@ -104,7 +104,7 @@ class DesktopMapSurfaceRecoveryTest {
           throw MapHostException("Compose renderer does not match the map host")
         }
       }
-    val controller = DesktopSurfaceController(renderer, MapHostResult.Created(throwingHost))
+    val controller = TextureSurfaceController(renderer, MapHostResult.Created(throwingHost))
     var firstWakeCount = 0
     controller.attach { firstWakeCount++ }
     assertEquals(1, firstWakeCount)
@@ -137,7 +137,7 @@ class DesktopMapSurfaceRecoveryTest {
           return true
         }
       }
-    val controller = DesktopSurfaceController(renderer, MapHostResult.Created(queuedHost))
+    val controller = TextureSurfaceController(renderer, MapHostResult.Created(queuedHost))
     controller.attach {}
     assertTrue(renderer.lifecycle.isEmpty())
     queued.removeFirst()()
@@ -150,7 +150,7 @@ class DesktopMapSurfaceRecoveryTest {
   fun failed_renderer_release_still_closes_the_host() {
     val renderer = RecordingRenderer(failingSurfaceLosses = 1)
     val host = FakeMapHost()
-    val controller = DesktopSurfaceController(renderer, MapHostResult.Created(host))
+    val controller = TextureSurfaceController(renderer, MapHostResult.Created(host))
     controller.attach {}
     controller.close()
     assertEquals(1, renderer.surfaceLostCount)
@@ -187,7 +187,7 @@ class DesktopMapSurfaceRecoveryTest {
       val result = factory.create(factory.bridges.single())
       val visible = mutableStateOf(true)
       setContent {
-        DesktopMapSurface(
+        TextureMapSurface(
           projectingRenderer,
           result,
           Modifier.size(64.dp),
@@ -220,7 +220,7 @@ class DesktopMapSurfaceRecoveryTest {
         }
       }
     val result = MapHostResult.Created(failingHost)
-    setContent { DesktopMapSurface(renderer, result, Modifier.size(64.dp)) }
+    setContent { TextureMapSurface(renderer, result, Modifier.size(64.dp)) }
     waitUntil(timeoutMillis = TimeoutMillis) { renderer.closeCount == 1 }
     assertEquals(7, draws)
     assertEquals(MaxRecoveryAttempts, renderer.surfaceLostCount)
@@ -233,7 +233,7 @@ class DesktopMapSurfaceRecoveryTest {
     val factory = FakeMapHostFactory()
     val result = factory.create(factory.bridges.single())
     val show = mutableStateOf(true)
-    setContent { if (show.value) DesktopMapSurface(renderer, result, Modifier.size(64.dp)) }
+    setContent { if (show.value) TextureMapSurface(renderer, result, Modifier.size(64.dp)) }
     waitUntil(timeoutMillis = TimeoutMillis) {
       mainClock.advanceTimeByFrame()
       renderer.renderedFrames > 0
@@ -261,7 +261,7 @@ class DesktopMapSurfaceRecoveryTest {
       val result = factory.create(factory.bridges.single())
       val measureTick = mutableStateOf(0)
       setContent {
-        DesktopMapSurface(
+        TextureMapSurface(
           renderer,
           result,
           Modifier.size(64.dp).layout { measurable, constraints ->
@@ -340,7 +340,7 @@ class DesktopMapSurfaceRecoveryTest {
       val show = mutableStateOf(true)
       val result = MapHostResult.Created(failingHost)
       setContent {
-        if (show.value) DesktopMapSurface(projectingRenderer, result, Modifier.size(64.dp))
+        if (show.value) TextureMapSurface(projectingRenderer, result, Modifier.size(64.dp))
       }
       waitUntil(timeoutMillis = TimeoutMillis) { created > 0 }
       waitForIdle()
@@ -408,7 +408,7 @@ class DesktopMapSurfaceRecoveryTest {
       setContent {
         if (show.value)
           Box(Modifier.size(64.dp)) {
-            DesktopMapSurface(
+            TextureMapSurface(
               projectingRenderer,
               MapHostResult.Created(recordingHost),
               Modifier.size(64.dp),
@@ -459,7 +459,7 @@ class DesktopMapSurfaceRecoveryTest {
 
     setContent {
       if (showSurface.value) {
-        DesktopMapSurface(renderer, failure, Modifier.size(64.dp))
+        TextureMapSurface(renderer, failure, Modifier.size(64.dp))
       }
     }
     waitUntil(timeoutMillis = TimeoutMillis) { renderer.closeCount == 1 }
@@ -517,7 +517,7 @@ class DesktopMapSurfaceRecoveryTest {
     val size = mutableStateOf(64.dp)
     val hostResult = factory.create(factory.bridges.single())
 
-    setContent { DesktopMapSurface(renderer, hostResult, Modifier.size(size.value)) }
+    setContent { TextureMapSurface(renderer, hostResult, Modifier.size(size.value)) }
     val host = factory.created.single()
     waitUntil(timeoutMillis = TimeoutMillis) { host.drawRecords.isNotEmpty() }
     for (nextSize in listOf(96.dp, 48.dp, 80.dp)) {
@@ -541,7 +541,7 @@ class DesktopMapSurfaceRecoveryTest {
     val size = mutableStateOf(64.dp)
     val hostResult = factory.create(factory.bridges.single())
 
-    setContent { DesktopMapSurface(renderer, hostResult, Modifier.size(size.value)) }
+    setContent { TextureMapSurface(renderer, hostResult, Modifier.size(size.value)) }
     val host = factory.created.single()
     waitUntil(timeoutMillis = TimeoutMillis) { host.drawRecords.isNotEmpty() }
     val lastRenderedTarget = host.drawRecords.last().target
@@ -573,7 +573,7 @@ class DesktopMapSurfaceRecoveryTest {
       renderer.presentationAnchorOffsetX = 12
       renderer.presentationAnchorOffsetY = -4
 
-      setContent { DesktopMapSurface(renderer, hostResult, Modifier.size(size.value)) }
+      setContent { TextureMapSurface(renderer, hostResult, Modifier.size(size.value)) }
       val host = factory.created.single()
       waitUntil(timeoutMillis = TimeoutMillis) { host.drawRecords.isNotEmpty() }
       val completedTarget = host.drawRecords.last().target
@@ -759,7 +759,7 @@ class DesktopMapSurfaceRecoveryTest {
     val size = mutableStateOf(64.dp)
     val hostResult = factory.create(factory.bridges.single())
 
-    setContent { DesktopMapSurface(renderer, hostResult, Modifier.size(size.value)) }
+    setContent { TextureMapSurface(renderer, hostResult, Modifier.size(size.value)) }
     waitUntil(timeoutMillis = TimeoutMillis) { renderer.renderedFrames > 0 }
     renderer.failingSurfaceChanges = 1
     size.value = 96.dp
@@ -808,7 +808,7 @@ class DesktopMapSurfaceRecoveryTest {
   ) {
     val hostResult = factory.create(factory.bridges.single())
     setContent {
-      DesktopMapSurface(
+      TextureMapSurface(
         renderer = renderer,
         hostResult = hostResult,
         modifier = Modifier.size(64.dp),
