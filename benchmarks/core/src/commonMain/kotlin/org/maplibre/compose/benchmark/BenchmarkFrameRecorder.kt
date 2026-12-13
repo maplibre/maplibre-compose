@@ -1,5 +1,6 @@
 package org.maplibre.compose.benchmark
 
+import kotlin.concurrent.Volatile
 import kotlin.time.TimeSource
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.SerialName
@@ -33,30 +34,43 @@ class BenchmarkFrameRecorder(private val timeSource: TimeSource = TimeSource.Mon
   private var samples: Channel<FrameSample>? = null
   private var start = timeSource.markNow()
   private var durationMillis: Long? = null
+  @Volatile private var endedElapsedMs: Double? = null
+  internal var lastStats: FrameStats? = null
+    private set
 
   fun start(durationMillis: Long? = null) {
     check(samples == null) { "Frame recorder is already running" }
     samples = Channel(Channel.UNLIMITED)
     this.durationMillis = durationMillis
+    endedElapsedMs = null
     start = timeSource.markNow()
   }
 
   fun record(sample: FrameSample) {
+    if (endedElapsedMs != null) return
     val elapsed = start.elapsedNow().inWholeNanoseconds / 1e6
     if (durationMillis?.let { elapsed >= it } != true)
       samples?.trySend(sample.copy(elapsedMs = elapsed))
   }
 
+  /** Freezes the measurement window before post-workload CPU sampling or cleanup runs. */
+  fun end() {
+    if (samples == null || endedElapsedMs != null) return
+    endedElapsedMs = start.elapsedNow().inWholeNanoseconds / 1e6
+  }
+
   /** Stops collection and prints the frame statistics. Does nothing when never started. */
   fun stop(): FrameStats? {
     val samples = samples ?: return null
+    val elapsed = endedElapsedMs ?: (start.elapsedNow().inWholeNanoseconds / 1e6)
     this.samples = null
+    endedElapsedMs = null
     val frames = buildList {
       while (true) add(samples.tryReceive().getOrNull() ?: break)
     }
-    val elapsed = start.elapsedNow().inWholeNanoseconds / 1e6
     val durationMs = durationMillis?.let { minOf(elapsed, it.toDouble()) } ?: elapsed
     val stats = FrameStats(frames.size, durationMs)
+    lastStats = stats
     println("MAP_BENCHMARK FRAMESTATS " + BenchmarkJson.encodeToString(stats))
     // Batches stay below logcat's per-entry limit without overflowing its message queue.
     frames.chunked(16).forEach { batch ->

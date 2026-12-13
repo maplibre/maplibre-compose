@@ -1,6 +1,5 @@
 package org.maplibre.compose.demoapp.benchmark
 
-import android.os.Process
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,11 +16,10 @@ internal actual fun benchmarkMapOptions(config: BenchmarkConfig): MapUiOptions =
     if (config.surface == "texture") AndroidRenderMode.Texture else AndroidRenderMode.Surface
 }
 
-private var startCpuMillis = 0L
+private val cpuClock = AndroidCpuClock()
 
 internal actual fun benchmarkCpu(active: Boolean) {
-  if (active) startCpuMillis = Process.getElapsedCpuTime()
-  else println("MAP_BENCHMARK CPU ${Process.getElapsedCpuTime() - startCpuMillis}")
+  cpuClock(active)
 }
 
 internal actual fun benchmarkCollectGarbage() {

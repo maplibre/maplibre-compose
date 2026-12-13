@@ -272,6 +272,9 @@ internal suspend fun measured(
           println("MAP_BENCHMARK MEASURE")
           recorder.start(frameDurationMillis)
         }
+      // Freeze frame windows before end-of-run CPU sampling (which scans /proc on Android).
+      host.uiFrames.end()
+      recorder.end()
       host.cpu(false)
       measuring = false
       null
@@ -281,7 +284,11 @@ internal suspend fun measured(
       println("MAP_BENCHMARK ERROR $message")
       message
     } finally {
-      if (measuring) host.cpu(false)
+      if (measuring) {
+        host.uiFrames.end()
+        recorder.end()
+        host.cpu(false)
+      }
       // Closing is part of a completed run; cancellation must also release the map.
       withContext(NonCancellable) {
         // Engine samples end with the window; frames drawn while UI metrics drain are not counted.

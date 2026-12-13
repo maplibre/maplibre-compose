@@ -26,7 +26,10 @@ Add `--implementation classic-android` or `classic-ios` to compare SDKs.
 
 ## What a run reports
 
-- Process CPU time, per operation and per second.
+- Process CPU time, per operation and per second. On Android, scaled to
+  equivalent time on the device's fastest core at full clock speed using
+  `time_in_state` and core capacities so big.LITTLE placement and DVFS do not
+  skew comparisons.
 - Time to style ready and to the first frame.
 - Submission and completion latency, for workloads with a completion signal.
 - First close-call return and adapter cleanup completion for lifecycle
