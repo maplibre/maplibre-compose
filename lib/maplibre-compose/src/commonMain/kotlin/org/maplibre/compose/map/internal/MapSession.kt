@@ -572,13 +572,17 @@ internal class MapSession(
             this,
             started = event.type == RuntimeEventType.MAP_CAMERA_WILL_CHANGE,
           )
-          event.toMapEvent()?.let { callbacks.onEvent(this, it) }
+          if (callbacks.hasEventSubscribers) {
+            event.toMapEvent()?.let { callbacks.onEvent(this, it) }
+          }
         }
         if (!gesturing && gestureReported) reportGestureActive(false)
       }
 
       RuntimeEventType.MAP_RENDER_FRAME_FINISHED ->
-        if (presentationActive) event.toMapEvent()?.let { callbacks.onEvent(this, it) }
+        if (presentationActive && callbacks.hasEventSubscribers) {
+          event.toMapEvent()?.let { callbacks.onEvent(this, it) }
+        }
 
       RuntimeEventType.MAP_RENDER_ERROR ->
         MapLog.e { "MapLibre render error: ${event.message.ifBlank { "unknown" }}" }
@@ -770,7 +774,6 @@ internal class MapSession(
     requestedCamera = cameraPosition
 
     val map = map ?: return
-    if (guard?.isValid() == false) return
     val applied = viewport.cameraForAssignment(cameraPosition)
     map.discarding.updateCamera(
       FfiCameraUpdate(camera = applied.toCameraOptions(viewport.appliedViewportInsets)),

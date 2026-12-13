@@ -140,15 +140,16 @@ class MapViewportTest {
   }
 
   @Test
-  fun a_later_event_for_the_same_snapshot_keeps_a_new_camera_request() = runMapTest {
+  fun camera_position_tracks_applied_viewport_across_reentrant_requests() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
       fixture.awaitSettled()
       fixture.renderingPaused = true
       val state = fixture.state
+      val first = CameraPosition(zoom = 4.0)
       val next = CameraPosition(zoom = 7.0)
       var requested = false
-      var atEnd: CameraPosition? = null
+      var atFirstEnd: CameraPosition? = null
       val collector =
         launch(Dispatchers.Unconfined) {
           state.events.collect { event ->
@@ -156,16 +157,74 @@ class MapViewportTest {
               requested = true
               state.setCameraPosition(next)
             }
-            if (event is MapEvent.CameraMoveEnded && atEnd == null) atEnd = state.cameraPosition
+            if (event is MapEvent.CameraMoveEnded && atFirstEnd == null) {
+              atFirstEnd = state.cameraPosition
+            }
           }
         }
 
-      state.setCameraPosition(CameraPosition(zoom = 4.0))
+      state.setCameraPosition(first)
       fixture.awaitUntil("the second camera to apply without rendering", timeout = 3.seconds) {
         state.viewport?.cameraPosition?.zoom == next.zoom
       }
       collector.cancel()
-      assertEquals(next, atEnd)
+      assertEquals(first, atFirstEnd)
+      assertEquals(next, state.cameraPosition)
+    }
+  }
+
+  @Test
+  fun detach_retains_last_applied_camera_position() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitSettled()
+      val state = fixture.state
+      val applied = CameraPosition(zoom = 6.5)
+
+      state.setCameraPosition(applied)
+      fixture.awaitUntil("the camera to apply") { state.cameraPosition.zoom == applied.zoom }
+      state.attachmentAuthority.clearPresentation()
+
+      assertEquals(applied, state.cameraPosition)
+    }
+  }
+
+  @Test
+  fun pre_viewport_write_observer_cannot_reverse_camera_command_order() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      val state = fixture.state
+      val first = CameraPosition(zoom = 4.0)
+      val second = CameraPosition(zoom = 9.0)
+      fixture.session.detachPresentation()
+      state.attachmentAuthority.clearPresentation()
+      state.attachmentAuthority.commitPresentation(
+        org.maplibre.compose.map.MapPresentationToken(1L),
+        fixture.session,
+      )
+      kotlin.test.assertNull(state.viewport)
+
+      var nestedIssued = false
+      val observer =
+        androidx.compose.runtime.snapshots.Snapshot.takeMutableSnapshot(
+          writeObserver = {
+            if (!nestedIssued) {
+              nestedIssued = true
+              state.setCameraPosition(second)
+            }
+          },
+        )
+      try {
+        observer.enter { state.setCameraPosition(first) }
+        observer.apply().check()
+      } finally {
+        observer.dispose()
+      }
+      assertEquals(second, state.cameraPosition)
+      assertEquals(
+        second.zoom,
+        requireNotNull(fixture.session.readMap { it.camera().zoom }),
+        0.0001,
+      )
     }
   }
 

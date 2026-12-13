@@ -31,6 +31,10 @@ internal interface MapSessionCallbacks {
   /** Reports that the engine changed the metadata of source [sourceId], such as its TileJSON. */
   fun onStyleSourcesChanged(map: MapSession, sourceId: String)
 
+  /** Whether any collector is observing [org.maplibre.compose.map.MapState.events]. */
+  val hasEventSubscribers: Boolean
+    get() = true
+
   /** Reports one engine event whose producing identity is still current. */
   fun onEvent(map: MapSession, event: MapEvent)
 
@@ -61,6 +65,9 @@ internal object EmptyMapSessionCallbacks : MapSessionCallbacks {
   override fun onStyleFailed(map: MapSession, reason: String?) = Unit
 
   override fun onStyleSourcesChanged(map: MapSession, sourceId: String) = Unit
+
+  override val hasEventSubscribers: Boolean
+    get() = false
 
   override fun onEvent(map: MapSession, event: MapEvent) = Unit
 
@@ -105,6 +112,9 @@ internal class MapStateCallbacks(
       }
     }
   }
+
+  override val hasEventSubscribers: Boolean
+    get() = owner.attachmentAuthority.hasEventSubscribers
 
   override fun onEvent(map: MapSession, event: MapEvent) {
     owner.attachmentAuthority.onEvent(map, event)

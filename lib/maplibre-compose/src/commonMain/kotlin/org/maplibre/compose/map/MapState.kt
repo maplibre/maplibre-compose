@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
@@ -64,7 +65,7 @@ internal constructor(
 ) {
   @Volatile private var live = true
   private var validState: Boolean by mutableStateOf(true)
-  private var viewportState: Viewport? by mutableStateOf(null)
+  private var viewportState: Viewport? by mutableStateOf(null, referentialEqualityPolicy())
   private var gestureActiveState: Boolean by mutableStateOf(false)
   private var engineMovingState: Boolean by mutableStateOf(false)
   private var moveReasonState: CameraMoveReason by mutableStateOf(CameraMoveReason.None)
@@ -295,8 +296,8 @@ internal constructor(
 
   /**
    * The current camera: the one in [viewport], which the map draws in its next frame. Before the
-   * map has a viewport, and after [setCameraPosition] until the map applies it, this is the
-   * requested camera. Padding excludes the presentation's viewport insets.
+   * map has a viewport, or while detached, this is the requested or last applied camera. Padding
+   * excludes the presentation's viewport insets.
    */
   public val cameraPosition: CameraPosition
     get() = attachmentAuthority.cameraPosition
@@ -394,7 +395,11 @@ internal constructor(
   public suspend fun awaitClosed(): Unit = lifecycle.awaitClosed()
 
   /**
-   * Sets the durable camera position and applies it to the current surface when one is attached.
+   * Moves the camera to [position] immediately.
+   *
+   * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
+   * the move. Before a viewport exists or while detached, this updates the retained
+   * [cameraPosition] immediately for the next presentation.
    */
   public fun setCameraPosition(position: CameraPosition): Unit =
     attachmentAuthority.setCameraPosition(position)

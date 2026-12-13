@@ -43,14 +43,17 @@ internal class MapAttachmentAuthority(
       onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
   private var closedState: Boolean by mutableStateOf(false)
-  private var cameraPositionState: CameraPosition by
+  private var detachedCameraPositionState: CameraPosition by
     mutableStateOf(cameraPosition, structuralEqualityPolicy())
 
   val cameraPosition: CameraPosition
-    get() = cameraPositionState
+    get() = current?.viewport?.cameraPosition ?: detachedCameraPositionState
 
   val isClosed: Boolean
     get() = closedState
+
+  val hasEventSubscribers: Boolean
+    get() = eventsFlow.subscriptionCount.value > 0
 
   val events: Flow<MapEvent> = eventsFlow.asSharedFlow()
 
@@ -62,12 +65,18 @@ internal class MapAttachmentAuthority(
 
   fun setCameraPosition(position: CameraPosition) {
     lifecycle.requireMain()
-    val guard = gestureAuthority.beginProgrammatic()
-    requireOpen()
-    if (!guard.isValid()) return
-    cameraPositionState = position
-    val attachment = current ?: return
-    attachment.session.setCameraPosition(position, guard)
+    val generation = gestureAuthority.beginImmediateProgrammatic() ?: return
+    val attachment = current
+    if (attachment == null) {
+      detachedCameraPositionState = position
+      return
+    }
+    if (attachment.viewport == null) {
+      detachedCameraPositionState = position
+      // A synchronous snapshot write observer can issue a newer command or detach the map.
+      if (!gestureAuthority.isCurrentGeneration(generation) || current !== attachment) return
+    }
+    attachment.session.setCameraPosition(position)
   }
 
   suspend fun awaitViewport(): Viewport {
@@ -105,7 +114,6 @@ internal class MapAttachmentAuthority(
     val attachment = presentedAttachment(session) ?: return
     val viewport = session.getViewport() ?: return
     if (attachment.viewport === viewport) return
-    cameraPositionState = viewport.cameraPosition
     attachment.updateViewport(viewport)
     styleAuthority.updateGroundScale(viewport.cameraPosition.center.latitude)
   }
@@ -184,7 +192,9 @@ internal class MapAttachmentAuthority(
     lifecycle.requireMain()
     styleAuthority.invalidateForClose()
     val outgoing = current
+    val retainedCamera = outgoing?.viewport?.cameraPosition
     Snapshot.withMutableSnapshot {
+      if (retainedCamera != null) detachedCameraPositionState = retainedCamera
       closedState = true
       current = null
       outgoing?.invalidate()
@@ -195,7 +205,9 @@ internal class MapAttachmentAuthority(
   internal fun clearPresentation() {
     lifecycle.requireMain()
     val outgoing = current
+    val retainedCamera = outgoing?.viewport?.cameraPosition
     Snapshot.withMutableSnapshot {
+      if (retainedCamera != null) detachedCameraPositionState = retainedCamera
       current = null
       outgoing?.invalidate()
     }
@@ -205,7 +217,7 @@ internal class MapAttachmentAuthority(
   internal fun configurePresentationSession(session: MapSession) {
     lifecycle.requireMain()
     if (!lifecycle.isPendingPublication(session)) return
-    session.setCameraPosition(cameraPositionState)
+    session.setCameraPosition(detachedCameraPositionState)
     styleAuthority.configurePendingSession(session)
   }
 
