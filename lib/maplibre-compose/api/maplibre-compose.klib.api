@@ -1006,7 +1006,7 @@ sealed interface org.maplibre.compose.source/MutableImageSourceHandle : org.mapl
 }
 
 sealed interface org.maplibre.compose.source/MutableSourceHandle : org.maplibre.compose.source/SourceHandle { // org.maplibre.compose.source/MutableSourceHandle|null[0]
-    abstract fun remove() // org.maplibre.compose.source/MutableSourceHandle.remove|remove(){}[0]
+    abstract suspend fun remove() // org.maplibre.compose.source/MutableSourceHandle.remove|remove(){}[0]
 }
 
 sealed interface org.maplibre.compose.source/PromoteId { // org.maplibre.compose.source/PromoteId|null[0]
@@ -1096,7 +1096,7 @@ sealed interface org.maplibre.compose.style/BaseStyle { // org.maplibre.compose.
 }
 
 sealed interface org.maplibre.compose.style/MutableStyleImageHandle : org.maplibre.compose.style/StyleImageHandle { // org.maplibre.compose.style/MutableStyleImageHandle|null[0]
-    abstract fun remove() // org.maplibre.compose.style/MutableStyleImageHandle.remove|remove(){}[0]
+    abstract suspend fun remove() // org.maplibre.compose.style/MutableStyleImageHandle.remove|remove(){}[0]
 }
 
 sealed interface org.maplibre.compose.style/StyleImageHandle { // org.maplibre.compose.style/StyleImageHandle|null[0]

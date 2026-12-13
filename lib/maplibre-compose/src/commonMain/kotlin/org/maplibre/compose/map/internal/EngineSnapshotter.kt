@@ -113,19 +113,13 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
     return readViewport(current, request)
   }
 
-  /**
-   * Applies [revision] to the loaded style and waits for the outcome of its writes. Resource
-   * commands wait meanwhile, as on a map.
-   *
-   * @return true if the engine rejected a source, layer, or move, so [revision] should be applied
-   *   again.
-   */
-  suspend fun apply(revision: StyleSnapshot): Boolean {
+  /** Applies [revision] to the loaded style and waits for its structural commands to settle. */
+  suspend fun apply(revision: StyleSnapshot) {
     val binding = checkNotNull(styleBinding) { "A snapshot style has not loaded" }
     val prepared = reconciler.prepare(binding, revision)
     providerFailure = null
-    binding.commandGroup { reconciler.apply(binding, prepared) }
-    return reconciler.settle(binding)
+    val commands = binding.commandGroup { reconciler.apply(binding, prepared) }
+    reconciler.awaitCommands(commands)
   }
 
   /** Renders the loaded style with the revision that [apply] applied. */

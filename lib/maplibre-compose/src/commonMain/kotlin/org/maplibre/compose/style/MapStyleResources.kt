@@ -93,7 +93,7 @@ public class StyleSources internal constructor(private val style: MapStyleState)
   public suspend fun add(source: ImageSource): MutableImageSourceHandle? =
     add(source as Source) as MutableImageSourceHandle?
 
-  /** Iterates over the current loaded sources in engine style order. */
+  /** Iterates over the current loaded sources. */
   override fun iterator(): Iterator<SourceHandle> = style.sourceHandles().values.iterator()
 
   override fun toString(): String = "StyleSources(count=${style.sourceHandles().size})"
@@ -121,10 +121,10 @@ public class StyleLayers internal constructor(private val style: MapStyleState) 
 @Stable
 public class StyleImages internal constructor(private val style: MapStyleState) {
   /**
-   * Enqueues [image], replacing [id] in place. Preparation owns the pixels before submission. A
-   * successful replacement expires old handles; a rejected write keeps the previous image and its
-   * handles, and is logged. Images declared by style content cannot be overwritten. Writes are
-   * submitted inline and the engine applies them in submission order.
+   * Enqueues [image], replacing [id] in place. Preparation owns the pixels before submission.
+   * Submitting a write expires existing handles for [id]; a rejected write keeps the previous image
+   * and is logged. Images declared by style content cannot be overwritten. Writes are submitted
+   * inline and the engine applies them in submission order.
    */
   public fun set(id: String, image: ResolvedStyleImage) {
     setAll(mapOf(id to image))

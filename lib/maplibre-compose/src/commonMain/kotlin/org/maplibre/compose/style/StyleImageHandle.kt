@@ -18,27 +18,29 @@ public sealed interface StyleImageHandle {
 /** Permission to remove a style image. */
 public sealed interface MutableStyleImageHandle : StyleImageHandle {
   /**
-   * Enqueues removal. An expired handle does nothing and logs a warning; native refusals are
-   * logged.
+   * Removes this image from the loaded style and expires this handle once the engine removes it. An
+   * expired handle does nothing and logs a warning.
    *
-   * @throws IllegalStateException if removal was already submitted through this handle.
+   * @throws StyleHandleException if the engine rejects the removal.
+   * @throws IllegalStateException if the map is closed, composition declares this image, or this
+   *   handle has already removed it.
    */
-  public fun remove()
+  public suspend fun remove()
 }
 
 internal class StyleImageHandleImpl(
   override val id: String,
   private val style: MapStyleState,
   private val binding: StyleBinding,
+  private val identity: Any,
 ) : StyleImageHandle {
-  private val identity = binding.identity.images.get(id)
-  // Set when this handle submits its removal; using it afterward is misuse.
+  // Set once this handle's removal succeeds; using it afterward is misuse.
   @Volatile private var removed = false
 
   override val asMutable: MutableStyleImageHandle?
     get() = if (begin() && style.isImageWritable(id)) MutableStyleImageHandleImpl(this) else null
 
-  fun remove() {
+  suspend fun remove() {
     if (!begin()) {
       MapLog.w { "Image '$id' ignored its removal: the handle has expired" }
       return
@@ -55,13 +57,12 @@ internal class StyleImageHandleImpl(
    */
   private fun begin(): Boolean {
     style.owner.requireOpen()
-    val current = binding.identity.images.isCurrent(id, identity)
     check(!removed) { "Image '$id' was removed through this handle" }
-    return current && style.owner.isCurrent(binding) && binding.isLoaded
+    return binding.isCurrentImage(id, identity) && style.isStyleLive(binding)
   }
 }
 
 private class MutableStyleImageHandleImpl(private val image: StyleImageHandleImpl) :
   MutableStyleImageHandle, StyleImageHandle by image {
-  override fun remove() = image.remove()
+  override suspend fun remove() = image.remove()
 }

@@ -47,7 +47,6 @@ import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.map.internal.EngineSnapshotter
 import org.maplibre.compose.map.internal.MapExtent
-import org.maplibre.compose.map.internal.MaxStyleRevisionPasses
 import org.maplibre.compose.map.internal.StyleResourceCommands
 import org.maplibre.compose.map.internal.createEngineSnapshotter
 import org.maplibre.compose.map.internal.withImageGraphicsContext
@@ -163,19 +162,9 @@ public class MapSnapshotException internal constructor(message: String, cause: T
 internal fun Throwable.asProviderFailure(): Throwable =
   if (this is CancellationException) IllegalStateException(message, this) else this
 
-internal data class SnapshotStyleOwnership(
-  val sourceIds: Set<String>,
-  val layerIds: Set<String>,
-) {
-  companion object {
-    val Empty = SnapshotStyleOwnership(emptySet(), emptySet())
-  }
-}
-
 /**
  * Composes [content] once, without a UI host, against [style] with [viewport], [density], and
  * [layoutDirection] as its environment. Returns the revision it declares once its images are ready.
- * [ownership] names the sources and layers of [style] that [content] may replace.
  */
 internal suspend fun evaluateStyleComposition(
   content: @Composable @MaplibreComposable () -> Unit,
@@ -183,7 +172,6 @@ internal suspend fun evaluateStyleComposition(
   viewport: Viewport,
   density: Density,
   layoutDirection: LayoutDirection,
-  ownership: SnapshotStyleOwnership = SnapshotStyleOwnership.Empty,
   styleOptions: StyleOptions = StyleOptions(),
 ): StyleSnapshot {
   val frameClock = BroadcastFrameClock()
@@ -193,13 +181,7 @@ internal suspend fun evaluateStyleComposition(
         val recomposer = Recomposer(currentCoroutineContext())
         val recomposerJob =
           launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
-        val root =
-          StyleNode(
-            style,
-            imageScope = this,
-            replaceableSourceIds = ownership.sourceIds,
-            replaceableLayerIds = ownership.layerIds,
-          )
+        val root = StyleNode(style, imageScope = this)
         val evaluator = Composition(MapNodeApplier(root), recomposer)
         try {
           evaluator.setContent {
@@ -315,9 +297,6 @@ internal class MapSnapshotterImplementation(
     get() = closeRequested.load()
 
   private var baseStyleRevision = 0L
-  private var ownedBaseStyleRevision: Long? = null
-  private val ownedSourceIds = mutableSetOf<String>()
-  private val ownedLayerIds = mutableSetOf<String>()
   override val resourceCommands by lazy { StyleResourceCommands(style) }
 
   override val style: MapStyleState =
@@ -416,19 +395,13 @@ internal class MapSnapshotterImplementation(
           viewport,
           request.density,
           request.layoutDirection,
-          styleEvaluationOwnership(currentBinding, claim.ownership),
           styleOptions = styleOptions,
         )
       val groundScale = JsonPrimitive(groundScale(viewport.cameraPosition.center.latitude))
       declareRevision(currentBinding, revision)
-      recordStyleOwnership(claim, revision)
       currentBinding.setGlobalStateProperty(GroundScaleGlobalState, groundScale)
-      // Applied again after a rejection: the rejected definitions stay out, and what they had
-      // blocked goes in.
-      for (pass in 1..MaxStyleRevisionPasses) {
-        if (!platform.apply(revision)) break
-        currentCoroutineContext().ensureActive()
-      }
+      platform.apply(revision)
+      currentCoroutineContext().ensureActive()
       // Publish a reused style's handles before rendering, as a map does.
       if (isCurrent(currentBinding)) style.updateResources(style.resources(currentBinding))
       val image = platform.capture(request)
@@ -483,14 +456,7 @@ internal class MapSnapshotterImplementation(
     if (closed) throw snapshotterClosedCancellation()
     // A ready style is reused, so it stays writable while the capture runs.
     if (style.loadState != StyleLoadState.Ready) style.loadState = StyleLoadState.Loading
-    return StyleClaim(
-      baseStyle = style.baseStyle,
-      revision = baseStyleRevision,
-      ownership =
-        if (ownedBaseStyleRevision == baseStyleRevision)
-          SnapshotStyleOwnership(ownedSourceIds.toSet(), ownedLayerIds.toSet())
-        else SnapshotStyleOwnership.Empty,
-    )
+    return StyleClaim(baseStyle = style.baseStyle, revision = baseStyleRevision)
   }
 
   /** A ready style that the engine replaced anyway, such as for a new density, is loading. */
@@ -504,25 +470,6 @@ internal class MapSnapshotterImplementation(
     if (!style.isCurrentLoadedStyle(binding)) return
     resourceCommands.requireNoConflicts(revision)
     style.declaredRevision = revision
-  }
-
-  private fun styleEvaluationOwnership(
-    binding: StyleBinding,
-    ownership: SnapshotStyleOwnership,
-  ): SnapshotStyleOwnership {
-    if (style.currentLoadedStyle() !== binding) return ownership
-    return ownership.copy(sourceIds = ownership.sourceIds + resourceCommands.sourceIds())
-  }
-
-  private fun recordStyleOwnership(claim: StyleClaim, revision: StyleSnapshot) {
-    if (closed || claim.revision != baseStyleRevision) return
-    if (ownedBaseStyleRevision != claim.revision) {
-      ownedSourceIds.clear()
-      ownedLayerIds.clear()
-      ownedBaseStyleRevision = claim.revision
-    }
-    revision.sources.mapTo(ownedSourceIds) { it.id }
-    revision.layers.mapTo(ownedLayerIds) { it.definition.id }
   }
 
   /** Publishes [binding] with the handles of the resources it holds after [revision]. */
@@ -549,11 +496,7 @@ internal class MapSnapshotterImplementation(
     }
   }
 
-  private data class StyleClaim(
-    val baseStyle: BaseStyle,
-    val revision: Long,
-    val ownership: SnapshotStyleOwnership,
-  )
+  private data class StyleClaim(val baseStyle: BaseStyle, val revision: Long)
 }
 
 internal fun snapshotterClosedCancellation(): CancellationException =

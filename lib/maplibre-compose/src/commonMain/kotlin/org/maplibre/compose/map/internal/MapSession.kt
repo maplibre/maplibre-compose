@@ -661,18 +661,21 @@ internal class MapSession(
   }
 
   /**
-   * Applies a style-composition revision: submits its writes on main, then waits for their outcome.
-   * [MapSessionCallbacks.onStyleReady] reports initial readiness.
-   *
-   * @return true if the engine rejected a source, layer, or move, so the latest revision should be
-   *   applied again.
+   * Applies a style-composition revision synchronously on main, then waits for its structural
+   * commands to settle. [MapSessionCallbacks.onStyleReady] reports initial readiness.
    */
-  suspend fun reconcileStyleRevision(revision: StyleSnapshot): Boolean {
+  suspend fun reconcileStyleRevision(
+    revision: StyleSnapshot,
+    onContentsChanged: () -> Unit = {},
+  ) {
     val binding = checkNotNull(styleBinding)
     try {
       val prepared = styleReconciler.prepare(binding, revision)
-      binding.commandGroup { styleReconciler.apply(binding, prepared) }
-      val rejected = styleReconciler.settle(binding)
+      val commands = binding.commandGroup {
+        styleReconciler.apply(binding, prepared, onContentsChanged)
+      }
+      onContentsChanged()
+      styleReconciler.awaitCommands(commands)
       if (styleBinding === binding && !styleLoadTracker.contentReady) {
         val previousPresentation = styleLoadTracker.presentation
         val ready = styleLoadTracker.reconciled(binding.identity)
@@ -686,7 +689,6 @@ internal class MapSession(
         // Delivered as its own main task, so a failing callback does not fail the reconciliation.
         if (ready) owner.postToMain { if (styleBinding === binding) callbacks.onStyleReady(this) }
       }
-      return rejected
     } catch (error: CancellationException) {
       throw error
     } catch (error: Throwable) {

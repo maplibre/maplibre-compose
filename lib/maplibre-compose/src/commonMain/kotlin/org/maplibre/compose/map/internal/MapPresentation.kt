@@ -62,10 +62,6 @@ internal fun <T> mapPresentation(
           maybeStyle = rememberedStyle,
           baseStyle = StyleBinding::toBaseStyleContext,
           styleOptions = { state.style.styleOptions },
-          replaceableSourceIds =
-            state.style.declaredRevision.sources.mapTo(mutableSetOf()) { it.id },
-          replaceableLayerIds =
-            state.style.declaredRevision.layers.mapTo(mutableSetOf()) { it.definition.id },
           applyRevision = { style, revision ->
             // A loaded engine can receive content before its physical presentation is published.
             val map = state.lifecycle.session

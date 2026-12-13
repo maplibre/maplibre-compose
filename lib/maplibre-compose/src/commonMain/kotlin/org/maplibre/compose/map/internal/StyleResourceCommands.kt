@@ -8,130 +8,99 @@ import org.maplibre.compose.style.ResolvedStyleImage
 import org.maplibre.compose.style.StyleHandleException
 import org.maplibre.compose.style.StyleImageHandle
 import org.maplibre.compose.style.StyleImageHandleImpl
-import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.compose.style.internal.StyleBinding
-import org.maplibre.compose.style.internal.StyleContents
+import org.maplibre.compose.style.internal.StyleCommand
 import org.maplibre.compose.style.internal.StyleImageDefinition
 import org.maplibre.compose.style.internal.StyleMutationException
 import org.maplibre.compose.style.internal.StyleSnapshot
-import org.maplibre.compose.style.internal.onRejected
 import org.maplibre.compose.style.internal.reportRejectedStyleWrite
 
 /**
- * Main-confined ownership of imperative resources. The engine runs submitted writes in order; a
- * write it rejects restores the ownership and contents that the write had changed.
+ * Main-confined ownership of imperative resources. Structural mutations submit inline onto the
+ * engine's FIFO queue and settle in main-thread completion callbacks, so cancelled callers leave
+ * Kotlin state aligned with the engine without locks.
  */
 internal class StyleResourceCommands(private val style: MapStyleState) {
-  private class OwnedSource(val binding: StyleBinding, val definition: SourceDefinition)
-
-  private val sources = mutableMapOf<String, OwnedSource>()
-  // False means explicit ownership; true means the missing-image resolver supplied the image.
-  private val images = mutableMapOf<String, Boolean>()
-  // Sources whose removal the engine refused while an addition with the same ID was pending.
-  private val retainedSources =
-    mutableMapOf<String, Pair<OwnedSource?, StyleContents.SourceEntry>>()
-
-  /** Image writes whose outcome is pending, with what to restore if the engine rejects them all. */
-  /**
-   * Overlapping writes to one image, and the state from before the first. When the latest write is
-   * rejected, the image returns to what the latest accepted write produced, or to the earlier state
-   * if none was accepted.
-   */
-  private class PendingImageWrites(val identity: Any?, val ownership: Boolean?) {
-    var submitted = 0
-    var completed = 0
-    var latestAccepted = -1
-    var latestAcceptedOwnership: Boolean? = null
-    var latestError: Throwable? = null
-  }
-
-  private val pendingImageWrites = mutableMapOf<String, PendingImageWrites>()
+  private val ownedSources = mutableSetOf<String>()
+  private val addingSources = mutableMapOf<String, Any>()
+  private val explicitImages = mutableSetOf<String>()
 
   fun clear() {
-    sources.clear()
-    images.clear()
-    retainedSources.clear()
-    pendingImageWrites.clear()
+    ownedSources.clear()
+    addingSources.clear()
+    explicitImages.clear()
   }
 
-  fun sourceDefinition(id: String): SourceDefinition? = currentSource(id)?.definition
-
-  fun sourceIds(): Set<String> =
-    sources.filterValues { style.isCurrentLoadedStyle(it.binding) }.keys.toSet()
-
-  private fun currentSource(id: String): OwnedSource? =
-    sources[id]?.takeIf { style.isCurrentLoadedStyle(it.binding) }
-
-  fun isExplicitImage(id: String): Boolean = images[id] == false
+  fun isExplicitImage(id: String): Boolean = id in explicitImages
 
   fun requireNoConflicts(snapshot: StyleSnapshot) {
     snapshot.sources
-      .firstOrNull { currentSource(it.id) != null }
-      ?.let {
-        error("Source ID '${it.id}' is owned by an imperative addition")
-      }
+      .firstOrNull { it.id in ownedSources || it.id in addingSources }
+      ?.let { error("Source ID '${it.id}' is owned by an imperative addition") }
     snapshot.images
-      .firstOrNull { images[it.id] == false }
-      ?.let {
-        error("Image ID '${it.id}' is owned by an imperative addition")
-      }
+      .firstOrNull { isExplicitImage(it.id) }
+      ?.let { error("Image ID '${it.id}' is owned by an imperative addition") }
   }
 
   /** Submits the addition and returns its handle once the engine has added it. */
   suspend fun add(source: Source): MutableSourceHandle? {
     requireSourceWritable(source.id)
     val binding = readyBinding("add source '${source.id}'") ?: return null
-    check(source.id !in binding.contents.sources) {
+    check(source.id !in binding.contents.sources && source.id !in addingSources) {
       "Source ID '${source.id}' already exists in style"
     }
     val definition = source.definition
-    val owned = OwnedSource(binding, definition)
+    val reservation = Any()
+    addingSources[source.id] = reservation
+    var addedToken: Any? = null
     val command = binding.addSource(definition)
-    sources[source.id] = owned
-    binding.contents.addSource(definition)
-    style.publish(binding)
-    command.onRejected {
-      if (sources[source.id] !== owned) return@onRejected
-      sources.remove(source.id)
-      binding.contents.removeSource(source.id)
-      binding.identity.sources.remove(source.id)
-      // A refused removal of the previous source with this ID left it in the engine.
-      retainedSources.remove(source.id)?.let { (retained, entry) ->
-        if (retained != null) sources[source.id] = retained
-        binding.contents.restoreSource(source.id, entry)
+    command.invokeOnCompletion { error ->
+      if (addingSources[source.id] === reservation) addingSources.remove(source.id)
+      if (error == null && style.isCurrentLoadedStyle(binding) && binding.isLoaded) {
+        ownedSources += source.id
+        addedToken = binding.contents.addSource(definition).token
+        style.publish(binding)
       }
-      if (style.isCurrentLoadedStyle(binding)) style.publish(binding)
     }
     try {
       command.await()
     } catch (error: StyleMutationException) {
       throw StyleHandleException("Could not add source '${source.id}': ${error.message}", error)
     }
-    if (!style.owner.isCurrent(binding) || sources[source.id] !== owned) return null
+    val token = addedToken ?: return null
+    if (!style.isStyleLive(binding) || binding.contents.sourceToken(source.id) !== token) {
+      return null
+    }
     return style.sourceHandle(source.id)?.asMutable
   }
 
-  fun removeSource(id: String, binding: StyleBinding, identity: Any, onRemoved: () -> Unit) {
+  /**
+   * Removes [id] from [binding] once the engine accepts removal, invoking [onRemoved] on success.
+   */
+  suspend fun removeSource(
+    id: String,
+    binding: StyleBinding,
+    identity: Any,
+    onRemoved: () -> Unit,
+  ) {
     requireSourceWritable(id)
-    if (!style.owner.isCurrent(binding) || !binding.identity.sources.isCurrent(id, identity)) return
-    val owned = sources.remove(id)
-    val entry = binding.contents.removeSource(id)
-    binding.identity.sources.remove(id)
-    style.publish(binding)
-    onRemoved()
-    binding.removeSource(id).onRejected { error ->
-      reportRejectedStyleWrite("Source '$id'", null, error)
-      // A refused removal, such as for a source a layer still uses, keeps the source, which gets
-      // its ownership back and a new handle. A pending addition with the ID will be rejected, and
-      // the source comes back then.
-      if (!style.isCurrentLoadedStyle(binding) || entry == null) return@onRejected
-      if (id in binding.contents.sources) {
-        retainedSources[id] = owned to entry
-        return@onRejected
+    if (!style.owner.isCurrent(binding) || binding.contents.sourceToken(id) !== identity) return
+    val previousEntry = binding.contents.removeSource(id)
+    val command = binding.removeSource(id)
+    command.invokeOnCompletion { error ->
+      if (error == null) onRemoved()
+      if (!style.isCurrentLoadedStyle(binding)) return@invokeOnCompletion
+      if (error == null) {
+        ownedSources.remove(id)
+      } else if (previousEntry != null) {
+        binding.contents.restoreSource(id, previousEntry)
       }
-      if (owned != null) sources[id] = owned
-      binding.contents.restoreSource(id, entry)
       style.publish(binding)
+    }
+    try {
+      command.await()
+    } catch (error: StyleMutationException) {
+      throw StyleHandleException("Could not remove source '$id': ${error.message}", error)
     }
   }
 
@@ -149,18 +118,31 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
     writeImage(binding, id, null)
   }
 
-  fun removeImage(id: String, binding: StyleBinding, identity: Any, onRemoved: () -> Unit) {
+  /**
+   * Removes [id] from [binding] once the engine accepts removal, invoking [onRemoved] on success.
+   */
+  suspend fun removeImage(
+    id: String,
+    binding: StyleBinding,
+    identity: Any,
+    onRemoved: () -> Unit,
+  ) {
     requireImageWritable(id)
-    if (!style.owner.isCurrent(binding) || !binding.identity.images.isCurrent(id, identity)) return
-    writeImage(binding, id, null)
-    onRemoved()
+    if (!style.owner.isCurrent(binding) || !binding.isCurrentImage(id, identity)) return
+    val command = writeImage(binding, id, definition = null, reportRejection = false)
+    command.invokeOnCompletion { error -> if (error == null) onRemoved() }
+    try {
+      command.await()
+    } catch (error: StyleMutationException) {
+      throw StyleHandleException("Could not remove image '$id': ${error.message}", error)
+    }
   }
 
   suspend fun image(id: String): StyleImageHandle? {
     style.owner.requireOpen()
     val binding = style.readyLoadedStyle() ?: return null
-    val exists = style.readHandle(binding) { binding.imageExists(id) } == true
-    return if (exists && style.owner.isCurrent(binding)) StyleImageHandleImpl(id, style, binding)
+    val identity = style.readHandle(binding) { binding.lookupImageToken(id) } ?: return null
+    return if (style.owner.isCurrent(binding)) StyleImageHandleImpl(id, style, binding, identity)
     else null
   }
 
@@ -171,54 +153,29 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
         !binding.isLoaded ||
         !style.isImageWritable(id) ||
         isExplicitImage(id)
-    )
+    ) {
       return
-    binding.setImage(StyleImageDefinition(id, image.image, image.sdf, image.stretch)).onRejected {
-      error ->
-      reportRejectedStyleWrite("Image '$id'", null, error)
     }
-    images[id] = true
-    binding.identity.images.remove(id)
+    val definition = StyleImageDefinition(id, image.image, image.sdf, image.stretch)
+    binding.setImage(definition).invokeOnCompletion { error ->
+      if (error is StyleMutationException) reportRejectedStyleWrite("Image '$id'", null, error)
+    }
   }
 
-  /**
-   * Writes or removes an image and expires its handles. The engine keeps its previous image when it
-   * rejects the write. When it rejects every write submitted since the image was last settled, the
-   * image gets back the handles and ownership it had before them.
-   */
   private fun writeImage(
     binding: StyleBinding,
     id: String,
     definition: StyleImageDefinition?,
-  ) {
+    reportRejection: Boolean = true,
+  ): StyleCommand {
+    if (definition != null) explicitImages.add(id) else explicitImages.remove(id)
     val command = if (definition == null) binding.removeImage(id) else binding.setImage(definition)
-    val pending =
-      pendingImageWrites.getOrPut(id) {
-        PendingImageWrites(binding.identity.images.peek(id), images[id])
-      }
-    val write = pending.submitted++
-    val ownership = if (definition == null) null else false
-    binding.identity.images.take(id)
-    if (ownership == null) images.remove(id) else images[id] = ownership
     command.invokeOnCompletion { error ->
-      if (error == null && write > pending.latestAccepted) {
-        pending.latestAccepted = write
-        pending.latestAcceptedOwnership = ownership
+      if (error is StyleMutationException && reportRejection) {
+        reportRejectedStyleWrite("Image '$id'", null, error)
       }
-      if (write == pending.submitted - 1) pending.latestError = error
-      if (error is StyleMutationException) reportRejectedStyleWrite("Image '$id'", null, error)
-      if (++pending.completed < pending.submitted || pendingImageWrites[id] !== pending)
-        return@invokeOnCompletion
-      pendingImageWrites.remove(id)
-      if (pending.latestError !is StyleMutationException) return@invokeOnCompletion
-      if (!style.isCurrentLoadedStyle(binding)) return@invokeOnCompletion
-      val restored =
-        if (pending.latestAccepted >= 0) pending.latestAcceptedOwnership else pending.ownership
-      if (restored == null) images.remove(id) else images[id] = restored
-      // An accepted write replaced the image, so only a group with none keeps the earlier handle.
-      if (pending.latestAccepted < 0)
-        pending.identity?.let { binding.identity.images.restore(id, it) }
     }
+    return command
   }
 
   private fun readyBinding(target: String): StyleBinding? {

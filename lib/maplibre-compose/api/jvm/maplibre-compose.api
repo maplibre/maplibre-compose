@@ -4511,7 +4511,7 @@ public abstract interface class org/maplibre/compose/source/MutableImageSourceHa
 }
 
 public abstract interface class org/maplibre/compose/source/MutableSourceHandle : org/maplibre/compose/source/SourceHandle {
-	public abstract fun remove ()V
+	public abstract fun remove (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class org/maplibre/compose/source/PositionQuad {
@@ -4907,7 +4907,7 @@ public final class org/maplibre/compose/style/MutableMapStyleState {
 }
 
 public abstract interface class org/maplibre/compose/style/MutableStyleImageHandle : org/maplibre/compose/style/StyleImageHandle {
-	public abstract fun remove ()V
+	public abstract fun remove (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class org/maplibre/compose/style/PreparedImage {

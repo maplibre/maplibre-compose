@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.expression.dsl.const
-import org.maplibre.compose.map.SnapshotStyleOwnership
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
@@ -30,13 +29,13 @@ class LayerRoundTripTest {
       assertNull(handle.asMutable)
       assertEquals(0.5, handle.getProperty("background-opacity")!!.jsonPrimitive.double)
 
-      fixture.declare(ownership = SnapshotStyleOwnership(emptySet(), setOf("custom"))) {
+      fixture.declare {
         Layer("custom", "background") { paint("background-opacity", const(0.8f)) }
       }
       assertEquals(0.8, handle.getProperty("background-opacity")!!.jsonPrimitive.double, 0.000001)
       assertEquals(0.0, handle.getProperty("minzoom")!!.jsonPrimitive.double)
 
-      fixture.declare(ownership = SnapshotStyleOwnership(emptySet(), setOf("custom"))) {
+      fixture.declare {
         Layer("custom", "background") {
           root("metadata", JsonObject(emptyMap()))
           paint("background-opacity", const(0.8f))
