@@ -1276,6 +1276,15 @@ internal class MapSession(
   fun overlayScreenLocationFromPosition(position: Position) =
     viewport.overlayScreenLocationFromPosition(position)
 
+  /**
+   * Projects overlay positions in one batch using the displayed frame's camera when available.
+   * Positions with `checkOcclusion[i] == true` yield null when occluded by the globe.
+   */
+  fun overlayScreenLocations(
+    positions: List<Position>,
+    checkOcclusion: BooleanArray? = null,
+  ) = viewport.overlayScreenLocations(positions, checkOcclusion)
+
   /** Reports whether the displayed globe frame hides [position] on its far side. */
   fun overlayIsPositionOccluded(position: Position) = viewport.overlayIsPositionOccluded(position)
 

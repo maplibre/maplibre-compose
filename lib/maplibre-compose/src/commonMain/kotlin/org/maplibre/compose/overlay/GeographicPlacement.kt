@@ -160,21 +160,57 @@ public fun GeographicLayout(
     }
     val width = constraints.maxWidth
     val height = constraints.maxHeight
+    var geographicPositions: MutableList<Position>? = null
+    var hasPlacedAt = false
     val children = measurables.map { measurable ->
       val data = measurable.parentData as? OverlayChildData ?: OverlayChildData()
       val childConstraints =
         when {
           data.matchParentSize -> Constraints.fixed(width, height)
-          data.position != null -> Constraints()
+          data.position != null -> {
+            val positions =
+              geographicPositions ?: ArrayList<Position>().also { geographicPositions = it }
+            positions.add(data.position)
+            if (data.alignment != null) hasPlacedAt = true
+            Constraints()
+          }
           else -> constraints.copy(minWidth = 0, minHeight = 0)
         }
       measurable.measure(childConstraints) to data
     }
+    val checkOcclusion =
+      geographicPositions
+        ?.takeIf { hasPlacedAt }
+        ?.let { positions ->
+          BooleanArray(positions.size).also { flags ->
+            var index = 0
+            for ((_, data) in children) {
+              if (data.position != null) {
+                flags[index++] = data.alignment != null
+              }
+            }
+          }
+        }
     layout(width, height) {
       val local = coordinates
       val map = mapCoordinates.value
       // Observe this layout's root position as well as the source map's coordinates.
       local?.localToRoot(Offset.Zero)
+      val screenLocations =
+        if (
+          geographicPositions != null &&
+            local != null &&
+            map != null &&
+            map.isAttached &&
+            mapState.viewport != null &&
+            width != 0 &&
+            height != 0
+        ) {
+          mapState.overlayScreenLocations(geographicPositions, checkOcclusion)
+        } else {
+          null
+        }
+      var geographicIndex = 0
       for ((child, data) in children) {
         if (data.position == null) {
           val offset =
@@ -186,20 +222,10 @@ public fun GeographicLayout(
           child.place(offset)
           continue
         }
+        val screen = screenLocations?.get(geographicIndex)
+        geographicIndex++
         fun place(): Boolean {
-          if (
-            local == null ||
-              map == null ||
-              !map.isAttached ||
-              mapState.viewport == null ||
-              width == 0 ||
-              height == 0
-          )
-            return false
-          if (data.alignment != null && mapState.overlayIsPositionOccluded(data.position)) {
-            return false
-          }
-          val screen = mapState.overlayScreenLocationFromPosition(data.position) ?: return false
+          if (screen == null || local == null || map == null) return false
           val target = local.localPositionOf(map, Offset(screen.x.toPx(), screen.y.toPx()))
           val topLeft =
             if (data.alignment == null) {

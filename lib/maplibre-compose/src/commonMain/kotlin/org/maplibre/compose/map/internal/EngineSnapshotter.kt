@@ -260,7 +260,9 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) {
         northDirection = geometry.northDirection,
         transformKey = snapshot.view,
       )
-      .withProjection(MapViewProjection(current.map, snapshot.view))
+      .withProjection(
+        MapViewProjection(current.map, snapshot.view, globeRendering = snapshot.globeRendering),
+      )
   }
 
   private fun createStyleBinding(

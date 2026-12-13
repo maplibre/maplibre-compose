@@ -93,8 +93,11 @@ internal fun unprojectedCorners(
  * stays valid after the map moves; each call opens a short-lived converter, which converts over the
  * terrain that the map has loaded by then. Once [map] is released, every call returns null.
  */
-internal class MapViewProjection(private val map: MapHandle, private val view: MapView) :
-  ViewportProjection {
+internal class MapViewProjection(
+  private val map: MapHandle,
+  private val view: MapView,
+  private val globeRendering: Boolean? = null,
+) : ViewportProjection {
   @Volatile private var cachedCenterMetersPerDp: Double = Double.NaN
 
   override fun visibleBounds(size: DpSize): VisibleBounds? = convert {
@@ -135,13 +138,16 @@ internal class MapViewProjection(private val map: MapHandle, private val view: M
     return result
   }
 
-  override fun isPositionOccluded(position: Position): Boolean? = convert {
-    it
-      .getLocationInfo(
-        coordinate = position.toLatLng(),
-        fields = ViewLocationInfoField.OCCLUDED,
-      )
-      .occluded
+  override fun isPositionOccluded(position: Position): Boolean? {
+    if (globeRendering == false) return false
+    return convert {
+      it
+        .getLocationInfo(
+          coordinate = position.toLatLng(),
+          fields = ViewLocationInfoField.OCCLUDED,
+        )
+        .occluded
+    }
   }
 
   override fun terrainElevation(position: Position): Length? = convert {

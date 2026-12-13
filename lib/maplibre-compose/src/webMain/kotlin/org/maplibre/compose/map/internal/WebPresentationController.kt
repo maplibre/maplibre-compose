@@ -526,12 +526,12 @@ internal class WebPresentationController(
       FrameCheck.AwaitUpdate -> return FrameResult.AwaitUpdate
     }
 
-    var presentedView = result.view
+    var presentedResult = result
     try {
       if (current.acquiresFrames) {
         val acquired = map.acquireFrame() ?: return retry(current)
         try {
-          presentedView = acquired.getResult().view
+          presentedResult = acquired.getResult()
         } finally {
           // MapLibre and Skiko submit to the same WebGL2 context on this thread, so queue order
           // makes Skiko read after MapLibre's draw, and the frame can go back now.
@@ -543,7 +543,7 @@ internal class WebPresentationController(
     }
 
     current.ready = true
-    return presented(map, frame, presentedView, captureProjection)
+    return presented(map, frame, presentedResult, captureProjection)
   }
 
   /** A frame to ask for again, which the next pass demands. */

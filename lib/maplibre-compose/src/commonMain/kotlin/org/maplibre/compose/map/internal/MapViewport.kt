@@ -13,6 +13,7 @@ import org.maplibre.compose.camera.Viewport
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
@@ -83,6 +84,7 @@ internal class MapViewport {
     override val extent: MapExtent,
     private val map: MapHandle,
     private val view: MapView,
+    private val globeRendering: Boolean,
   ) : MapFrameProjection {
     private val lock = reentrantLock()
     private var converter: ViewConverterHandle? = null
@@ -108,7 +110,23 @@ internal class MapViewport {
       requireConverter().pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
     }
 
+    override fun screenLocations(
+      positions: List<Position>,
+      checkOcclusion: BooleanArray?,
+    ): List<DpOffset?> = lock.withLock {
+      check(!closed) { "Frame projection has been closed" }
+      if (positions.isEmpty()) return emptyList()
+      projectBatch(
+        converter = requireConverter(),
+        positions = positions,
+        checkOcclusion = checkOcclusion,
+        globeRendering = globeRendering,
+      )
+    }
+
     override fun isOccluded(position: Position): Boolean = lock.withLock {
+      check(!closed) { "Frame projection has been closed" }
+      if (!globeRendering) return false
       requireConverter()
         .getLocationInfo(position.toLatLng(), ViewLocationInfoField.OCCLUDED)
         .occluded == true
@@ -138,7 +156,8 @@ internal class MapViewport {
     map: MapHandle,
     view: MapView,
     extent: MapExtent,
-  ): MapFrameProjection = FrameProjection(extent, map, view)
+    globeRendering: Boolean,
+  ): MapFrameProjection = FrameProjection(extent, map, view, globeRendering)
 
   fun presentationAnchor(extent: MapExtent): MapPresentationAnchor {
     val padding = renderedCameraPadding
@@ -209,8 +228,11 @@ internal class MapViewport {
     cachedViewport?.let {
       return it
     }
-    val view = snapshot?.view
-    val projection = map?.let { m -> view?.let { v -> MapViewProjection(m, v) } }
+    val currentSnapshot = snapshot
+    val view = currentSnapshot?.view
+    val projection = map?.let { m ->
+      view?.let { v -> MapViewProjection(m, v, globeRendering = currentSnapshot.globeRendering) }
+    }
     return Viewport(
         cameraPosition = camera,
         size = size,
@@ -237,12 +259,70 @@ internal class MapViewport {
     return screenLocationFromPosition(position)
   }
 
+  fun overlayScreenLocations(
+    positions: List<Position>,
+    checkOcclusion: BooleanArray? = null,
+  ): List<DpOffset?>? {
+    require(checkOcclusion == null || checkOcclusion.size == positions.size) {
+      "checkOcclusion size (${checkOcclusion?.size}) must match positions size (${positions.size})"
+    }
+    presentationRevision.longValue
+    val presented = presentedProjection
+    if (presented != null) {
+      if (positions.isEmpty()) return emptyList()
+      return presented.frame.screenLocations(positions, checkOcclusion).map { point ->
+        point?.let(presented::toScreen)
+      }
+    }
+    val activeConverter = converter ?: return null
+    if (positions.isEmpty()) return emptyList()
+    return projectBatch(
+      converter = activeConverter,
+      positions = positions,
+      checkOcclusion = checkOcclusion,
+      globeRendering = snapshot?.globeRendering != false,
+    )
+  }
+
   fun overlayIsPositionOccluded(position: Position): Boolean {
     presentationRevision.longValue
     val presented = presentedProjection
     if (presented != null) return presented.frame.isOccluded(position)
+    if (snapshot?.globeRendering == false) return false
     return converter
       ?.getLocationInfo(position.toLatLng(), ViewLocationInfoField.OCCLUDED)
       ?.occluded == true
+  }
+}
+
+private fun projectBatch(
+  converter: ViewConverterHandle,
+  positions: List<Position>,
+  checkOcclusion: BooleanArray?,
+  globeRendering: Boolean,
+): List<DpOffset?> {
+  if (positions.isEmpty()) return emptyList()
+  if (!globeRendering || checkOcclusion == null) {
+    val latLngs = positions.map { it.toLatLng() }
+    return converter.pixelsForLatLngs(latLngs).map { it.toDpOffset() }
+  }
+  val occluded = BooleanArray(positions.size)
+  val visibleLatLngs = ArrayList<LatLng>(positions.size)
+  for (index in positions.indices) {
+    val latLng = positions[index].toLatLng()
+    if (
+      checkOcclusion[index] &&
+        converter.getLocationInfo(latLng, ViewLocationInfoField.OCCLUDED).occluded == true
+    ) {
+      occluded[index] = true
+    } else {
+      visibleLatLngs.add(latLng)
+    }
+  }
+  if (visibleLatLngs.isEmpty()) return List(positions.size) { null }
+  val points = converter.pixelsForLatLngs(visibleLatLngs)
+  var pointIndex = 0
+  return List(positions.size) { index ->
+    if (occluded[index]) null else points[pointIndex++].toDpOffset()
   }
 }

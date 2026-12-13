@@ -5,7 +5,6 @@ import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.extent
 import org.maplibre.nativeffi.FrameDemand
 import org.maplibre.nativeffi.MapHandle
-import org.maplibre.nativeffi.MapView
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RenderFrameResult
 import org.maplibre.nativeffi.RenderResult
@@ -157,13 +156,18 @@ internal abstract class MapPresentationController(
   protected fun presented(
     map: MapHandle,
     frame: MapFrame,
-    presentedView: MapView,
+    presentedResult: RenderFrameResult,
     captureProjection: Boolean,
   ): FrameResult {
     recordFirstFrame(frame.target.extent)
     return FrameResult.Rendered(
       if (captureProjection)
-        viewport.captureFrameProjection(map, presentedView, frame.target.extent)
+        viewport.captureFrameProjection(
+          map = map,
+          view = presentedResult.view,
+          extent = frame.target.extent,
+          globeRendering = presentedResult.frameTransform.globe,
+        )
       else null,
     )
   }

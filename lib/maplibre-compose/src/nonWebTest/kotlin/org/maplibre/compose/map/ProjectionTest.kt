@@ -7,14 +7,18 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.MapDestination
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.Projection
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.spatialk.geojson.Position
 
@@ -166,6 +170,104 @@ class ProjectionTest {
       }
     }
   }
+
+  @Test
+  fun batched_overlay_projection_matches_single_projections_and_respects_globe_occlusion() =
+    runMapTest {
+      BridgeMapFixture.create(initialExtent = MapExtent.fromLogical(200, 200, 1.0)).use { fixture ->
+        fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+        fixture.loadStyle(BaseStyle.Empty)
+        val near = Position(0.0, 0.0)
+        val beside = Position(20.0, 0.0)
+        val far = Position(180.0, 0.0)
+        val positions = listOf(near, far, far, beside)
+        val checkOcclusion = booleanArrayOf(true, true, false, true)
+
+        fixture.session.setCameraPosition(CameraPosition(center = near, zoom = 1.0))
+        fixture.awaitUntil("the flat camera to apply") {
+          val vp = fixture.session.getViewport()
+          vp != null && abs(vp.cameraPosition.zoom - 1.0) < 0.01
+        }
+
+        // Flat Mercator: nothing is occluded on either the live snapshot or a presented frame.
+        assertEquals(emptyList(), fixture.session.overlayScreenLocations(emptyList()))
+        assertFalse(fixture.session.overlayIsPositionOccluded(far))
+        val flatLiveBatch =
+          assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
+        assertEquals(positions.size, flatLiveBatch.size)
+        for (index in positions.indices) {
+          assertEquals(
+            fixture.session.overlayScreenLocationFromPosition(positions[index]),
+            flatLiveBatch[index],
+          )
+        }
+
+        fixture.renderFrameProjection().use { projection ->
+          fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
+          assertFalse(fixture.session.overlayIsPositionOccluded(far))
+          val flatFrameBatch =
+            assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
+          assertEquals(positions.size, flatFrameBatch.size)
+          for (index in positions.indices) {
+            assertEquals(
+              fixture.session.overlayScreenLocationFromPosition(positions[index]),
+              flatFrameBatch[index],
+            )
+          }
+          fixture.session.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
+        }
+
+        // Globe: far-side points with checkOcclusion=true yield null; checkOcclusion=false still
+        // projects for placedTowards, on both the live snapshot and a presented frame.
+        fixture.style?.setProjection(Projection(ProjectionType.VerticalPerspective).toJson())
+        fixture.session.setCameraPosition(CameraPosition(center = near, zoom = 1.0))
+        fixture.awaitUntil("the globe viewport to report occlusion") {
+          fixture.session.overlayIsPositionOccluded(far)
+        }
+
+        val globeLiveBatch =
+          assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
+        assertEquals(
+          fixture.session.overlayScreenLocationFromPosition(near),
+          globeLiveBatch[0],
+        )
+        assertNull(globeLiveBatch[1])
+        assertEquals(
+          fixture.session.overlayScreenLocationFromPosition(far),
+          globeLiveBatch[2],
+        )
+        assertEquals(
+          fixture.session.overlayScreenLocationFromPosition(beside),
+          globeLiveBatch[3],
+        )
+        assertEquals(
+          listOf(null),
+          fixture.session.overlayScreenLocations(listOf(far), booleanArrayOf(true)),
+        )
+
+        fixture.renderFrameProjection().use { projection ->
+          fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
+          assertFalse(fixture.session.overlayIsPositionOccluded(near))
+          assertTrue(fixture.session.overlayIsPositionOccluded(far))
+          val globeFrameBatch =
+            assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
+          assertEquals(
+            fixture.session.overlayScreenLocationFromPosition(near),
+            globeFrameBatch[0],
+          )
+          assertNull(globeFrameBatch[1])
+          assertEquals(
+            fixture.session.overlayScreenLocationFromPosition(far),
+            globeFrameBatch[2],
+          )
+          assertEquals(
+            fixture.session.overlayScreenLocationFromPosition(beside),
+            globeFrameBatch[3],
+          )
+          fixture.session.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
+        }
+      }
+    }
 
   private fun DpOffset?.isNear(other: DpOffset): Boolean =
     this != null &&
