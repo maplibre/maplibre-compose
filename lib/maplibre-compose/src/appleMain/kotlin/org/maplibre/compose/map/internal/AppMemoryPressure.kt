@@ -1,7 +1,7 @@
 package org.maplibre.compose.map.internal
 
 /**
- * Calls [onPressure] whenever the app should give memory back, until the returned handle closes.
- * Runs [onPressure] on the main thread. Returns null on platforms without these notifications.
+ * Queues [onPressure] on the main thread when the app should give memory back. Closing the handle
+ * stops new notifications. Already queued calls can still run. Returns null on macOS.
  */
 internal expect fun observeAppMemoryPressure(onPressure: () -> Unit): AutoCloseable?

@@ -12,6 +12,7 @@ import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.toLong
 import org.maplibre.compose.map.internal.NonWebPresentationController
 import org.maplibre.compose.map.internal.appleFramePacingView
+import org.maplibre.compose.map.internal.observeAppMemoryPressure
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.NativePointer
 import platform.CoreGraphics.CGRectMake
@@ -163,18 +164,27 @@ class MaplibreMapViewTest {
         post(UIApplicationDidReceiveMemoryWarningNotification, null)
         f.await("memory reduction without a view") { native.memoryReductionCount == 4 }
 
-        presentation.close()
-        post(UIApplicationDidReceiveMemoryWarningNotification, null)
-        var settled = false
-        postAppleMain { settled = true }
-        f.await("the main queue") { settled }
-        assertEquals(4, native.memoryReductionCount)
         assertEquals(1, native.attachCount)
         assertNull(presentation.failure)
       } finally {
         view.removeFromSuperview()
       }
     }
+
+  @Test
+  fun memory_pressure_waits_for_synchronous_deactivation_and_stops_after_close() {
+    var calls = 0
+    assertNotNull(observeAppMemoryPressure { calls++ }).use {
+      post(UIApplicationWillResignActiveNotification, null)
+      assertEquals(0, calls, "Layer release must run before memory cleanup")
+      awaitApple { calls == 1 }
+    }
+    post(UIApplicationDidReceiveMemoryWarningNotification, null)
+    var settled = false
+    postAppleMain { settled = true }
+    awaitApple { settled }
+    assertEquals(1, calls)
+  }
 
   @Test
   fun frame_pacing_resolves_a_uiview_only_while_it_is_in_a_window() {

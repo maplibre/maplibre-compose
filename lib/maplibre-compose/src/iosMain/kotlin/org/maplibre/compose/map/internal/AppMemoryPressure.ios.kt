@@ -1,7 +1,7 @@
 package org.maplibre.compose.map.internal
 
+import org.maplibre.compose.map.postAppleMain
 import platform.Foundation.NSNotificationCenter
-import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
 import platform.UIKit.UIApplicationWillResignActiveNotification
@@ -19,7 +19,9 @@ internal actual fun observeAppMemoryPressure(onPressure: () -> Unit): AutoClosea
         UIApplicationDidEnterBackgroundNotification,
       )
       .map { name ->
-        center.addObserverForName(name, null, NSOperationQueue.mainQueue) { _ -> onPressure() }
+        // A layer without a scene releases its target synchronously on resign-active. Let that
+        // finish before queuing cleanup on the same renderer, where it waits for the GPU.
+        center.addObserverForName(name, null, null) { postAppleMain(onPressure) }
       }
   return AutoCloseable { observers.forEach(center::removeObserver) }
 }
