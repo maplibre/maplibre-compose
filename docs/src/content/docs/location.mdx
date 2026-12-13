@@ -128,11 +128,11 @@ Declare the location permissions in your app's manifest:
 
 The default providers use Android's built-in location service. To use Google's
 fused location and heading instead, add the optional Google Play services
-runtime:
+runtime. The location library sets its version to its own:
 
 ```kotlin title="build.gradle.kts"
 androidMain.dependencies {
-  implementation("org.maplibre.compose:location-runtime-gms:{{release}}")
+  implementation("org.maplibre.compose:location-runtime-gms")
 }
 ```
 

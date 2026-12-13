@@ -257,6 +257,16 @@ kotlin {
   }
 }
 
+// Apps can add a desktop runtime without a version: these constraints give it the library's
+// version, and raise one that names an older version.
+dependencies {
+  constraints {
+    DesktopHostPlatform.entries.forEach {
+      add("jvmMainRuntimeOnly", "$group:${it.runtimeArtifactId}:$version")
+    }
+  }
+}
+
 configurations.named("jvmTestRuntimeOnly") {
   dependencies.addLater(
     providers.provider {
