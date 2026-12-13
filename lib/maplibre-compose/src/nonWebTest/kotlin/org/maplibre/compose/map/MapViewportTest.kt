@@ -89,7 +89,7 @@ class MapViewportTest {
             }
           },
         )
-      assertEquals(expected[0], assertNotNull(session.getViewport()).metersPerDpAtCenter)
+      assertEquals(expected[0], assertNotNull(session.getViewport()).metersPerDpAtCenter())
       assertEquals(
         expected[0],
         viewport.metersPerDpAtLatitude(viewport.cameraPosition.center.latitude),
@@ -317,7 +317,7 @@ class MapViewportTest {
         fixture.session.getCameraPosition().zoom == camera.zoom &&
           fixture.session.getViewport() != null
       }
-      val before = fixture.session.getViewport()?.visibleRegion
+      val before = fixture.session.getViewport()?.visibleRegion()
 
       // A projection mode change moves the viewport's corners without a camera event.
       state
@@ -334,9 +334,9 @@ class MapViewportTest {
       assertNotEquals(before, engineRegion, "the raw access must move the viewport")
 
       fixture.awaitUntil("the viewport to reflect the raw access", timeout = 10.seconds) {
-        fixture.session.getViewport()?.visibleRegion == engineRegion
+        fixture.session.getViewport()?.visibleRegion() == engineRegion
       }
-      assertEquals(engineRegion, fixture.session.getViewport()?.visibleRegion)
+      assertEquals(engineRegion, fixture.session.getViewport()?.visibleRegion())
     }
   }
 

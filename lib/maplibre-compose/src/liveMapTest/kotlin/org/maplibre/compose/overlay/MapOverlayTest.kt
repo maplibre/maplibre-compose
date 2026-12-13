@@ -54,6 +54,7 @@ import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.LocalViewport
+import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapSnapshotRequest
 import org.maplibre.compose.map.MapState
@@ -599,6 +600,39 @@ class MapOverlayTest {
 
     job.cancel()
   }
+
+  @Test
+  fun projectionOnlyViewportChangeRecomposesChildTakingViewport() = runComposeUiTest {
+    val runtime = mapRuntimeForTest(mainDispatcher = UnconfinedMain)
+    val map = runtime.createMapState(baseStyle = BaseStyle.Empty)
+    val camera = CameraPosition(center = Position(0.0, 0.0), zoom = 4.0)
+    val size = DpSize(300.dp, 300.dp)
+    val observed = mutableListOf<Any?>()
+    map.setViewportForTest(Viewport(camera, size, transformKey = "perspective"))
+    setUnitDensityContent {
+      MapOverlayHost(
+        overlay = {
+          val viewport = LocalViewport.current
+          if (viewport != null) ViewportKeyObserver(viewport) { observed += it }
+        },
+        mapState = map,
+        modifier = Modifier.size(300.dp),
+      )
+    }
+    waitForIdle()
+    assertEquals(listOf<Any?>("perspective"), observed)
+
+    runOnIdle { map.setViewportForTest(Viewport(camera, size, transformKey = "oblique")) }
+    waitForIdle()
+    assertEquals(listOf<Any?>("perspective", "oblique"), observed)
+    map.close()
+    runtime.close()
+  }
+}
+
+@Composable
+private fun ViewportKeyObserver(viewport: Viewport, onObserved: (Any?) -> Unit) {
+  SideEffect { onObserved(viewport.transformKey) }
 }
 
 /**

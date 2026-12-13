@@ -71,7 +71,7 @@ class AntimeridianContractTest {
       val center = it.session.getCameraPosition().center
       assertEquals(179.5, center.longitude, 0.01)
       // The visible bounds stay continuous around the camera's world copy.
-      val bounds = assertNotNull(it.state.viewport?.visibleBounds)
+      val bounds = assertNotNull(it.state.viewport?.visibleBounds())
       assertEquals(45.0, bounds.east - bounds.west, 1.0)
     }
   }

@@ -111,7 +111,7 @@ fun VisibleArea(mapState: MapState) {
   val viewport = mapState.viewport
   if (viewport != null) {
     Text("Zoom: ${viewport.cameraPosition.zoom}")
-    Text("Visible bounds: ${viewport.visibleBounds}")
+    Text("Visible bounds: ${viewport.visibleBounds()}")
   }
   // #endregion viewport
 }

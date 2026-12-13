@@ -10,7 +10,6 @@ import kotlinx.atomicfu.locks.withLock
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.Viewport
-import org.maplibre.compose.camera.internal.metersPerDpAtLatitude
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
@@ -45,7 +44,6 @@ internal class MapViewport {
           ?.let { view -> map?.viewConverterCreate(view) }
           ?.also { cachedConverter = it }
 
-  private var extents: MapViewportExtents? = null
   private var cachedViewport: Viewport? = null
 
   val generation: ULong
@@ -163,7 +161,6 @@ internal class MapViewport {
     this.map = map
     snapshot = next
     geometry = next.viewportGeometry(appliedViewportInsets)
-    extents = null
     cachedViewport = null
     return true
   }
@@ -178,7 +175,6 @@ internal class MapViewport {
   }
 
   fun retire() {
-    viewportExtents()
     snapshot = null
     map = null
     cachedConverter?.close()
@@ -208,29 +204,20 @@ internal class MapViewport {
       .apply(beforeChange) { camera }
       ?.let { CameraUpdate(camera = CameraOptions(padding = it.toEdgeInsets())) }
 
-  private fun viewportExtents(): MapViewportExtents =
-    extents
-      ?: MapViewportExtents(converter?.let { unprojectedCorners(it, size) } ?: EmptyCorners).also {
-        extents = it
-      }
-
   fun getViewport(): Viewport? {
     if (!hasViewport || size == DpSize.Zero) return null
     cachedViewport?.let {
       return it
     }
-    val extents = viewportExtents()
+    val view = snapshot?.view
+    val projection = map?.let { m -> view?.let { v -> MapViewProjection(m, v) } }
     return Viewport(
         cameraPosition = camera,
         size = size,
-        visibleBounds = extents.bounds,
-        visibleRegion = extents.region,
-        metersPerDpAtCenter = metersPerDpAtLatitude(camera.center.latitude),
         northDirection = geometry.northDirection,
+        transformKey = view,
       )
-      .withProjection(
-        map?.let { map -> snapshot?.view?.let { view -> MapViewProjection(map, view) } },
-      )
+      .withProjection(projection)
       .also { cachedViewport = it }
   }
 
@@ -258,14 +245,4 @@ internal class MapViewport {
       ?.getLocationInfo(position.toLatLng(), ViewLocationInfoField.OCCLUDED)
       ?.occluded == true
   }
-
-  private fun metersPerDpAtLatitude(latitude: Double): Double =
-    converter
-      ?.getLocationInfo(
-        coordinate =
-          Position(longitude = camera.center.longitude, latitude = latitude.coerceIn(-90.0, 90.0))
-            .toLatLng(),
-        fields = ViewLocationInfoField.METERS_PER_PIXEL,
-      )
-      ?.metersPerPixel ?: metersPerDpAtLatitude(camera.zoom, latitude)
 }
