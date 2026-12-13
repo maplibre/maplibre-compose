@@ -747,6 +747,13 @@ def desktop_host(checkout, backend, source=ROOT):
         raise SystemExit("Write the desktop host's Main.kt by hand")
     (remember, remember_name), (provide, provide_name) = (c.groups() for c in calls)
     shutil.rmtree(source)
+    gradle = checkout / "demo-app/desktop/build.gradle.kts"
+    write(
+        gradle,
+        read(gradle)
+        + "\n// jpackage needs a numeric version, and the placeholder project version is not.\n"
+        + 'compose.desktop.application.nativeDistributions.packageVersion = "1.0.0"\n',
+    )
     write(
         source / "main/kotlin/org/maplibre/compose/demoapp/Main.kt",
         f"""package org.maplibre.compose.demoapp

@@ -97,6 +97,7 @@ def release(directory, runtime_backends):
     checkout = Path(directory)
     for name in (
         "demo-app/android/build.gradle.kts",
+        "demo-app/desktop/build.gradle.kts",
         "demo-app/desktop/src/main/kotlin/org/maplibre/compose/demoapp/Main.kt",
         "demo-app/ios/iosApp/iOSApp.swift",
         "gradle/libs.versions.toml",
