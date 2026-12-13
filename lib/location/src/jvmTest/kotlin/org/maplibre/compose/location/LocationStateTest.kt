@@ -21,8 +21,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -39,7 +41,7 @@ class LocationStateTest {
     runComposeUiTest {
       val cause = IllegalStateException("multiple backends")
       val provider =
-        ActiveLocationProvider(
+        FakeLocationProvider.active(
           location(13.0),
           backendAvailability = LocationBackendAvailability.Misconfigured(cause),
         )
@@ -63,28 +65,23 @@ class LocationStateTest {
   fun unknownPermissionRetriesFailureWithoutRestartingOnGrant() = withMainDispatcher {
     runComposeUiTest {
       val failure = IllegalStateException("permission initialization failed")
-      val permissionState = MutableStateFlow<LocationPermission>(LocationPermission.NotDetermined)
-      val locationProvider = ActiveLocationProvider(location(13.0))
-      var attempts = 0
-      var permissionRequests = 0
-      val provider =
-        object : LocationProvider {
-          override val permission = permissionState
-
-          override fun requestPermission() {
-            permissionRequests++
-          }
-
-          override fun updates(request: LocationRequest): Flow<LocationEvent> = flow {
-            attempts++
-            if (attempts == 1) {
+      val expected = location(13.0)
+      var provider: FakeLocationProvider? = null
+      provider =
+        FakeLocationProvider(
+          initialPermission = LocationPermission.NotDetermined,
+          onUpdates = { attempt ->
+            if (attempt == 1) {
               emit(LocationEvent.Unavailable(null, failure))
             } else {
-              permission.value = LocationPermission.Granted(LocationAccuracyAuthorization.Precise)
-              emitAll(locationProvider.updates(request))
+              provider!!.setPermission(
+                LocationPermission.Granted(LocationAccuracyAuthorization.Precise),
+              )
+              emit(locationUpdate(expected))
+              awaitCancellation()
             }
-          }
-        }
+          },
+        )
       val lifecycleOwner = ResumedLifecycleOwner()
       var state: LocationState? = null
       setContent {
@@ -95,14 +92,14 @@ class LocationStateTest {
       assertEquals(LocationPermission.NotDetermined, state?.permission)
       assertSame(failure, assertIs<LocationTrackingStatus.Unavailable>(state?.status).cause)
       runOnIdle { state?.retry() }
-      waitUntil { state?.lastLocation == locationProvider.location }
+      waitUntil { state?.lastLocation == expected }
       waitForIdle()
-      assertEquals(2, attempts)
-      assertEquals(0, locationProvider.stopCount)
-      assertEquals(0, permissionRequests)
+      assertEquals(2, provider.attempts)
+      assertEquals(1, provider.stopCount)
+      assertEquals(0, provider.requestCount)
 
-      runOnIdle { permissionState.value = LocationPermission.NotGranted(canRequest = false) }
-      waitUntil { !locationProvider.active }
+      runOnIdle { provider.setPermission(LocationPermission.NotGranted(canRequest = false)) }
+      waitUntil { !provider.active }
       assertEquals(LocationTrackingStatus.Stopped, state?.status)
     }
   }
@@ -110,37 +107,24 @@ class LocationStateTest {
   @Test
   fun unknownPermissionStopsWhenAuthorizationIsDeniedWithoutRequestingIt() = withMainDispatcher {
     runComposeUiTest {
-      val permissionState = MutableStateFlow<LocationPermission>(LocationPermission.NotDetermined)
-      var attempts = 0
-      var permissionRequests = 0
-      var stopped = false
-      val provider =
-        object : LocationProvider {
-          override val permission = permissionState
-
-          override fun requestPermission() {
-            permissionRequests++
-          }
-
-          override fun updates(request: LocationRequest): Flow<LocationEvent> = flow {
-            attempts++
-            permission.value = LocationPermission.NotGranted(canRequest = true)
-            try {
-              awaitCancellation()
-            } finally {
-              stopped = true
-            }
-          }
-        }
+      var provider: FakeLocationProvider? = null
+      provider =
+        FakeLocationProvider(
+          initialPermission = LocationPermission.NotDetermined,
+          onUpdates = {
+            provider!!.setPermission(LocationPermission.NotGranted(canRequest = true))
+            awaitCancellation()
+          },
+        )
       val lifecycleOwner = ResumedLifecycleOwner()
       var state: LocationState? = null
       setContent {
         state = rememberLocationState(provider = provider, lifecycleOwner = lifecycleOwner)
       }
-      waitUntil { stopped && state?.permission is LocationPermission.NotGranted }
+      waitUntil { provider.stopCount > 0 && state?.permission is LocationPermission.NotGranted }
       assertEquals(LocationTrackingStatus.Stopped, state?.status)
-      assertEquals(1, attempts)
-      assertEquals(0, permissionRequests)
+      assertEquals(1, provider.attempts)
+      assertEquals(0, provider.requestCount)
     }
   }
 
@@ -148,8 +132,12 @@ class LocationStateTest {
   fun permissionGrantStartsAndRevocationStopsProviderUpdates() = withMainDispatcher {
     runComposeUiTest {
       val lifecycleOwner = ResumedLifecycleOwner()
-      val locationProvider = ActiveLocationProvider(location(13.0))
-      val provider = MutablePermissionProvider(locationProvider)
+      val expected = location(13.0)
+      val provider =
+        FakeLocationProvider.active(
+          expected,
+          initialPermission = LocationPermission.NotGranted(canRequest = true),
+        )
       var state: LocationState? = null
 
       setContent {
@@ -164,34 +152,34 @@ class LocationStateTest {
         state?.permission == LocationPermission.NotGranted(canRequest = true) &&
           state.status == LocationTrackingStatus.Stopped
       }
-      assertFalse(locationProvider.active)
+      assertFalse(provider.active)
       runOnIdle { state?.requestPermission() }
       assertEquals(1, provider.requestCount)
 
       runOnIdle {
-        provider.permission.value =
-          LocationPermission.Granted(LocationAccuracyAuthorization.Precise)
+        provider.setPermission(LocationPermission.Granted(LocationAccuracyAuthorization.Precise))
       }
-      waitUntil { locationProvider.active && state?.lastLocation == locationProvider.location }
+      waitUntil { provider.active && state?.lastLocation == expected }
 
-      runOnIdle {
-        provider.permission.value = LocationPermission.NotGranted(canRequest = false)
-      }
-      waitUntil { !locationProvider.active && state?.status == LocationTrackingStatus.Stopped }
-      assertTrue(locationProvider.stopCount > 0)
+      runOnIdle { provider.setPermission(LocationPermission.NotGranted(canRequest = false)) }
+      waitUntil { !provider.active && state?.status == LocationTrackingStatus.Stopped }
+      assertTrue(provider.stopCount > 0)
     }
   }
 
   @Test
   fun headingCollectsWithoutLocationPermission() = withMainDispatcher {
     runComposeUiTest {
-      val headingProvider = MutableHeadingProvider()
+      val headingProvider = FakeHeadingProvider.mutable()
       var state: LocationState? = null
 
       setContent {
         state =
           rememberLocationState(
-            provider = MutablePermissionProvider(FiniteLocationProvider()),
+            provider =
+              FakeLocationProvider.finite(
+                initialPermission = LocationPermission.NotGranted(canRequest = true),
+              ),
             headingProvider = headingProvider,
             lifecycleOwner = ResumedLifecycleOwner(),
           )
@@ -206,13 +194,13 @@ class LocationStateTest {
   fun lifecycleStartsAndStopsHeadingUpdates() = withMainDispatcher {
     runComposeUiTest {
       val lifecycleOwner = ResumedLifecycleOwner()
-      val headingProvider = MutableHeadingProvider()
+      val headingProvider = FakeHeadingProvider.mutable()
       var state: LocationState? = null
 
       setContent {
         state =
           rememberLocationState(
-            provider = FiniteLocationProvider(),
+            provider = FakeLocationProvider.finite(),
             headingProvider = headingProvider,
             lifecycleOwner = lifecycleOwner,
           )
@@ -230,7 +218,8 @@ class LocationStateTest {
   @Test
   fun defaultPermissionProviderCollectsWithoutPermissionWiring() = withMainDispatcher {
     runComposeUiTest {
-      val provider = ActiveLocationProvider(location(13.0))
+      val expected = location(13.0)
+      val provider = FakeLocationProvider.active(expected)
       var state: LocationState? = null
 
       setContent {
@@ -241,7 +230,7 @@ class LocationStateTest {
           )
       }
 
-      waitUntil { provider.active && state?.lastLocation == provider.location }
+      waitUntil { provider.active && state?.lastLocation == expected }
       assertEquals(
         LocationPermission.Granted(accuracy = null),
         state?.permission,
@@ -252,7 +241,8 @@ class LocationStateTest {
   @Test
   fun headingFailureDoesNotStopLocationCollection() = withMainDispatcher {
     runComposeUiTest {
-      val locationProvider = ActiveLocationProvider(location(13.0))
+      val expected = location(13.0)
+      val locationProvider = FakeLocationProvider.active(expected)
       val failure = IllegalStateException("sensor failed")
       var state: LocationState? = null
 
@@ -260,7 +250,7 @@ class LocationStateTest {
         state =
           rememberLocationState(
             provider = locationProvider,
-            headingProvider = FailingHeadingProvider(failure),
+            headingProvider = FakeHeadingProvider { throw failure },
             lifecycleOwner = ResumedLifecycleOwner(),
           )
       }
@@ -268,7 +258,7 @@ class LocationStateTest {
       waitUntil {
         locationProvider.active &&
           state?.let {
-            it.lastLocation == locationProvider.location &&
+            it.lastLocation == expected &&
               it.headingStatus == HeadingTrackingStatus.Unavailable(reason = null, cause = failure)
           } == true
       }
@@ -280,13 +270,21 @@ class LocationStateTest {
   fun unavailableHeadingClearsLastHeadingUntilRetry() = withMainDispatcher {
     runComposeUiTest {
       val expected = heading(90.0)
-      val headingProvider = RetryableHeadingProvider(expected)
+      val headingProvider = FakeHeadingProvider { attempt ->
+        if (attempt == 1) {
+          emit(HeadingEvent.Update(expected))
+          emit(HeadingEvent.Unavailable(reason = null))
+          return@FakeHeadingProvider
+        }
+        emit(HeadingEvent.Update(expected))
+        awaitCancellation()
+      }
       var state: LocationState? = null
 
       setContent {
         state =
           rememberLocationState(
-            provider = ActiveLocationProvider(location(13.0)),
+            provider = FakeLocationProvider.active(location(13.0)),
             headingProvider = headingProvider,
             lifecycleOwner = ResumedLifecycleOwner(),
           )
@@ -309,7 +307,14 @@ class LocationStateTest {
   fun retryRestartsLocationAfterUnavailableSession() = withMainDispatcher {
     runComposeUiTest {
       val expected = location(13.0)
-      val provider = RetryableLocationProvider(expected)
+      val provider = FakeLocationProvider { attempt ->
+        if (attempt == 1) {
+          emit(LocationEvent.Unavailable(LocationUnavailableReason.ServicesDisabled))
+          return@FakeLocationProvider
+        }
+        emit(locationUpdate(expected))
+        awaitCancellation()
+      }
       var state: LocationState? = null
 
       setContent {
@@ -338,8 +343,8 @@ class LocationStateTest {
     runComposeUiTest {
       val expectedLocation = location(13.0)
       val expectedHeading = heading(90.0)
-      val locationProvider = ActiveLocationProvider(expectedLocation)
-      val headingProvider = MutableHeadingProvider()
+      val locationProvider = FakeLocationProvider.active(expectedLocation)
+      val headingProvider = FakeHeadingProvider.mutable()
       var enabled by mutableStateOf(true)
       var state: LocationState? = null
 
@@ -379,7 +384,7 @@ class LocationStateTest {
       setContent {
         state =
           rememberLocationState(
-            provider = FiniteLocationProvider(expected),
+            provider = FakeLocationProvider.finite(expected),
             lifecycleOwner = lifecycleOwner,
           )
       }
@@ -395,8 +400,8 @@ class LocationStateTest {
   fun replacingProviderMovesHeadingCollectionToNewState() = withMainDispatcher {
     runComposeUiTest {
       val lifecycleOwner = ResumedLifecycleOwner()
-      val headingProvider = MutableHeadingProvider()
-      var provider by mutableStateOf<LocationProvider>(FiniteLocationProvider())
+      val headingProvider = FakeHeadingProvider.mutable()
+      var provider by mutableStateOf<LocationProvider>(FakeLocationProvider.finite())
       var state: LocationState? = null
 
       setContent {
@@ -409,7 +414,7 @@ class LocationStateTest {
       }
       val originalState = state
 
-      runOnIdle { provider = FiniteLocationProvider() }
+      runOnIdle { provider = FakeLocationProvider.finite() }
       waitUntil { state !== originalState }
       val expected = heading(90.0)
       runOnIdle { headingProvider.headings.tryEmit(expected) }
@@ -468,114 +473,90 @@ private class ResumedLifecycleOwner : LifecycleOwner {
   }
 }
 
-private class FiniteLocationProvider(private vararg val locations: LocationMeasurement) :
-  LocationProvider {
-  override fun updates(request: LocationRequest): Flow<LocationEvent> = flow {
-    for (location in locations) {
-      emit(
-        LocationEvent.Update(
-          measurement = location,
-          measurementMark = TimeSource.Monotonic.markNow(),
-        ),
-      )
-    }
-  }
-}
-
-private class ActiveLocationProvider(
-  val location: LocationMeasurement,
+private class FakeLocationProvider(
+  initialPermission: LocationPermission? = null,
   override val backendAvailability: LocationBackendAvailability =
     LocationBackendAvailability.Available,
+  private val onUpdates: suspend FlowCollector<LocationEvent>.(attempt: Int) -> Unit,
 ) : LocationProvider {
+  private val permissionFlow = initialPermission?.let(::MutableStateFlow)
+
+  override val permission: StateFlow<LocationPermission>
+    get() = permissionFlow ?: super.permission
+
   var active = false
+  var attempts = 0
   var stopCount = 0
-
-  override fun updates(request: LocationRequest): Flow<LocationEvent> = flow {
-    active = true
-    try {
-      emit(
-        LocationEvent.Update(
-          measurement = location,
-          measurementMark = TimeSource.Monotonic.markNow(),
-        ),
-      )
-      awaitCancellation()
-    } finally {
-      active = false
-      stopCount += 1
-    }
-  }
-}
-
-private class MutablePermissionProvider(
-  private val delegate: LocationProvider,
-  initialPermission: LocationPermission = LocationPermission.NotGranted(canRequest = true),
-) : LocationProvider {
-  override val backendAvailability: LocationBackendAvailability
-    get() = delegate.backendAvailability
-
-  override val permission = MutableStateFlow(initialPermission)
   var requestCount = 0
 
-  override fun requestPermission() {
-    requestCount += 1
+  fun setPermission(value: LocationPermission) {
+    checkNotNull(permissionFlow) { "FakeLocationProvider uses default permission" }.value = value
   }
 
-  override fun updates(request: LocationRequest): Flow<LocationEvent> = delegate.updates(request)
+  override fun requestPermission() {
+    requestCount++
+  }
+
+  override fun updates(request: LocationRequest): Flow<LocationEvent> = flow {
+    val attempt = ++attempts
+    active = true
+    try {
+      onUpdates(attempt)
+    } finally {
+      active = false
+      stopCount++
+    }
+  }
+
+  companion object {
+    fun active(
+      location: LocationMeasurement,
+      initialPermission: LocationPermission? = null,
+      backendAvailability: LocationBackendAvailability = LocationBackendAvailability.Available,
+    ) =
+      FakeLocationProvider(initialPermission, backendAvailability) {
+        emit(locationUpdate(location))
+        awaitCancellation()
+      }
+
+    fun finite(
+      vararg locations: LocationMeasurement,
+      initialPermission: LocationPermission? = null,
+    ) =
+      FakeLocationProvider(initialPermission) {
+        for (location in locations) emit(locationUpdate(location))
+      }
+  }
 }
 
-private class MutableHeadingProvider : HeadingProvider {
+private class FakeHeadingProvider(
+  private val onUpdates: suspend FlowCollector<HeadingEvent>.(attempt: Int) -> Unit,
+) : HeadingProvider {
   val headings = MutableSharedFlow<HeadingMeasurement>(extraBufferCapacity = 1)
   var activeCollectors = 0
+  var attempts = 0
 
   override fun updates(request: HeadingRequest): Flow<HeadingEvent> = flow {
+    val attempt = ++attempts
     activeCollectors++
     try {
-      emitAll(headings.map(HeadingEvent::Update))
+      onUpdates(attempt)
     } finally {
       activeCollectors--
     }
   }
-}
 
-private class FailingHeadingProvider(private val failure: Throwable) : HeadingProvider {
-  override fun updates(request: HeadingRequest): Flow<HeadingEvent> = flow { throw failure }
-}
-
-private class RetryableHeadingProvider(private val heading: HeadingMeasurement) : HeadingProvider {
-  var attempts = 0
-
-  override fun updates(request: HeadingRequest): Flow<HeadingEvent> = flow {
-    attempts++
-    if (attempts == 1) {
-      emit(HeadingEvent.Update(heading))
-      emit(HeadingEvent.Unavailable(reason = null))
-      return@flow
+  companion object {
+    fun mutable(): FakeHeadingProvider {
+      lateinit var provider: FakeHeadingProvider
+      provider = FakeHeadingProvider { emitAll(provider.headings.map(HeadingEvent::Update)) }
+      return provider
     }
-    emit(HeadingEvent.Update(heading))
-    awaitCancellation()
   }
 }
 
-private class RetryableLocationProvider(private val location: LocationMeasurement) :
-  LocationProvider {
-  var attempts = 0
-
-  override fun updates(request: LocationRequest): Flow<LocationEvent> = flow {
-    attempts++
-    if (attempts == 1) {
-      emit(LocationEvent.Unavailable(LocationUnavailableReason.ServicesDisabled))
-      return@flow
-    }
-    emit(
-      LocationEvent.Update(
-        measurement = location,
-        measurementMark = TimeSource.Monotonic.markNow(),
-      ),
-    )
-    awaitCancellation()
-  }
-}
+private fun locationUpdate(measurement: LocationMeasurement) =
+  LocationEvent.Update(measurement = measurement, measurementMark = TimeSource.Monotonic.markNow())
 
 private fun heading(degrees: Double): HeadingMeasurement =
   HeadingMeasurement(
