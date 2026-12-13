@@ -12,16 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.maplibre.compose.map.LocalMapState
+import org.maplibre.compose.map.MapState
 import org.maplibre.compose.overlay.LocalViewportInsets
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.MaplibreLogo
-import org.maplibre.compose.overlay.include
 
 private val Material3AttributionOnlyOverlay = MapOverlay {
-  DefaultControls {
-    MaplibreLogo(Modifier.align(Alignment.BottomStart))
-    ExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
-  }
+  DefaultControls { Material3AttributionControls() }
 }
 
 private val Material3DefaultOverlay = MapOverlay {
@@ -30,20 +27,37 @@ private val Material3DefaultOverlay = MapOverlay {
       "MapOverlay.Material3 must be included inside a MaplibreMap overlay"
     }
   DefaultControls {
-    DisappearingScaleBar(
-      metersPerDp = { mapState.viewport?.metersPerDpAtCenter() ?: 0.0 },
-      zoom = { mapState.cameraPosition.zoom },
-      modifier = Modifier.align(Alignment.TopStart),
-    )
-
-    DisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
+    Material3TopControls(mapState)
+    Material3AttributionControls()
   }
-  include(Material3AttributionOnlyOverlay)
 }
 
 private val Material3FullOverlay = MapOverlay {
-  include(Material3DefaultOverlay)
-  DefaultControls { ZoomButtons(Modifier.align(Alignment.CenterEnd)) }
+  val mapState =
+    checkNotNull(LocalMapState.current) {
+      "MapOverlay.Material3Full must be included inside a MaplibreMap overlay"
+    }
+  DefaultControls {
+    Material3TopControls(mapState)
+    Material3AttributionControls()
+    ZoomButtons(Modifier.align(Alignment.CenterEnd))
+  }
+}
+
+@Composable
+private fun BoxScope.Material3AttributionControls() {
+  MaplibreLogo(Modifier.align(Alignment.BottomStart))
+  ExpandingAttributionButton(Modifier.align(Alignment.BottomEnd))
+}
+
+@Composable
+private fun BoxScope.Material3TopControls(mapState: MapState) {
+  DisappearingScaleBar(
+    metersPerDp = { mapState.viewport?.metersPerDpAtCenter() ?: 0.0 },
+    zoom = { mapState.cameraPosition.zoom },
+    modifier = Modifier.align(Alignment.TopStart),
+  )
+  DisappearingCompassButton(modifier = Modifier.align(Alignment.TopEnd))
 }
 
 /**

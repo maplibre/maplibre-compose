@@ -25,12 +25,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.toPath
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import org.maplibre.compose.overlay.internal.proportionalPadding
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -161,5 +161,14 @@ private data class PointerPinShape(val angleDegrees: Float) : Shape {
           "M 38,62 C 24.745,62 14,51.255 14,38 14.003,32.6405 15.7995,27.4365 19.1035,23.217 L 38,0 56.914,23.2715 C 60.2005,27.4785 61.99,32.6615 62,38 62,51.255 51.255,62 38,62 Z",
         )
         .toNodes()
+  }
+}
+
+private fun Modifier.proportionalPadding(all: Float) = layout { measurable, constraints ->
+  val placeable = measurable.measure(constraints)
+  val xPad = (all * placeable.width).toInt()
+  val yPad = (all * placeable.height).toInt()
+  layout(width = placeable.width + xPad * 2, height = placeable.height + yPad * 2) {
+    placeable.placeRelative(x = xPad, y = yPad)
   }
 }

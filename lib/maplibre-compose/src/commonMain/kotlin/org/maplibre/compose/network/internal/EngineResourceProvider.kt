@@ -189,22 +189,14 @@ internal class EngineResourceProvider(
    * block.
    */
   private fun refuse(request: TakenResourceRequest, url: String, requestedUrl: String) {
-    try {
-      request.use { open ->
-        if (open.isCancelled()) return
-        open.complete(
-          failure(
-            url,
-            requestedUrl,
-            ResourceErrorReason.OTHER,
-            "was requested after the resource provider shut down",
-            error = null,
-          ),
-        )
-      }
-    } catch (error: Throwable) {
-      rethrowIfFatal(error)
-      MapLog.w(error) { "Failed to refuse the resource request for ${redactUrl(url)}" }
+    answer(request, url) {
+      failure(
+        url,
+        requestedUrl,
+        ResourceErrorReason.OTHER,
+        "was requested after the resource provider shut down",
+        error = null,
+      )
     }
   }
 
