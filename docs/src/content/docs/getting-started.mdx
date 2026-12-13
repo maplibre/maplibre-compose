@@ -49,54 +49,18 @@ Then add it to the shared source set:
 
 Complete the section for each target that your app supports.
 
-Some targets need a runtime artifact, which contains the native map engine and
-every graphics API it renders with on that target.
-[Platform setup](/maplibre-compose/platform-setup/) lists the runtimes and how to
-choose a graphics API.
+Desktop apps add a runtime artifact, which contains the native map engine and
+every graphics API it renders with. On the other targets, the runtime comes
+with the library. [Platform setup](/maplibre-compose/platform-setup/) lists the
+runtimes and how to choose a graphics API.
 
 ### Android
 
-Android apps must compile with `compileSdk` 37.2 or later. Add the Android
-runtime to the Android app:
-
-<Tabs syncKey="build-system">
-  <TabItem label="Gradle" icon="seti:gradle">
-    ```kotlin title="build.gradle.kts"
-    androidMain.dependencies {
-      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-android:{{release}}")
-    }
-    ```
-  </TabItem>
-
-  <TabItem label="Kotlin Toolchain" icon="seti:kotlin">
-    ```yaml title="android-app/module.yaml"
-    dependencies:
-      - //shared
-      - org.maplibre.compose:maplibre-compose-runtime-android:{{release}}:
-          scope: runtime-only
-    ```
-  </TabItem>
-</Tabs>
+Android apps must compile with `compileSdk` 37.2 or later.
 
 ### iOS
 
-iOS needs no runtime artifact. The app must target iOS 15.5 or later.
-
-Add these lines to **Other Linker Flags** in your iOS app target's build
-settings:
-
-```text
--l"c++"
--lz
--framework CoreFoundation
--framework CoreGraphics
--framework CoreText
--framework Foundation
--framework ImageIO
--framework Metal
--framework Network
--framework QuartzCore
-```
+The app must target iOS 15.5 or later.
 
 ### Desktop (JVM)
 

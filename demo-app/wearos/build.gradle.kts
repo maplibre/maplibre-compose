@@ -54,6 +54,4 @@ dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.wear.compose.foundation)
   implementation(libs.androidx.wear.compose.material3)
-
-  runtimeOnly(project(":lib:maplibre-compose-runtime-android"))
 }

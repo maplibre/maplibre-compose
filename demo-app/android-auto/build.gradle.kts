@@ -51,5 +51,4 @@ dependencies {
   implementation(libs.androidx.car.appProjected)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.lifecycle.runtime)
-  runtimeOnly(project(":lib:maplibre-compose-runtime-android"))
 }
