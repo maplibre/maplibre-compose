@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
@@ -26,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import org.maplibre.compose.overlay.internal.drawPathsWithHalo
 import org.maplibre.compose.overlay.internal.drawTextWithHalo
 import org.maplibre.compose.overlay.internal.rememberNumberFormatter
 import org.maplibre.spatialk.units.International.Meters
@@ -79,7 +80,8 @@ public fun BasicScaleBar(
     remember(textMeasurer, textStyle, formatter) {
       textMeasurer.measure("${formatter.format(50000)}\u202Fkm", textStyle).size
     }
-  val maxTextSize = with(LocalDensity.current) { maxTextSizePx.toSize().toDpSize() }
+  val density = LocalDensity.current
+  val maxTextSize = with(density) { maxTextSizePx.toSize().toDpSize() }
 
   val textHorizontalPadding = 4.dp
   val textVerticalPadding = 0.dp
@@ -97,80 +99,43 @@ public fun BasicScaleBar(
     // scale bar start/end should not overlap horizontally with canvas bounds
     val maxBarLength = maxWidth - fullStrokeWidth
 
-    val stops by
-      remember(measures, maxBarLength) {
+    val layoutState =
+      remember(measures, maxBarLength, density) {
         derivedStateOf {
           val scale = currentMetersPerDp().takeIf { it > 0.0 } ?: return@derivedStateOf null
           val max = scale.meters * maxBarLength.value.toDouble()
-          Pair(
-            findStop(max, measures.primary.stops),
-            measures.secondary?.let { findStop(max, it.stops) },
-          )
+          val primaryStop = findStop(max, measures.primary.stops)
+          val secondaryStop = measures.secondary?.let { findStop(max, it.stops) }
+          with(density) {
+            ScaleBarLayout(
+              primaryStop = primaryStop,
+              secondaryStop = secondaryStop,
+              primaryBarLengthPx = (primaryStop.toDouble(Meters) / scale).dp.toPx().roundToInt(),
+              secondaryBarLengthPx =
+                secondaryStop?.let { (it.toDouble(Meters) / scale).dp.toPx().roundToInt() } ?: 0,
+            )
+          }
         }
+      }
+    val stops by
+      remember(layoutState) {
+        derivedStateOf { layoutState.value?.let { Pair(it.primaryStop, it.secondaryStop) } }
       }
     val (primaryStop, secondaryStop) = stops ?: return@BoxWithConstraints
     val primaryText = measures.primary.getText(primaryStop)
     val secondaryText = secondaryStop?.let { checkNotNull(measures.secondary).getText(it) }
 
-    Canvas(Modifier.fillMaxSize()) {
-      val scale = currentMetersPerDp()
-      if (scale <= 0.0) return@Canvas
-      val fullStrokeWidthPx = fullStrokeWidth.toPx()
-      val textHeightPx = maxTextSizePx.height
-      val textVerticalPaddingPx = textVerticalPadding.toPx()
-
-      // bar ends should go to the vertical center of the text
-      val barEndsHeightPx = textHeightPx / 2f + textVerticalPaddingPx + fullStrokeWidthPx / 2f
-
-      val paths = ArrayList<List<Offset>>(2)
-      val alignmentSpacePx = ceil(size.width - fullStrokeWidthPx).toInt()
-
-      run {
-        val barLengthPx = (primaryStop.toDouble(Meters) / scale).dp.toPx().roundToInt()
-        val offsetX =
-          alignment.align(
-            size = barLengthPx,
-            space = alignmentSpacePx,
-            layoutDirection = layoutDirection,
-          )
-        paths.add(
-          listOf(
-            Offset(offsetX + fullStrokeWidthPx / 2f, textHeightPx / 2f),
-            Offset(0f, barEndsHeightPx),
-            Offset(barLengthPx.toFloat(), 0f),
-            Offset(0f, -barEndsHeightPx),
-          ),
-        )
-      }
-
-      if (secondaryStop != null) {
-        val y = textHeightPx + textVerticalPaddingPx
-        val barLengthPx = (secondaryStop.toDouble(Meters) / scale).dp.toPx().roundToInt()
-        val offsetX =
-          alignment.align(
-            size = barLengthPx,
-            space = alignmentSpacePx,
-            layoutDirection = layoutDirection,
-          )
-        paths.add(
-          listOf(
-            Offset(offsetX + fullStrokeWidthPx / 2f, y + fullStrokeWidthPx / 2f + barEndsHeightPx),
-            Offset(0f, -barEndsHeightPx),
-            Offset(barLengthPx.toFloat(), 0f),
-            Offset(0f, barEndsHeightPx),
-          ),
-        )
-      }
-
-      drawPathsWithHalo(
-        color = color,
-        haloColor = haloColor,
-        paths = paths,
-        strokeWidth = barWidth.toPx(),
-        haloWidth = haloWidth.toPx(),
-        cap = StrokeCap.Round,
-      )
-    }
+    ScaleBarBars(
+      layout = { layoutState.value },
+      color = color,
+      haloColor = haloColor,
+      haloWidth = haloWidth,
+      barWidth = barWidth,
+      fullStrokeWidth = fullStrokeWidth,
+      textHeightPx = maxTextSizePx.height,
+      textVerticalPadding = textVerticalPadding,
+      alignment = alignment,
+    )
 
     ScaleBarLabels(
       primary = primaryText,
@@ -186,6 +151,135 @@ public fun BasicScaleBar(
       alignment = alignment,
     )
   }
+}
+
+@Immutable
+private data class ScaleBarLayout(
+  val primaryStop: Length,
+  val secondaryStop: Length?,
+  val primaryBarLengthPx: Int,
+  val secondaryBarLengthPx: Int,
+)
+
+@Composable
+private fun ScaleBarBars(
+  layout: () -> ScaleBarLayout?,
+  color: Color,
+  haloColor: Color,
+  haloWidth: Dp,
+  barWidth: Dp,
+  fullStrokeWidth: Dp,
+  textHeightPx: Int,
+  textVerticalPadding: Dp,
+  alignment: Alignment.Horizontal,
+) {
+  Canvas(Modifier.fillMaxSize()) {
+    val currentLayout = layout() ?: return@Canvas
+    val fullStrokeWidthPx = fullStrokeWidth.toPx()
+    val textVerticalPaddingPx = textVerticalPadding.toPx()
+    val barWidthPx = barWidth.toPx()
+    val haloWidthPx = haloWidth.toPx()
+
+    // bar ends should go to the vertical center of the text
+    val barEndsHeightPx = textHeightPx / 2f + textVerticalPaddingPx + fullStrokeWidthPx / 2f
+    val alignmentSpacePx = ceil(size.width - fullStrokeWidthPx).toInt()
+    val primaryX =
+      alignment.align(
+        size = currentLayout.primaryBarLengthPx,
+        space = alignmentSpacePx,
+        layoutDirection = layoutDirection,
+      ) + fullStrokeWidthPx / 2f
+    val primaryY = textHeightPx / 2f
+    val primaryLength = currentLayout.primaryBarLengthPx.toFloat()
+
+    val hasSecondary = currentLayout.secondaryStop != null
+    val secondaryX =
+      if (hasSecondary) {
+        alignment.align(
+          size = currentLayout.secondaryBarLengthPx,
+          space = alignmentSpacePx,
+          layoutDirection = layoutDirection,
+        ) + fullStrokeWidthPx / 2f
+      } else {
+        0f
+      }
+    val secondaryY = textHeightPx + textVerticalPaddingPx + fullStrokeWidthPx / 2f + barEndsHeightPx
+    val secondaryLength = currentLayout.secondaryBarLengthPx.toFloat()
+
+    if (haloWidthPx > 0f && haloColor != Color.Transparent) {
+      val haloStrokeWidth = barWidthPx + haloWidthPx * 2
+      drawScaleBarBracket(
+        x = primaryX,
+        y = primaryY,
+        length = primaryLength,
+        tickDy = barEndsHeightPx,
+        color = haloColor,
+        strokeWidth = haloStrokeWidth,
+      )
+      if (hasSecondary) {
+        drawScaleBarBracket(
+          x = secondaryX,
+          y = secondaryY,
+          length = secondaryLength,
+          tickDy = -barEndsHeightPx,
+          color = haloColor,
+          strokeWidth = haloStrokeWidth,
+        )
+      }
+    }
+
+    drawScaleBarBracket(
+      x = primaryX,
+      y = primaryY,
+      length = primaryLength,
+      tickDy = barEndsHeightPx,
+      color = color,
+      strokeWidth = barWidthPx,
+    )
+    if (hasSecondary) {
+      drawScaleBarBracket(
+        x = secondaryX,
+        y = secondaryY,
+        length = secondaryLength,
+        tickDy = -barEndsHeightPx,
+        color = color,
+        strokeWidth = barWidthPx,
+      )
+    }
+  }
+}
+
+private fun DrawScope.drawScaleBarBracket(
+  x: Float,
+  y: Float,
+  length: Float,
+  tickDy: Float,
+  color: Color,
+  strokeWidth: Float,
+) {
+  val barY = y + tickDy
+  val endX = x + length
+  drawLine(
+    color = color,
+    start = Offset(x, y),
+    end = Offset(x, barY),
+    strokeWidth = strokeWidth,
+    cap = StrokeCap.Round,
+  )
+  drawLine(
+    color = color,
+    start = Offset(x, barY),
+    end = Offset(endX, barY),
+    strokeWidth = strokeWidth,
+    cap = StrokeCap.Round,
+  )
+  drawLine(
+    color = color,
+    start = Offset(endX, barY),
+    end = Offset(endX, y),
+    strokeWidth = strokeWidth,
+    cap = StrokeCap.Round,
+  )
 }
 
 @Composable

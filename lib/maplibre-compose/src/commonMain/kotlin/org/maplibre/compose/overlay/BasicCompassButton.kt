@@ -57,6 +57,8 @@ import org.maplibre.compose.generated.compass_needle
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.overlay.internal.AngleMath
 
+private val DefaultHomeUpdate: CameraUpdate = CameraUpdate(bearing = 0.0, pitch = 0.0)
+
 /**
  * A compass that points north and returns the camera to [getHomeUpdate] when it is clicked.
  *
@@ -80,7 +82,7 @@ public fun BasicCompassButton(
   size: Dp = 48.dp,
   contentPadding: PaddingValues = PaddingValues(size / 6),
   needlePainter: Painter = CompassDefaults.needlePainter(),
-  getHomeUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(bearing = 0.0, pitch = 0.0) },
+  getHomeUpdate: (CameraPosition) -> CameraUpdate = { DefaultHomeUpdate },
 ) {
   val currentMapState =
     checkNotNull(LocalMapState.current) {
@@ -89,14 +91,20 @@ public fun BasicCompassButton(
   val coroutineScope = rememberCoroutineScope()
   val interactionSource = remember { MutableInteractionSource() }
   val hovered by interactionSource.collectIsHoveredAsState()
-  val shadowElevation by
-    animateDpAsState(if (hovered) style.hoveredShadowElevation else style.shadowElevation)
+  val shadowModifier =
+    if (style.shadowElevation > 0.dp || style.hoveredShadowElevation > 0.dp) {
+      val shadowElevation by
+        animateDpAsState(if (hovered) style.hoveredShadowElevation else style.shadowElevation)
+      Modifier.shadow(shadowElevation, style.shape, clip = false)
+    } else {
+      Modifier
+    }
 
   Box(
     modifier
       .requiredSize(size)
       .aspectRatio(1f)
-      .shadow(shadowElevation, style.shape, clip = false)
+      .then(shadowModifier)
       .background(style.containerColor, style.shape)
       .clip(style.shape)
       .clickable(
@@ -120,15 +128,17 @@ public fun BasicCompassButton(
       contentDescription = contentDescription,
       modifier =
         Modifier.fillMaxSize().graphicsLayer {
+          val viewport = currentMapState.viewport
+          val camera = viewport?.cameraPosition ?: currentMapState.cameraPosition
           rotationZ =
-            when (val north = currentMapState.viewport?.northDirection) {
+            when (val north = viewport?.northDirection) {
               is NorthDirection.Angle -> north.angleDegrees.toFloat()
-              null -> -currentMapState.cameraPosition.bearing.toFloat()
+              null -> -camera.bearing.toFloat()
               is NorthDirection.AtPole,
               NorthDirection.Unavailable,
               UnspecifiedNorthDirection -> 0f
             }
-          rotationX = currentMapState.cameraPosition.pitch.toFloat()
+          rotationX = camera.pitch.toFloat()
         },
     )
   }
@@ -160,7 +170,7 @@ public fun BasicDisappearingCompassButton(
   visibilityDuration: Duration = 1.seconds,
   enterTransition: EnterTransition = fadeIn(),
   exitTransition: ExitTransition = fadeOut(),
-  getHomeUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(bearing = 0.0, pitch = 0.0) },
+  getHomeUpdate: (CameraPosition) -> CameraUpdate = { DefaultHomeUpdate },
   slop: Double = 0.5,
 ) {
   val mapState =
@@ -175,17 +185,13 @@ public fun BasicDisappearingCompassButton(
   val shouldBeVisible by
     remember(mapState) {
       derivedStateOf {
-        val home = currentGetHomeUpdate(mapState.cameraPosition)
+        val camera = mapState.cameraPosition
+        val home = currentGetHomeUpdate(camera)
+        val slopValue = currentSlop
         with(AngleMath) {
-          val pitchDiff =
-            mapState.cameraPosition.pitch
-              .diff(home.pitch ?: mapState.cameraPosition.pitch)
-              .absoluteValue
-          val bearingDiff =
-            mapState.cameraPosition.bearing
-              .diff(home.bearing ?: mapState.cameraPosition.bearing)
-              .absoluteValue
-          pitchDiff > currentSlop || bearingDiff > currentSlop
+          val pitchDiff = camera.pitch.diff(home.pitch ?: camera.pitch).absoluteValue
+          val bearingDiff = camera.bearing.diff(home.bearing ?: camera.bearing).absoluteValue
+          pitchDiff > slopValue || bearingDiff > slopValue
         }
       }
     }

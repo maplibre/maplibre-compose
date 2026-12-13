@@ -17,10 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * An animated scale bar that appears when the [zoom] level of the map changes, and then disappears
@@ -69,12 +74,12 @@ public fun BasicDisappearingScaleBar(
   val currentZoom by rememberUpdatedState(zoom)
 
   LaunchedEffect(Unit) {
-    snapshotFlow { currentZoom() }
-      .collectLatest {
-        visible.targetState = true
-        delay(currentVisibilityDuration)
-        visible.targetState = false
-      }
+    runDisappearingTimer(
+      value = { currentZoom() },
+      visibilityDuration = { currentVisibilityDuration },
+    ) { show ->
+      if (visible.targetState != show) visible.targetState = show
+    }
   }
 
   AnimatedVisibility(
@@ -94,4 +99,64 @@ public fun BasicDisappearingScaleBar(
       alignment = alignment,
     )
   }
+}
+
+/**
+ * Shows content whenever [value] changes and hides it after [visibilityDuration] of quiet,
+ * coalescing extending deadlines without cancelling the active timer on every frame.
+ */
+internal suspend fun <T> runDisappearingTimer(
+  value: () -> T,
+  visibilityDuration: () -> Duration,
+  timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+  onVisibilityChange: (Boolean) -> Unit,
+) = coroutineScope {
+  var targetDeadline: ComparableTimeMark? = null
+  var hideJob: Job? = null
+
+  fun scheduleHide(initialDeadline: ComparableTimeMark) {
+    var job: Job? = null
+    job =
+      launch(start = CoroutineStart.LAZY) {
+        var activeDeadline = initialDeadline
+        while (true) {
+          val remaining = activeDeadline - timeSource.markNow()
+          if (remaining > Duration.ZERO) delay(remaining)
+          val latest = targetDeadline
+          if (latest != null && latest > activeDeadline) {
+            activeDeadline = latest
+          } else {
+            break
+          }
+        }
+        if (hideJob === job) {
+          targetDeadline = null
+          hideJob = null
+          onVisibilityChange(false)
+        }
+      }
+    hideJob = job
+    job.start()
+  }
+
+  snapshotFlow { value() }
+    .collect {
+      onVisibilityChange(true)
+      val duration = visibilityDuration()
+      if (duration == Duration.INFINITE) {
+        hideJob?.cancel()
+        hideJob = null
+        targetDeadline = null
+      } else {
+        val nextDeadline = timeSource.markNow() + duration
+        val previous = targetDeadline
+        targetDeadline = nextDeadline
+        if (hideJob == null) {
+          scheduleHide(nextDeadline)
+        } else if (previous != null && nextDeadline < previous) {
+          hideJob?.cancel()
+          scheduleHide(nextDeadline)
+        }
+      }
+    }
 }
