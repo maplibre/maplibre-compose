@@ -1,29 +1,43 @@
-"""Measure released versions with this checkout's Android benchmark harness.
+"""Measure past versions with this checkout's benchmark harness.
 
-prepare: check out a release tag under build/benchmarks/backfill/<tag> and overlay the
-  harness, keeping the release's library sources and dependency versions.
-build: assemble the Compose and classic APKs there. Harness code that does not compile
-  against the release's API is ported by hand in that checkout first.
-archive: write a manifest for each built release and, with --upload, replace the artifact
-  archive in the bucket.
-run: install archived (or, with --local, just-built) APKs on one Android device and
-  measure each release's plan. Finished runs are reused when a run is restarted.
+Each target is a ref (a release tag or a commit), a platform (android, ios, or desktop), and
+the render backend its device scope pins. Every action takes the same --platform and
+--backend.
+
+prepare: check out a ref under build/benchmarks/backfill/<ref>-<platform>-<backend> and
+  overlay the harness and a small host app, keeping the ref's library sources and dependency
+  versions. With --from-archive, apply an archived manifest's harness patch instead, to build
+  the archived harness on another machine.
+build: build the host apps there. Harness code that does not compile against the release's
+  API is ported by hand in that checkout first.
+archive: write a manifest for each prepared ref and, with --upload, merge them into the
+  artifact archive in the bucket. Android APKs are uploaded; iOS and desktop apps are built
+  on the machine that runs them, from the archived harness patch.
+run: measure each archived ref's plan on one device. Android installs the archived (or, with
+  --local, just-built) APKs; iOS and desktop run the apps built in the prepared checkouts.
+  Finished runs are reused when a run is restarted.
 publish: merge one device's finished results into the benchmarks page data.
 """
 
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
+import os
+import platform as host
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import NamedTuple
 
+import build_ios
 import publish
 import run as runner
 from performance import analyze
@@ -31,40 +45,146 @@ from performance import analyze
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "build/benchmarks/backfill"
 INDEX = "benchmarks/artifacts/index.json"
+SCHEMA_VERSION = 3
+# The render backends each platform's scopes can pin.
+BACKENDS = {
+    "android": ("vulkan", "opengl"),
+    "ios": ("metal",),
+    "desktop": ("metal", "vulkan", "opengl"),
+}
+# RenderBackend entries, for refs that choose the backend when the map starts.
+BACKEND_NAMES = {"metal": "Metal", "vulkan": "Vulkan", "opengl": "OpenGl"}
+# The apps each platform measures: the folder that builds the app, and its package.
 APPS = {
-    "compose": ("demo-app", runner.PACKAGE),
-    "classic": ("benchmarks", runner.CLASSIC_PACKAGE),
+    "android": {
+        "compose": ("demo-app/android", runner.PACKAGE),
+        "classic": ("benchmarks/android", runner.CLASSIC_PACKAGE),
+    },
+    "ios": {
+        "compose": ("demo-app/ios", runner.PACKAGE),
+        "classic": ("benchmarks/ios", runner.CLASSIC_PACKAGE),
+    },
+    "desktop": {"compose": ("demo-app/desktop", None)},
+}
+# The Gradle modules a host build needs besides the library's.
+MODULES = {
+    "android": (":benchmarks:core", ":benchmarks:android", ":demo-app:android"),
+    "ios": (":benchmarks:core", ":benchmarks:ios", ":demo-app:common"),
+    "desktop": (":benchmarks:core", ":demo-app:common", ":demo-app:desktop"),
 }
 HARNESS = "demo-app/common/src/{}/kotlin/org/maplibre/compose/demoapp/benchmark"
-# The demo source sets an Android build compiles.
-ANDROID_SOURCE_SETS = (
-    "commonMain",
-    "nonWebMain",
-    "androidJvmMain",
-    "androidMain",
-)
+# The demo source sets each platform compiles, which the host flattens into one.
+SOURCE_SETS = {
+    "android": ("commonMain", "nonWebMain", "androidJvmMain", "androidMain"),
+    "ios": ("commonMain", "nonWebMain", "nonAndroidMain", "appleMain", "iosMain"),
+    "desktop": (
+        "commonMain",
+        "nonWebMain",
+        "nonAndroidMain",
+        "androidJvmMain",
+        "jvmMain",
+    ),
+}
+
+
+class Target(NamedTuple):
+    """A ref built for one platform and render backend."""
+
+    ref: str
+    platform: str
+    backend: str
+
+    @property
+    def key(self):
+        return f"{self.ref}-{self.platform}-{self.backend}"
+
+    @property
+    def checkout(self):
+        return WORK / self.key
+
+    @property
+    def build_info(self):
+        return WORK / f"{self.key}.json"
 
 
 def git(*args, cwd=ROOT):
-    return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
+    return subprocess.check_output(
+        ["git", *args], cwd=cwd, text=True, encoding="utf-8"
+    ).strip()
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
 
 
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def prepare(tag, classic):
-    checkout = WORK / tag
-    if checkout.exists():
-        raise SystemExit(f"{checkout} exists; delete it to prepare again")
-    if git("status", "--porcelain", "--", "benchmarks", "demo-app"):
-        raise SystemExit("Commit the harness first; the manifests name its commit")
-    release = git("rev-parse", f"{tag}^{{commit}}")
+def resolve(ref):
+    """The release tag [ref] names, or the 12-character commit it names.
+
+    A name this checkout cannot resolve, such as a tag that was not fetched, is kept as is,
+    so archived names still match.
+    """
+    if git("tag", "--list", ref) == ref:
+        return ref
+    try:
+        return git(
+            "rev-parse", "--verify", "--quiet", "--short=12", f"{ref}^{{commit}}"
+        )
+    except subprocess.CalledProcessError:
+        return ref
+
+
+def classic_version(platform, commit):
+    """The newest stable classic SDK for [platform] published before [commit]."""
+    date = datetime.datetime.fromisoformat(git("show", "-s", "--format=%cI", commit))
+    published = json.loads(
+        subprocess.check_output(
+            [
+                "gh",
+                "release",
+                "list",
+                "--repo",
+                "maplibre/maplibre-native",
+                "--limit",
+                "1000",
+                "--json",
+                "tagName,publishedAt,isPrerelease,isDraft",
+            ],
+            text=True,
+        )
+    )
+    versions = []
+    for release in published:
+        match = re.fullmatch(rf"{platform}-v(\d+)\.(\d+)\.(\d+)", release["tagName"])
+        at = datetime.datetime.fromisoformat(release["publishedAt"])
+        if (
+            match
+            and not release["isPrerelease"]
+            and not release["isDraft"]
+            and at < date
+        ):
+            versions.append(tuple(int(part) for part in match.groups()))
+    if not versions:
+        raise SystemExit(f"No {platform} SDK release precedes {commit}; pass --classic")
+    return ".".join(str(part) for part in max(versions))
+
+
+def fixtures_hash():
+    fixtures = hashlib.sha256()
+    for name in ("benchmarks/fixtures/manifest.json", "benchmarks/prepare_fixtures.py"):
+        fixtures.update((ROOT / name).read_bytes())
+    return fixtures.hexdigest()[:12]
+
+
+def clone(commit, checkout):
     subprocess.run(
         [
             "git",
@@ -72,78 +192,181 @@ def prepare(tag, classic):
             "--quiet",
             "--shared",
             "--no-checkout",
+            "--config",
+            "core.autocrlf=false",
             str(ROOT),
             str(checkout),
         ],
         check=True,
     )
-    git("checkout", "--quiet", "--detach", release, cwd=checkout)
-    for name in ("benchmarks/core", "benchmarks/android"):
+    git("checkout", "--quiet", "--detach", commit, cwd=checkout)
+
+
+def copy_inputs(checkout):
+    """Copy the untracked inputs a build reads: the fixtures and the Android SDK location."""
+    fixtures = ROOT / "benchmarks/build/fixtures"
+    if not fixtures.exists():
+        raise SystemExit("Prepare the fixtures first: mise run deps:benchmarks")
+    shutil.copytree(fixtures, checkout / "benchmarks/build/fixtures")
+    if (ROOT / "local.properties").exists():
+        shutil.copy(ROOT / "local.properties", checkout / "local.properties")
+
+
+def harness_patch(checkout):
+    """Everything the checkout changes in the ref, including new files."""
+    git("add", "--intent-to-add", ".", cwd=checkout)
+    diff = subprocess.check_output(["git", "diff", "--binary", "HEAD"], cwd=checkout)
+    return diff.strip() + b"\n"
+
+
+def selects_backend_at_runtime(checkout):
+    """Whether the ref's library chooses the render backend through RenderOptions.
+
+    Earlier releases package one backend's runtime, chosen when the app is built.
+    """
+    return any(
+        re.search(r"^public enum class RenderBackend\b", read(path), re.MULTILINE)
+        for path in (checkout / "lib/maplibre-compose/src").glob("*Main/**/*.kt")
+    )
+
+
+def prepare(target, classic):
+    checkout = target.checkout
+    if checkout.exists():
+        raise SystemExit(f"{checkout} exists; delete it to prepare again")
+    if git("status", "--porcelain", "--", "benchmarks", "demo-app"):
+        raise SystemExit("Commit the harness first; the manifests name its commit")
+    commit = git("rev-parse", f"{target.ref}^{{commit}}")
+    if target.platform in publish.CLASSIC and not classic:
+        classic = classic_version(target.platform, commit)
+        print(f"Classic {target.platform} SDK {classic}", flush=True)
+    clone(commit, checkout)
+    classic_app = [f"benchmarks/{target.platform}"] if classic else []
+    for name in ("benchmarks/core", *classic_app):
         shutil.rmtree(checkout / name, ignore_errors=True)
         shutil.copytree(
             ROOT / name, checkout / name, ignore=shutil.ignore_patterns("build")
         )
-    shutil.copytree(
-        ROOT / "benchmarks/build/fixtures", checkout / "benchmarks/build/fixtures"
-    )
-    if (ROOT / "local.properties").exists():
-        shutil.copy(ROOT / "local.properties", checkout / "local.properties")
-
-    # The classic SDK is a benchmark-only dependency; its Maven coordinates come from
-    # this checkout, since they have changed across SDK releases.
-    catalog = (checkout / "gradle/libs.versions.toml").read_text()
-    catalog = re.sub(
-        r"^maplibre-android(OpenGl|Vulkan)? = .*\n", "", catalog, flags=re.MULTILINE
-    )
-    current = (ROOT / "gradle/libs.versions.toml").read_text()
-    libraries = "".join(
-        re.findall(r"^maplibre-android(?:OpenGl|Vulkan) = .*\n", current, re.MULTILINE)
-    )
-    catalog = catalog.replace(
-        "[versions]\n", f'[versions]\nmaplibre-android = "{classic}"\n', 1
-    ).replace("[libraries]\n", "[libraries]\n" + libraries, 1)
-    write(checkout / "gradle/libs.versions.toml", catalog)
-    versions = dict(re.findall(r'^([\w-]+) = "([^"]+)"$', catalog, re.MULTILINE))
-
-    settings = checkout / "settings.gradle.kts"
-    modules = [
-        ":",
-        ":lib",
-        ":lib:location",
-        ":lib:maplibre-compose",
-        ":lib:maplibre-compose-runtime-opengl-android",
-        ":benchmarks:core",
-        ":benchmarks:android",
-        ":demo-app:android",
-    ]
-    included = ", ".join(f'"{module}"' for module in modules)
-    write(
-        settings,
-        settings.read_text().split("\ninclude(")[0] + f"\ninclude({included})\n",
-    )
+    copy_inputs(checkout)
+    versions = catalog(checkout, target.platform, classic)
+    settings(checkout, target.platform)
     write(checkout / "build.gradle.kts", 'plugins { id("module-conventions") }\n')
+    if target.platform != "ios":
+        # The release's build reads this to package one backend's runtime, and the classic
+        # Android app reads it to choose its SDK artifact.
+        properties = checkout / "gradle.properties"
+        write(
+            properties,
+            read(properties).rstrip("\n")
+            + "\n\n# The render backend the benchmark backfill measures.\n"
+            + f"maplibre.{target.platform}.backend={target.backend}\n",
+        )
 
-    fixtures = hashlib.sha256()
-    for name in ("benchmarks/fixtures/manifest.json", "benchmarks/prepare_fixtures.py"):
-        fixtures.update((ROOT / name).read_bytes())
     build = {
-        "commit": release,
+        "commit": commit,
         # The harness is not the release's, so the build is dirty by construction.
         "dirty": True,
-        "fixtures": fixtures.hexdigest()[:12],
+        "fixtures": fixtures_hash(),
         "dependency_versions": {
-            "classic_android": classic,
+            **({f"classic_{target.platform}": classic} if classic else {}),
             "native_ffi": versions["maplibre-nativeFfi"],
             "compose": versions["gradle-compose"],
             "kotlin": versions["gradle-kotlin"],
         },
         "backfill": {
-            "release": tag,
+            "release": target.ref,
+            "platform": target.platform,
+            "backend": target.backend,
             "harnessCommit": git("rev-parse", "HEAD"),
-            "libraryTree": git("rev-parse", f"{tag}:lib"),
+            "libraryTree": git("rev-parse", f"{commit}:lib"),
         },
     }
-    # The generated build info needs this checkout's buildSrc; releases get a constant.
+    core(checkout, target.platform, build)
+    HOSTS[target.platform](checkout, target.backend)
+    if target.platform == "android":
+        record_output(checkout)
+    write(target.build_info, json.dumps(build, indent=2) + "\n")
+    print(
+        f"Prepared {checkout}. Build it, and port harness code that does not compile."
+    )
+
+
+def prepare_from_archive(target, url):
+    """Prepare [target] from its archived harness patch, to build the archived harness here."""
+    found = archived([target.ref], target.platform, target.backend, False, url)
+    if not found:
+        raise SystemExit(f"The archive has no {target.key}")
+    target, _, manifest = found[0]
+    checkout = target.checkout
+    if checkout.exists():
+        raise SystemExit(f"{checkout} exists; delete it to prepare again")
+    if fixtures_hash() != manifest["build"]["fixtures"]:
+        raise SystemExit(
+            "This checkout pins other fixtures than the archive; check out "
+            f"{manifest['build']['backfill']['harnessCommit']}"
+        )
+    patch = cached(manifest["harness"], WORK / "cache" / target.key / "harness.patch")
+    try:
+        clone(manifest["build"]["commit"], checkout)
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(
+            f"Fetch {manifest['build']['commit']} first: git fetch origin --tags"
+        ) from error
+    subprocess.run(["git", "apply", str(patch)], cwd=checkout, check=True)
+    copy_inputs(checkout)
+    write(target.build_info, json.dumps(manifest["build"], indent=2) + "\n")
+    print(f"Prepared {checkout} from the archive. Build it.")
+
+
+def catalog(checkout, platform, classic):
+    """Pin the classic SDK in the checkout's version catalog and return its versions.
+
+    The classic SDK is a benchmark-only dependency; its Maven coordinates come from this
+    checkout, since they have changed across SDK releases.
+    """
+    path = checkout / "gradle/libs.versions.toml"
+    text = read(path)
+    if platform == "android":
+        text = re.sub(
+            r"^maplibre-android(OpenGl|Vulkan)? = .*\n", "", text, flags=re.MULTILINE
+        )
+        libraries = "".join(
+            re.findall(
+                r"^maplibre-android(?:OpenGl|Vulkan) = .*\n",
+                read(ROOT / "gradle/libs.versions.toml"),
+                re.MULTILINE,
+            )
+        )
+        text = text.replace(
+            "[versions]\n", f'[versions]\nmaplibre-android = "{classic}"\n', 1
+        ).replace("[libraries]\n", "[libraries]\n" + libraries, 1)
+    elif platform == "ios":
+        text = re.sub(r"^maplibre-ios = .*\n", "", text, flags=re.MULTILINE)
+        text = text.replace(
+            "[versions]\n", f'[versions]\nmaplibre-ios = "{classic}"\n', 1
+        )
+    write(path, text)
+    return dict(re.findall(r'^([\w-]+) = "([^"]+)"$', text, re.MULTILINE))
+
+
+def settings(checkout, platform):
+    """Include the library's modules and the platform's host modules only."""
+    path = checkout / "settings.gradle.kts"
+    head, _, rest = read(path).partition("\ninclude(")
+    modules = [
+        module
+        for module in re.findall(r'"(:[^"]*)"', rest.split(")")[0])
+        if module in (":", ":lib") or module.startswith(":lib:")
+    ]
+    included = ", ".join(f'"{module}"' for module in [*modules, *MODULES[platform]])
+    write(path, head + f"\ninclude({included})\n")
+
+
+def core(checkout, platform, build):
+    """Build the harness core for [platform] with constant build information.
+
+    The generated build info needs this checkout's buildSrc; releases get a constant.
+    """
     core = checkout / "benchmarks/core"
     shutil.rmtree(core / "src/commonTest")
     write(
@@ -152,39 +375,80 @@ def prepare(tag, classic):
         "package org.maplibre.compose.benchmark\n\n"
         f"internal const val BenchmarkBuildInfo = {json.dumps(json.dumps(build))}\n",
     )
+    plugins = "  id(libs.plugins.kotlin.multiplatform.get().pluginId)\n"
+    if platform == "android":
+        plugins = (
+            '  id("android-library-conventions")\n'
+            + plugins
+            + "  id(libs.plugins.android.library.get().pluginId)\n"
+        )
+    targets = {
+        "android": '  android { namespace = "org.maplibre.compose.benchmark" }\n',
+        "ios": "  iosArm64()\n  iosSimulatorArm64()\n",
+        "desktop": "  jvm { compilerOptions { jvmTarget = project.getDesktopJvmTarget() } }\n",
+    }[platform]
     write(
         core / "build.gradle.kts",
-        """plugins {
+        f"""plugins {{
   id("module-conventions")
-  id("android-library-conventions")
-  id(libs.plugins.kotlin.multiplatform.get().pluginId)
-  id(libs.plugins.android.library.get().pluginId)
-  id(libs.plugins.kotlin.serialization.get().pluginId)
-}
+{plugins}  id(libs.plugins.kotlin.serialization.get().pluginId)
+}}
 
-kotlin {
+kotlin {{
   jvmToolchain(libs.versions.java.toolchain.get().toInt())
-  android { namespace = "org.maplibre.compose.benchmark" }
-  sourceSets.commonMain.dependencies {
+{targets}  sourceSets.commonMain.dependencies {{
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
-  }
-}
+  }}
+}}
 """,
     )
-    host(checkout)
-    record_output(checkout)
-    write(WORK / f"{tag}.json", json.dumps(build, indent=2) + "\n")
-    print(
-        f"Prepared {checkout}. Build it, and port harness code that does not compile."
+
+
+def harness(folder, checkout, platform, backend):
+    """Write the harness into [folder] as one source set, with the render options to measure.
+
+    Expect declarations and their actuals become plain declarations.
+    """
+    names = set()
+    for source_set in SOURCE_SETS[platform]:
+        directory = ROOT / HARNESS.format(source_set)
+        for path in sorted(directory.glob("*.kt")) if directory.exists() else []:
+            assert path.name not in names, path
+            names.add(path.name)
+            text = re.sub(
+                r"(?:@Composable\s+)?internal expect [^\n]*\n", "", read(path)
+            )
+            write(folder / path.name, text.replace("internal actual ", "internal "))
+    if selects_backend_at_runtime(checkout):
+        options = (
+            "import org.maplibre.compose.map.RenderBackend\n"
+            "import org.maplibre.compose.map.RenderOptions\n\n"
+            "/** The measured render backend, chosen when the map starts. */\n"
+            "internal val benchmarkRenderOptions: RenderOptions = "
+            f"RenderOptions {{ renderBackend = RenderBackend.{BACKEND_NAMES[backend]} }}\n"
+        )
+    else:
+        options = (
+            "import org.maplibre.compose.map.RenderOptions\n\n"
+            "/** The build packages only the measured backend's runtime. */\n"
+            "internal val benchmarkRenderOptions: RenderOptions = RenderOptions.Standard\n"
+        )
+    write(
+        folder / "BenchmarkBackend.kt",
+        "package org.maplibre.compose.demoapp.benchmark\n\n" + options,
     )
 
 
-def host(checkout):
+def android_host(checkout, backend):
     """Replace the release's demo app with an app that only runs the Compose harness."""
+    if not selects_backend_at_runtime(checkout):
+        module = f"lib/maplibre-compose-runtime-{backend}-android"
+        if not (checkout / module).exists():
+            raise SystemExit(f"The release has no {module}")
     app = checkout / "demo-app/android"
+    gradle = read(app / "build.gradle.kts")
     shutil.rmtree(app)
-    gradle = (ROOT / "demo-app/android/build.gradle.kts").read_text()
     gradle = re.sub(r"^.*[sS]creenshot.*\n", "", gradle, flags=re.MULTILINE)
     gradle = gradle.replace(
         '  implementation(project(":demo-app:common"))\n',
@@ -222,6 +486,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import org.maplibre.compose.benchmark.BenchmarkConfig
 import org.maplibre.compose.demoapp.benchmark.BenchmarkRun
+import org.maplibre.compose.demoapp.benchmark.benchmarkRenderOptions
 import org.maplibre.compose.demoapp.generated.Res
 
 class MainActivity : ComponentActivity() {
@@ -230,7 +495,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     Res.context = applicationContext
     val config = checkNotNull(BenchmarkConfig.parse(intent.getStringExtra("benchmark")))
-    setContent { BenchmarkRun(config) }
+    setContent { BenchmarkRun(config, benchmarkRenderOptions) }
   }
 }
 """,
@@ -252,17 +517,196 @@ internal object Res {
 }
 """,
     )
-    # One Android source set: expect declarations and their actuals become plain declarations.
-    for source_set in ANDROID_SOURCE_SETS:
-        folder = ROOT / HARNESS.format(source_set)
-        for path in sorted(folder.glob("*.kt")) if folder.exists() else []:
-            text = re.sub(
-                r"(?:@Composable\s+)?internal expect [^\n]*\n", "", path.read_text()
+    harness(kotlin / "benchmark", checkout, "android", backend)
+
+
+def common_host(checkout, platform, backend):
+    """Replace the demo's shared module with one that holds only the harness.
+
+    It keeps the module's path and framework name, so the release's app projects build it,
+    and serves the fixtures through Compose resources as the demo does.
+    """
+    common = checkout / "demo-app/common"
+    shutil.rmtree(common)
+    source_set = {"ios": "iosMain", "desktop": "jvmMain"}[platform]
+    benchmark = (
+        common / "src" / source_set / "kotlin/org/maplibre/compose/demoapp/benchmark"
+    )
+    harness(benchmark, checkout, platform, backend)
+    write(
+        benchmark / "BenchmarkApp.kt",
+        """package org.maplibre.compose.demoapp.benchmark
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+
+/** Runs the benchmark that MAP_BENCHMARK configures, with the measured render backend. */
+@Composable
+fun BenchmarkApp() {
+  val config = benchmarkLaunchConfig()
+  if (config == null) {
+    LaunchedEffect(Unit) { println("MAP_BENCHMARK ERROR MAP_BENCHMARK is not set") }
+    return
+  }
+  BenchmarkRun(config, benchmarkRenderOptions)
+}
+""",
+    )
+    if platform == "ios":
+        targets = """  listOf(iosArm64(), iosSimulatorArm64()).forEach {
+    it.binaries.framework {
+      baseName = "DemoApp"
+      isStatic = true
+    }
+  }
+"""
+        dependencies = ""
+    else:
+        targets = (
+            "  jvm { compilerOptions { jvmTarget = project.getDesktopJvmTarget() } }\n"
+        )
+        desktop = (
+            "libs.jetbrains.compose.desktop"
+            if re.search(
+                r"^jetbrains-compose-desktop = ",
+                read(checkout / "gradle/libs.versions.toml"),
+                re.MULTILINE,
             )
-            write(
-                kotlin / "benchmark" / path.name,
-                text.replace("internal actual ", "internal "),
-            )
+            else "compose.desktop.currentOs"
+        )
+        dependencies = f"""    jvmMain.dependencies {{
+      implementation({desktop})
+      implementation(libs.kotlinx.coroutines.swing)
+    }}
+"""
+    write(
+        common / "build.gradle.kts",
+        f"""plugins {{
+  id("module-conventions")
+  id(libs.plugins.kotlin.multiplatform.get().pluginId)
+  id(libs.plugins.kotlin.composeCompiler.get().pluginId)
+  id(libs.plugins.compose.get().pluginId)
+}}
+
+kotlin {{
+  jvmToolchain(libs.versions.java.toolchain.get().toInt())
+{targets}
+  sourceSets {{
+    commonMain.dependencies {{
+      implementation(project(":lib:maplibre-compose"))
+      implementation(project(":benchmarks:core"))
+      implementation(libs.jetbrains.compose.foundation)
+      implementation(libs.jetbrains.compose.runtime)
+      implementation(libs.jetbrains.compose.ui)
+      implementation(libs.jetbrains.compose.components.resources)
+      implementation(libs.kotlinx.serialization.json)
+      implementation(libs.kotlinx.io.core)
+    }}
+{dependencies}  }}
+}}
+
+val benchmarkResources =
+  tasks.register<Sync>("benchmarkResources") {{
+    from(rootProject.layout.projectDirectory.dir("benchmarks/build/fixtures")) {{ into("files") }}
+    into(layout.buildDirectory.dir("generated/benchmarkResources"))
+  }}
+
+compose.resources {{
+  packageOfResClass = "org.maplibre.compose.demoapp.generated"
+  customDirectory(
+    sourceSetName = "commonMain",
+    directoryProvider = layout.dir(benchmarkResources.map {{ it.destinationDir }}),
+  )
+}}
+""",
+    )
+    return common
+
+
+def ios_host(checkout, backend):
+    """Build the release's iOS app around a framework that only runs the Compose harness."""
+    common = common_host(checkout, "ios", backend)
+    write(
+        common
+        / "src/iosMain/kotlin/org/maplibre/compose/demoapp/MainViewController.kt",
+        """package org.maplibre.compose.demoapp
+
+import androidx.compose.ui.window.ComposeUIViewController
+import org.maplibre.compose.demoapp.benchmark.BenchmarkApp
+import platform.UIKit.UIViewController
+
+@Suppress("unused", "FunctionName") // called in Swift
+fun MainViewController(): UIViewController = ComposeUIViewController { BenchmarkApp() }
+""",
+    )
+    sources = checkout / "demo-app/ios/iosApp"
+    # Other scenes, such as CarPlay, call demo code the host does not have.
+    for path in sources.glob("*.swift"):
+        write(path, "// The benchmark host has only the main scene.\n")
+    write(
+        sources / "iOSApp.swift",
+        """import DemoApp
+import SwiftUI
+import UIKit
+
+struct MainView: UIViewControllerRepresentable {
+  func makeUIViewController(context _: Context) -> UIViewController {
+    MainViewControllerKt.MainViewController()
+  }
+
+  func updateUIViewController(_: UIViewController, context _: Context) {}
+}
+
+@main
+struct iOSApp: App {
+  var body: some Scene {
+    WindowGroup {
+      MainView().ignoresSafeArea(edges: .all)
+    }
+  }
+}
+""",
+    )
+
+
+def desktop_host(checkout, backend):
+    """Package the release's desktop app with a window that only runs the Compose harness."""
+    common_host(checkout, "desktop", backend)
+    source = checkout / "demo-app/desktop/src"
+    main = read(source / "main/kotlin/org/maplibre/compose/demoapp/Main.kt")
+    # The presentation host's API has changed across releases; reuse the release's.
+    calls = [
+        re.search(
+            rf"^import (org\.maplibre\.compose\.[\w.]+\.({prefix}\w*MapPresentationHost))$",
+            main,
+            re.MULTILINE,
+        )
+        for prefix in ("remember", "Provide")
+    ]
+    if not all(calls):
+        raise SystemExit("Write the desktop host's Main.kt by hand")
+    (remember, remember_name), (provide, provide_name) = (c.groups() for c in calls)
+    shutil.rmtree(source)
+    write(
+        source / "main/kotlin/org/maplibre/compose/demoapp/Main.kt",
+        f"""package org.maplibre.compose.demoapp
+
+import androidx.compose.ui.window.singleWindowApplication
+import {remember}
+import {provide}
+import org.maplibre.compose.demoapp.benchmark.BenchmarkApp
+
+fun main() {{
+  singleWindowApplication(title = "Release benchmarks") {{
+    val host = {remember_name}(window)
+    {provide_name}(host = host) {{ BenchmarkApp() }}
+  }}
+}}
+""",
+    )
+
+
+HOSTS = {"android": android_host, "ios": ios_host, "desktop": desktop_host}
 
 
 def record_output(checkout):
@@ -276,40 +720,58 @@ def record_output(checkout):
         "benchmarks/android/src/main/kotlin/org/maplibre/compose/benchmark/classic/MainActivity.kt",
     ):
         path = checkout / name
-        text = path.read_text()
+        text = read(path)
         if "recordBenchmarkOutput" in text:
             continue
         call = "super.onCreate(savedInstanceState)"
         assert text.count(call) == 1, name
-        path.write_text(
+        write(
+            path,
             text.replace(
                 call,
                 call
                 + "\n    org.maplibre.compose.benchmark.recordBenchmarkOutput(this)",
-            )
+            ),
         )
 
 
-def build(tag):
-    for folder, _ in APPS.values():
-        subprocess.run(
-            ["./gradlew", f":{folder}:android:assembleRelease"],
-            cwd=WORK / tag,
-            check=True,
-        )
+def gradle(checkout, task):
+    wrapper = "gradlew.bat" if os.name == "nt" else "gradlew"
+    subprocess.run([str(checkout / wrapper), task], cwd=checkout, check=True)
 
 
-def apk(tag, kind):
-    return (
-        WORK
-        / tag
-        / APPS[kind][0]
-        / "android/build/outputs/apk/release/android-release.apk"
-    )
+def build(target):
+    checkout = target.checkout
+    if not target.build_info.exists():
+        raise SystemExit(f"Prepare {target.key} first")
+    if target.platform == "android":
+        for folder, _ in APPS["android"].values():
+            gradle(checkout, f":{folder.replace('/', ':')}:assembleRelease")
+    elif target.platform == "ios":
+        build_ios.build(checkout, device=True)
+    else:
+        gradle(checkout, ":demo-app:desktop:createDistributable")
 
 
-def archive(tags, skip, store, url):
-    """Write manifests for [tags] and, with a store, upload them as the whole archive."""
+def app_path(target, kind):
+    """The app [target]'s checkout builds for [kind]."""
+    folder = target.checkout / APPS[target.platform][kind][0]
+    if target.platform == "android":
+        return folder / "build/outputs/apk/release/android-release.apk"
+    if target.platform == "ios":
+        name = "maplibre-compose-demo" if kind == "compose" else "ClassicBenchmark"
+        return folder / f"build/DerivedData/Build/Products/Release-iphoneos/{name}.app"
+    # createDistributable lays the app out by operating system.
+    app = folder / "build/compose/binaries/main/app"
+    for pattern in ("*.app/Contents/MacOS/*", "*/*.exe", "*/bin/*"):
+        found = sorted(app.glob(pattern))
+        if found:
+            return found[0]
+    return app / "missing"
+
+
+def archive(names, platform, backend, skip, store, url):
+    """Write manifests for [names] and, with a store, merge them into the archive."""
     folder = WORK / "archive"
     objects = []
 
@@ -319,49 +781,66 @@ def archive(tags, skip, store, url):
         objects.append((path, key, content_type))
         return {"url": url + key, "sha256": sha256(data), "bytes": len(data)}
 
-    index = {"schemaVersion": 2, "artifacts": []}
-    for tag in tags:
-        checkout = WORK / tag
-        build_info = json.loads((WORK / f"{tag}.json").read_text())
+    entries = []
+    for name in names:
+        target = Target(resolve(name), platform, backend)
+        checkout = target.checkout
+        if not target.build_info.exists():
+            raise SystemExit(f"Prepare {target.key} first")
+        build_info = json.loads(read(target.build_info))
         if git("status", "--porcelain", "--", "lib", cwd=checkout):
-            raise SystemExit(f"{tag}: the release's library sources changed")
-        git("add", "--intent-to-add", ".", cwd=checkout)
-        patch = folder / f"{tag}.patch"
-        write(patch, git("diff", "--binary", "HEAD", cwd=checkout) + "\n")
-        apps = {
-            kind: artifact(
-                apk(tag, kind), f"{kind}.apk", "application/vnd.android.package-archive"
-            )
-            | {
-                "package": package,
-                "outputFile": f"/sdcard/Android/data/{package}/files/benchmark.log",
-            }
-            for kind, (_, package) in APPS.items()
-        }
+            raise SystemExit(f"{target.key}: the release's library sources changed")
+        patch = folder / f"{target.key}.patch"
+        patch.parent.mkdir(parents=True, exist_ok=True)
+        patch.write_bytes(harness_patch(checkout))
+        apps = {}
+        for kind, (_, package) in APPS[platform].items():
+            if platform == "android":
+                apps[kind] = artifact(
+                    app_path(target, kind),
+                    f"{kind}.apk",
+                    "application/vnd.android.package-archive",
+                ) | {"package": package, "outputFile": runner.android_log_file(package)}
+            elif platform == "ios":
+                apps[kind] = {"bundleId": package}
+            else:
+                apps[kind] = {}
         manifest = {
-            "schemaVersion": 2,
-            "platform": "android",
-            "backend": "opengl",
+            "schemaVersion": SCHEMA_VERSION,
+            "platform": platform,
+            "backend": backend,
             "build": build_info,
-            "apks": apps,
+            "apps": apps,
             "harness": artifact(patch, "harness.patch", "text/plain"),
             "casesMeta": publish.cases_meta(),
             "plan": [
-                {"case": name, "kind": kind, "config": json.loads(config)}
-                for name, kind, config in publish.plan("android")
-                if name not in skip and f"{name}@{tag}" not in skip
+                {"case": case, "kind": kind, "config": json.loads(config)}
+                for case, kind, config in publish.plan(platform)
+                if not skipped(case, target, skip)
             ],
         }
-        path = folder / f"{tag}.json"
+        path = folder / f"{target.key}.json"
         write(path, json.dumps(manifest, indent=2) + "\n")
-        index["artifacts"].append(
+        entries.append(
             {
-                "release": tag,
+                "release": target.ref,
                 "commit": build_info["commit"],
-                "platform": "android",
+                "platform": platform,
+                "backend": backend,
                 "manifest": artifact(path, "manifest.json", "application/json"),
             }
         )
+    index = {"schemaVersion": SCHEMA_VERSION, "artifacts": entries}
+    if store:
+        # Keep the other targets; an index of another schema is replaced.
+        published = fetch_json(url + INDEX)
+        if published and published.get("schemaVersion") == SCHEMA_VERSION:
+            replaced = {(e["release"], e["platform"], e["backend"]) for e in entries}
+            index["artifacts"] = [
+                e
+                for e in published["artifacts"]
+                if (e["release"], e["platform"], e["backend"]) not in replaced
+            ] + entries
     write(folder / "index.json", json.dumps(index, indent=2) + "\n")
     if not store:
         return
@@ -370,6 +849,12 @@ def archive(tags, skip, store, url):
             print(f"Uploading {key}", flush=True)
             store.put(key, path, content_type, immutable=True)
     store.put(INDEX, folder / "index.json", "application/json", immutable=False)
+
+
+def skipped(case, target, skip):
+    """Whether [skip] names [case] for every target, or for [target]'s ref, platform, or key."""
+    selectors = ("", f"@{target.ref}", f"@{target.platform}", f"@{target.key}")
+    return any(case + selector in skip for selector in selectors)
 
 
 class Bucket(publish.Bucket):
@@ -403,47 +888,80 @@ def download(url):
         return response.read()
 
 
-def fetch_hash(url):
+def fetch(url):
     try:
-        return sha256(download(url))
+        return download(url)
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
         raise
 
 
-def releases(names, local, url):
-    """(tag, manifest hash, manifest, APK paths) for each archived release in [names].
+def fetch_hash(url):
+    data = fetch(url)
+    return None if data is None else sha256(data)
 
-    The manifest hash identifies the APKs and harness patch, so runs of a rebuilt
-    archive never reuse earlier captures.
+
+def fetch_json(url):
+    data = fetch(url)
+    return None if data is None else json.loads(data)
+
+
+def archived(names, platform, backend, local, url):
+    """(target, manifest hash, manifest) for each archived ref in [names], or every one.
+
+    The manifest hash identifies the apps and harness patch, so runs of a rebuilt archive never
+    reuse earlier captures.
     """
+    names = [resolve(name) for name in names or []]
     if local:
         result = []
-        for tag in names:
-            data = (WORK / "archive" / f"{tag}.json").read_bytes()
-            manifest = json.loads(data)
-            apks = {kind: apk(tag, kind) for kind in APPS}
-            for kind, path in apks.items():
-                if sha256(path.read_bytes()) != manifest["apks"][kind]["sha256"]:
-                    raise SystemExit(f"{path} was rebuilt; archive {tag} again")
-            result.append((tag, sha256(data), manifest, apks))
+        for name in names:
+            target = Target(name, platform, backend)
+            data = (WORK / "archive" / f"{target.key}.json").read_bytes()
+            result.append((target, sha256(data), json.loads(data)))
         return result
     index = json.loads(download(url + INDEX))
+    if index.get("schemaVersion") != SCHEMA_VERSION:
+        raise SystemExit("The published archive has another schema; archive again")
     result = []
     for entry in index["artifacts"]:
-        tag = entry["release"]
-        if names and tag not in names:
+        target = Target(entry["release"], entry["platform"], entry["backend"])
+        if (target.platform, target.backend) != (platform, backend):
             continue
-        cache = WORK / "cache" / tag
+        if names and target.ref not in names:
+            continue
         manifest = json.loads(
-            cached(entry["manifest"], cache / "manifest.json").read_text()
+            cached(
+                entry["manifest"], WORK / "cache" / target.key / "manifest.json"
+            ).read_bytes()
         )
-        apks = {
-            kind: cached(record, cache / f"{kind}.apk")
-            for kind, record in manifest["apks"].items()
-        }
-        result.append((tag, entry["manifest"]["sha256"], manifest, apks))
+        result.append((target, entry["manifest"]["sha256"], manifest))
+    return result
+
+
+def apps(target, manifest, local):
+    """The app each kind runs: an archived or just-built APK, or the checkout's own build."""
+    if target.platform == "android":
+        result = {}
+        for kind, record in manifest["apps"].items():
+            if local:
+                path = app_path(target, kind)
+                if sha256(path.read_bytes()) != record["sha256"]:
+                    raise SystemExit(f"{path} was rebuilt; archive {target.ref} again")
+            else:
+                path = cached(record, WORK / "cache" / target.key / f"{kind}.apk")
+            result[kind] = path
+        return result
+    if sha256(harness_patch(target.checkout)) != manifest["harness"]["sha256"]:
+        raise SystemExit(
+            f"{target.checkout} differs from the archived harness; archive it again, "
+            "or prepare it again with --from-archive"
+        )
+    result = {kind: app_path(target, kind) for kind in manifest["apps"]}
+    for path in result.values():
+        if not path.exists():
+            raise SystemExit(f"{path} is missing; build {target.ref} first")
     return result
 
 
@@ -457,12 +975,14 @@ def cached(record, path):
     return path
 
 
-class Device:
-    def __init__(self, serial):
-        sdk = subprocess.check_output(
-            [str(ROOT / ".mise/bin/android-sdk-root")], text=True
-        )
-        self.adb = [str(Path(sdk.strip()) / "platform-tools/adb"), "-s", serial]
+class Android:
+    def __init__(self, serial, adb=None):
+        if adb is None:
+            sdk = subprocess.check_output(
+                [str(ROOT / ".mise/bin/android-sdk-root")], text=True
+            )
+            adb = [str(Path(sdk.strip()) / "platform-tools/adb"), "-s", serial]
+        self.adb = adb
         self.serial = serial
 
     def __call__(self, *args, check=True):
@@ -472,6 +992,27 @@ class Device:
         if check and result.returncode:
             raise RuntimeError(f"adb {' '.join(args)}: {result.stderr.strip()}")
         return result.stdout.strip()
+
+    @contextlib.contextmanager
+    def session(self):
+        awake = self("shell", "settings", "get", "global", "stay_on_while_plugged_in")
+        try:
+            self("shell", "settings", "put", "global", "stay_on_while_plugged_in", "7")
+            self("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+            yield
+        finally:
+            self(
+                "shell", "settings", "put", "global", "stay_on_while_plugged_in", awake
+            )
+
+    def install(self, manifest, paths):
+        for kind, path in paths.items():
+            package = manifest["apps"][kind]["package"]
+            runner.android_install(self.adb, path, package)
+            runner.android_compile(self.adb, path, package)
+
+    def capture(self, config, output, app):
+        runner.android_capture(self.adb, config, output, app["outputFile"])
 
     def thermal(self):
         report = self("shell", "dumpsys", "thermalservice")
@@ -485,27 +1026,121 @@ class Device:
             print(f"[{self.serial}] waiting for thermal status 0", flush=True)
             time.sleep(30)
 
+    def info(self):
+        return {
+            key: self("shell", "getprop", key)
+            for key in ("ro.product.model", "ro.build.fingerprint")
+        }
 
-def capture(device, config, output, log_file):
-    runner.android_capture(device.adb, config, output, log_file)
+
+class Ios:
+    """A physical iPhone. It reports no thermal status, so runs are not gated on one."""
+
+    def __init__(self, serial):
+        self.serial = serial
+
+    def session(self):
+        return contextlib.nullcontext()
+
+    def install(self, manifest, paths):
+        for path in paths.values():
+            runner.call(
+                "xcrun",
+                "devicectl",
+                "device",
+                "install",
+                "app",
+                "--device",
+                self.serial,
+                str(path),
+            )
+
+    def capture(self, config, output, app):
+        context = argparse.Namespace(device=self.serial, config=config, simulator=False)
+        runner.ios(context, output)
+
+    def thermal(self):
+        return None
+
+    def cool(self):
+        pass
+
+    def info(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "device.json"
+            runner.call(
+                "xcrun",
+                "devicectl",
+                "device",
+                "info",
+                "details",
+                "--device",
+                self.serial,
+                "--json-output",
+                str(path),
+            )
+            details = json.loads(path.read_text())["result"]
+        hardware = details["hardwareProperties"]
+        device = details["deviceProperties"]
+        return {
+            "model": hardware.get("marketingName"),
+            "productType": hardware.get("productType"),
+            "osVersion": device.get("osVersionNumber"),
+            "osBuild": device.get("osBuildUpdate"),
+        }
+
+
+class Desktop:
+    """This computer. It reports no thermal status, so runs are not gated on one."""
+
+    serial = "desktop"
+
+    def session(self):
+        return contextlib.nullcontext()
+
+    def install(self, manifest, paths):
+        pass
+
+    def capture(self, config, output, app):
+        runner.desktop(argparse.Namespace(config=config, app=app["path"]), output)
+
+    def thermal(self):
+        return None
+
+    def cool(self):
+        pass
+
+    def info(self):
+        return {
+            "system": host.platform(),
+            "machine": host.machine(),
+            "processor": host.processor(),
+        }
+
+
+def connect(platform, serial):
+    if platform == "android":
+        return Android(serial)
+    if platform == "ios":
+        return Ios(serial)
+    return Desktop()
+
+
+def capture(device, config, output, app):
+    device.capture(config, output, app)
     return analyze(output)
 
 
 def measure(args):
-    device = Device(args.device)
+    device = connect(args.platform, args.device)
     folder = WORK / "results" / args.scope
     repeat = 1 if args.smoke else args.repeat
-    awake = device("shell", "settings", "get", "global", "stay_on_while_plugged_in")
-    try:
-        device("shell", "settings", "put", "global", "stay_on_while_plugged_in", "7")
-        device("shell", "input", "keyevent", "KEYCODE_WAKEUP")
-        for tag, archive_id, manifest, apks in releases(
-            args.release, args.local, args.url
+    with device.session():
+        for target, archive_id, manifest in archived(
+            args.release, args.platform, args.backend, args.local, args.url
         ):
-            for kind, path in apks.items():
-                package = manifest["apks"][kind]["package"]
-                runner.android_install(device.adb, path, package)
-                runner.android_compile(device.adb, path, package)
+            paths = apps(target, manifest, args.local)
+            device.install(manifest, paths)
             plan = [
                 e for e in manifest["plan"] if not args.case or e["case"] in args.case
             ]
@@ -523,25 +1158,19 @@ def measure(args):
                         output = (
                             folder
                             / ("smoke" if args.smoke else "runs")
-                            / f"{tag}-{archive_id[:12]}"
+                            / f"{target.ref}-{archive_id[:12]}"
                             / name
                             / kind
                             / f"{repetition + 1:03d}"
                         )
-                        reports[kind].append(
-                            measure_one(
-                                device,
-                                config,
-                                output,
-                                manifest["apks"][kind]["outputFile"],
-                            )
-                        )
+                        app = manifest["apps"][kind] | {"path": str(paths[kind])}
+                        reports[kind].append(measure_one(device, config, output, app))
                 for entry in entries:
                     runs = reports[entry["kind"]]
                     for report in runs:
                         if report["build"] != manifest["build"]:
                             raise SystemExit(
-                                f"{tag} {name}: the installed APK is another build"
+                                f"{target.ref} {name}: the installed app is another build"
                             )
                     cases.setdefault(name, {})[entry["kind"]] = {
                         "implementation": entry["config"]["implementation"],
@@ -557,28 +1186,26 @@ def measure(args):
             snapshot = {
                 "commit": manifest["build"]["commit"],
                 "scope": args.scope,
-                "platform": "android",
+                "platform": args.platform,
                 "backend": manifest["backend"],
                 "device": args.label,
-                "deviceInfo": {
-                    key: device("shell", "getprop", key)
-                    for key in ("ro.product.model", "ro.build.fingerprint")
-                },
+                "deviceInfo": device.info(),
                 "measuredAt": datetime.datetime.now(datetime.UTC).isoformat(
                     timespec="seconds"
                 ),
                 "backfill": manifest["build"]["backfill"] | {"archive": archive_id},
                 "cases": cases,
             }
-            write(folder / f"{tag}.json", json.dumps(snapshot, indent=2) + "\n")
+            write(folder / f"{target.ref}.json", json.dumps(snapshot, indent=2) + "\n")
             print(publish.table(cases), flush=True)
-            print(f"[{args.scope}] finished {tag}", flush=True)
-    finally:
-        device("shell", "settings", "put", "global", "stay_on_while_plugged_in", awake)
+            print(f"[{args.scope}] finished {target.ref}", flush=True)
 
 
-def measure_one(device, config, output, log_file):
-    """One capture while the device reports no thermal throttling, retried up to three times."""
+def measure_one(device, config, output, app):
+    """One capture, retried up to three times.
+
+    On Android, a capture counts only while the device reports no thermal throttling.
+    """
     done = output / "accepted.json"
     if done.exists():
         return analyze(output)
@@ -590,7 +1217,7 @@ def measure_one(device, config, output, log_file):
         print(f"[{device.serial}] {output.relative_to(WORK)}", flush=True)
         try:
             report = capture(
-                device, json.dumps(config, separators=(",", ":")), output, log_file
+                device, json.dumps(config, separators=(",", ":")), output, app
             )
         except (
             RuntimeError,
@@ -601,7 +1228,7 @@ def measure_one(device, config, output, log_file):
             print(f"[{device.serial}] failed: {error}", flush=True)
             continue
         status = device.thermal()
-        if status == 0:
+        if status in (None, 0):
             write(done, json.dumps({"thermalStatusAfter": status}) + "\n")
             return report
         print(
@@ -611,24 +1238,28 @@ def measure_one(device, config, output, log_file):
 
 
 def publish_results(args, store):
-    """Merge each finished release snapshot for one device into the page data."""
+    """Merge each finished snapshot for one device into the page data."""
     folder = WORK / "results" / args.scope
     scope = {
         "id": args.scope,
         "label": args.label,
-        "platform": "android",
-        "backend": "opengl",
+        "platform": args.platform,
+        "backend": args.backend,
     }
-    for tag, archive_id, manifest, _ in releases(args.release, False, args.url):
-        snapshot = json.loads((folder / f"{tag}.json").read_text())
+    for target, archive_id, manifest in archived(
+        args.release, args.platform, args.backend, False, args.url
+    ):
+        snapshot = json.loads(read(folder / f"{target.ref}.json"))
         expected = {(e["case"], e["kind"]) for e in manifest["plan"]}
         measured = {
             (name, kind) for name, case in snapshot["cases"].items() for kind in case
         }
         if snapshot["backfill"].get("archive") != archive_id:
-            raise SystemExit(f"{tag}: the results measured another archive")
+            raise SystemExit(f"{target.ref}: the results measured another archive")
         if measured != expected or snapshot["device"] != args.label:
-            raise SystemExit(f"{tag}: the results are incomplete or for another label")
+            raise SystemExit(
+                f"{target.ref}: the results are incomplete or for another label"
+            )
         commit = snapshot["commit"]
         info = {
             "commit": commit,
@@ -637,7 +1268,7 @@ def publish_results(args, store):
             "tags": [],
         }
         publish.sync(store, snapshot, scope, manifest["casesMeta"], info)
-        print(f"Published {tag} for {args.scope}", flush=True)
+        print(f"Published {target.ref} for {args.scope}", flush=True)
 
 
 def main():
@@ -648,40 +1279,59 @@ def main():
     parser.add_argument(
         "--url", required=True, help="The bucket's public URL, ending in a slash"
     )
+    target = argparse.ArgumentParser(add_help=False)
+    target.add_argument("--platform", required=True, choices=sorted(BACKENDS))
+    target.add_argument(
+        "--backend",
+        required=True,
+        choices=runner.BACKENDS,
+        help="The render backend the device scope pins",
+    )
     actions = parser.add_subparsers(dest="action", required=True)
-    command = actions.add_parser("prepare")
-    command.add_argument("tag")
+    command = actions.add_parser("prepare", parents=[target])
+    command.add_argument("ref", help="A release tag or a commit")
     command.add_argument(
         "--classic",
-        required=True,
-        help="Classic Android SDK version current at the release",
+        help="Classic SDK version; defaults to the newest stable one before the ref",
     )
-    command = actions.add_parser("build")
-    command.add_argument("tag")
-    command = actions.add_parser("archive")
-    command.add_argument("tags", nargs="+")
+    command.add_argument(
+        "--from-archive",
+        action="store_true",
+        help="Apply the archived harness patch, to build it on this machine",
+    )
+    command = actions.add_parser("build", parents=[target])
+    command.add_argument("ref")
+    command = actions.add_parser("archive", parents=[target])
+    command.add_argument("refs", nargs="+")
     command.add_argument(
         "--skip",
         action="append",
         default=[],
-        help="A case the releases cannot run, or CASE@TAG for one release",
+        help="A case the refs cannot run, or CASE@REF, CASE@PLATFORM, or "
+        "CASE@REF-PLATFORM-BACKEND for some of them",
     )
     command.add_argument(
-        "--upload", action="store_true", help="Replace the archive in the bucket"
+        "--upload",
+        action="store_true",
+        help="Merge the manifests into the bucket's archive, replacing these targets",
     )
     for name in ("run", "publish"):
-        command = actions.add_parser(name)
+        command = actions.add_parser(name, parents=[target])
         command.add_argument(
-            "--scope", required=True, help="Device id, such as pixel-8-opengl"
+            "--scope",
+            required=True,
+            help="Device id ending in the backend, such as pixel-8-vulkan",
         )
         command.add_argument(
             "--label", required=True, help="Device name shown on the page"
         )
         command.add_argument(
-            "--release", action="append", help="Only this release; repeatable"
+            "--release", action="append", help="Only this ref; repeatable"
         )
     command = actions.choices["run"]
-    command.add_argument("--device", required=True, help="adb serial")
+    command.add_argument(
+        "--device", help="adb serial, or physical iPhone identifier; not for desktop"
+    )
     command.add_argument("--repeat", type=int, default=3)
     command.add_argument(
         "--case",
@@ -694,20 +1344,34 @@ def main():
     command.add_argument(
         "--local",
         action="store_true",
-        help="Use the built APKs and manifests before upload",
+        help="Use the manifests (and Android APKs) built here before upload",
     )
     actions.choices["publish"].add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.backend not in BACKENDS[args.platform]:
+        parser.error(
+            f"{args.platform} measures {', '.join(BACKENDS[args.platform])}, not {args.backend}"
+        )
+    if args.action in ("run", "publish") and not re.fullmatch(
+        rf"[a-z0-9]+(-[a-z0-9]+)*-{args.backend}", args.scope
+    ):
+        parser.error(f"--scope must be lowercase words ending in -{args.backend}")
     if args.action == "prepare":
-        prepare(args.tag, args.classic)
+        target = Target(resolve(args.ref), args.platform, args.backend)
+        if args.from_archive:
+            prepare_from_archive(target, args.url)
+        else:
+            prepare(target, args.classic)
     elif args.action == "build":
-        build(args.tag)
+        build(Target(resolve(args.ref), args.platform, args.backend))
     elif args.action == "archive":
         store = Bucket(args.bucket, args.url, False) if args.upload else None
-        archive(args.tags, set(args.skip), store, args.url)
+        archive(args.refs, args.platform, args.backend, set(args.skip), store, args.url)
     elif args.action == "run":
         if args.local and not args.release:
             parser.error("--local needs --release")
+        if args.platform != "desktop" and not args.device:
+            parser.error(f"{args.platform} needs --device")
         measure(args)
     else:
         publish_results(args, Bucket(args.bucket, args.url, args.dry_run))
