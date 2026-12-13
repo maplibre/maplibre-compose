@@ -296,6 +296,8 @@ def overlay(target, checkout, classic, commit, source, port):
         )
     copy_inputs(checkout)
     versions = catalog(checkout, target.platform, classic)
+    if target.platform == "android" and "android-compileSdkMinor" not in versions:
+        classic_android_build(checkout)
     settings(checkout, target.platform)
     write(checkout / "build.gradle.kts", 'plugins { id("module-conventions") }\n')
     if target.platform != "ios":
@@ -392,6 +394,19 @@ def catalog(checkout, platform, classic):
         )
     write(path, text)
     return dict(re.findall(r'^([\w-]+) = "([^"]+)"$', text, re.MULTILINE))
+
+
+def classic_android_build(checkout):
+    """Write the classic app's build in the Android Gradle plugin DSL of older releases."""
+    path = checkout / "benchmarks/android/build.gradle.kts"
+    text = re.sub(
+        r"^  compileSdk \{\n.*?\n  \}\n",
+        "  compileSdk = libs.versions.android.compileSdk.get().toInt()\n",
+        read(path),
+        count=1,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    write(path, text.replace(".assets.directories.add(", ".assets.srcDir("))
 
 
 def settings(checkout, platform):

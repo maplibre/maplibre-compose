@@ -13,6 +13,7 @@ from backfill import (
     Target,
     android_host,
     capture,
+    classic_android_build,
     desktop_host,
     ios_host,
     measure_one,
@@ -217,6 +218,24 @@ class HostTest(unittest.TestCase):
             self.assertIn("rememberAwtComposeMapPresentationHost(window)", text)
             self.assertIn("ProvideMapPresentationHost(host = host)", text)
             self.assertNotIn("DemoApp", text)
+
+
+class ClassicAndroidBuildTest(unittest.TestCase):
+    def test_older_releases_get_the_compile_sdk_dsl_they_support(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory)
+            path = checkout / "benchmarks/android/build.gradle.kts"
+            path.parent.mkdir(parents=True)
+            path.write_text((ROOT / "benchmarks/android/build.gradle.kts").read_text())
+            classic_android_build(checkout)
+            text = path.read_text()
+            self.assertNotIn("compileSdkMinor", text)
+            self.assertIn(
+                "  compileSdk = libs.versions.android.compileSdk.get().toInt()\n"
+                "\n  defaultConfig {",
+                text,
+            )
+            self.assertIn('assets.srcDir("../build/fixtures")', text)
 
 
 class SettingsTest(unittest.TestCase):
