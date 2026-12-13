@@ -1,6 +1,5 @@
 package org.maplibre.compose.interaction.internal
 
-import androidx.compose.runtime.mutableStateOf
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -11,7 +10,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import org.maplibre.compose.map.internal.BridgeMapFixture
-import org.maplibre.compose.style.internal.StyleBinding
 import org.maplibre.compose.testing.runMapTest
 
 class MapClickTargetDetachTest {
@@ -23,7 +21,7 @@ class MapClickTargetDetachTest {
       fixture.session.beginPresentationAttachment()
       state.publishPresentation(token, fixture.session)
       // The style stays loading: nothing reconciles a composition into it.
-      val target = assertNotNull(state.captureClickTarget(mutableStateOf<StyleBinding?>(null)))
+      val target = assertNotNull(state.captureClickTarget())
       val waiting = async(start = CoroutineStart.UNDISPATCHED) { target.layerOrder() }
       yield()
       assertFalse(waiting.isCompleted, "layerOrder waits while the style has not loaded")

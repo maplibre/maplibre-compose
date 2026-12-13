@@ -226,8 +226,8 @@ class MapQueryTest {
       }
 
       val hits =
-        assertNotNull(it.state.currentMapAttachment)
-          .queryRenderedFeaturesByLayer(
+        assertNotNull(it.state.currentMapAttachment).afterViewport { session ->
+          session.queryRenderedFeaturesByLayer(
             Center,
             setOf(
               FeatureQuery("front-fill", 0.dp),
@@ -235,6 +235,7 @@ class MapQueryTest {
               FeatureQuery("no-such-layer", 0.dp),
             ),
           )
+        }
 
       assertEquals(setOf("front"), hits.getValue(FeatureQuery("front-fill", 0.dp)).names())
       assertEquals(setOf("back"), hits.getValue(FeatureQuery("back-fill", 0.dp)).names())
@@ -265,10 +266,9 @@ class MapQueryTest {
           }
         }
       }
-      val loadedStyle = mutableStateOf(it.style)
       val dispatcher =
         FeatureClickDispatcher(
-          { it.state.captureClickTarget(loadedStyle) },
+          { it.state.captureClickTarget() },
           mutableStateOf<State<StyleSnapshot?>>(mutableStateOf(null)),
           mutableStateOf(interactions),
           mutableStateOf(GestureOptions.Standard),
@@ -296,7 +296,9 @@ class MapQueryTest {
       // One batch can query the same layer with several paddings.
       val point = FeatureQuery("test-fill", 0.dp)
       val padded = FeatureQuery("test-fill", 20.dp)
-      val hits = attachment.queryRenderedFeaturesByLayer(Center, setOf(point, padded))
+      val hits = attachment.afterViewport { session ->
+        session.queryRenderedFeaturesByLayer(Center, setOf(point, padded))
+      }
 
       assertTrue(hits.getValue(point).isEmpty())
       assertEquals(setOf("west", "east"), hits.getValue(padded).names())

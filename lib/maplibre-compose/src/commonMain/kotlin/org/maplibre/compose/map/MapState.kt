@@ -25,10 +25,8 @@ import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
-import org.maplibre.compose.camera.internal.CameraCommandGuard
 import org.maplibre.compose.camera.internal.CameraInputAuthority
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.dsl.const
@@ -36,12 +34,9 @@ import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.interaction.internal.MapInputAttachment
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.internal.formatToString
-import org.maplibre.compose.map.internal.FeatureQuery
 import org.maplibre.compose.map.internal.MapAttachmentAuthority
 import org.maplibre.compose.map.internal.MapLifecycleAuthority
 import org.maplibre.compose.map.internal.MapSession
-import org.maplibre.compose.map.internal.MapSessionCallbacks
-import org.maplibre.compose.map.internal.MapStateCallbacks
 import org.maplibre.compose.map.internal.MapStyleAuthority
 import org.maplibre.compose.map.internal.positions
 import org.maplibre.compose.source.internal.toFilterJson
@@ -89,113 +84,10 @@ internal constructor(
   val cameraMoveReason: CameraMoveReason
     get() = moveReasonState
 
-  suspend fun cameraForBounds(
-    boundingBox: BoundingBox,
-    bearing: Double,
-    pitch: Double,
-    cameraPadding: DpPadding?,
-    fitPadding: DpPadding,
-  ): CameraPosition? = afterViewport {
-    session.cameraForBounds(boundingBox, bearing, pitch, cameraPadding, fitPadding)
-  }
-
-  suspend fun cameraForGeometry(
-    geometry: Geometry,
-    bearing: Double,
-    pitch: Double,
-    cameraPadding: DpPadding?,
-    fitPadding: DpPadding,
-  ): CameraPosition? = afterViewport {
-    session.cameraForGeometry(geometry, bearing, pitch, cameraPadding, fitPadding)
-  }
-
-  suspend fun cameraForCoordinates(
-    coordinates: Collection<Position>,
-    bearing: Double,
-    pitch: Double,
-    cameraPadding: DpPadding?,
-    fitPadding: DpPadding,
-  ): CameraPosition? = afterViewport {
-    session.cameraForCoordinates(coordinates, bearing, pitch, cameraPadding, fitPadding)
-  }
-
-  suspend fun fitCameraToBounds(
-    boundingBox: BoundingBox,
-    bearing: Double,
-    pitch: Double,
-    cameraPadding: DpPadding?,
-    fitPadding: DpPadding,
-    guard: CameraCommandGuard?,
-  ): Unit = afterViewport {
-    session.fitCameraToBounds(boundingBox, bearing, pitch, cameraPadding, fitPadding, guard)
-  }
-
-  suspend fun animateCamera(
-    update: CameraUpdate,
-    animation: CameraAnimation = CameraAnimation.Ease.Standard,
-    guard: CameraCommandGuard? = null,
-  ): Unit = afterViewport {
-    session.animateCamera(update, animation, guard)
-  }
-
-  suspend fun animateCameraAround(
-    anchor: CameraAnchor,
-    zoom: Double?,
-    bearing: Double?,
-    pitch: Double?,
-    animation: CameraAnimation.Ease,
-    guard: CameraCommandGuard? = null,
-  ): Unit = afterViewport {
-    session.animateCameraAround(anchor, zoom, bearing, pitch, animation, guard)
-  }
-
-  suspend fun animateCameraToBounds(
-    boundingBox: BoundingBox,
-    bearing: Double,
-    pitch: Double,
-    cameraPadding: DpPadding?,
-    fitPadding: DpPadding,
-    animation: CameraAnimation,
-    guard: CameraCommandGuard?,
-  ): Unit = afterViewport {
-    session.animateCameraToBounds(
-      boundingBox,
-      bearing,
-      pitch,
-      cameraPadding,
-      fitPadding,
-      animation,
-      guard,
-    )
-  }
-
   fun overlayScreenLocations(
     positions: List<Position>,
     checkOcclusion: BooleanArray? = null,
   ): List<DpOffset?>? = withViewport { it.overlayScreenLocations(positions, checkOcclusion) }
-
-  suspend fun queryRenderedFeatures(
-    offset: DpOffset,
-    layerIds: Set<String>? = null,
-    predicate: Expression<BooleanValue> = const(true),
-  ): List<Feature<Geometry, JsonObject?>> = afterViewport {
-    session.queryRenderedFeatures(offset, layerIds, predicate.toFilterJson())
-  }
-
-  suspend fun queryRenderedFeatures(
-    rect: DpRect,
-    layerIds: Set<String>? = null,
-    predicate: Expression<BooleanValue> = const(true),
-  ): List<Feature<Geometry, JsonObject?>> = afterViewport {
-    session.queryRenderedFeatures(rect, layerIds, predicate.toFilterJson())
-  }
-
-  suspend fun queryRenderedFeaturesByLayer(
-    offset: DpOffset,
-    queries: Set<FeatureQuery>,
-  ): Map<FeatureQuery, List<Feature<Geometry, JsonObject?>>> = afterViewport {
-    session.queryRenderedFeaturesByLayer(offset, queries)
-  }
 
   internal fun updateViewport(value: Viewport) {
     val first = viewportState == null
@@ -242,9 +134,9 @@ internal constructor(
     owner.withCurrentOrNull(this) { if (viewportState == null) null else block(session) }
 
   /** Runs [block] once this attachment has a viewport, while it stays current. */
-  private suspend fun <T> afterViewport(block: suspend () -> T): T {
+  internal suspend fun <T> afterViewport(block: suspend (MapSession) -> T): T {
     owner.awaitViewport(this)
-    val result = block()
+    val result = block(session)
     if (!owner.isCurrent(this)) throw MapAttachmentChangedException()
     return result
   }
@@ -424,13 +316,13 @@ internal constructor(
    * With a surface, [cameraPosition] updates when the backend reports the stopped position.
    */
   public fun stopCameraMovement() {
-    val guard = gestureAuthority.beginProgrammatic(supersededByAnyCommand = true)
-    requireOpen()
-    if (!guard.isValid()) return
+    val revision = gestureAuthority.beginImmediateProgrammatic(concurrent = false) ?: return
     val attachment = currentMapAttachment ?: return
-    attachment.session.stopCameraMovement(
-      CameraCommandGuard { attachmentAuthority.isCurrent(attachment) && guard.isValid() },
-    )
+    if (
+      gestureAuthority.isCurrentImmediate(revision) && attachmentAuthority.isCurrent(attachment)
+    ) {
+      attachment.session.stopCameraMovement()
+    }
   }
 
   /**
@@ -447,10 +339,9 @@ internal constructor(
   public suspend fun cameraForBounds(
     boundingBox: BoundingBox,
     fit: CameraFit = CameraFit(),
-  ): CameraPosition? =
-    attachmentAuthority
-      .awaitAttachment()
-      .cameraForBounds(boundingBox, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
+  ): CameraPosition? = withViewport {
+    it.cameraForBounds(boundingBox, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
+  }
 
   /**
    * Waits for a viewport, then calculates a camera that fits every position of [geometry] without
@@ -474,9 +365,9 @@ internal constructor(
     fit: CameraFit = CameraFit(),
   ): CameraPosition? {
     require(geometry.positions().any()) { "The geometry contains no positions" }
-    return attachmentAuthority
-      .awaitAttachment()
-      .cameraForGeometry(geometry, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
+    return withViewport {
+      it.cameraForGeometry(geometry, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
+    }
   }
 
   /**
@@ -491,9 +382,15 @@ internal constructor(
     fit: CameraFit = CameraFit(),
   ): CameraPosition? {
     require(coordinates.isNotEmpty()) { "The coordinates are empty" }
-    return attachmentAuthority
-      .awaitAttachment()
-      .cameraForCoordinates(coordinates, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
+    return withViewport {
+      it.cameraForCoordinates(
+        coordinates,
+        fit.bearing,
+        fit.pitch,
+        fit.cameraPadding,
+        fit.fitPadding,
+      )
+    }
   }
 
   /**
@@ -510,9 +407,8 @@ internal constructor(
     fit: CameraFit = CameraFit(),
   ): Unit = coroutineScope {
     val guard = gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job])
-    attachmentAuthority
-      .awaitAttachment()
-      .fitCameraToBounds(
+    withViewport {
+      it.fitCameraToBounds(
         boundingBox,
         fit.bearing,
         fit.pitch,
@@ -520,6 +416,7 @@ internal constructor(
         fit.fitPadding,
         guard,
       )
+    }
   }
 
   /**
@@ -541,9 +438,9 @@ internal constructor(
   ): Unit = coroutineScope {
     val guard =
       gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job], concurrent = true)
-    attachmentAuthority
-      .awaitAttachment()
-      .animateCamera(update, animation.scaledBy(systemAnimatorDurationScale()), guard)
+    withViewport {
+      it.animateCamera(update, animation.scaledBy(systemAnimatorDurationScale()), guard)
+    }
   }
 
   /**
@@ -583,9 +480,8 @@ internal constructor(
     }
     val guard =
       gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job], concurrent = true)
-    attachmentAuthority
-      .awaitAttachment()
-      .animateCameraAround(
+    withViewport {
+      it.animateCameraAround(
         anchor,
         zoom,
         bearing,
@@ -595,6 +491,7 @@ internal constructor(
         },
         guard,
       )
+    }
   }
 
   /**
@@ -616,9 +513,8 @@ internal constructor(
     animation: CameraAnimation = CameraAnimation.Fly.Standard,
   ): Unit = coroutineScope {
     val guard = gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job])
-    attachmentAuthority
-      .awaitAttachment()
-      .animateCameraToBounds(
+    withViewport {
+      it.animateCameraToBounds(
         boundingBox,
         fit.bearing,
         fit.pitch,
@@ -627,6 +523,7 @@ internal constructor(
         animation.scaledBy(systemAnimatorDurationScale()),
         guard,
       )
+    }
   }
 
   /**
@@ -704,8 +601,9 @@ internal constructor(
     offset: DpOffset,
     layerIds: Set<String>? = null,
     predicate: Expression<BooleanValue> = const(true),
-  ): List<Feature<Geometry, JsonObject?>> =
-    attachmentAuthority.awaitAttachment().queryRenderedFeatures(offset, layerIds, predicate)
+  ): List<Feature<Geometry, JsonObject?>> = withViewport {
+    it.queryRenderedFeatures(offset, layerIds, predicate.toFilterJson())
+  }
 
   /**
    * Waits for a viewport, then queries rendered features that intersect [rect] in front-to-back
@@ -719,8 +617,9 @@ internal constructor(
     rect: DpRect,
     layerIds: Set<String>? = null,
     predicate: Expression<BooleanValue> = const(true),
-  ): List<Feature<Geometry, JsonObject?>> =
-    attachmentAuthority.awaitAttachment().queryRenderedFeatures(rect, layerIds, predicate)
+  ): List<Feature<Geometry, JsonObject?>> = withViewport {
+    it.queryRenderedFeatures(rect, layerIds, predicate.toFilterJson())
+  }
 
   /** Waits for the first viewport from the current or a future map attachment. */
   public suspend fun awaitViewport(): Viewport = attachmentAuthority.awaitViewport()
@@ -737,11 +636,8 @@ internal constructor(
   internal fun releasePresentation(token: MapPresentationToken, session: MapSession? = null) =
     lifecycle.releasePresentation(token, session)
 
-  internal fun durableStyleCallbacks(): MapSessionCallbacks = MapStateCallbacks(this)
-
-  private fun requireOpen() {
-    check(!lifecycle.isClosed) { "The map state is closed" }
-  }
+  private suspend fun <T> withViewport(block: suspend (MapSession) -> T): T =
+    attachmentAuthority.awaitAttachment().afterViewport(block)
 }
 
 @JvmInline internal value class MapPresentationToken(val value: Long)

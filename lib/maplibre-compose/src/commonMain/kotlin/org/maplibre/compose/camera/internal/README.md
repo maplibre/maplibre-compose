@@ -11,11 +11,7 @@ events start each component's `onStart` once per gesture.
 map attachment changes. Tokens and commands run on main. Changing callbacks
 alone preserves input; changing camera settings cancels it.
 
-Commands check their authority before they start. Starting a command can stop an
-earlier transition or report state, invoking callbacks that replace it again.
-`runCameraCommand` checks before and after that activation step. These checks
-have different purposes and cannot be replaced with one check at recognition
-time.
+Commands check their authority guard before they start on the engine.
 
 MapLibre Native's gesture recognizer owns release momentum, glide timing, and
 single/double-tap disambiguation. A newer input, programmatic camera command, or

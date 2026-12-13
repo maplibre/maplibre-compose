@@ -52,14 +52,13 @@ internal fun <T> mapPresentation(
     if (!attachment.isReserved && state.lifecycle.isPresentedByOtherOwner(presentationOwner)) {
       null
     } else {
-      // The dispatcher reads this state directly: a click can arrive between the style binding's
-      // invalidation and the recomposition that clears it.
-      val rememberedStyleState = remember { mutableStateOf<StyleBinding?>(null) }
-      var rememberedStyle by rememberedStyleState
+      // Gate style composition until DisposableEffect runs preparePresentation(), so a replacement
+      // presenter on a retained MapState does not reconcile before styleLoadTracker resets.
+      val prepared = remember { mutableStateOf(false) }
       val desiredRevisionState =
         rememberStyleComposition(
           content = state.styleContent,
-          maybeStyle = rememberedStyle,
+          maybeStyle = if (prepared.value) state.style.currentLoadedStyle() else null,
           baseStyle = StyleBinding::toBaseStyleContext,
           styleOptions = { state.style.styleOptions },
           applyRevision = { style, revision ->
@@ -84,7 +83,7 @@ internal fun <T> mapPresentation(
       val clickDispatcher =
         remember(state) {
           FeatureClickDispatcher(
-            captureTarget = { state.captureClickTarget(rememberedStyleState) },
+            captureTarget = { state.captureClickTarget() },
             desiredRevision = currentDesiredRevision,
             interactions = currentInteractions,
             gestureOptions = currentGestureOptions,
@@ -117,10 +116,6 @@ internal fun <T> mapPresentation(
           if (state.inputAttachment?.target === target) state.inputAttachment = null
         }
       }
-      val callbacks =
-        remember(attachment, mapAttachment) {
-          MapStateCallbacks(state) { rememberedStyle = it }
-        }
       val applyOptions: (MapSession) -> Unit = { session ->
         session.setViewportInsets(options.viewportInsets)
         session.setCameraConstraints(options.cameraConstraints)
@@ -132,36 +127,28 @@ internal fun <T> mapPresentation(
         applyOptions(session)
         attachment.publish(session)
       }
-      val reset: () -> Unit = {
-        attachment.release()
-        rememberedStyle = null
-      }
 
-      val prepared = remember { mutableStateOf(false) }
       val layoutDirection = LocalLayoutDirection.current
       val baseStyle = state.style.baseStyle
       val session =
         state.lifecycle.session {
           MapSession(
             lifecycleAuthority = state.lifecycle,
-            callbacks = callbacks,
+            callbacks = MapStateCallbacks(state),
             renderBackend = renderBackend,
             scaleFactor = scaleFactor,
             layoutDirection = layoutDirection,
             owner = state.runtime.engineRuntime,
           )
         }
-      session.durableCallbacks = state.durableStyleCallbacks()
-      session.callbacks = callbacks
       session.layoutDirection = layoutDirection
-      val currentCallbacks = rememberUpdatedState(callbacks)
       val currentPublish = rememberUpdatedState(publish)
-      val currentReset = rememberUpdatedState(reset)
+      val currentRelease = rememberUpdatedState { attachment.release() }
 
       DisposableEffect(session) {
         session.preparePresentation()
         prepared.value = true
-        onDispose { currentReset.value() }
+        onDispose { currentRelease.value() }
       }
 
       // Must run in the apply phase, not from a coroutine: the unload has to precede the content
@@ -184,18 +171,13 @@ internal fun <T> mapPresentation(
       LaunchedEffect(session) {
         try {
           session.attachPresentation(renderBackend, scaleFactor)
-          // A previous presentation's detachment may have installed the durable callbacks after
-          // this composition installed its own.
-          session.callbacks = currentCallbacks.value
           if (!session.isPresentationPublished) {
             currentPublish.value(session)
-            if (state.currentMapAttachment?.session !== session) return@LaunchedEffect
           }
-          session.publishRetainedStyle()
         } catch (error: CancellationException) {
           throw error
         } catch (error: Throwable) {
-          callbacks.onStyleFailed(session, error.message)
+          state.styleAuthority.markStyleFailed(session, error.message)
         }
       }
 

@@ -31,7 +31,7 @@ import org.maplibre.spatialk.geojson.Position
 internal class MapViewport {
   private val insets = ViewportInsets()
   val appliedViewportInsets: EdgeInsets
-    get() = insets.appliedEdgeInsets
+    get() = insets.applied
 
   @Volatile private var renderedCameraPadding = EdgeInsets()
 
@@ -222,7 +222,7 @@ internal class MapViewport {
   fun applyInsets(beforeChange: () -> Unit): CameraUpdate? =
     insets
       .apply(beforeChange) { camera }
-      ?.let { CameraUpdate(camera = CameraOptions(padding = it.toEdgeInsets())) }
+      ?.let { CameraUpdate(camera = CameraOptions(padding = it)) }
 
   fun getViewport(): Viewport? {
     if (!hasViewport || size == DpSize.Zero) return null
