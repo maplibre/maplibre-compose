@@ -37,8 +37,6 @@ internal class AppleSurfaceController(
   override val isClosed: Boolean
     get() = closeRequested
 
-  override val backends = RenderBackendPair(MapRenderBackend.Metal, ComposeRenderBackend.Metal)
-
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
   private val completion = CompletableDeferred<Result<Unit>>()
   private val cleanupFailures = mutableListOf<Throwable>()

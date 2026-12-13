@@ -62,10 +62,9 @@ class MapSurfaceFrameClockTest {
       assertEquals(drawsAfterLayout + 3, surface.draws)
     }
 
-  /** A surface that, like the browser's, renders in the display frame callback. */
+  /** A surface that renders in the display frame callback. */
   private class FrameClockSurface : ComposeMapSurface {
     override val maximumFps: Int? = null
-    override val preparesOnFrame = true
 
     var requestFrame: () -> Unit = {}
       private set

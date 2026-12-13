@@ -127,8 +127,7 @@ internal class MapSession(
   private var lastDetach: CompletableDeferred<Result<Unit>>? = null
   @Volatile private var presentationActive = false
 
-  override var backend: MapRenderBackend = renderBackend
-    private set
+  private var backend: MapRenderBackend = renderBackend
 
   internal var scaleFactor: Double = scaleFactor
     private set
@@ -266,8 +265,6 @@ internal class MapSession(
 
   override fun onSurfaceAvailable(session: MapHostSession) =
     presentation.onSurfaceAvailable(session)
-
-  override fun onSurfaceChanged(extent: MapExtent) = presentation.requestRender()
 
   internal fun requestRender(force: Boolean = false) = presentation.requestRender(force)
 

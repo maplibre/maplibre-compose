@@ -28,8 +28,6 @@ internal class AndroidSurfaceController(
   override val isClosed: Boolean
     get() = closed
 
-  override val backends = RenderBackendPair(backend, ComposeRenderBackend.OpenGl)
-
   private val main = Handler(Looper.getMainLooper())
 
   fun surfaceCreated(surface: Surface, width: Int, height: Int, scaleFactor: Double) {

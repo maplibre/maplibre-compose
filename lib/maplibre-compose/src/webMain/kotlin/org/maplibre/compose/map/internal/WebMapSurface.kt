@@ -38,9 +38,6 @@ internal class WebMapSurface(
   override val isClosed: Boolean
     get() = closed
 
-  override val backends: RenderBackendPair =
-    RenderBackendPair(MapRenderBackend.OpenGl, ComposeRenderBackend.OpenGl)
-
   var isActive: Boolean = true
     set(value) {
       field = value
@@ -79,7 +76,6 @@ internal class WebMapSurface(
     }
     this.renderer = renderer
     renderer.onSurfaceAvailable(this)
-    if (hasSize) renderer.onSurfaceChanged(extent)
     requestFrame()
   }
 
@@ -137,7 +133,6 @@ internal class WebMapSurface(
         MapExtent.fromLogical(extent.width, extent.height, scale)
       }
     onDensityChanged(extent.scaleFactor.toFloat())
-    renderer?.onSurfaceChanged(extent)
     updateVisibility()
     requestFrame()
   }
@@ -175,7 +170,6 @@ internal class WebMapSurface(
                 updateVisibility()
               }
             }
-            FrameResult.RetryNextFrame -> requestFrame()
             FrameResult.AwaitUpdate -> Unit
           }
         } catch (error: Throwable) {

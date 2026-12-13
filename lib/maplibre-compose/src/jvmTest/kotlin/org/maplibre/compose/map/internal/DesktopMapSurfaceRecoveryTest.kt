@@ -287,16 +287,6 @@ class DesktopMapSurfaceRecoveryTest {
     }
 
   @Test
-  fun a_temporarily_unavailable_target_retries_without_an_engine_request() = runFfiComposeUiTest {
-    val renderer = RecordingRenderer(renderResults = ArrayDeque(listOf(FrameResult.RetryNextFrame)))
-    val factory = FakeMapHostFactory()
-    setSurfaceContent(renderer, factory)
-    waitUntil(timeoutMillis = TimeoutMillis) { renderer.renderedFrames == 2 }
-    waitForIdle()
-    assertEquals(2, factory.created.single().acquireCount)
-  }
-
-  @Test
   fun requests_during_preparation_produce_one_later_attempt() = runFfiComposeUiTest {
     val renderer = RecordingRenderer(additionalFrameRequests = 1)
     val factory = FakeMapHostFactory()
@@ -589,23 +579,68 @@ class DesktopMapSurfaceRecoveryTest {
       val resizeDraws = host.drawRecords.drop(drawsBeforeResize)
       assertTrue(resizeDraws.isNotEmpty())
       assertTrue(resizeDraws.all { it.target == completedTarget })
-      // The completed frame stays centered, shifted by the anchor's move of 12 pixels on each axis.
-      for (draw in resizeDraws) {
-        assertEquals((draw.scopeWidth - draw.destinationWidth) / 2 + 12, draw.destinationLeft)
-        assertEquals((draw.scopeHeight - draw.destinationHeight) / 2 + 12, draw.destinationTop)
-      }
+      // Once prepare runs at the new size, the completed frame aligns with the current anchor
+      // (shifted by the anchor's move of 12 pixels on each axis).
+      val alignedDraw = resizeDraws.last()
+      assertEquals(
+        (alignedDraw.scopeWidth - alignedDraw.destinationWidth) / 2 + 12,
+        alignedDraw.destinationLeft,
+      )
+      assertEquals(
+        (alignedDraw.scopeHeight - alignedDraw.destinationHeight) / 2 + 12,
+        alignedDraw.destinationTop,
+      )
     }
 
   @Test
-  fun render_uses_the_extent_configured_for_the_same_frame() = runFfiComposeUiTest {
-    val renderer = RecordingRenderer()
-    val factory = FakeMapHostFactory()
+  fun resize_preserves_completed_frame_anchor_before_first_prepare_at_new_size() =
+    runFfiComposeUiTest {
+      val renderer = RecordingRenderer()
+      val factory = FakeMapHostFactory()
+      val size = mutableStateOf(64.dp)
+      val hostResult = factory.create(factory.bridges.single())
+      renderer.presentationAnchorOffsetX = 12
+      renderer.presentationAnchorOffsetY = -4
 
-    setSurfaceContent(renderer, factory)
-    waitUntil(timeoutMillis = TimeoutMillis) { renderer.renderedFrames > 0 }
+      setContent { TextureMapSurface(renderer, hostResult, Modifier.size(size.value)) }
+      val host = factory.created.single()
+      waitUntil(timeoutMillis = TimeoutMillis) { host.drawRecords.isNotEmpty() }
+      val completedTarget = host.drawRecords.last().target
+      val drawsBeforeResize = host.drawRecords.size
 
-    assertEquals(renderer.renderTargets.first().extent, renderer.surfaceExtentAtRenders.first())
-  }
+      renderer.presentationAnchorOffsetX = 24
+      renderer.presentationAnchorOffsetY = 8
+      renderer.skipAllRenders = true
+      host.notReadyAcquires = 2
+      size.value = 96.dp
+      waitUntil(timeoutMillis = TimeoutMillis) { host.drawRecords.size > drawsBeforeResize }
+
+      // Before prepare succeeds at the new size, measurement preserves the completed frame's own
+      // anchor offset rather than jumping to the renderer's cached anchor.
+      val interimDraw = host.drawRecords[drawsBeforeResize]
+      assertEquals(completedTarget, interimDraw.target)
+      assertEquals(
+        (interimDraw.scopeWidth - interimDraw.destinationWidth) / 2,
+        interimDraw.destinationLeft,
+      )
+      assertEquals(
+        (interimDraw.scopeHeight - interimDraw.destinationHeight) / 2,
+        interimDraw.destinationTop,
+      )
+
+      waitUntil(timeoutMillis = TimeoutMillis) { renderer.skippedFrames > 0 }
+      waitForIdle()
+      val alignedDraw = host.drawRecords.last()
+      assertEquals(completedTarget, alignedDraw.target)
+      assertEquals(
+        (alignedDraw.scopeWidth - alignedDraw.destinationWidth) / 2 + 12,
+        alignedDraw.destinationLeft,
+      )
+      assertEquals(
+        (alignedDraw.scopeHeight - alignedDraw.destinationHeight) / 2 + 12,
+        alignedDraw.destinationTop,
+      )
+    }
 
   @Test
   fun extended_not_ready_does_not_consume_recovery() = runFfiComposeUiTest {
@@ -753,22 +788,6 @@ class DesktopMapSurfaceRecoveryTest {
   }
 
   @Test
-  fun resize_failure_closes_the_renderer_once() = runFfiComposeUiTest {
-    val renderer = RecordingRenderer()
-    val factory = FakeMapHostFactory()
-    val size = mutableStateOf(64.dp)
-    val hostResult = factory.create(factory.bridges.single())
-
-    setContent { TextureMapSurface(renderer, hostResult, Modifier.size(size.value)) }
-    waitUntil(timeoutMillis = TimeoutMillis) { renderer.renderedFrames > 0 }
-    renderer.failingSurfaceChanges = 1
-    size.value = 96.dp
-    waitUntil(timeoutMillis = TimeoutMillis) { renderer.closeCount == 1 }
-    waitForIdle()
-    assertEquals(1, renderer.closeCount)
-  }
-
-  @Test
   fun host_producer_sync_kinds_and_waits_pass_through_surface_session() = runFfiComposeUiTest {
     val expectedKinds = GpuSyncKindFlag.VULKAN_TIMELINE_SEMAPHORE or GpuSyncKindFlag.CPU_COMPLETE
     val sync = GpuSync(kind = GpuSyncKind.VULKAN_TIMELINE_SEMAPHORE, handle = 42uL, value = 7uL)
@@ -842,11 +861,8 @@ class DesktopMapSurfaceRecoveryTest {
     private var additionalFrameRequests: Int = 0,
     private var failingSurfaceLosses: Int = 0,
   ) : MapRenderer {
-    override val backend: MapRenderBackend = MapRenderBackend.Vulkan
     val lifecycle: MutableList<String> = mutableListOf()
     val renderTargets: MutableList<MapRenderTarget> = mutableListOf()
-    val surfaceChanges: MutableList<MapExtent> = mutableListOf()
-    val surfaceExtentAtRenders: MutableList<MapExtent?> = mutableListOf()
     var renderedFrames = 0
       private set
 
@@ -856,7 +872,6 @@ class DesktopMapSurfaceRecoveryTest {
     var closeCount = 0
       private set
 
-    var failingSurfaceChanges = 0
     var skipNextRender = false
     var skipAllRenders = false
     var presentationAnchorOffsetX = 0
@@ -868,14 +883,6 @@ class DesktopMapSurfaceRecoveryTest {
 
     fun requestFrame() {
       hostSession?.requestFrame()
-    }
-
-    override fun onSurfaceChanged(extent: MapExtent) {
-      if (failingSurfaceChanges > 0) {
-        failingSurfaceChanges--
-        throw IllegalStateException("cannot resize to ${extent.width}x${extent.height}")
-      }
-      surfaceChanges += extent
     }
 
     override fun onSurfaceAvailable(session: MapHostSession) {
@@ -905,7 +912,6 @@ class DesktopMapSurfaceRecoveryTest {
       }
       renderedFrames++
       renderTargets += frame.target
-      surfaceExtentAtRenders += surfaceChanges.lastOrNull()
       if (requestAnotherFrame || additionalFrameRequests > 0) {
         if (additionalFrameRequests > 0) additionalFrameRequests--
         hostSession?.requestFrame()

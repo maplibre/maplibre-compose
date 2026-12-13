@@ -43,8 +43,6 @@ class AppleSurfaceControllerTest {
     var failure: Throwable? = null
     val renderer =
       object : MapRenderer {
-        override val backend = MapRenderBackend.Metal
-
         override fun onSurfaceAvailable(session: MapHostSession) {
           throw expected
         }
@@ -75,8 +73,6 @@ class AppleSurfaceControllerTest {
     val expected = IllegalStateException("renderer release failed")
     val renderer =
       object : MapRenderer {
-        override val backend = MapRenderBackend.Metal
-
         override fun render(
           host: MapHostSession,
           frame: MapFrame,
@@ -249,7 +245,6 @@ class AppleSurfaceControllerTest {
 
   /** Applies the surface update unless a test queued [nextError]; never touches the layer. */
   private class ScriptedRenderer : MapRenderer {
-    override val backend = MapRenderBackend.Metal
     var layer: CAMetalLayer? = null
     var nextError: Throwable? = null
     var attachments = 0
@@ -282,7 +277,6 @@ class AppleSurfaceControllerTest {
 
   private class RecordingRenderer : MapRenderer {
     val events = mutableListOf<String>()
-    override val backend = MapRenderBackend.Metal
 
     override fun onSurfaceAvailable(session: MapHostSession) {
       events += "available"

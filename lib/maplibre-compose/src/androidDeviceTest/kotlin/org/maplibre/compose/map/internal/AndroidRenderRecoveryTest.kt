@@ -175,7 +175,7 @@ class AndroidRenderRecoveryTest {
       val controller =
         AndroidSurfaceController(
           renderer,
-          renderer.backend,
+          MapRenderBackend.OpenGl,
           onFailure = {
             renderer.failures.add(it)
             renderer.completed.add(Unit)
@@ -196,7 +196,6 @@ class AndroidRenderRecoveryTest {
   }
 
   private class ScriptedRenderer(private val reader: ImageReader) : MapRenderer {
-    override val backend = MapRenderBackend.OpenGl
     var lossError: Throwable? = null
     var losses = 0
     var targetLosses = 0

@@ -23,7 +23,6 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.createMapRuntime
-import org.maplibre.compose.map.internal.ComposeRenderBackend
 import org.maplibre.compose.map.internal.FrameResult
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
@@ -31,7 +30,6 @@ import org.maplibre.compose.map.internal.MapHostSession
 import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.map.internal.MapStateCallbacks
-import org.maplibre.compose.map.internal.RenderBackendPair
 import org.maplibre.compose.map.internal.WebCanvasRenderTarget
 import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.style.BaseStyle
@@ -77,9 +75,6 @@ internal class WebMapFixture(private var extent: MapExtent) : MapFixture {
       override val isClosed: Boolean
         get() = closed
 
-      override val backends: RenderBackendPair =
-        RenderBackendPair(MapRenderBackend.OpenGl, ComposeRenderBackend.OpenGl)
-
       override fun requestFrame() {
         if (!closed) frameRequested = true
       }
@@ -113,7 +108,6 @@ internal class WebMapFixture(private var extent: MapExtent) : MapFixture {
     mlnSession.beginPresentationAttachment()
     state.publishPresentation(token, mlnSession)
     mlnSession.onSurfaceAvailable(hostSession)
-    mlnSession.onSurfaceChanged(extent)
   }
 
   private fun frame(): Boolean {
@@ -124,10 +118,6 @@ internal class WebMapFixture(private var extent: MapExtent) : MapFixture {
       is FrameResult.Rendered -> {
         hasRendered = true
         true
-      }
-      FrameResult.RetryNextFrame -> {
-        frameRequested = true
-        false
       }
       FrameResult.AwaitUpdate -> false
     }
@@ -158,7 +148,6 @@ internal class WebMapFixture(private var extent: MapExtent) : MapFixture {
 
   override fun resize(extent: MapExtent) {
     this.extent = extent
-    mlnSession.onSurfaceChanged(extent)
     frameRequested = true
   }
 

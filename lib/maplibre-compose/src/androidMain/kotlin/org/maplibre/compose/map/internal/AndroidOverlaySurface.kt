@@ -101,7 +101,6 @@ private class AndroidOverlayHost(
     TextureSurfaceController(
       renderer,
       MapHostResult.Created(this),
-      preparesOnFrame = true,
       targetAvailable = false,
       onFailure = onFailure,
     )

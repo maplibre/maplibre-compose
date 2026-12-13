@@ -165,8 +165,6 @@ class ReusableSurfaceActivity : ComponentActivity() {
 }
 
 private class ReusableTestRenderer(private val onSurfaceAvailable: () -> Unit) : MapRenderer {
-  override val backend = MapRenderBackend.OpenGl
-
   override fun onSurfaceAvailable(session: MapHostSession) {
     onSurfaceAvailable()
   }

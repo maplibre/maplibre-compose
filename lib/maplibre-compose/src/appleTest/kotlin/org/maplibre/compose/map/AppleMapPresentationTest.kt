@@ -35,7 +35,6 @@ import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.FrameResult
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapHostSession
-import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapRenderer
 import org.maplibre.compose.map.internal.MapViewOptions
 import org.maplibre.compose.map.internal.TestLatch
@@ -150,8 +149,6 @@ class AppleMapPresentationTest {
       AppleSurfaceController(
         renderer =
           object : MapRenderer {
-            override val backend = MapRenderBackend.Metal
-
             override fun onSurfaceLost(session: MapHostSession) = onLost()
 
             // Losing the layer releases only the kept session's target.
