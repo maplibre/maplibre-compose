@@ -82,7 +82,10 @@ internal class MapAttachmentAuthority(
 
   fun moveCamera(update: CameraUpdate) {
     lifecycle.requireMain()
-    val revision = gestureAuthority.beginImmediateProgrammatic(concurrent = true) ?: return
+    // Before a viewport exists, no animation is running yet; cancel pending commands waiting on
+    // the viewport so they cannot start later and overwrite this move.
+    val revision =
+      gestureAuthority.beginImmediateProgrammatic(concurrent = current?.viewport != null) ?: return
     val attachment = current
     if (attachment == null) {
       detachedCameraPositionState = update.applyTo(detachedCameraPositionState)

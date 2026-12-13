@@ -157,7 +157,6 @@ internal constructor(
     fitPadding: DpPadding,
     animation: CameraAnimation,
     guard: CameraCommandGuard?,
-    onStarted: () -> Unit = {},
   ): Unit = afterViewport {
     session.animateCameraToBounds(
       boundingBox,
@@ -167,7 +166,6 @@ internal constructor(
       fitPadding,
       animation,
       guard,
-      onStarted,
     )
   }
 
@@ -422,7 +420,8 @@ internal constructor(
    *
    * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
    * the move. Before a viewport exists or while detached, this merges the specified properties into
-   * the retained [cameraPosition] immediately for the next presentation.
+   * the retained [cameraPosition] immediately for the next presentation and cancels camera commands
+   * waiting for a viewport.
    *
    * @see setCameraPosition
    * @see animateCamera
@@ -527,11 +526,7 @@ internal constructor(
     boundingBox: BoundingBox,
     fit: CameraFit = CameraFit(),
   ): Unit = coroutineScope {
-    val guard =
-      gestureAuthority.beginProgrammatic(
-        currentCoroutineContext()[Job],
-        supersededByAnyCommand = true,
-      )
+    val guard = gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job])
     attachmentAuthority
       .awaitAttachment()
       .fitCameraToBounds(
@@ -637,8 +632,7 @@ internal constructor(
     fit: CameraFit = CameraFit(),
     animation: CameraAnimation = CameraAnimation.Fly.Standard,
   ): Unit = coroutineScope {
-    val job = currentCoroutineContext()[Job]
-    val guard = gestureAuthority.beginProgrammatic(job, supersededByAnyCommand = true)
+    val guard = gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job])
     attachmentAuthority
       .awaitAttachment()
       .animateCameraToBounds(
@@ -649,7 +643,6 @@ internal constructor(
         fit.fitPadding,
         animation.scaledBy(systemAnimatorDurationScale()),
         guard,
-        onStarted = { gestureAuthority.clearSupersededByAnyCommand(job) },
       )
   }
 

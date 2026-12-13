@@ -268,6 +268,16 @@ class MapViewportTest {
       animateFitJob.join()
       assertTrue(animateFitJob.isCancelled)
 
+      // Pending animateCamera waiting for a viewport is also cancelled by moveCamera.
+      val animateZoomJob =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          state.animateCamera(CameraUpdate(zoom = 12.0))
+        }
+      assertTrue(animateZoomJob.isActive)
+      state.moveCamera(CameraUpdate(center = target, zoom = 8.0))
+      animateZoomJob.join()
+      assertTrue(animateZoomJob.isCancelled)
+
       fixture.renderingPaused = false
       fixture.awaitUntil("moved camera to apply after viewport arrives") {
         val current = state.viewport?.cameraPosition ?: return@awaitUntil false
