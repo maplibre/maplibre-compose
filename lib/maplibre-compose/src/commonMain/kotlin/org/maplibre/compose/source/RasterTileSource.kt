@@ -7,14 +7,11 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
 import org.maplibre.compose.source.internal.putTileSetOptions
-import org.maplibre.compose.source.internal.styleSpecTypeOrNull
+import org.maplibre.compose.style.internal.SourceDefinition
 
 /** A map data source of tiled map pictures. */
 public class RasterTileSource : RasterSource {
-
-  private val json: JsonObject
 
   /**
    * @param id Unique identifier for this source
@@ -29,15 +26,19 @@ public class RasterTileSource : RasterSource {
     uri: String,
     tileSize: Int = 512,
     volatile: Boolean = false,
-  ) : super(id) {
-    json = buildJsonObject {
-      put("type", "raster")
-      put("url", uri)
-      // "tileSize" is one of the few camelCase names in the style spec; "tilesize" is ignored.
-      put("tileSize", tileSize)
-      if (volatile) put("volatile", true)
-    }
-  }
+  ) : super(
+    id,
+    SourceDefinition.Json(
+      id,
+      buildJsonObject {
+        put("type", "raster")
+        put("url", uri)
+        // "tileSize" is one of the few camelCase names in the style spec; "tilesize" is ignored.
+        put("tileSize", tileSize)
+        if (volatile) put("volatile", true)
+      },
+    ),
+  )
 
   /**
    * @param id Unique identifier for this source
@@ -53,26 +54,23 @@ public class RasterTileSource : RasterSource {
     tileSize: Int = 512,
     from: TileSetOptions = TileSetOptions.Standard,
     block: TileSetOptions.Builder.() -> Unit = {},
-  ) : super(id) {
-    json = buildJsonObject {
-      put("type", "raster")
-      putJsonArray("tiles") { tiles.forEach { add(it) } }
-      put("tileSize", tileSize)
-      putTileSetOptions(TileSetOptions(from, block))
-    }
-  }
+  ) : super(
+    id,
+    SourceDefinition.Json(
+      id,
+      buildJsonObject {
+        put("type", "raster")
+        putJsonArray("tiles") { tiles.forEach { add(it) } }
+        put("tileSize", tileSize)
+        putTileSetOptions(TileSetOptions(from, block))
+      },
+    ),
+  )
 
-  internal constructor(id: String, definition: JsonObject) : super(id) {
-    json = definition
-  }
-
-  override fun toJson(): JsonObject = json
-
-  override val styleSpecType: String?
-    get() = json.styleSpecTypeOrNull()
-
-  override val declaredAttributionHtml: String
-    get() = json.attributionHtmlOrEmpty()
+  internal constructor(
+    id: String,
+    definition: JsonObject,
+  ) : super(id, SourceDefinition.Json(id, definition))
 }
 
 /** Remember a new [RasterTileSource] with the given [tileSize] from the given [uri]. */

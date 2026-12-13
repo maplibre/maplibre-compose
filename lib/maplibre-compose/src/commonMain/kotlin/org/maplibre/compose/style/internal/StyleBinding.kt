@@ -34,9 +34,11 @@ import org.maplibre.compose.source.VectorTileProvider
 import org.maplibre.compose.source.imageSourceJson
 import org.maplibre.compose.source.internal.TileRequestCoordinator
 import org.maplibre.compose.source.internal.TileSourceType
+import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
 import org.maplibre.compose.source.internal.featureStateSelector
 import org.maplibre.compose.source.internal.putGeoJsonOptions
 import org.maplibre.compose.source.internal.reconstructedSource
+import org.maplibre.compose.source.internal.styleSpecTypeOrNull
 import org.maplibre.compose.source.internal.toCanonicalTileId
 import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.style.StyleHandleException
@@ -295,6 +297,19 @@ internal class StyleBinding(
 
   /** @return whether the style holds an image with [id]. */
   suspend fun imageExists(id: String): Boolean = query { it.getStyleImage(id) } != null
+
+  /** Reads source type and attribution directly without reconstructing a [Source]. */
+  suspend fun sourceMetadata(id: String): StyleContents.SourceEntry? =
+    (query { it.getStyleSourceJson(id) }?.toJsonElement() as? JsonObject)?.toSourceEntry()
+
+  /** Captures source type and attribution for every source in one ordered query. */
+  suspend fun sourceMetadata(): Map<String, StyleContents.SourceEntry> =
+    parseSourcesJson(query { it.listStyleSources() }).mapValues { (_, json) ->
+      json.toSourceEntry()
+    }
+
+  private fun JsonObject.toSourceEntry(): StyleContents.SourceEntry =
+    StyleContents.SourceEntry(styleSpecTypeOrNull(), attributionHtmlOrEmpty())
 
   suspend fun getSource(id: String): Source? =
     (query { it.getStyleSourceJson(id) }?.toJsonElement() as? JsonObject)?.let {

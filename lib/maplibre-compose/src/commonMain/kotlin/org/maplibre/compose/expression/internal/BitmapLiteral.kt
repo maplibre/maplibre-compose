@@ -4,20 +4,21 @@ import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.ExpressionNode
 import org.maplibre.compose.expression.value.StringValue
 import org.maplibre.compose.style.ImageStretch
 
 /**
- * A [Literal] representing an [ImageBitmap] value, which will be loaded as an image into the style
- * upon compilation.
+ * An [Expression] representing an [ImageBitmap] value, which will be loaded as an image into the
+ * style upon compilation.
  */
 internal data class BitmapLiteral
 private constructor(
-  override val value: ImageBitmap,
+  val value: ImageBitmap,
   val sdf: Boolean,
   val stretch: ImageStretch?,
-) : Literal<StringValue, ImageBitmap> {
-  override fun compile(context: ExpressionContext, inLiteral: Boolean): JsonElement =
+) : ExpressionNode<StringValue> {
+  override fun compile(context: ExpressionContext): JsonElement =
     JsonPrimitive(context.resolveBitmap(this))
 
   override fun visit(block: (Expression<*>) -> Unit): Unit = block(this)

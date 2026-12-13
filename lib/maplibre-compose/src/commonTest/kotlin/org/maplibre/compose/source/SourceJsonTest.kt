@@ -4,18 +4,22 @@ import androidx.compose.runtime.mutableStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.source.internal.putGeoJsonOptions
 import org.maplibre.compose.source.internal.putTileSetOptions
+import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
-import org.maplibre.spatialk.geojson.toJson
 
 class SourceJsonTest {
+
+  private fun Source.installedJson(): JsonObject = assertIs<SourceDefinition.Json>(definition).value
 
   @Test
   fun tiled_source_urls_preserve_their_type_and_do_not_add_inline_tiles() {
@@ -26,7 +30,7 @@ class SourceJsonTest {
         RasterTileSource("raster", uri = uri) to "raster",
         RasterDemTileSource("dem", uri = uri) to "raster-dem",
       )) {
-      val json = source.toJson()
+      val json = source.installedJson()
       assertEquals(JsonPrimitive(type), json["type"])
       assertEquals(JsonPrimitive(uri), json["url"])
       assertNull(json["tiles"])
@@ -81,7 +85,7 @@ class SourceJsonTest {
           boundingBox = BoundingBox(Position(-10.0, -20.0), Position(30.0, 40.0))
           attributionHtml = "© someone"
         }
-        .toJson()
+        .installedJson()
 
     assertEquals(
       setOf("type", "tiles", "tileSize", "minzoom", "maxzoom", "scheme", "bounds", "attribution"),
@@ -165,7 +169,7 @@ class SourceJsonTest {
         ) {
           volatile = true
         }
-        .toJson()
+        .installedJson()
 
     assertEquals(JsonPrimitive("mlt"), byProperty["encoding"])
     assertEquals(JsonPrimitive(true), byProperty["sparse"])
@@ -180,11 +184,12 @@ class SourceJsonTest {
           promoteId = PromoteId.BySourceLayer(mapOf("roads" to "road_id", "places" to "place_id")),
           volatile = true,
         )
-        .toJson()
+        .installedJson()
 
     assertEquals(JsonPrimitive(false), byLayer["sparse"])
     assertNull(
-      VectorTileSource("inherit-sparse", uri = "https://example.invalid/t.json").toJson()["sparse"],
+      VectorTileSource("inherit-sparse", uri = "https://example.invalid/t.json")
+        .installedJson()["sparse"],
     )
     assertEquals(
       kotlinx.serialization.json.JsonObject(
@@ -197,15 +202,17 @@ class SourceJsonTest {
 
   @Test
   fun raster_and_dem_sources_write_volatile_and_uri_dem_encoding() {
-    val defaultRaster = RasterTileSource("r1", uri = "https://example.invalid/r.json").toJson()
+    val defaultRaster =
+      RasterTileSource("r1", uri = "https://example.invalid/r.json").installedJson()
     assertNull(defaultRaster["volatile"])
 
     val volatileRaster =
-      RasterTileSource("r2", uri = "https://example.invalid/r.json", volatile = true).toJson()
+      RasterTileSource("r2", uri = "https://example.invalid/r.json", volatile = true)
+        .installedJson()
     assertEquals(JsonPrimitive(true), volatileRaster["volatile"])
 
     val inheritedDem =
-      RasterDemTileSource("dem-default", uri = "https://example.invalid/d.json").toJson()
+      RasterDemTileSource("dem-default", uri = "https://example.invalid/d.json").installedJson()
     assertNull(inheritedDem["encoding"])
 
     val terrariumDem =
@@ -214,7 +221,7 @@ class SourceJsonTest {
           uri = "https://example.invalid/d.json",
           encoding = RasterDemEncoding.Terrarium,
         )
-        .toJson()
+        .installedJson()
     assertEquals(JsonPrimitive("terrarium"), terrariumDem["encoding"])
 
     val customDem =
@@ -227,7 +234,7 @@ class SourceJsonTest {
           blueFactor = 4f,
           baseShift = 10f,
         )
-        .toJson()
+        .installedJson()
     assertEquals(JsonPrimitive("custom"), customDem["encoding"])
     assertEquals(2.0, customDem["redFactor"]!!.jsonPrimitive.content.toDouble())
     assertEquals(10.0, customDem["baseShift"]!!.jsonPrimitive.content.toDouble())
@@ -239,7 +246,7 @@ class SourceJsonTest {
         ) {
           volatile = true
         }
-        .toJson()
+        .installedJson()
     assertEquals(JsonPrimitive(true), volatileDem["volatile"])
   }
 

@@ -1,16 +1,14 @@
 package org.maplibre.compose.style.internal
 
-import kotlinx.atomicfu.locks.reentrantLock
-import kotlinx.atomicfu.locks.withLock
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.internal.rethrowIfFatal
@@ -20,74 +18,88 @@ import org.maplibre.spatialk.geojson.toJson
 /**
  * Orders the data submissions of one GeoJSON source installation.
  *
- * MapLibre prepares JSON data in the background, and newer data or a URL replaces data that waits.
- * Features first serialize to JSON on a worker, so this keeps an older serialization from
- * overtaking a later submission: only the latest pending Features serialize, and a result that a
- * newer submission superseded is dropped. JSON text and URLs go to [install] at once.
- *
- * [install] and [reportFailure] run on main. [install] receives only JSON text or a URL and returns
- * the outcome of giving it to the source. [reportFailure] receives each failure of data that no
- * newer submission replaced, with whether this installation still serves the source.
+ * All public methods run on [mainDispatcher]. Features serialize to JSON on [workerDispatcher],
+ * conflating pending updates so only the latest Features serialize and superseded results are
+ * dropped. JSON text and URLs go to [install] immediately.
  */
 internal class GeoJsonCoordinator(
   private val install: (GeoJsonData) -> Deferred<Unit>,
   private val reportFailure: (Throwable, isCurrent: Boolean) -> Unit,
-  private val mainDispatcher: CoroutineDispatcher,
-  workerDispatcher: CoroutineDispatcher = Dispatchers.Default,
+  mainDispatcher: CoroutineDispatcher,
+  private val workerDispatcher: CoroutineDispatcher = Dispatchers.Default,
   private val serialize: (GeoJsonData.Features) -> String = { it.geoJson.toJson() },
 ) : AutoCloseable {
   private class Request {
     val completion = CompletableDeferred<Result<Unit>>()
-
-    /** Whether a newer submission replaced this one. Under [lock]. */
-    var superseded = false
+    @Volatile var superseded = false
   }
 
-  private data class Work(val request: Request, val data: GeoJsonData.Features)
-
-  private val lock = reentrantLock()
+  // Never cancelled at close: native answers every command, and a removed source still reports a
+  // rejected update as stale. Only [serializer] is cancelled at close.
   private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
-
-  // Not cancelled at close: native answers every command, and a removed source still reports a
-  // rejected update.
-  private val outcomes = CoroutineScope(SupervisorJob() + mainDispatcher)
-  private val pending = Channel<Work>(Channel.CONFLATED)
   private var latest: Request? = null
-  private var closed = false
+  private var pendingFeatures: Pair<Request, GeoJsonData.Features>? = null
+  private var serializer: Job? = null
+  @Volatile private var closed = false
 
-  init {
-    val worker = scope.launch(workerDispatcher) { for (work in pending) serializeAndInstall(work) }
-    worker.invokeOnCompletion { error ->
-      if (error != null) {
-        val request = lock.withLock {
-          closed = true
-          latest
-        }
-        request?.completion?.complete(Result.failure(error))
-        pending.cancel()
-        scope.cancel()
+  val isClosed: Boolean
+    get() = closed
+
+  /** Called on main, in submission order. */
+  fun submit(data: GeoJsonData) {
+    check(!closed) { "GeoJSON source installation is closed" }
+    val request = Request()
+    val previous = latest
+    previous?.superseded = true
+    latest = request
+    try {
+      if (data is GeoJsonData.Features) {
+        pendingFeatures = request to data
+        if (serializer == null) serializer = scope.launch { drainPendingFeatures() }
+      } else {
+        pendingFeatures = null
+        installNow(request, data)
       }
+    } finally {
+      previous?.completion?.complete(Result.success(Unit))
     }
   }
 
-  private suspend fun serializeAndInstall(work: Work) {
-    val (request, data) = work
-    if (!isCurrent(request)) return
-    val json =
-      try {
-        serialize(data)
-      } catch (error: Throwable) {
-        if (error is CancellationException) {
+  private suspend fun drainPendingFeatures() {
+    try {
+      while (!closed) {
+        val (request, data) = pendingFeatures ?: break
+        pendingFeatures = null
+        val serialized =
+          withContext(workerDispatcher) {
+            if (closed || request.superseded) return@withContext null
+            try {
+              Result.success(serialize(data))
+            } catch (error: Throwable) {
+              if (error !is CancellationException) rethrowIfFatal(error)
+              Result.failure(error)
+            }
+          } ?: continue
+        val error = serialized.exceptionOrNull()
+        if (error is CancellationException) throw error
+        if (error != null) {
+          if (!request.superseded) reportFailure(error, !closed && latest === request)
           request.completion.complete(Result.failure(error))
-          throw error
+          continue
         }
-        rethrowIfFatal(error)
-        withContext(mainDispatcher) { report(request, error) }
-        request.completion.complete(Result.failure(error))
-        return
+        if (!closed && latest === request) {
+          installNow(request, GeoJsonData.JsonString(serialized.getOrThrow()))
+        }
       }
-    withContext(mainDispatcher) {
-      if (isCurrent(request)) installNow(request, GeoJsonData.JsonString(json))
+    } catch (error: Throwable) {
+      if (!closed) {
+        closed = true
+        pendingFeatures = null
+        latest?.completion?.complete(Result.failure(error))
+      }
+      throw error
+    } finally {
+      serializer = null
     }
   }
 
@@ -100,69 +112,37 @@ internal class GeoJsonCoordinator(
         request.completion.complete(Result.failure(error))
         throw error
       }
-    outcomes.launch {
+    scope.launch {
       val result =
         try {
           outcome.await()
           Result.success(Unit)
         } catch (error: Throwable) {
           if (error is CancellationException) throw error
-          report(request, error)
+          if (!request.superseded) reportFailure(error, !closed && latest === request)
           Result.failure(error)
         }
       request.completion.complete(result)
     }
   }
 
-  /** Main only. */
-  private fun report(request: Request, error: Throwable) {
-    val superseded = lock.withLock { request.superseded }
-    if (!superseded) reportFailure(error, isCurrent(request))
-  }
-
-  /** Called on main, in submission order. */
-  fun submit(data: GeoJsonData) {
-    val request = Request()
-    val previous = lock.withLock {
-      check(!closed) { "GeoJSON source installation is closed" }
-      val previous = latest
-      previous?.superseded = true
-      latest = request
-      if (data is GeoJsonData.Features) pending.trySend(Work(request, data)).getOrThrow()
-      else pending.tryReceive()
-      previous
-    }
-    try {
-      if (data !is GeoJsonData.Features) installNow(request, data)
-    } finally {
-      previous?.completion?.complete(Result.success(Unit))
-    }
-  }
-
   /** Snapshot capture waits for the latest submission and receives its failure. */
   suspend fun awaitLatest() {
     while (true) {
-      val request = lock.withLock { latest } ?: return
+      val request = latest ?: return
       val result = request.completion.await()
-      if (lock.withLock { latest === request }) {
+      if (latest === request) {
         result.getOrThrow()
         return
       }
     }
   }
 
-  private fun isCurrent(request: Request): Boolean = lock.withLock { !closed && latest === request }
-
-  val isClosed: Boolean
-    get() = lock.withLock { closed }
-
   override fun close() {
-    val request = lock.withLock {
-      closed = true
-      latest.also { latest = null }
-    }
-    pending.cancel()
-    scope.cancel()
-    request?.completion?.complete(Result.success(Unit))
+    closed = true
+    pendingFeatures = null
+    serializer?.cancel()
+    latest?.completion?.complete(Result.success(Unit))
+    latest = null
   }
 }

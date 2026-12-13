@@ -12,8 +12,6 @@ import org.maplibre.compose.logging.internal.MapLog
  */
 internal typealias StyleCommand = Deferred<Unit>
 
-internal fun acceptedStyleCommand(): StyleCommand = CompletableDeferred(Unit)
-
 internal fun rejectedStyleCommand(error: StyleMutationException): StyleCommand =
   CompletableDeferred<Unit>().apply { completeExceptionally(error) }
 

@@ -168,7 +168,8 @@ class CustomGeometrySourceTest {
         requests += tile
         cover(tile.bounds, featureName)
       }
-    val handle = assertIs<CustomGeometrySourceHandle>(state.style.sources.add(source))
+    assertNotNull(state.style.sources.add(source))
+    val handle = assertIs<CustomGeometrySourceHandle>(state.style.sources[SourceId])
     val layer = TestLayer(LayerId, "fill", source)
     sourceLayer?.let { layer.sourceLayer = it }
     layer.paint(

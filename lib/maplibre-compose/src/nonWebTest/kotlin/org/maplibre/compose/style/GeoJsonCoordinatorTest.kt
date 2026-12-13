@@ -30,13 +30,20 @@ class GeoJsonCoordinatorTest {
   @Test
   fun submission_returns_before_serialization_and_only_serializes_the_latest_pending_value() =
     runTest {
-      Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
+      val main = StandardTestDispatcher()
+      val worker = StandardTestDispatcher()
+      Fixture(mainDispatcher = main, workerDispatcher = worker).use { fixture ->
         fixture.submit("first")
+        // Advance main so "first" is queued on worker, then supersede before worker runs.
+        main.scheduler.runCurrent()
         fixture.submit("second")
         fixture.submit("latest")
 
         assertEquals(emptyList(), fixture.events)
-        runCurrent()
+        repeat(4) {
+          worker.scheduler.runCurrent()
+          main.scheduler.runCurrent()
+        }
 
         assertEquals(listOf("serialize latest", "install latest"), fixture.events)
         fixture.coordinator.awaitLatest()
@@ -263,7 +270,10 @@ class GeoJsonCoordinatorTest {
     }
   }
 
-  private class Fixture(dispatcher: CoroutineDispatcher) : AutoCloseable {
+  private class Fixture(
+    mainDispatcher: CoroutineDispatcher,
+    workerDispatcher: CoroutineDispatcher = mainDispatcher,
+  ) : AutoCloseable {
     val events = mutableListOf<String>()
     val failures = mutableListOf<Throwable>()
     val stale = mutableListOf<Throwable>()
@@ -285,8 +295,8 @@ class GeoJsonCoordinatorTest {
         reportFailure = { error, isCurrent ->
           if (isCurrent) failures += error else stale += error
         },
-        mainDispatcher = dispatcher,
-        workerDispatcher = dispatcher,
+        mainDispatcher = mainDispatcher,
+        workerDispatcher = workerDispatcher,
         serialize = { data ->
           val properties = (data.geoJson as Feature<*, *>).properties as JsonObject
           val value = (properties.getValue("label") as JsonPrimitive).content

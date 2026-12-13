@@ -11,6 +11,8 @@ import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonOptions
 import org.maplibre.compose.source.GeometryTileProvider
 import org.maplibre.compose.source.VectorTileProvider
+import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
+import org.maplibre.compose.source.internal.styleSpecTypeOrNull
 import org.maplibre.compose.style.ImageStretch
 import org.maplibre.compose.style.PreparedImage
 import org.maplibre.spatialk.geojson.Position
@@ -18,14 +20,28 @@ import org.maplibre.spatialk.geojson.Position
 /** Defines an immutable source that can be installed in any loaded style. */
 internal sealed interface SourceDefinition {
   val id: String
+  val styleSpecType: String?
+  val attributionHtml: String
 
-  data class Json(override val id: String, val value: JsonObject) : SourceDefinition
+  data class Json(override val id: String, val value: JsonObject) : SourceDefinition {
+    override val styleSpecType: String?
+      get() = value.styleSpecTypeOrNull()
+
+    override val attributionHtml: String
+      get() = value.attributionHtmlOrEmpty()
+  }
 
   data class GeoJson(
     override val id: String,
     val data: GeoJsonData,
     val options: GeoJsonOptions,
-  ) : SourceDefinition
+  ) : SourceDefinition {
+    override val styleSpecType: String
+      get() = "geojson"
+
+    override val attributionHtml: String
+      get() = options.attributionHtml.orEmpty()
+  }
 
   /**
    * @param url The URL MapLibre loads the image from, or null when [image] holds the pixels.
@@ -37,19 +53,37 @@ internal sealed interface SourceDefinition {
     val url: String?,
     val coordinates: List<Position>,
     val image: PreparedImage?,
-  ) : SourceDefinition
+  ) : SourceDefinition {
+    override val styleSpecType: String
+      get() = "image"
+
+    override val attributionHtml: String
+      get() = ""
+  }
 
   data class CustomGeometry(
     override val id: String,
     val options: CustomGeometrySourceOptions,
     val provider: GeometryTileProvider,
-  ) : SourceDefinition
+  ) : SourceDefinition {
+    override val styleSpecType: String
+      get() = "custom-geometry"
+
+    override val attributionHtml: String
+      get() = ""
+  }
 
   data class CustomVector(
     override val id: String,
     val options: CustomVectorTileSourceOptions,
     val provider: VectorTileProvider,
-  ) : SourceDefinition
+  ) : SourceDefinition {
+    override val styleSpecType: String
+      get() = "custom-vector"
+
+    override val attributionHtml: String
+      get() = ""
+  }
 }
 
 /** Defines an immutable layer. The desired style revision specifies its placement. */

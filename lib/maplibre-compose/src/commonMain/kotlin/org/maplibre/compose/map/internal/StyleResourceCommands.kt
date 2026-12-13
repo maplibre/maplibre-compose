@@ -84,7 +84,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
     check(source.id !in binding.contents.sources) {
       "Source ID '${source.id}' already exists in style"
     }
-    val definition = source.definition()
+    val definition = source.definition
     val owned = OwnedSource(binding, definition)
     val command = binding.addSource(definition)
     sources[source.id] = owned
@@ -159,7 +159,7 @@ internal class StyleResourceCommands(private val style: MapStyleState) {
   suspend fun image(id: String): StyleImageHandle? {
     style.owner.requireOpen()
     val binding = style.readyLoadedStyle() ?: return null
-    val exists = style.operationGuard(binding).read({ true }) { binding.imageExists(id) } == true
+    val exists = style.readHandle(binding) { binding.imageExists(id) } == true
     return if (exists && style.owner.isCurrent(binding)) StyleImageHandleImpl(id, style, binding)
     else null
   }

@@ -8,8 +8,6 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
-import org.maplibre.compose.source.internal.styleSpecTypeOrNull
 import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.spatialk.geojson.Position
@@ -17,67 +15,30 @@ import org.maplibre.spatialk.geojson.Position
 /** A map data source of an image placed at a given position. */
 public class ImageSource : RasterSource {
 
-  private val content: Content
-
   /** Create an ImageSource from coordinates and a prepared image. */
-  public constructor(id: String, position: PositionQuad, image: PreparedImage) : super(id) {
-    content = Declared(position, url = "", image = image)
-  }
+  public constructor(
+    id: String,
+    position: PositionQuad,
+    image: PreparedImage,
+  ) : super(
+    id,
+    SourceDefinition.Image(id, url = null, coordinates = position.toCorners(), image = image),
+  )
 
   /** Create an ImageSource from coordinates and an image URI. */
-  public constructor(id: String, position: PositionQuad, uri: String) : super(id) {
-    content = Declared(position, url = uri, image = null)
-  }
+  public constructor(
+    id: String,
+    position: PositionQuad,
+    uri: String,
+  ) : super(
+    id,
+    SourceDefinition.Image(id, url = uri, coordinates = position.toCorners(), image = null),
+  )
 
-  internal constructor(id: String, definition: JsonObject) : super(id) {
-    content = FromStyle(definition)
-  }
-
-  /**
-   * Adds the source with its pixels when it has them; source JSON can only name a URL, so a
-   * pixel-backed source added from [toJson] would be added empty.
-   */
-  override fun definition(): SourceDefinition =
-    when (val content = content) {
-      is Declared ->
-        SourceDefinition.Image(
-          id,
-          url = content.url.takeIf { content.image == null },
-          coordinates = content.bounds.toCorners(),
-          image = content.image,
-        )
-      is FromStyle -> super.definition()
-    }
-
-  /** The URL form of this source; a pixel-backed source reports an empty `url` here. */
-  override fun toJson(): JsonObject =
-    when (val content = content) {
-      is Declared -> imageSourceJson(content.url, content.bounds.toCorners())
-      is FromStyle -> content.json
-    }
-
-  override val styleSpecType: String?
-    get() =
-      when (val content = content) {
-        is Declared -> "image"
-        is FromStyle -> content.json.styleSpecTypeOrNull()
-      }
-
-  override val declaredAttributionHtml: String
-    get() =
-      when (val content = content) {
-        is Declared -> ""
-        is FromStyle -> content.json.attributionHtmlOrEmpty()
-      }
-
-  private sealed interface Content
-
-  /** @param image The pixels this source draws, or null when [url] names them. */
-  private class Declared(val bounds: PositionQuad, val url: String, val image: PreparedImage?) :
-    Content
-
-  /** What MapLibre reports about a base-style source; the composition never rebuilds it. */
-  private class FromStyle(val json: JsonObject) : Content
+  internal constructor(
+    id: String,
+    definition: JsonObject,
+  ) : super(id, SourceDefinition.Json(id, definition))
 }
 
 /**

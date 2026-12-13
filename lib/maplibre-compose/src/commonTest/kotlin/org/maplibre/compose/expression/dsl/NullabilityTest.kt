@@ -3,8 +3,6 @@ package org.maplibre.compose.expression.dsl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.maplibre.compose.expression.Expression
-import org.maplibre.compose.expression.internal.NullLiteral
-import org.maplibre.compose.expression.internal.StringLiteral
 import org.maplibre.compose.expression.value.AnyValue
 import org.maplibre.compose.expression.value.EquatableValue
 import org.maplibre.compose.expression.value.FloatValue
@@ -60,10 +58,6 @@ class NullabilityTest {
     assertEquals(
       """["!=",null,["feature-state","hover"]]""",
       styleJson(nil() neq feature.state("hover")),
-    )
-    assertEquals(
-      """["literal",["a",null]]""",
-      styleJson(const(listOf(StringLiteral.of("a"), NullLiteral))),
     )
     assertEquals(
       """["let","n",null,["==",["var","n"],["get","x"]]]""",

@@ -157,8 +157,6 @@ public sealed interface MutableGeoJsonSourceHandle : GeoJsonSourceHandle, Mutabl
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 public sealed interface VectorTileSourceHandle : SourceHandle {
-  override val asMutable: MutableVectorTileSourceHandle?
-
   /**
    * Returns loaded features from [sourceLayerIds] that match [predicate].
    *
@@ -198,20 +196,11 @@ public sealed interface VectorTileSourceHandle : SourceHandle {
 }
 
 /**
- * Removal for a vector tile source in its loaded style generation.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-public sealed interface MutableVectorTileSourceHandle : VectorTileSourceHandle, MutableSourceHandle
-
-/**
  * Access to a custom vector tile source in one loaded style generation.
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 public sealed interface CustomVectorTileSourceHandle : VectorTileSourceHandle {
-  override val asMutable: MutableCustomVectorTileSourceHandle?
-
   /**
    * Requests new data for the tiles that intersect [bounds] and that the map still needs.
    * Invalidation may also reload other tiles of this source. A tile whose provider call is in
@@ -230,14 +219,6 @@ public sealed interface CustomVectorTileSourceHandle : VectorTileSourceHandle {
 }
 
 /**
- * Removal for a custom vector tile source in its loaded style generation.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-public sealed interface MutableCustomVectorTileSourceHandle :
-  CustomVectorTileSourceHandle, MutableVectorTileSourceHandle
-
-/**
  * Access to a custom geometry source in one loaded style generation.
  *
  * Invalidation may also reload tiles outside the requested tile or bounds. A tile whose provider
@@ -246,22 +227,12 @@ public sealed interface MutableCustomVectorTileSourceHandle :
  * Values may be added in minor releases; use an `else` branch when matching.
  */
 public sealed interface CustomGeometrySourceHandle : SourceHandle {
-  override val asMutable: MutableCustomGeometrySourceHandle?
-
   /** Requests new features for tiles that intersect [bounds]. */
   public fun invalidateBounds(bounds: BoundingBox): Unit
 
   /** Requests new features for [tile]. */
   public fun invalidateTile(tile: TileCoordinate): Unit
 }
-
-/**
- * Removal for a custom geometry source in its loaded style generation.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-public sealed interface MutableCustomGeometrySourceHandle :
-  CustomGeometrySourceHandle, MutableSourceHandle
 
 /**
  * Access to an image source in one loaded style generation.
@@ -307,30 +278,11 @@ public sealed interface MutableImageSourceHandle : ImageSourceHandle, MutableSou
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-public sealed interface RasterTileSourceHandle : SourceHandle {
-  override val asMutable: MutableRasterTileSourceHandle?
-}
-
-/**
- * Removal for a raster tile source in its loaded style generation.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-public sealed interface MutableRasterTileSourceHandle : RasterTileSourceHandle, MutableSourceHandle
+public sealed interface RasterTileSourceHandle : SourceHandle
 
 /**
  * Access to a raster DEM tile source in one loaded style generation.
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-public sealed interface RasterDemTileSourceHandle : SourceHandle {
-  override val asMutable: MutableRasterDemTileSourceHandle?
-}
-
-/**
- * Removal for a raster DEM tile source in its loaded style generation.
- *
- * Values may be added in minor releases; use an `else` branch when matching.
- */
-public sealed interface MutableRasterDemTileSourceHandle :
-  RasterDemTileSourceHandle, MutableSourceHandle
+public sealed interface RasterDemTileSourceHandle : SourceHandle

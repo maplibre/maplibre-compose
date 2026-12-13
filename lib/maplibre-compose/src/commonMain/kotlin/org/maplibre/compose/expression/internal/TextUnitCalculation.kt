@@ -3,6 +3,7 @@ package org.maplibre.compose.expression.internal
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.ExpressionNode
 import org.maplibre.compose.expression.compile
@@ -35,7 +36,7 @@ private constructor(val value: Expression<FloatValue>, val type: TextUnitType) :
   companion object {
     fun of(value: TextUnit): TextUnitCalculation {
       require(value.type != TextUnitType.Unspecified) { "TextUnit type must be specified" }
-      return TextUnitCalculation(FloatLiteral.of(value.value), value.type)
+      return TextUnitCalculation(JsonLiteral(JsonPrimitive(value.value)), value.type)
     }
 
     fun of(value: Expression<FloatValue>, type: TextUnitType): TextUnitCalculation {

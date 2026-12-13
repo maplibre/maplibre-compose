@@ -3,25 +3,27 @@ package org.maplibre.compose.layer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import org.maplibre.compose.logging.internal.MapLog
-import org.maplibre.compose.style.StyleHandleOperationGuard
+import org.maplibre.compose.style.MapStyleState
 import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.compose.style.internal.ClearedTransition
 import org.maplibre.compose.style.internal.StyleBinding
+import org.maplibre.compose.style.internal.StyleMutationException
 import org.maplibre.compose.style.internal.TransitionSuffix
+import org.maplibre.compose.style.internal.reportRejectedStyleWrite
 import org.maplibre.compose.style.internal.scaledBy
 import org.maplibre.compose.style.internal.toTransitionJson
 import org.maplibre.compose.style.internal.toTransitionOptions
 
-internal class LayerHandleImpl
-internal constructor(
+internal class LayerHandleImpl(
   override val id: String,
   override val type: String,
   override val source: String?,
   override val sourceLayer: String?,
   private val style: StyleBinding,
-  private val isCurrentResource: () -> Boolean,
-  private val operations: StyleHandleOperationGuard,
+  private val styleState: MapStyleState,
 ) : LayerHandle {
+  private val resourceIdentity = style.identity.layers.get(id)
+
   override suspend fun getProperty(name: String): JsonElement? = read {
     style.layerProperty(id, name)
   }
@@ -56,35 +58,35 @@ internal constructor(
   }
 
   private fun setProperty(name: String, value: JsonElement) {
-    write(name) {
-      operations.requireLayerWritable(id)
-      operations.post("$type layer '$id'", isCurrentResource) {
-        style.setLayerProperty(id, name, value)
-      }
+    styleState.owner.requireOpen()
+    if (!isLive()) {
+      MapLog.w { "$type layer '$id' ignored a write to '$name': the handle has expired" }
+      return
+    }
+    styleState.requireLayerWritable(id)
+    try {
+      style.setLayerProperty(id, name, value)
+    } catch (error: StyleMutationException) {
+      reportRejectedStyleWrite("$type layer '$id'", null, error)
     }
   }
 
   override val asMutable: MutableLayerHandle?
     get() {
-      operations.requireOpen()
-      return if (isLive() && operations.isLayerWritable(id)) MutableLayerHandleImpl(this) else null
+      styleState.owner.requireOpen()
+      return if (isLive() && styleState.isLayerWritable(id)) MutableLayerHandleImpl(this) else null
     }
 
-  /** False once the loaded style reloads or this layer is removed or replaced. */
-  private fun isLive(): Boolean = operations.isReady() && style.isLoaded && isCurrentResource()
+  private fun isResourceCurrent(): Boolean = style.identity.layers.isCurrent(id, resourceIdentity)
 
-  /** Runs [action] while this handle is live; an expired handle logs and does nothing. */
-  private inline fun write(name: String, action: () -> Unit) {
-    operations.requireOpen()
-    if (isLive()) action()
-    else MapLog.w { "$type layer '$id' ignored a write to '$name': the handle has expired" }
-  }
+  /** False once the loaded style reloads or this layer is removed or replaced. */
+  private fun isLive(): Boolean = styleState.isStyleLive(style) && isResourceCurrent()
 
   /** Returns null when this handle has expired, including during [action]. */
   private suspend fun <T> read(action: suspend () -> T?): T? {
-    operations.requireOpen()
+    styleState.owner.requireOpen()
     // A close during the read is a style change, not a use after close.
-    return operations.read(isCurrentResource, action)
+    return styleState.readHandle(style, ::isResourceCurrent, action)
   }
 
   private companion object {
@@ -94,8 +96,7 @@ internal constructor(
 
 internal fun StyleBinding.layerHandle(
   summary: LayerSummary,
-  isCurrentResource: () -> Boolean,
-  operations: StyleHandleOperationGuard,
+  styleState: MapStyleState,
 ): LayerHandle {
   requireCurrent()
   return LayerHandleImpl(
@@ -104,8 +105,7 @@ internal fun StyleBinding.layerHandle(
     source = summary.source,
     sourceLayer = summary.sourceLayer,
     style = this,
-    isCurrentResource = isCurrentResource,
-    operations = operations,
+    styleState = styleState,
   )
 }
 

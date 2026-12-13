@@ -9,15 +9,12 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
 import org.maplibre.compose.source.internal.putPromoteId
 import org.maplibre.compose.source.internal.putTileSetOptions
-import org.maplibre.compose.source.internal.styleSpecTypeOrNull
+import org.maplibre.compose.style.internal.SourceDefinition
 
 /** A map data source of tiled vector data. */
 public class VectorTileSource : VectorSource {
-
-  private val json: JsonObject
 
   /**
    * @param id Unique identifier for this source.
@@ -40,16 +37,20 @@ public class VectorTileSource : VectorSource {
     sparse: Boolean? = null,
     promoteId: PromoteId? = null,
     volatile: Boolean = false,
-  ) : super(id) {
-    json = buildJsonObject {
-      put("type", "vector")
-      put("url", uri)
-      encoding?.let { put("encoding", it.value) }
-      sparse?.let { put("sparse", it) }
-      promoteId?.let { putPromoteId(it) }
-      if (volatile) put("volatile", true)
-    }
-  }
+  ) : super(
+    id,
+    SourceDefinition.Json(
+      id,
+      buildJsonObject {
+        put("type", "vector")
+        put("url", uri)
+        encoding?.let { put("encoding", it.value) }
+        sparse?.let { put("sparse", it) }
+        promoteId?.let { putPromoteId(it) }
+        if (volatile) put("volatile", true)
+      },
+    ),
+  )
 
   /**
    * @param id Unique identifier for this source.
@@ -69,28 +70,25 @@ public class VectorTileSource : VectorSource {
     promoteId: PromoteId? = null,
     from: TileSetOptions = TileSetOptions.Standard,
     block: TileSetOptions.Builder.() -> Unit = {},
-  ) : super(id) {
-    json = buildJsonObject {
-      put("type", "vector")
-      putJsonArray("tiles") { tiles.forEach { add(it) } }
-      if (encoding != VectorTileEncoding.Mvt) put("encoding", encoding.value)
-      if (sparse) put("sparse", true)
-      promoteId?.let { putPromoteId(it) }
-      putTileSetOptions(TileSetOptions(from, block))
-    }
-  }
+  ) : super(
+    id,
+    SourceDefinition.Json(
+      id,
+      buildJsonObject {
+        put("type", "vector")
+        putJsonArray("tiles") { tiles.forEach { add(it) } }
+        if (encoding != VectorTileEncoding.Mvt) put("encoding", encoding.value)
+        if (sparse) put("sparse", true)
+        promoteId?.let { putPromoteId(it) }
+        putTileSetOptions(TileSetOptions(from, block))
+      },
+    ),
+  )
 
-  internal constructor(id: String, definition: JsonObject) : super(id) {
-    json = definition
-  }
-
-  override fun toJson(): JsonObject = json
-
-  override val styleSpecType: String?
-    get() = json.styleSpecTypeOrNull()
-
-  override val declaredAttributionHtml: String
-    get() = json.attributionHtmlOrEmpty()
+  internal constructor(
+    id: String,
+    definition: JsonObject,
+  ) : super(id, SourceDefinition.Json(id, definition))
 }
 
 /** Remember a new [VectorTileSource] from the given [uri]. */

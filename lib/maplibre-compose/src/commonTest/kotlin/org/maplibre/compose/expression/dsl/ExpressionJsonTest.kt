@@ -13,15 +13,8 @@ import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.Verbatim
 import org.maplibre.compose.expression.compile
-import org.maplibre.compose.expression.internal.BooleanLiteral
-import org.maplibre.compose.expression.internal.ColorLiteral
-import org.maplibre.compose.expression.internal.DpPaddingLiteral
 import org.maplibre.compose.expression.internal.ExpressionContext
-import org.maplibre.compose.expression.internal.FloatLiteral
 import org.maplibre.compose.expression.internal.FunctionCall
-import org.maplibre.compose.expression.internal.NullLiteral
-import org.maplibre.compose.expression.internal.OffsetLiteral
-import org.maplibre.compose.expression.internal.StringLiteral
 import org.maplibre.compose.expression.value.StringValue
 import org.maplibre.compose.expression.visit
 
@@ -34,11 +27,9 @@ class ExpressionJsonTest {
   private fun json(expression: Expression<*>): String = compiled(expression).toString()
 
   private fun rgba(color: Color): List<Double> =
-    json(ColorLiteral.of(color))
-      .removeSurrounding("\"")
-      .removeSurrounding("rgba(", ")")
-      .split(", ")
-      .map { it.toDouble() }
+    json(const(color)).removeSurrounding("\"").removeSurrounding("rgba(", ")").split(", ").map {
+      it.toDouble()
+    }
 
   private fun compiled(literal: Expression<*>) = literal.compile(ExpressionContext.None)
 
@@ -53,10 +44,10 @@ class ExpressionJsonTest {
 
   @Test
   fun encodes_scalars_as_bare_json_values() {
-    assertEquals("null", json(NullLiteral))
-    assertEquals("true", json(BooleanLiteral.of(true)))
-    assertEquals("1.5", json(FloatLiteral.of(1.5f)))
-    assertEquals("\"park\"", json(StringLiteral.of("park")))
+    assertEquals("null", json(nil()))
+    assertEquals("true", json(const(true)))
+    assertEquals("1.5", json(const(1.5f)))
+    assertEquals("\"park\"", json(const("park")))
   }
 
   @Test
@@ -88,8 +79,8 @@ class ExpressionJsonTest {
       FunctionCall.of(
         "==",
         listOf(
-          FunctionCall.of("get", listOf(StringLiteral.of("class"))),
-          StringLiteral.of("park"),
+          FunctionCall.of("get", listOf(const("class"))),
+          const("park"),
         ),
       )
     assertEquals("""["==",["get","class"],"park"]""", json(expression))
@@ -113,7 +104,7 @@ class ExpressionJsonTest {
   @Test
   fun wraps_a_bare_array_in_literal_so_it_is_not_read_as_an_operator() {
     // `[1.5, 2.5]` on its own would parse as a call to the operator named "1.5".
-    assertEquals("""["literal",[1.5,2.5]]""", json(OffsetLiteral.of(Offset(1.5f, 2.5f))))
+    assertEquals("""["literal",[1.5,2.5]]""", json(const(Offset(1.5f, 2.5f))))
   }
 
   @Test
@@ -123,10 +114,10 @@ class ExpressionJsonTest {
       FunctionCall.of(
         "match",
         listOf(
-          FunctionCall.of("get", listOf(StringLiteral.of("class"))),
+          FunctionCall.of("get", listOf(const("class"))),
           Verbatim(JsonArray(listOf(JsonPrimitive("park"), JsonPrimitive("forest")))),
-          StringLiteral.of("green"),
-          StringLiteral.of("gray"),
+          const("green"),
+          const("gray"),
         ),
       )
     assertEquals("""["match",["get","class"],["park","forest"],"green","gray"]""", json(expression))
@@ -134,8 +125,7 @@ class ExpressionJsonTest {
 
   @Test
   fun encodes_padding_in_the_style_spec_s_top_right_bottom_left_order() {
-    val padding =
-      DpPaddingLiteral.of(DpPadding(left = 4.5.dp, top = 1.5.dp, right = 2.5.dp, bottom = 3.5.dp))
+    val padding = const(DpPadding(left = 4.5.dp, top = 1.5.dp, right = 2.5.dp, bottom = 3.5.dp))
     assertEquals("""["literal",[1.5,2.5,3.5,4.5]]""", json(padding))
   }
 

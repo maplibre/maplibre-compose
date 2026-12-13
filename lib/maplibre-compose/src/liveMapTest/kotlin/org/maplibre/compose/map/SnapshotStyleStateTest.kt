@@ -80,7 +80,9 @@ class SnapshotStyleStateTest {
     runMapTest {
       withTestSnapshotter(EmptyStyle) { _, snapshotter ->
         snapshotter.capture(Size)
-        val handle = checkNotNull(snapshotter.style.sources.add(vectorSource("imperative")))
+        val source = vectorSource("imperative")
+        assertNotNull(snapshotter.style.sources.add(source))
+        val handle = checkNotNull(snapshotter.style.sources[source])
         val baseStyle = checkNotNull(snapshotter.style.asMutable)
 
         snapshotter.close()
@@ -160,7 +162,9 @@ class SnapshotStyleStateTest {
     withTestSnapshotter(snapshotTileStyle(), tiles.provider) { _, snapshotter ->
       try {
         snapshotter.capture(Size) { cameraPosition = CameraPosition(zoom = 0.0) }
-        val handle = checkNotNull(snapshotter.style.sources.add(vectorSource("imperative")))
+        val source = vectorSource("imperative")
+        assertNotNull(snapshotter.style.sources.add(source))
+        val handle = checkNotNull(snapshotter.style.sources[source])
 
         val capture = async {
           snapshotter.capture(Size) { cameraPosition = CameraPosition(zoom = 1.0) }

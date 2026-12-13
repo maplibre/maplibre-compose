@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.install
+import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.compose.style.uninstall
 import org.maplibre.compose.testing.runMapTest
 
@@ -30,10 +31,11 @@ class BaseSourceRestoreTest {
       style.install(source)
 
       val restored = assertIs<VectorTileSource>(style.getSource(SourceId))
-      assertEquals(JsonPrimitive("vector"), restored.toJson()["type"])
+      val restoredJson = assertIs<SourceDefinition.Json>(restored.definition).value
+      assertEquals(JsonPrimitive("vector"), restoredJson["type"])
       assertEquals(
         listOf("https://example.invalid/{z}/{x}/{y}.pbf"),
-        (restored.toJson()["tiles"] as? JsonArray)?.map { (it as JsonPrimitive).content },
+        (restoredJson["tiles"] as? JsonArray)?.map { (it as JsonPrimitive).content },
       )
       assertEquals(Attribution, restored.attributionHtml)
       assertEquals(emptyList(), it.errors, "the map should report nothing")
@@ -50,7 +52,7 @@ class BaseSourceRestoreTest {
       assertEquals(
         mapOf(SourceId to "vector", RasterSourceId to "raster"),
         style.sources().values.associate { source ->
-          source.id to (source.toJson()["type"] as? JsonPrimitive)?.content
+          source.id to source.definition.styleSpecType
         },
       )
     }

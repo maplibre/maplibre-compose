@@ -926,17 +926,11 @@ sealed interface org.maplibre.compose.overlay/MapOverlayScope : androidx.compose
 }
 
 sealed interface org.maplibre.compose.source/CustomGeometrySourceHandle : org.maplibre.compose.source/SourceHandle { // org.maplibre.compose.source/CustomGeometrySourceHandle|null[0]
-    abstract val asMutable // org.maplibre.compose.source/CustomGeometrySourceHandle.asMutable|{}asMutable[0]
-        abstract fun <get-asMutable>(): org.maplibre.compose.source/MutableCustomGeometrySourceHandle? // org.maplibre.compose.source/CustomGeometrySourceHandle.asMutable.<get-asMutable>|<get-asMutable>(){}[0]
-
     abstract fun invalidateBounds(org.maplibre.spatialk.geojson/BoundingBox) // org.maplibre.compose.source/CustomGeometrySourceHandle.invalidateBounds|invalidateBounds(org.maplibre.spatialk.geojson.BoundingBox){}[0]
     abstract fun invalidateTile(org.maplibre.compose.source/TileCoordinate) // org.maplibre.compose.source/CustomGeometrySourceHandle.invalidateTile|invalidateTile(org.maplibre.compose.source.TileCoordinate){}[0]
 }
 
 sealed interface org.maplibre.compose.source/CustomVectorTileSourceHandle : org.maplibre.compose.source/VectorTileSourceHandle { // org.maplibre.compose.source/CustomVectorTileSourceHandle|null[0]
-    abstract val asMutable // org.maplibre.compose.source/CustomVectorTileSourceHandle.asMutable|{}asMutable[0]
-        abstract fun <get-asMutable>(): org.maplibre.compose.source/MutableCustomVectorTileSourceHandle? // org.maplibre.compose.source/CustomVectorTileSourceHandle.asMutable.<get-asMutable>|<get-asMutable>(){}[0]
-
     abstract fun invalidateBounds(org.maplibre.spatialk.geojson/BoundingBox) // org.maplibre.compose.source/CustomVectorTileSourceHandle.invalidateBounds|invalidateBounds(org.maplibre.spatialk.geojson.BoundingBox){}[0]
     abstract fun invalidateTile(org.maplibre.compose.source/TileCoordinate) // org.maplibre.compose.source/CustomVectorTileSourceHandle.invalidateTile|invalidateTile(org.maplibre.compose.source.TileCoordinate){}[0]
 }
@@ -1001,10 +995,6 @@ sealed interface org.maplibre.compose.source/ImageSourceHandle : org.maplibre.co
         abstract fun <get-asMutable>(): org.maplibre.compose.source/MutableImageSourceHandle? // org.maplibre.compose.source/ImageSourceHandle.asMutable.<get-asMutable>|<get-asMutable>(){}[0]
 }
 
-sealed interface org.maplibre.compose.source/MutableCustomGeometrySourceHandle : org.maplibre.compose.source/CustomGeometrySourceHandle, org.maplibre.compose.source/MutableSourceHandle // org.maplibre.compose.source/MutableCustomGeometrySourceHandle|null[0]
-
-sealed interface org.maplibre.compose.source/MutableCustomVectorTileSourceHandle : org.maplibre.compose.source/CustomVectorTileSourceHandle, org.maplibre.compose.source/MutableVectorTileSourceHandle // org.maplibre.compose.source/MutableCustomVectorTileSourceHandle|null[0]
-
 sealed interface org.maplibre.compose.source/MutableGeoJsonSourceHandle : org.maplibre.compose.source/GeoJsonSourceHandle, org.maplibre.compose.source/MutableSourceHandle { // org.maplibre.compose.source/MutableGeoJsonSourceHandle|null[0]
     abstract fun setData(org.maplibre.compose.source/GeoJsonData) // org.maplibre.compose.source/MutableGeoJsonSourceHandle.setData|setData(org.maplibre.compose.source.GeoJsonData){}[0]
 }
@@ -1015,15 +1005,9 @@ sealed interface org.maplibre.compose.source/MutableImageSourceHandle : org.mapl
     abstract fun setUri(kotlin/String) // org.maplibre.compose.source/MutableImageSourceHandle.setUri|setUri(kotlin.String){}[0]
 }
 
-sealed interface org.maplibre.compose.source/MutableRasterDemTileSourceHandle : org.maplibre.compose.source/MutableSourceHandle, org.maplibre.compose.source/RasterDemTileSourceHandle // org.maplibre.compose.source/MutableRasterDemTileSourceHandle|null[0]
-
-sealed interface org.maplibre.compose.source/MutableRasterTileSourceHandle : org.maplibre.compose.source/MutableSourceHandle, org.maplibre.compose.source/RasterTileSourceHandle // org.maplibre.compose.source/MutableRasterTileSourceHandle|null[0]
-
 sealed interface org.maplibre.compose.source/MutableSourceHandle : org.maplibre.compose.source/SourceHandle { // org.maplibre.compose.source/MutableSourceHandle|null[0]
     abstract fun remove() // org.maplibre.compose.source/MutableSourceHandle.remove|remove(){}[0]
 }
-
-sealed interface org.maplibre.compose.source/MutableVectorTileSourceHandle : org.maplibre.compose.source/MutableSourceHandle, org.maplibre.compose.source/VectorTileSourceHandle // org.maplibre.compose.source/MutableVectorTileSourceHandle|null[0]
 
 sealed interface org.maplibre.compose.source/PromoteId { // org.maplibre.compose.source/PromoteId|null[0]
     final class BySourceLayer : org.maplibre.compose.source/PromoteId { // org.maplibre.compose.source/PromoteId.BySourceLayer|null[0]
@@ -1053,15 +1037,9 @@ sealed interface org.maplibre.compose.source/PromoteId { // org.maplibre.compose
     }
 }
 
-sealed interface org.maplibre.compose.source/RasterDemTileSourceHandle : org.maplibre.compose.source/SourceHandle { // org.maplibre.compose.source/RasterDemTileSourceHandle|null[0]
-    abstract val asMutable // org.maplibre.compose.source/RasterDemTileSourceHandle.asMutable|{}asMutable[0]
-        abstract fun <get-asMutable>(): org.maplibre.compose.source/MutableRasterDemTileSourceHandle? // org.maplibre.compose.source/RasterDemTileSourceHandle.asMutable.<get-asMutable>|<get-asMutable>(){}[0]
-}
+sealed interface org.maplibre.compose.source/RasterDemTileSourceHandle : org.maplibre.compose.source/SourceHandle // org.maplibre.compose.source/RasterDemTileSourceHandle|null[0]
 
-sealed interface org.maplibre.compose.source/RasterTileSourceHandle : org.maplibre.compose.source/SourceHandle { // org.maplibre.compose.source/RasterTileSourceHandle|null[0]
-    abstract val asMutable // org.maplibre.compose.source/RasterTileSourceHandle.asMutable|{}asMutable[0]
-        abstract fun <get-asMutable>(): org.maplibre.compose.source/MutableRasterTileSourceHandle? // org.maplibre.compose.source/RasterTileSourceHandle.asMutable.<get-asMutable>|<get-asMutable>(){}[0]
-}
+sealed interface org.maplibre.compose.source/RasterTileSourceHandle : org.maplibre.compose.source/SourceHandle // org.maplibre.compose.source/RasterTileSourceHandle|null[0]
 
 sealed interface org.maplibre.compose.source/SourceHandle { // org.maplibre.compose.source/SourceHandle|null[0]
     abstract val asMutable // org.maplibre.compose.source/SourceHandle.asMutable|{}asMutable[0]
@@ -1073,9 +1051,6 @@ sealed interface org.maplibre.compose.source/SourceHandle { // org.maplibre.comp
 }
 
 sealed interface org.maplibre.compose.source/VectorTileSourceHandle : org.maplibre.compose.source/SourceHandle { // org.maplibre.compose.source/VectorTileSourceHandle|null[0]
-    abstract val asMutable // org.maplibre.compose.source/VectorTileSourceHandle.asMutable|{}asMutable[0]
-        abstract fun <get-asMutable>(): org.maplibre.compose.source/MutableVectorTileSourceHandle? // org.maplibre.compose.source/VectorTileSourceHandle.asMutable.<get-asMutable>|<get-asMutable>(){}[0]
-
     abstract fun removeFeatureState(kotlin/String, kotlin/String, kotlin/String? = ...) // org.maplibre.compose.source/VectorTileSourceHandle.removeFeatureState|removeFeatureState(kotlin.String;kotlin.String;kotlin.String?){}[0]
     abstract fun resetFeatureStates(kotlin/String) // org.maplibre.compose.source/VectorTileSourceHandle.resetFeatureStates|resetFeatureStates(kotlin.String){}[0]
     abstract fun setFeatureState(kotlin/String, kotlin/String, kotlinx.serialization.json/JsonObject) // org.maplibre.compose.source/VectorTileSourceHandle.setFeatureState|setFeatureState(kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
@@ -4190,14 +4165,9 @@ final class org.maplibre.compose.style/StyleSources : kotlin.collections/Iterabl
     final fun get(org.maplibre.compose.source/VectorTileSource): org.maplibre.compose.source/VectorTileSourceHandle? // org.maplibre.compose.style/StyleSources.get|get(org.maplibre.compose.source.VectorTileSource){}[0]
     final fun iterator(): kotlin.collections/Iterator<org.maplibre.compose.source/SourceHandle> // org.maplibre.compose.style/StyleSources.iterator|iterator(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.style/StyleSources.toString|toString(){}[0]
-    final suspend fun add(org.maplibre.compose.source/CustomGeometrySource): org.maplibre.compose.source/MutableCustomGeometrySourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.CustomGeometrySource){}[0]
-    final suspend fun add(org.maplibre.compose.source/CustomVectorTileSource): org.maplibre.compose.source/MutableCustomVectorTileSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.CustomVectorTileSource){}[0]
     final suspend fun add(org.maplibre.compose.source/GeoJsonSource): org.maplibre.compose.source/MutableGeoJsonSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.GeoJsonSource){}[0]
     final suspend fun add(org.maplibre.compose.source/ImageSource): org.maplibre.compose.source/MutableImageSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.ImageSource){}[0]
-    final suspend fun add(org.maplibre.compose.source/RasterDemTileSource): org.maplibre.compose.source/MutableRasterDemTileSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.RasterDemTileSource){}[0]
-    final suspend fun add(org.maplibre.compose.source/RasterTileSource): org.maplibre.compose.source/MutableRasterTileSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.RasterTileSource){}[0]
     final suspend fun add(org.maplibre.compose.source/Source): org.maplibre.compose.source/MutableSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.Source){}[0]
-    final suspend fun add(org.maplibre.compose.source/VectorTileSource): org.maplibre.compose.source/MutableVectorTileSourceHandle? // org.maplibre.compose.style/StyleSources.add|add(org.maplibre.compose.source.VectorTileSource){}[0]
 }
 
 final class org.maplibre.compose.style/StyleTerrain { // org.maplibre.compose.style/StyleTerrain|null[0]

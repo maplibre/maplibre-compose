@@ -1,6 +1,5 @@
 package org.maplibre.compose.source.internal
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -14,7 +13,6 @@ import org.maplibre.compose.expression.compile
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.internal.ExpressionContext
 import org.maplibre.compose.expression.value.BooleanValue
-import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.GeoJsonOptions
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.ImageSource
@@ -27,7 +25,6 @@ import org.maplibre.compose.source.UnmodeledRasterSource
 import org.maplibre.compose.source.UnmodeledSource
 import org.maplibre.compose.source.UnspecifiedPromoteId
 import org.maplibre.compose.source.VectorTileSource
-import org.maplibre.spatialk.geojson.toJson
 
 internal fun JsonObjectBuilder.putTileSetOptions(options: TileSetOptions) {
   put("minzoom", options.minZoom)
@@ -62,13 +59,6 @@ internal fun JsonObject.styleSpecTypeOrNull(): String? = (this["type"] as? JsonP
 /** A source definition's `attribution`, or empty when it has none. */
 internal fun JsonObject.attributionHtmlOrEmpty(): String =
   (this["attribution"] as? JsonPrimitive)?.content.orEmpty()
-
-internal fun GeoJsonData.toDataJson(): JsonElement =
-  when (this) {
-    is GeoJsonData.Uri -> JsonPrimitive(uri)
-    is GeoJsonData.JsonString -> Json.parseToJsonElement(json)
-    is GeoJsonData.Features -> Json.parseToJsonElement(geoJson.toJson())
-  }
 
 /**
  * `minzoom` and `synchronousTiling` are deliberately absent: the style spec has no place for them

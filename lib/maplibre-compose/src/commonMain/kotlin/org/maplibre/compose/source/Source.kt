@@ -7,8 +7,6 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.reflect.KClass
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.internal.formatToString
-import org.maplibre.compose.source.internal.attributionHtmlOrEmpty
-import org.maplibre.compose.source.internal.styleSpecTypeOrNull
 import org.maplibre.compose.style.internal.LocalStyleNode
 import org.maplibre.compose.style.internal.SourceDefinition
 
@@ -21,22 +19,12 @@ import org.maplibre.compose.style.internal.SourceDefinition
  * Values may be added in minor releases; use an `else` branch when matching. [getBaseSource] can
  * return a source whose style-spec type has no public class in this version.
  */
-public sealed class Source(internal val id: String) {
-
-  /** This source's definition as style JSON, used to install it and to answer value reads. */
-  internal abstract fun toJson(): JsonObject
-
-  /** An immutable snapshot that can be installed in any compatible loaded style. */
-  internal open fun definition(): SourceDefinition = SourceDefinition.Json(id, toJson())
-
+public sealed class Source(
+  internal val id: String,
+  internal val definition: SourceDefinition,
+) {
   public val attributionHtml: String
-    get() = declaredAttributionHtml
-
-  /** The style-spec `type` of [toJson], read without building it. */
-  internal abstract val styleSpecType: String?
-
-  /** The `attribution` of [toJson], or empty, read without building it. */
-  internal abstract val declaredAttributionHtml: String
+    get() = definition.attributionHtml
 
   override fun toString(): String = formatToString(this::class.simpleName.orEmpty(), "id" to id)
 }
@@ -46,7 +34,7 @@ public sealed class Source(internal val id: String) {
  *
  * Values may be added in minor releases; use an `else` branch when matching.
  */
-public sealed class VectorSource(id: String) : Source(id)
+public sealed class VectorSource(id: String, definition: SourceDefinition) : Source(id, definition)
 
 /**
  * A source of raster imagery: tiled pictures or a positioned image.
@@ -55,46 +43,25 @@ public sealed class VectorSource(id: String) : Source(id)
  * returns a base-style video or canvas source as a [RasterSource] with no public class, which a
  * [RasterLayer][org.maplibre.compose.layer.RasterLayer] can draw.
  */
-public sealed class RasterSource(id: String) : Source(id)
+public sealed class RasterSource(id: String, definition: SourceDefinition) : Source(id, definition)
 
 /**
  * A base-style source whose style-spec type has no public class in this version and no known layer
  * kind, so no built-in layer composable accepts it.
  */
-internal class UnmodeledSource(id: String, private val json: JsonObject) : Source(id) {
-  override fun toJson(): JsonObject = json
-
-  override val styleSpecType: String?
-    get() = json.styleSpecTypeOrNull()
-
-  override val declaredAttributionHtml: String
-    get() = json.attributionHtmlOrEmpty()
-}
+internal class UnmodeledSource(id: String, json: JsonObject) :
+  Source(id, SourceDefinition.Json(id, json))
 
 /** A base-style raster source with no public class in this version, such as video or canvas. */
-internal class UnmodeledRasterSource(id: String, private val json: JsonObject) : RasterSource(id) {
-  override fun toJson(): JsonObject = json
-
-  override val styleSpecType: String?
-    get() = json.styleSpecTypeOrNull()
-
-  override val declaredAttributionHtml: String
-    get() = json.attributionHtmlOrEmpty()
-}
+internal class UnmodeledRasterSource(id: String, json: JsonObject) :
+  RasterSource(id, SourceDefinition.Json(id, json))
 
 /**
  * Keeps [VectorSource] open: callers' `when` needs an `else` branch. Every vector source type in
  * the style spec has a public class, so the library never creates it.
  */
-internal class UnmodeledVectorSource(id: String, private val json: JsonObject) : VectorSource(id) {
-  override fun toJson(): JsonObject = json
-
-  override val styleSpecType: String?
-    get() = json.styleSpecTypeOrNull()
-
-  override val declaredAttributionHtml: String
-    get() = json.attributionHtmlOrEmpty()
-}
+internal class UnmodeledVectorSource(id: String, json: JsonObject) :
+  VectorSource(id, SourceDefinition.Json(id, json))
 
 /**
  * Get the source with the given [id] from the base style of the current loaded style, or null when

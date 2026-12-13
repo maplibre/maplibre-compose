@@ -13,35 +13,3 @@ package org.maplibre.compose.style
  */
 public class StyleHandleException internal constructor(message: String, cause: Throwable? = null) :
   RuntimeException(message, cause)
-
-/** What the handles of one loaded style check before each operation. */
-internal interface StyleHandleOperationGuard {
-  /**
-   * @throws IllegalStateException once the map state or snapshotter has closed, or off the thread
-   *   that it requires.
-   */
-  fun requireOpen()
-
-  /**
-   * Returns true while the handles' loaded style is the ready one and its owner is open, so a close
-   * during an operation reads like an expired handle.
-   */
-  fun isReady(): Boolean
-
-  /** Submits a write inline after checking style and resource identity. */
-  fun post(target: String, isResourceCurrent: () -> Boolean, action: () -> Unit)
-
-  /** Runs an ordered query and discards a result whose resource expired. */
-  suspend fun <T> read(isResourceCurrent: () -> Boolean, action: suspend () -> T?): T?
-
-  fun isSourceWritable(id: String): Boolean
-
-  fun isLayerWritable(id: String): Boolean
-
-  /** Enqueues removal; [onRemoved] runs once the removal has happened. */
-  fun removeSource(id: String, identity: Any, onRemoved: () -> Unit)
-
-  fun requireSourceWritable(id: String)
-
-  fun requireLayerWritable(id: String)
-}

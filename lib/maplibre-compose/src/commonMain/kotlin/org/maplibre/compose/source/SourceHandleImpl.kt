@@ -2,16 +2,15 @@ package org.maplibre.compose.source
 
 import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.source.internal.toFilterJson
+import org.maplibre.compose.style.MapStyleState
 import org.maplibre.compose.style.PreparedImage
-import org.maplibre.compose.style.StyleHandleOperationGuard
-import org.maplibre.compose.style.internal.SourceDefinition
 import org.maplibre.compose.style.internal.StyleBinding
-import org.maplibre.compose.style.internal.StyleIdentity
+import org.maplibre.compose.style.internal.StyleMutationException
+import org.maplibre.compose.style.internal.reportRejectedStyleWrite
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
@@ -22,43 +21,36 @@ protected constructor(
   final override val id: String,
   final override val attributionHtml: String,
   internal val style: StyleBinding,
-  private val expectedKind: String?,
-  private val currentKind: () -> String?,
-  private val operations: StyleHandleOperationGuard,
+  private val styleState: MapStyleState,
 ) : SourceHandle {
-  private val identity: StyleIdentity = style.identity
   private val resourceIdentity = style.identity.sources.get(id)
   // Set once a removal through this handle was submitted; using the handle after that is misuse. A
   // source whose removal the engine refuses gets a new handle.
   @Volatile private var removed = false
 
   override val asMutable: MutableSourceHandle?
-    get() = if (begin() && operations.isSourceWritable(id)) mutableView() else null
+    get() = if (begin() && styleState.isSourceWritable(id)) mutableView() else null
 
   private fun mutableView(): MutableSourceHandle =
     when (this) {
       is GeoJsonSourceHandleImpl -> MutableGeoJsonSourceHandleImpl(this)
       is ImageSourceHandleImpl -> MutableImageSourceHandleImpl(this)
-      is CustomVectorTileSourceHandleImpl -> MutableCustomVectorTileSourceHandleImpl(this)
-      is CustomGeometrySourceHandleImpl -> MutableCustomGeometrySourceHandleImpl(this)
-      is VectorTileSourceHandleImpl -> MutableVectorTileSourceHandleImpl(this)
-      is RasterTileSourceHandleImpl -> MutableRasterTileSourceHandleImpl(this)
-      is RasterDemTileSourceHandleImpl -> MutableRasterDemTileSourceHandleImpl(this)
-      is UnmodeledSourceHandleImpl -> MutableUnmodeledSourceHandleImpl(this)
+      else -> MutableSourceHandleImpl(this)
     }
 
   internal fun remove() =
     write("its removal") {
-      operations.requireSourceWritable(id)
-      operations.removeSource(id, resourceIdentity) { removed = true }
+      styleState.requireSourceWritable(id)
+      styleState.owner.resourceCommands.removeSource(id, style, resourceIdentity) { removed = true }
     }
 
-  /** False once the loaded style reloads or this source is removed or replaced. */
-  private fun isLive(): Boolean = operations.isReady() && style.isLoaded && isResourceCurrent()
+  private fun isResourceCurrent(): Boolean = style.identity.sources.isCurrent(id, resourceIdentity)
 
-  private fun isResourceCurrent(): Boolean {
-    val actualKind = currentKind()
-    return actualKind != null && (expectedKind == null || actualKind == expectedKind)
+  private fun isLive(): Boolean = styleState.isStyleLive(style) && isResourceCurrent()
+
+  private fun requireAvailable() {
+    styleState.owner.requireOpen()
+    check(!removed) { "Source '$id' was removed through this handle" }
   }
 
   /**
@@ -68,28 +60,33 @@ protected constructor(
    *   removed the source.
    */
   private fun begin(): Boolean {
-    operations.requireOpen()
-    check(!removed) {
-      "Source '$id' was removed through this handle"
-    }
+    requireAvailable()
     return isLive()
   }
 
   /** Runs [action] while this handle is live; an expired handle logs and does nothing. */
-  private inline fun write(target: String, action: () -> Unit) {
-    if (begin()) action() else MapLog.w { "Source '$id' ignored $target: the handle has expired" }
+  protected inline fun write(target: String, action: () -> Unit) {
+    if (!begin()) {
+      MapLog.w { "Source '$id' ignored $target: the handle has expired" }
+      return
+    }
+    try {
+      action()
+    } catch (error: StyleMutationException) {
+      reportRejectedStyleWrite("Source '$id'", null, error)
+    }
   }
 
   /** Returns null when this handle has expired, including during [action]. */
   internal suspend fun <T> read(action: suspend () -> T?): T? {
-    if (!begin()) return null
+    requireAvailable()
     // A close during the read is a style change, not a use after close.
-    return operations.read(::isResourceCurrent, action)
+    return styleState.readHandle(style, ::isResourceCurrent, action)
   }
 
   protected fun writeFeatureState(sourceLayerId: String?, featureId: String, state: JsonObject) {
     write("a feature-state write") {
-      postMutation(style.prepareFeatureStateUpdate(id, sourceLayerId, featureId, state))
+      style.prepareFeatureStateUpdate(id, sourceLayerId, featureId, state)()
     }
   }
 
@@ -103,50 +100,29 @@ protected constructor(
     featureId: String,
     stateKey: String?,
   ) {
-    mutationOperation("a feature-state removal") {
+    write("a feature-state removal") {
       style.removeFeatureState(id, sourceLayerId, featureId, stateKey)
     }
   }
 
   protected fun clearFeatureStates(sourceLayerId: String?) {
-    mutationOperation("a feature-state reset") { style.resetFeatureStates(id, sourceLayerId) }
+    write("a feature-state reset") { style.resetFeatureStates(id, sourceLayerId) }
   }
 
   internal fun definitionOperation(action: () -> Unit) {
     write("a definition write") {
-      operations.requireSourceWritable(id)
-      postMutation(action)
+      styleState.requireSourceWritable(id)
+      action()
     }
   }
-
-  protected fun mutationOperation(target: String, action: () -> Unit) {
-    write(target) { postMutation(action) }
-  }
-
-  private fun postMutation(action: () -> Unit) {
-    operations.post("Source '$id'", { identity.sources.isCurrent(id, resourceIdentity) }, action)
-  }
-
-  /** Runs a read through the owner's single engine path. */
 }
 
-internal class GeoJsonSourceHandleImpl
-internal constructor(
+internal class GeoJsonSourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-) :
-  SourceHandleImpl(
-    id,
-    attributionHtml,
-    style,
-    expectedKind = "geojson",
-    currentKind = currentKind,
-    operations = operations,
-  ),
-  GeoJsonSourceHandle {
+  styleState: MapStyleState,
+) : SourceHandleImpl(id, attributionHtml, style, styleState), GeoJsonSourceHandle {
   override val asMutable: MutableGeoJsonSourceHandle?
     get() = super.asMutable as? MutableGeoJsonSourceHandle
 
@@ -195,20 +171,12 @@ internal constructor(
   }
 }
 
-internal open class VectorTileSourceHandleImpl
-internal constructor(
+internal open class VectorTileSourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  expectedKind: String = "vector",
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-) :
-  SourceHandleImpl(id, attributionHtml, style, expectedKind, currentKind, operations),
-  VectorTileSourceHandle {
-  override val asMutable: MutableVectorTileSourceHandle?
-    get() = super.asMutable as? MutableVectorTileSourceHandle
-
+  styleState: MapStyleState,
+) : SourceHandleImpl(id, attributionHtml, style, styleState), VectorTileSourceHandle {
   override suspend fun querySourceFeatures(
     sourceLayerIds: Set<String>,
     predicate: Expression<BooleanValue>,
@@ -237,71 +205,43 @@ internal constructor(
   }
 }
 
-internal class CustomVectorTileSourceHandleImpl
-internal constructor(
+internal class CustomVectorTileSourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
+  styleState: MapStyleState,
 ) :
-  VectorTileSourceHandleImpl(
-    id,
-    attributionHtml,
-    style,
-    expectedKind = "custom-vector",
-    currentKind = currentKind,
-    operations = operations,
-  ),
-  CustomVectorTileSourceHandle {
-  override val asMutable: MutableCustomVectorTileSourceHandle?
-    get() = super.asMutable as? MutableCustomVectorTileSourceHandle
-
+  VectorTileSourceHandleImpl(id, attributionHtml, style, styleState), CustomVectorTileSourceHandle {
   override fun invalidateBounds(bounds: BoundingBox) {
-    mutationOperation("a bounds invalidation") {
-      style.invalidateCustomSourceRegion(id, bounds)
-    }
+    write("a bounds invalidation") { style.invalidateCustomSourceRegion(id, bounds) }
   }
 
   override fun invalidateTile(tile: TileCoordinate) {
-    mutationOperation("a tile invalidation") { style.invalidateCustomSourceTile(id, tile) }
+    write("a tile invalidation") { style.invalidateCustomSourceTile(id, tile) }
   }
 }
 
-internal class CustomGeometrySourceHandleImpl
-internal constructor(
+internal class CustomGeometrySourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-) :
-  SourceHandleImpl(id, attributionHtml, style, "custom-geometry", currentKind, operations),
-  CustomGeometrySourceHandle {
-  override val asMutable: MutableCustomGeometrySourceHandle?
-    get() = super.asMutable as? MutableCustomGeometrySourceHandle
-
+  styleState: MapStyleState,
+) : SourceHandleImpl(id, attributionHtml, style, styleState), CustomGeometrySourceHandle {
   override fun invalidateBounds(bounds: BoundingBox) {
-    mutationOperation("a bounds invalidation") {
-      style.invalidateCustomSourceRegion(id, bounds)
-    }
+    write("a bounds invalidation") { style.invalidateCustomSourceRegion(id, bounds) }
   }
 
   override fun invalidateTile(tile: TileCoordinate) {
-    mutationOperation("a tile invalidation") { style.invalidateCustomSourceTile(id, tile) }
+    write("a tile invalidation") { style.invalidateCustomSourceTile(id, tile) }
   }
 }
 
-internal class ImageSourceHandleImpl
-internal constructor(
+internal class ImageSourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-) :
-  SourceHandleImpl(id, attributionHtml, style, "image", currentKind, operations),
-  ImageSourceHandle {
+  styleState: MapStyleState,
+) : SourceHandleImpl(id, attributionHtml, style, styleState), ImageSourceHandle {
   override val asMutable: MutableImageSourceHandle?
     get() = super.asMutable as? MutableImageSourceHandle
 
@@ -324,94 +264,48 @@ internal constructor(
   }
 }
 
-internal class RasterTileSourceHandleImpl
-internal constructor(
+internal class RasterTileSourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-) :
-  SourceHandleImpl(id, attributionHtml, style, "raster", currentKind, operations),
-  RasterTileSourceHandle {
-  override val asMutable: MutableRasterTileSourceHandle?
-    get() = super.asMutable as? MutableRasterTileSourceHandle
-}
+  styleState: MapStyleState,
+) : SourceHandleImpl(id, attributionHtml, style, styleState), RasterTileSourceHandle
 
-internal class RasterDemTileSourceHandleImpl
-internal constructor(
+internal class RasterDemTileSourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-) :
-  SourceHandleImpl(id, attributionHtml, style, "raster-dem", currentKind, operations),
-  RasterDemTileSourceHandle {
-  override val asMutable: MutableRasterDemTileSourceHandle?
-    get() = super.asMutable as? MutableRasterDemTileSourceHandle
-}
+  styleState: MapStyleState,
+) : SourceHandleImpl(id, attributionHtml, style, styleState), RasterDemTileSourceHandle
 
 /**
  * A handle for a source whose style-spec type has no public handle interface in this version, such
  * as a video source. It also keeps [SourceHandle] and [MutableSourceHandle] open: callers' `when`
  * needs an `else` branch.
  */
-internal class UnmodeledSourceHandleImpl
-internal constructor(
+internal class UnmodeledSourceHandleImpl(
   id: String,
   attributionHtml: String,
   style: StyleBinding,
-  kind: String,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-) : SourceHandleImpl(id, attributionHtml, style, kind, currentKind, operations)
+  styleState: MapStyleState,
+) : SourceHandleImpl(id, attributionHtml, style, styleState)
 
 /** Builds a handle from the metadata of a published source. */
 internal fun StyleBinding.sourceHandle(
   id: String,
   kind: String,
   attributionHtml: String,
-  currentKind: () -> String?,
-  operations: StyleHandleOperationGuard,
-): SourceHandle {
-  return when (kind) {
-    "geojson" ->
-      GeoJsonSourceHandleImpl(
-        id,
-        attributionHtml,
-        this,
-        currentKind,
-        operations,
-      )
-    "custom-vector" ->
-      CustomVectorTileSourceHandleImpl(id, attributionHtml, this, currentKind, operations)
-    "custom-geometry" ->
-      CustomGeometrySourceHandleImpl(id, attributionHtml, this, currentKind, operations)
-    "image" -> ImageSourceHandleImpl(id, attributionHtml, this, currentKind, operations)
-    "raster" -> RasterTileSourceHandleImpl(id, attributionHtml, this, currentKind, operations)
-    "raster-dem" ->
-      RasterDemTileSourceHandleImpl(id, attributionHtml, this, currentKind, operations)
-    "vector" ->
-      VectorTileSourceHandleImpl(
-        id,
-        attributionHtml,
-        this,
-        currentKind = currentKind,
-        operations = operations,
-      )
-    else -> UnmodeledSourceHandleImpl(id, attributionHtml, this, kind, currentKind, operations)
-  }
-}
-
-internal fun sourceKind(definition: SourceDefinition?, source: Source?): String? =
-  when (definition) {
-    is SourceDefinition.CustomGeometry -> "custom-geometry"
-    is SourceDefinition.CustomVector -> "custom-vector"
-    is SourceDefinition.GeoJson -> "geojson"
-    is SourceDefinition.Image -> "image"
-    is SourceDefinition.Json -> (definition.value["type"] as? JsonPrimitive)?.content
-    null -> source?.styleSpecType
+  styleState: MapStyleState,
+): SourceHandle =
+  when (kind) {
+    "geojson" -> GeoJsonSourceHandleImpl(id, attributionHtml, this, styleState)
+    "custom-vector" -> CustomVectorTileSourceHandleImpl(id, attributionHtml, this, styleState)
+    "custom-geometry" -> CustomGeometrySourceHandleImpl(id, attributionHtml, this, styleState)
+    "image" -> ImageSourceHandleImpl(id, attributionHtml, this, styleState)
+    "raster" -> RasterTileSourceHandleImpl(id, attributionHtml, this, styleState)
+    "raster-dem" -> RasterDemTileSourceHandleImpl(id, attributionHtml, this, styleState)
+    "vector" -> VectorTileSourceHandleImpl(id, attributionHtml, this, styleState)
+    else -> UnmodeledSourceHandleImpl(id, attributionHtml, this, styleState)
   }
 
 private class MutableGeoJsonSourceHandleImpl(val source: GeoJsonSourceHandleImpl) :
@@ -432,33 +326,7 @@ private class MutableImageSourceHandleImpl(val source: ImageSourceHandleImpl) :
   override fun remove() = source.remove()
 }
 
-private class MutableVectorTileSourceHandleImpl(val source: VectorTileSourceHandleImpl) :
-  MutableVectorTileSourceHandle, VectorTileSourceHandle by source {
-  override fun remove() = source.remove()
-}
-
-private class MutableCustomVectorTileSourceHandleImpl(
-  val source: CustomVectorTileSourceHandleImpl,
-) : MutableCustomVectorTileSourceHandle, CustomVectorTileSourceHandle by source {
-  override fun remove() = source.remove()
-}
-
-private class MutableCustomGeometrySourceHandleImpl(val source: CustomGeometrySourceHandleImpl) :
-  MutableCustomGeometrySourceHandle, CustomGeometrySourceHandle by source {
-  override fun remove() = source.remove()
-}
-
-private class MutableRasterTileSourceHandleImpl(val source: RasterTileSourceHandleImpl) :
-  MutableRasterTileSourceHandle, RasterTileSourceHandle by source {
-  override fun remove() = source.remove()
-}
-
-private class MutableRasterDemTileSourceHandleImpl(val source: RasterDemTileSourceHandleImpl) :
-  MutableRasterDemTileSourceHandle, RasterDemTileSourceHandle by source {
-  override fun remove() = source.remove()
-}
-
-private class MutableUnmodeledSourceHandleImpl(val source: UnmodeledSourceHandleImpl) :
+private class MutableSourceHandleImpl(val source: SourceHandleImpl) :
   MutableSourceHandle, SourceHandle by source {
   override fun remove() = source.remove()
 }
@@ -469,10 +337,5 @@ internal val SourceHandle.implementation: SourceHandleImpl
       is SourceHandleImpl -> this
       is MutableGeoJsonSourceHandleImpl -> source
       is MutableImageSourceHandleImpl -> source
-      is MutableVectorTileSourceHandleImpl -> source
-      is MutableCustomVectorTileSourceHandleImpl -> source
-      is MutableCustomGeometrySourceHandleImpl -> source
-      is MutableRasterTileSourceHandleImpl -> source
-      is MutableRasterDemTileSourceHandleImpl -> source
-      is MutableUnmodeledSourceHandleImpl -> source
+      is MutableSourceHandleImpl -> source
     }

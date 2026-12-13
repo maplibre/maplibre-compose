@@ -1662,7 +1662,7 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
     sb.appendLine("    if (isNone != other.isNone) return false")
     sb.appendLine("    if (isNone) return true")
     sb.appendLine("    if (sourceId != other.sourceId) return false")
-    sb.appendLine("    if (source?.toJson() != other.source?.toJson()) return false")
+    sb.appendLine("    if (source?.definition != other.source?.definition) return false")
     for (prop in props) {
       sb.appendLine("    if (${prop.kotlinName} != other.${prop.kotlinName}) return false")
     }
@@ -1672,7 +1672,7 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
     sb.appendLine("  override fun hashCode(): Int {")
     sb.appendLine("    if (isNone) return 0")
     sb.appendLine("    var result = sourceId.hashCode()")
-    sb.appendLine("    result = 31 * result + (source?.toJson()?.hashCode() ?: 0)")
+    sb.appendLine("    result = 31 * result + (source?.definition?.hashCode() ?: 0)")
     for (prop in props) {
       sb.appendLine("    result = 31 * result + ${prop.kotlinName}.hashCode()")
     }
