@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.runTest
+import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 
@@ -186,13 +187,5 @@ class MapTapDispatcherTest {
   private fun withCallbacks(block: MapInteractions.Builder.() -> Unit) =
     MapInteractions(block = block).callbacks
 
-  private fun sample(id: Long) =
-    GesturePointerSample(
-      id,
-      DpOffset.Zero,
-      null,
-      setOf(PointerType.Touch),
-      emptySet(),
-      emptySet(),
-    )
+  private fun sample(id: Long) = ClickEvent(id, DpOffset.Zero, null, setOf(PointerType.Touch))
 }

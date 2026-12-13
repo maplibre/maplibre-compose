@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.KeyModifier
 import org.maplibre.compose.interaction.PointerButton
 
@@ -15,9 +16,7 @@ class ClickEventTest {
     val types = mutableSetOf(PointerType.Touch, PointerType.Stylus)
     val modifiers = mutableSetOf(KeyModifier.Ctrl)
     val buttons = mutableSetOf<PointerButton>()
-    val event =
-      GesturePointerSample(50L, DpOffset(12.dp, 34.dp), null, types, buttons, modifiers)
-        .toClickEvent()
+    val event = ClickEvent(50L, DpOffset(12.dp, 34.dp), null, types, buttons, modifiers)
     types.clear()
     modifiers.clear()
     buttons += PointerButton.Primary

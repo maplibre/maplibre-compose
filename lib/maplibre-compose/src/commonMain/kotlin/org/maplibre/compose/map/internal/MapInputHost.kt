@@ -23,7 +23,7 @@ internal fun MapInputHost(
     MapInputAttachment(
       it.target,
       it.clicks::capture,
-      it.clicks::isInstantClick,
+      it.clicks::confirmInstantClick,
       { options.gestureOptions },
       { options.interactions },
       it.onEngagedChanged,

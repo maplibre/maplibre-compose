@@ -1,7 +1,5 @@
 package org.maplibre.compose.map
 
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -36,7 +34,6 @@ import org.maplibre.compose.interaction.internal.TapFamily
 import org.maplibre.compose.interaction.internal.captureClickTarget
 import org.maplibre.compose.map.internal.FeatureQuery
 import org.maplibre.compose.style.BaseStyle
-import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.testing.MapFixture
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
@@ -269,9 +266,9 @@ class MapQueryTest {
       val dispatcher =
         FeatureClickDispatcher(
           { it.state.captureClickTarget() },
-          mutableStateOf<State<StyleSnapshot?>>(mutableStateOf(null)),
-          mutableStateOf(interactions),
-          mutableStateOf(GestureOptions.Standard),
+          { null },
+          { interactions },
+          { GestureOptions.Standard },
         )
       val event = ClickEvent(10, Center, Position(0.0, 0.0), emptySet())
 
