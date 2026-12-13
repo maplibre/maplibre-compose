@@ -13,6 +13,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -267,6 +268,23 @@ class GeoJsonCoordinatorTest {
       assertFailsWith<IllegalStateException> { fixture.submit("after worker failure") }
       assertEquals(listOf("serialize first"), fixture.events)
       assertEquals(emptyList(), fixture.failures)
+    }
+  }
+
+  @Test
+  fun successive_feature_submissions_drain_on_immediate_dispatchers() = runTest {
+    val immediate = UnconfinedTestDispatcher(testScheduler)
+    Fixture(mainDispatcher = immediate, workerDispatcher = immediate).use { fixture ->
+      fixture.submit("first")
+      fixture.coordinator.awaitLatest()
+      fixture.submit("second")
+      fixture.coordinator.awaitLatest()
+
+      assertEquals("second", fixture.installed)
+      assertEquals(
+        listOf("serialize first", "install first", "serialize second", "install second"),
+        fixture.events,
+      )
     }
   }
 

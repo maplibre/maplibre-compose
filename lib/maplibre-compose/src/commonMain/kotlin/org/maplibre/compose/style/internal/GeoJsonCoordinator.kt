@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,7 +56,11 @@ internal class GeoJsonCoordinator(
     try {
       if (data is GeoJsonData.Features) {
         pendingFeatures = request to data
-        if (serializer == null) serializer = scope.launch { drainPendingFeatures() }
+        if (serializer?.isActive != true) {
+          val job = scope.launch(start = CoroutineStart.LAZY) { drainPendingFeatures() }
+          serializer = job
+          job.start()
+        }
       } else {
         pendingFeatures = null
         installNow(request, data)
@@ -98,8 +103,6 @@ internal class GeoJsonCoordinator(
         latest?.completion?.complete(Result.failure(error))
       }
       throw error
-    } finally {
-      serializer = null
     }
   }
 
