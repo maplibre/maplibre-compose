@@ -12,12 +12,15 @@ import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.toLong
 import org.maplibre.compose.map.internal.NonWebPresentationController
 import org.maplibre.compose.map.internal.appleFramePacingView
+import org.maplibre.compose.map.internal.observeAppMemoryPressure
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.NativePointer
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSNotificationCenter
 import platform.QuartzCore.CAMetalLayer
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
+import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
 import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UISceneDidActivateNotification
 import platform.UIKit.UISceneWillDeactivateNotification
@@ -131,6 +134,56 @@ class MaplibreMapViewTest {
       deactivate = { post(UIApplicationWillResignActiveNotification, null) },
       activate = { post(UIApplicationDidBecomeActiveNotification, null) },
     )
+  }
+
+  @Test
+  fun app_notifications_reduce_renderer_memory_even_after_the_layer_is_released() =
+    withFixture { f ->
+      val presentation = f.present()
+      val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
+      val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
+      fun native() =
+        f.state.currentMapAttachment?.session?.presentation as? NonWebPresentationController
+      try {
+        window.addSubview(view)
+        view.layoutIfNeeded()
+        f.await("the first render session") { native()?.attachCount == 1 }
+        val native = assertNotNull(native())
+
+        post(UIApplicationDidReceiveMemoryWarningNotification, null)
+        f.await("memory reduction while active") { native.memoryReductionCount == 1 }
+
+        post(UISceneWillDeactivateNotification, assertNotNull(window.windowScene))
+        assertEquals(1, native.releaseCount)
+        post(UIApplicationWillResignActiveNotification, null)
+        f.await("memory reduction on resigning active") { native.memoryReductionCount == 2 }
+        post(UIApplicationDidEnterBackgroundNotification, null)
+        f.await("memory reduction on entering the background") { native.memoryReductionCount == 3 }
+
+        view.removeFromSuperview()
+        post(UIApplicationDidReceiveMemoryWarningNotification, null)
+        f.await("memory reduction without a view") { native.memoryReductionCount == 4 }
+
+        assertEquals(1, native.attachCount)
+        assertNull(presentation.failure)
+      } finally {
+        view.removeFromSuperview()
+      }
+    }
+
+  @Test
+  fun memory_pressure_waits_for_synchronous_deactivation_and_stops_after_close() {
+    var calls = 0
+    assertNotNull(observeAppMemoryPressure { calls++ }).use {
+      post(UIApplicationWillResignActiveNotification, null)
+      assertEquals(0, calls, "Layer release must run before memory cleanup")
+      awaitApple { calls == 1 }
+    }
+    post(UIApplicationDidReceiveMemoryWarningNotification, null)
+    var settled = false
+    postAppleMain { settled = true }
+    awaitApple { settled }
+    assertEquals(1, calls)
   }
 
   @Test

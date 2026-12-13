@@ -4,6 +4,7 @@ package org.maplibre.compose.map.internal
 
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
@@ -304,6 +305,12 @@ internal class NonWebPresentationController(
   internal var lastPacing: FramePacingOptions? = null
     private set
 
+  private val memoryReductions = AtomicInt(0)
+
+  /** How many times a render session reduced its memory use, read by tests. */
+  internal val memoryReductionCount: Int
+    get() = memoryReductions.load()
+
   override val sessionFailureMessage: String
     get() = "The MapLibre render session failed"
 
@@ -361,6 +368,26 @@ internal class NonWebPresentationController(
       attachment.host.completeConsumerAccess()
     } finally {
       attachment.host.withRendererAccess { attachment.releaseTarget() }
+    }
+  }
+
+  override fun reduceMemoryUse(session: MapHostSession) {
+    if (isClosing() || session.isClosed) return
+    val attachment = rendererAttachment ?: return
+    if (attachment.host !== session || attachment.releaseRequested) return
+    // Releasing the surface leaves the renderer attached, even though it isn't ready to draw.
+    val map = attachment.map ?: return
+    try {
+      map.reduceMemoryUse().asDeferred().invokeOnCompletion { error ->
+        if (error == null) {
+          val _ = memoryReductions.fetchAndAdd(1)
+        } else {
+          MapLog.d(error) { "The map could not reduce its memory use" }
+        }
+      }
+    } catch (error: MaplibreException) {
+      // A failed renderer refuses the request. Frame handling reports the failure.
+      MapLog.d(error) { "The map could not reduce its memory use" }
     }
   }
 

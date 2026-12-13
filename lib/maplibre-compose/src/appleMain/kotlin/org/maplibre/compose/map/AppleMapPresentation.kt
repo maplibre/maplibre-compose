@@ -37,6 +37,7 @@ import org.maplibre.compose.map.internal.StandalonePresentationState
 import org.maplibre.compose.map.internal.appleRenderBackendDiagnostic
 import org.maplibre.compose.map.internal.loadRuntimeBackends
 import org.maplibre.compose.map.internal.mapPresentation
+import org.maplibre.compose.map.internal.observeAppMemoryPressure
 import org.maplibre.compose.map.internal.requirePhysicalExtent
 import org.maplibre.compose.map.internal.requirePositiveFinite
 import platform.Foundation.NSProcessInfo
@@ -50,7 +51,9 @@ import platform.darwin.dispatch_get_main_queue
  *
  * On iOS, use `MaplibreMapView` to host this presentation in UIKit; it supplies the layer, size,
  * and display scale. Custom layer hosts on iOS and macOS use [attachLayer]. Use [isActive] to pause
- * rendering and [close] when the host no longer needs the map.
+ * rendering and [close] when the host no longer needs the map. On iOS, the renderer frees memory it
+ * can rebuild, such as caches, when the app receives a memory warning, resigns active, or enters
+ * the background.
  *
  * One presentation or [MaplibreMap] presents a state at a time. Closing the presentation disposes
  * style effects but keeps the state and its camera. Closing the state closes the presentation.
@@ -309,7 +312,12 @@ internal constructor(
         }
       DisposableEffect(controller) {
         this@AppleMapPresentation.controller = controller
+        // The renderer outlives its layer, including while the scene is inactive.
+        val memoryPressure = observeAppMemoryPressure {
+          session.presentation.reduceMemoryUse(controller)
+        }
         onDispose {
+          memoryPressure?.close()
           if (this@AppleMapPresentation.controller === controller) {
             this@AppleMapPresentation.controller = null
           }
