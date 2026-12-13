@@ -224,8 +224,7 @@ class ProjectionTest {
         fixture.style?.setProjection(Projection(ProjectionType.VerticalPerspective).toJson())
         fixture.session.setCameraPosition(CameraPosition(center = near, zoom = 1.0))
         fixture.awaitUntil("the globe viewport to report occlusion") {
-          fixture.session.overlayScreenLocations(listOf(far), booleanArrayOf(true))?.single() ==
-            null
+          fixture.session.overlayScreenLocations(listOf(far), booleanArrayOf(true)) == listOf(null)
         }
 
         val globeLiveBatch =

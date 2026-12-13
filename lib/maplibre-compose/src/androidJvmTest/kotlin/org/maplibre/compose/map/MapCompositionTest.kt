@@ -1153,8 +1153,7 @@ class MapCompositionTest {
           viewport.isPositionOccluded(far) &&
           state.currentMapAttachment
             ?.session
-            ?.overlayScreenLocations(listOf(far), booleanArrayOf(true))
-            ?.single() == null
+            ?.overlayScreenLocations(listOf(far), booleanArrayOf(true)) == listOf(null)
       }
       waitForIdle()
       onNodeWithTag("globe-near").assertIsDisplayed()
