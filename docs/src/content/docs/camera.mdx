@@ -66,14 +66,16 @@ to change how fast it travels. To change the length of an ease, set its
 
 ## Move without animation
 
-<Api of="MapState.setCameraPosition" /> moves the camera at once. It replaces
-every camera property, so copy the current position and change only what you
-need:
+<Api of="MapState.moveCamera" /> applies a <Api of="CameraUpdate" /> at once.
+Properties you leave out keep their current values and any animations already
+running on them:
 
-<Code code={region(camera, "set-position")} lang="kotlin" title="App.kt" />
+<Code code={region(camera, "move-camera")} lang="kotlin" title="App.kt" />
 
-You can call it before the map is on screen. The map then starts at that
-position.
+To replace every camera property at once and stop running animations, call
+<Api of="MapState.setCameraPosition" /> with a full <Api of="CameraPosition" />.
+You can call either function before the map is on screen; the map then starts at
+the resulting position.
 
 ## Zoom around a point
 

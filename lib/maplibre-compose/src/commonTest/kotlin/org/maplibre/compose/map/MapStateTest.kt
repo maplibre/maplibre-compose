@@ -1,5 +1,6 @@
 package org.maplibre.compose.map
 
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,6 +10,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.MultiPoint
 import org.maplibre.spatialk.geojson.Position
@@ -51,6 +54,30 @@ class MapStateTest {
   }
 
   @Test
+  fun a_partial_camera_move_without_a_presentation_merges_into_retained_camera() =
+    withState { state ->
+      val initial =
+        CameraPosition(
+          center = Position(12.0, 34.0),
+          zoom = 8.0,
+          bearing = 45.0,
+          pitch = 20.0,
+          padding = DpPadding(top = 16.dp),
+        )
+      state.setCameraPosition(initial)
+
+      state.moveCamera(CameraUpdate(center = Position(-74.0, 40.7), zoom = 12.0))
+      state.moveCamera(CameraUpdate(pitch = 35.0))
+
+      assertEquals(
+        initial.copy(center = Position(-74.0, 40.7), zoom = 12.0, pitch = 35.0),
+        state.cameraPosition,
+      )
+      assertNull(state.viewport)
+      assertEquals(false, state.isCameraMoving)
+    }
+
+  @Test
   fun geometry_queries_reject_empty_input_before_waiting_for_a_presentation() = runTest {
     val runtime = mapRuntimeForTest()
     val state = runtime.createMapState(BaseStyle.Empty)
@@ -74,6 +101,7 @@ class MapStateTest {
 
     assertTrue(state.isClosed)
     assertFailsWith<IllegalStateException> { state.setCameraPosition(CameraPosition()) }
+    assertFailsWith<IllegalStateException> { state.moveCamera(CameraUpdate(zoom = 1.0)) }
     assertFailsWith<IllegalStateException> { state.stopCameraMovement() }
     assertFailsWith<IllegalStateException> { state.reservePresentation() }
     assertFailsWith<IllegalStateException> { state.style.asMutable!!.baseStyle = BaseStyle.Demo }

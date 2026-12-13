@@ -65,12 +65,12 @@ fun FlyToCity(mapState: MapState, city: Position) {
   // #endregion animate-fly
 }
 
-// #region set-position
+// #region move-camera
 fun showPlace(mapState: MapState, place: Position) {
-  mapState.setCameraPosition(mapState.cameraPosition.copy(center = place, zoom = 15.0))
+  mapState.moveCamera(CameraUpdate(center = place, zoom = 15.0))
 }
 
-// #endregion set-position
+// #endregion move-camera
 
 // #region animate-around
 suspend fun zoomInOn(mapState: MapState, place: Position) {

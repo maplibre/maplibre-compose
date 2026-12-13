@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.VisibleRegion
@@ -225,6 +226,152 @@ class MapViewportTest {
         requireNotNull(fixture.session.readMap { it.camera().zoom }),
         0.0001,
       )
+    }
+  }
+
+  @Test
+  fun pre_viewport_write_observer_with_move_camera_preserves_command_order() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      val state = fixture.state
+      fixture.session.detachPresentation()
+      state.attachmentAuthority.clearPresentation()
+      state.attachmentAuthority.commitPresentation(
+        org.maplibre.compose.map.MapPresentationToken(1L),
+        fixture.session,
+      )
+      kotlin.test.assertNull(state.viewport)
+
+      val targetCenter = Position(1.0, 2.0)
+      var nestedIssued = false
+      val observer =
+        androidx.compose.runtime.snapshots.Snapshot.takeMutableSnapshot(
+          writeObserver = {
+            if (!nestedIssued) {
+              nestedIssued = true
+              state.moveCamera(CameraUpdate(zoom = 9.0))
+            }
+          },
+        )
+      try {
+        observer.enter { state.moveCamera(CameraUpdate(center = targetCenter, zoom = 4.0)) }
+        observer.apply().check()
+      } finally {
+        observer.dispose()
+      }
+      assertEquals(targetCenter, state.cameraPosition.center)
+      assertEquals(9.0, state.cameraPosition.zoom, 0.0001)
+      val engineCamera = requireNotNull(fixture.session.readMap { it.camera() })
+      assertEquals(targetCenter.longitude, engineCamera.center.longitude, 0.0001)
+      assertEquals(targetCenter.latitude, engineCamera.center.latitude, 0.0001)
+      assertEquals(9.0, engineCamera.zoom, 0.0001)
+    }
+  }
+
+  @Test
+  fun move_camera_with_padding_respects_viewport_insets_and_preserves_other_fields() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      val state = fixture.state
+      fixture.bindState(state)
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.session.setViewportInsets(PaddingValues(start = 40.dp, top = 24.dp))
+      val start =
+        CameraPosition(
+          center = Position(1.0, 2.0),
+          zoom = 5.0,
+          bearing = 30.0,
+          padding = DpPadding(top = 10.dp),
+        )
+      state.setCameraPosition(start)
+      fixture.awaitUntil("the starting camera") {
+        state.cameraPosition.zoom == start.zoom &&
+          state.cameraPosition.padding == start.padding &&
+          fixture.session.readMap { it.camera().padding } ==
+            EdgeInsets(top = 34.0, left = 40.0, bottom = 0.0, right = 0.0)
+      }
+
+      val updatedPadding = DpPadding(top = 16.dp, bottom = 12.dp)
+      state.moveCamera(CameraUpdate(padding = updatedPadding))
+      val expectedEnginePadding = EdgeInsets(top = 40.0, left = 40.0, bottom = 12.0, right = 0.0)
+      fixture.awaitUntil("the padding move to apply") {
+        state.cameraPosition.padding == updatedPadding &&
+          fixture.session.readMap { it.camera().padding } == expectedEnginePadding
+      }
+      assertEquals(start.center.longitude, state.cameraPosition.center.longitude, 0.001)
+      assertEquals(start.center.latitude, state.cameraPosition.center.latitude, 0.001)
+      assertEquals(start.zoom, state.cameraPosition.zoom, 0.001)
+      assertEquals(start.bearing, state.cameraPosition.bearing, 0.001)
+
+      // A follow-up move without padding keeps both camera padding and viewport insets.
+      state.moveCamera(CameraUpdate(zoom = 7.0))
+      fixture.awaitUntil("the zoom move to apply") { abs(state.cameraPosition.zoom - 7.0) < 0.001 }
+      assertEquals(updatedPadding, state.cameraPosition.padding)
+      assertEquals(expectedEnginePadding, fixture.session.readMap { it.camera().padding })
+    }
+  }
+
+  @Test
+  fun move_camera_before_viewport_merges_fields_and_applies_on_attach() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      val state = fixture.state
+      fixture.bindState(state)
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      fixture.loadStyleBeforeRendering(BaseStyle.Empty)
+      fixture.session.setViewportInsets(PaddingValues(top = 24.dp))
+
+      val targetCenter = Position(-74.006, 40.7128)
+      val targetPadding = DpPadding(top = 20.dp)
+      state.moveCamera(CameraUpdate(center = targetCenter))
+      state.moveCamera(CameraUpdate(zoom = 8.0, padding = targetPadding))
+      state.moveCamera(CameraUpdate(pitch = 30.0))
+
+      assertEquals(targetCenter, state.cameraPosition.center)
+      assertEquals(8.0, state.cameraPosition.zoom, 0.0001)
+      assertEquals(30.0, state.cameraPosition.pitch, 0.0001)
+      assertEquals(targetPadding, state.cameraPosition.padding)
+
+      fixture.renderingPaused = false
+      val expectedEnginePadding = EdgeInsets(top = 44.0, left = 0.0, bottom = 0.0, right = 0.0)
+      fixture.awaitUntil("the merged pre-viewport camera to apply on attach") {
+        fixture.hasRendered &&
+          state.viewport != null &&
+          fixture.session.readMap { it.camera().padding } == expectedEnginePadding
+      }
+      assertEquals(targetCenter.longitude, state.cameraPosition.center.longitude, 0.001)
+      assertEquals(targetCenter.latitude, state.cameraPosition.center.latitude, 0.001)
+      assertEquals(8.0, state.cameraPosition.zoom, 0.001)
+      assertEquals(30.0, state.cameraPosition.pitch, 0.001)
+      assertEquals(targetPadding, state.cameraPosition.padding)
+    }
+  }
+
+  @Test
+  fun move_camera_while_detached_merges_fields_and_applies_on_attach() = runMapTest {
+    BridgeMapFixture.create(present = false).use { fixture ->
+      val state = fixture.state
+      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+      val initial = CameraPosition(center = Position(1.0, 2.0), zoom = 6.0, bearing = 45.0)
+      state.setCameraPosition(initial)
+
+      val movedCenter = Position(10.0, 20.0)
+      state.moveCamera(CameraUpdate(center = movedCenter))
+      state.moveCamera(CameraUpdate(pitch = 25.0))
+      assertEquals(initial.copy(center = movedCenter, pitch = 25.0), state.cameraPosition)
+
+      val token = state.reservePresentation()
+      fixture.session.beginPresentationAttachment()
+      state.publishPresentation(token, fixture.session)
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitUntil("the detached moves to apply on attach") {
+        val pos = state.viewport?.cameraPosition
+        pos != null &&
+          abs(pos.center.longitude - movedCenter.longitude) < 0.001 &&
+          abs(pos.center.latitude - movedCenter.latitude) < 0.001 &&
+          abs(pos.pitch - 25.0) < 0.001
+      }
+      assertEquals(initial.zoom, state.cameraPosition.zoom, 0.001)
+      assertEquals(initial.bearing, state.cameraPosition.bearing, 0.001)
+      assertEquals(25.0, state.cameraPosition.pitch, 0.001)
     }
   }
 

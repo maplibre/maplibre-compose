@@ -8,10 +8,11 @@ import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.nativeffi.CameraOptions
-import org.maplibre.nativeffi.CameraUpdate
+import org.maplibre.nativeffi.CameraUpdate as FfiCameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
@@ -188,21 +189,24 @@ internal class MapViewport {
   fun setInsets(padding: DpPadding): Boolean = insets.set(padding)
 
   /** Main only. Returns the jump that moves a new map to [requested], if any. */
-  fun prepareCamera(requested: CameraPosition?): CameraUpdate? {
+  fun prepareCamera(requested: CameraPosition?): FfiCameraUpdate? {
     snapshot = null
     return insets.prepareCamera(requested)?.let {
-      CameraUpdate(camera = it.toCameraOptions(appliedViewportInsets))
+      FfiCameraUpdate(camera = it.toCameraOptions(appliedViewportInsets))
     }
   }
 
   fun cameraForAssignment(position: CameraPosition): CameraPosition =
     insets.cameraForAssignment(position, hasViewport)
 
+  fun cameraUpdateForMove(update: CameraUpdate): CameraUpdate? =
+    insets.cameraUpdateForMove(update, hasViewport)
+
   /** On main, with a usable viewport. Uses the camera cached by the event drain. */
-  fun applyInsets(beforeChange: () -> Unit): CameraUpdate? =
+  fun applyInsets(beforeChange: () -> Unit): FfiCameraUpdate? =
     insets
       .apply(beforeChange) { camera }
-      ?.let { CameraUpdate(camera = CameraOptions(padding = it.toEdgeInsets())) }
+      ?.let { FfiCameraUpdate(camera = CameraOptions(padding = it.toEdgeInsets())) }
 
   fun getViewport(): Viewport? {
     if (!hasViewport || size == DpSize.Zero) return null

@@ -192,6 +192,126 @@ class IndependentCameraTest {
     }
   }
 
+  @Test
+  fun an_immediate_partial_move_updates_only_its_fields_and_preserves_independent_animations() =
+    runMapTest {
+      fixture().use { fixture ->
+        val state = fixture.state
+        val zoom = async {
+          state.animateCamera(
+            CameraUpdate(zoom = 8.0),
+            CameraAnimation.Ease { duration = 2.seconds },
+          )
+        }
+        fixture.awaitUntil("zoom to start") { state.cameraPosition.zoom > 3.1 }
+
+        val targetCenter = Position(10.0, 20.0)
+        state.moveCamera(CameraUpdate(center = targetCenter))
+        fixture.awaitUntil("center jump to apply") {
+          abs(state.cameraPosition.center.longitude - targetCenter.longitude) < 0.001 &&
+            abs(state.cameraPosition.center.latitude - targetCenter.latitude) < 0.001
+        }
+        assertFalse(zoom.isCompleted, "partial move on center must not stop zoom animation")
+        assertTrue(state.isCameraMoving)
+        assertTrue(state.cameraPosition.zoom < 8.0)
+
+        fixture.awaitUntil("zoom animation to finish") { zoom.isCompleted }
+        zoom.await()
+        assertEquals(targetCenter.longitude, state.cameraPosition.center.longitude, 0.001)
+        assertEquals(targetCenter.latitude, state.cameraPosition.center.latitude, 0.001)
+        assertEquals(8.0, state.cameraPosition.zoom, 0.001)
+        fixture.awaitUntil("all movement to end") { !state.isCameraMoving }
+      }
+    }
+
+  @Test
+  fun an_immediate_partial_move_supersedes_matching_fields_and_resolves_the_animation_cleanly() =
+    runMapTest {
+      fixture().use { fixture ->
+        val state = fixture.state
+        val zoom = async {
+          state.animateCamera(
+            CameraUpdate(zoom = 8.0),
+            CameraAnimation.Ease { duration = 2.seconds },
+          )
+        }
+        fixture.awaitUntil("zoom to start") { state.cameraPosition.zoom > 3.1 }
+
+        state.moveCamera(CameraUpdate(zoom = 5.0))
+        fixture.awaitUntil("superseded zoom animation to finish") { zoom.isCompleted }
+        zoom.await()
+        assertEquals(5.0, state.cameraPosition.zoom, 0.001)
+        fixture.awaitUntil("all movement to end") { !state.isCameraMoving }
+
+        // Multi-field animation: superseding only zoom lets bearing continue and finish.
+        val multi = async {
+          state.animateCamera(
+            CameraUpdate(zoom = 9.0, bearing = 90.0),
+            CameraAnimation.Ease { duration = 2.seconds },
+          )
+        }
+        fixture.awaitUntil("multi-field animation to start") { state.cameraPosition.bearing > 1.0 }
+
+        state.moveCamera(CameraUpdate(zoom = 6.0))
+        fixture.awaitUntil("zoom jump to apply") { abs(state.cameraPosition.zoom - 6.0) < 0.001 }
+        assertFalse(multi.isCompleted, "bearing track must keep running")
+        assertTrue(state.isCameraMoving)
+        assertTrue(state.cameraPosition.bearing < 90.0)
+
+        fixture.awaitUntil("remaining bearing animation to finish") { multi.isCompleted }
+        multi.await()
+        assertEquals(6.0, state.cameraPosition.zoom, 0.001)
+        assertEquals(90.0, state.cameraPosition.bearing, 0.001)
+      }
+    }
+
+  @Test
+  fun an_immediate_partial_move_stops_coupled_animations_without_stopping_unrelated_fields() =
+    runMapTest {
+      for (anchored in listOf(false, true)) {
+        fixture().use { fixture ->
+          val state = fixture.state
+          val coupled = async {
+            if (anchored)
+              state.animateCameraAround(
+                CameraAnchor.Geographic(Position(0.0, 0.0)),
+                zoom = 8.0,
+                animation = CameraAnimation.Ease { duration = 3.seconds },
+              )
+            else
+              state.animateCamera(
+                CameraUpdate(center = Position(10.0, 10.0), zoom = 8.0),
+                CameraAnimation.Fly { duration = 3.seconds },
+              )
+          }
+          fixture.awaitUntil("the coupled animation to start") {
+            abs(state.cameraPosition.zoom - 3.0) > 0.1
+          }
+          val bearing = async {
+            state.animateCamera(
+              CameraUpdate(bearing = 90.0),
+              CameraAnimation.Ease { duration = 1.seconds },
+            )
+          }
+          fixture.awaitUntil("independent bearing to start") { state.cameraPosition.bearing > 1.0 }
+
+          state.moveCamera(CameraUpdate(center = Position(1.0, 1.0)))
+          if (anchored) fixture.session.setViewportInsets(PaddingValues(top = 24.dp))
+          fixture.awaitUntil("the coupled command to be superseded") { coupled.isCompleted }
+          coupled.await()
+          assertFalse(bearing.isCompleted)
+          val stoppedZoom = state.cameraPosition.zoom
+
+          fixture.awaitUntil("unrelated bearing to finish") { bearing.isCompleted }
+          bearing.await()
+          assertEquals(1.0, state.cameraPosition.center.longitude, 0.001)
+          assertEquals(1.0, state.cameraPosition.center.latitude, 0.001)
+          assertEquals(stoppedZoom, state.cameraPosition.zoom, 0.001)
+          assertEquals(90.0, state.cameraPosition.bearing, 0.001)
+        }
+      }
+    }
+
   private suspend fun fixture(): BridgeMapFixture {
     if (systemAnimatorDurationScale() == 0f) skipMapTest("System animations are disabled")
     return BridgeMapFixture.create().also {

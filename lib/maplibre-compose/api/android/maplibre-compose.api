@@ -3282,6 +3282,7 @@ public final class org/maplibre/compose/map/MapState {
 	public final fun isCameraMoving ()Z
 	public final fun isClosed ()Z
 	public final fun isEngaged ()Z
+	public final fun moveCamera (Lorg/maplibre/compose/camera/CameraUpdate;)V
 	public final fun panBy-jo-Fl9I (J)V
 	public final fun queryRenderedFeatures (Landroidx/compose/ui/unit/DpRect;Ljava/util/Set;Lorg/maplibre/compose/expression/Expression;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun queryRenderedFeatures$default (Lorg/maplibre/compose/map/MapState;Landroidx/compose/ui/unit/DpRect;Ljava/util/Set;Lorg/maplibre/compose/expression/Expression;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;

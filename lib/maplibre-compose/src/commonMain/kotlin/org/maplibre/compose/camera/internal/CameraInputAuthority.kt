@@ -45,6 +45,7 @@ internal inline fun runCameraCommand(
 /** Camera admission, takeover, execution, and completion are confined to main. */
 internal class CameraInputAuthority(private val owner: MapState) {
   private var commandRevision = 0L
+  private var immediateRevision = 0L
   private var cameraGeneration = 0L
   private var active: Token? = null
   private val programmaticJobs = mutableSetOf<Job>()
@@ -101,6 +102,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
     val previousJobs = if (programmaticJobs.isEmpty()) emptyList() else programmaticJobs.toList()
     if (previousJobs.isNotEmpty()) programmaticJobs.clear()
     cameraGeneration++
+    immediateRevision++
     active = token
     previousJobs.forEach { it.cancel(CancellationException("A newer input owns the camera")) }
     previous?.cancelWork()
@@ -108,27 +110,32 @@ internal class CameraInputAuthority(private val owner: MapState) {
   }
 
   /**
-   * Claims camera ownership for a synchronous programmatic command, returning the claimed
-   * generation or null if a cancelled gesture or job superseded it during revocation.
+   * Claims camera ownership for a synchronous programmatic command, returning the claimed immediate
+   * revision or null if a cancelled gesture or job superseded it during revocation. When
+   * [concurrent] is true, running programmatic animations remain active so only the updated fields
+   * are superseded in the engine.
    */
-  fun beginImmediateProgrammatic(): Long? {
+  fun beginImmediateProgrammatic(concurrent: Boolean = false): Long? {
     owner.lifecycle.requireMain()
     check(!owner.lifecycle.isClosed) { "The map state is closed" }
     val previous = revokeActive()
     commandRevision++
-    val generation = ++cameraGeneration
-    if (programmaticJobs.isNotEmpty()) {
-      val previousJobs = programmaticJobs.toList()
-      programmaticJobs.clear()
-      previousJobs.forEach { it.cancel(CancellationException("A newer command owns the camera")) }
+    val revision = ++immediateRevision
+    if (!concurrent) {
+      cameraGeneration++
+      if (programmaticJobs.isNotEmpty()) {
+        val previousJobs = programmaticJobs.toList()
+        programmaticJobs.clear()
+        previousJobs.forEach { it.cancel(CancellationException("A newer command owns the camera")) }
+      }
     }
     previous?.cancelWork()
-    return if (!owner.lifecycle.isClosed && cameraGeneration == generation) generation else null
+    return if (isCurrentImmediate(revision)) revision else null
   }
 
-  /** Whether [generation] still owns the camera on an open state. */
-  fun isCurrentGeneration(generation: Long): Boolean =
-    !owner.lifecycle.isClosed && cameraGeneration == generation
+  /** Whether [revision] still owns the immediate command sequence on an open state. */
+  fun isCurrentImmediate(revision: Long): Boolean =
+    !owner.lifecycle.isClosed && immediateRevision == revision
 
   fun beginProgrammatic(
     job: Job? = null,
@@ -145,6 +152,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
     if (!concurrent) {
       if (previousJobs.isNotEmpty()) programmaticJobs.clear()
       cameraGeneration++
+      immediateRevision++
     }
     job?.let(programmaticJobs::add)
     val generation = cameraGeneration
@@ -167,6 +175,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
     val token = active?.takeIf { it.attachment === attachment }
     token?.revoke()
     cameraGeneration++
+    immediateRevision++
     val jobs = if (programmaticJobs.isEmpty()) emptyList() else programmaticJobs.toList()
     if (jobs.isNotEmpty()) programmaticJobs.clear()
     if (jobs.isNotEmpty() || token != null) {
