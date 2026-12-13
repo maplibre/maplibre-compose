@@ -1,6 +1,5 @@
 package org.maplibre.compose.interaction.internal
 
-import androidx.compose.runtime.State
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import kotlinx.serialization.json.JsonObject
@@ -47,21 +46,67 @@ internal interface MapClickTarget {
  */
 internal class FeatureClickDispatcher(
   private val captureTarget: () -> MapClickTarget?,
-  private val desiredRevision: State<State<StyleSnapshot?>>,
-  private val interactions: State<MapInteractions>,
-  private val gestureOptions: State<GestureOptions>,
+  private val desiredRevision: () -> StyleSnapshot?,
+  private val interactions: () -> MapInteractions,
+  private val gestureOptions: () -> GestureOptions,
 ) {
   fun capture(family: TapFamily): ClickPath? {
     val target = captureTarget() ?: return null
     val handles = { row: FeatureInteractions -> row.handler(family) != null }
     val rows = rows(handles)
+    return clickPath(target, family) { event -> target.hitRows(rows, handles, event) }
+  }
 
+  /**
+   * Returns a [ClickPath] when a tap at [event] is a click at once, with no wait for a second tap,
+   * because a second tap there could do nothing: no double-click handler would receive it, and it
+   * would not zoom the map. A row without [FeatureInteractions.secondTapGestures] gives up that
+   * zoom on its features. When a feature query ran to decide, the returned path reuses its hits.
+   */
+  suspend fun confirmInstantClick(event: ClickEvent): ClickPath? {
+    val callbacks = interactions().callbacks
+    // These handlers receive a double click anywhere on the map.
+    if (callbacks.doubleClick != null || callbacks.unhandledDoubleClick != null) return null
+    val zooms = secondTapZooms(event)
+    val takesTaps = { row: FeatureInteractions -> row.onClick != null || row.onDoubleClick != null }
+    val featuresBefore = callbacks.features
+    val revisionBefore = desiredRevision()
+    val rows = rows(takesTaps)
+    val target = captureTarget() ?: return null
+    if (!zooms && rows.none { it.current()?.onDoubleClick != null }) {
+      val handles = { row: FeatureInteractions -> row.onClick != null }
+      return clickPath(target, TapFamily.Tap) { target.hitRows(rows, handles, it) }
+    }
+    val hitRows = target.hitRows(rows, takesTaps, event) ?: return null
+    if (!target.isCurrent) return null
+    val latestCallbacks = interactions().callbacks
+    if (latestCallbacks.doubleClick != null || latestCallbacks.unhandledDoubleClick != null) {
+      return null
+    }
+    // Defer to the double-tap window if row definitions or paddings changed during the query.
+    if (latestCallbacks.features !== featuresBefore || desiredRevision() !== revisionBefore) {
+      return null
+    }
+    val hit = hitRows.mapNotNull { (row, _) -> row.current() }
+    // A row's double-click handler receives a double click on its features.
+    if (hit.any { it.onDoubleClick != null }) return null
+    val instant =
+      !secondTapZooms(event) || hit.firstOrNull { it.onClick != null }?.secondTapGestures == false
+    if (!instant) return null
+    return clickPath(target, TapFamily.Tap) { hitRows }
+  }
+
+  private fun clickPath(
+    target: MapClickTarget,
+    family: TapFamily,
+    queryHitRows: suspend (ClickEvent) -> List<Pair<Row, List<FeatureHit>>>?,
+  ): ClickPath {
     // The same click must not query a replacement map or style.
     fun valid(): Boolean = target.isCurrent
 
     return ClickPath(::valid) { event ->
       if (!valid()) return@ClickPath ClickResult.Consume
-      val hitRows = target.hitRows(rows, handles, event) ?: return@ClickPath ClickResult.Consume
+      val hitRows = queryHitRows(event) ?: return@ClickPath ClickResult.Consume
       for ((row, hits) in hitRows) {
         // A query suspends, and a handler can change the map: check again before entering app code.
         if (!valid()) return@ClickPath ClickResult.Consume
@@ -76,31 +121,9 @@ internal class FeatureClickDispatcher(
     }
   }
 
-  /**
-   * Whether a tap at [event] is a click at once, with no wait for a second tap, because a second
-   * tap there could do nothing: no double-click handler would receive it, and it would not zoom the
-   * map. A row without [FeatureInteractions.secondTapGestures] gives up that zoom on its features.
-   */
-  suspend fun isInstantClick(event: ClickEvent): Boolean {
-    val callbacks = interactions.value.callbacks
-    // These handlers receive a double click anywhere on the map.
-    if (callbacks.doubleClick != null || callbacks.unhandledDoubleClick != null) return false
-    val zooms = secondTapZooms(event)
-    val takesTaps = { row: FeatureInteractions -> row.onClick != null || row.onDoubleClick != null }
-    val rows = rows(takesTaps)
-    if (!zooms && rows.none { it.current()?.onDoubleClick != null }) return true
-    val target = captureTarget() ?: return false
-    val hitRows = target.hitRows(rows, takesTaps, event) ?: return false
-    if (!target.isCurrent) return false
-    val hit = hitRows.mapNotNull { (row, _) -> row.current() }
-    // A row's double-click handler receives a double click on its features.
-    if (hit.any { it.onDoubleClick != null }) return false
-    return !zooms || hit.firstOrNull { it.onClick != null }?.secondTapGestures == false
-  }
-
   /** Whether a second tap after the tap at [event] makes a double-tap zoom or a quick zoom. */
   private fun secondTapZooms(event: ClickEvent): Boolean {
-    val gestures = gestureOptions.value
+    val gestures = gestureOptions()
     // Only a touch quick zooms.
     val quickZooms =
       gestures.quickZoom.enabled && event.pointerTypes.any { it.toKind() == PointerKind.TOUCH }
@@ -108,18 +131,28 @@ internal class FeatureClickDispatcher(
   }
 
   /** The rows that [handles] accepts, each reading its latest handlers. */
-  private fun rows(handles: (FeatureInteractions) -> Boolean): List<Row> =
+  private fun rows(handles: (FeatureInteractions) -> Boolean): List<Row> {
+    val result = mutableListOf<Row>()
     // Map rows come first so that, among rows with the same topmost layer, they run before the
-    // layer's own row.
-    mapRows().mapNotNull { (key, row) ->
-      if (!handles(row.interactions)) null
-      else Row(row.layerIds, row.interactions.hitPadding) { mapRows()[key]?.interactions }
-    } +
-      desiredRevision.value.value?.layers.orEmpty().mapNotNull { node ->
-        if (!handles(node.interactions)) null
-        else
+    // layer's own row. A row's layers, padding, and occurrence number identify it across callback
+    // updates without letting an unrelated insertion change its identity.
+    val occurrences = mutableMapOf<Pair<Set<String>, Dp>, Int>()
+    for (row in interactions().callbacks.features) {
+      val key = row.layerIds to row.interactions.hitPadding
+      val occurrence = occurrences.getOrElse(key) { 0 }
+      occurrences[key] = occurrence + 1
+      if (handles(row.interactions)) {
+        result +=
+          Row(row.layerIds, row.interactions.hitPadding) {
+            currentMapRow(row.layerIds, row.interactions.hitPadding, occurrence)
+          }
+      }
+    }
+    for (node in desiredRevision()?.layers.orEmpty()) {
+      if (handles(node.interactions)) {
+        result +=
           Row(setOf(node.definition.id), node.interactions.hitPadding) {
-            desiredRevision.value.value
+            desiredRevision()
               ?.layers
               ?.firstOrNull {
                 it.definition.id == node.definition.id && it.registration === node.registration
@@ -127,6 +160,24 @@ internal class FeatureClickDispatcher(
               ?.interactions
           }
       }
+    }
+    return result
+  }
+
+  private fun currentMapRow(
+    layerIds: Set<String>,
+    hitPadding: Dp,
+    occurrence: Int,
+  ): FeatureInteractions? {
+    var seen = 0
+    for (row in interactions().callbacks.features) {
+      if (row.layerIds == layerIds && row.interactions.hitPadding == hitPadding) {
+        if (seen == occurrence) return row.interactions
+        seen++
+      }
+    }
+    return null
+  }
 
   /**
    * The rows of [rows] that [handles] still accepts and that have features at [event], front first,
@@ -174,21 +225,7 @@ internal class FeatureClickDispatcher(
   }
 
   private fun unhandled(family: TapFamily, event: ClickEvent): ClickResult =
-    interactions.value.callbacks.unhandled(family)?.onClick(event) ?: ClickResult.Pass
-
-  // A row's layers and padding identify it across callback updates. An occurrence number tells
-  // repeated rows apart without letting an unrelated insertion change their identity.
-  private fun mapRows(): Map<RowKey, FeatureInteractionRow> {
-    val occurrences = mutableMapOf<Pair<Set<String>, Dp>, Int>()
-    return interactions.value.callbacks.features.associateBy { row ->
-      val query = row.layerIds to row.interactions.hitPadding
-      val occurrence = occurrences.getOrElse(query) { 0 }
-      occurrences[query] = occurrence + 1
-      RowKey(row.layerIds, row.interactions.hitPadding, occurrence)
-    }
-  }
-
-  private data class RowKey(val layerIds: Set<String>, val hitPadding: Dp, val occurrence: Int)
+    interactions().callbacks.unhandled(family)?.onClick(event) ?: ClickResult.Pass
 
   /** A row captured with a click; [current] reads its latest handlers, or null once removed. */
   private class Row(

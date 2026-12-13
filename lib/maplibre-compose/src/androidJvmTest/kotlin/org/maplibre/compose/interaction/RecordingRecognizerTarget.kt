@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.internal.CameraInputToken
+import org.maplibre.compose.interaction.internal.ClickPath
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
 import org.maplibre.compose.interaction.internal.MapInputAttachment
@@ -27,13 +28,27 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
   var result: (GestureInput) -> GestureResult = { NoResult }
 
   var isInstantClick: suspend (ClickEvent) -> Boolean = { false }
+  var instantDeliveries = 0
+  var fallbackCaptures = 0
 
   init {
     state.inputAttachment =
       MapInputAttachment(
         target = this,
-        captureClickPath = { null },
-        isInstantClick = { isInstantClick(it) },
+        captureClickPath = {
+          fallbackCaptures++
+          null
+        },
+        confirmInstantClick = { event ->
+          if (isInstantClick(event)) {
+            ClickPath({ true }) {
+              instantDeliveries++
+              ClickResult.Pass
+            }
+          } else {
+            null
+          }
+        },
         gestureOptions = { GestureOptions.Standard },
         interactions = { MapInteractions.None },
         setEngaged = {},

@@ -3,14 +3,33 @@ package org.maplibre.compose.interaction.internal
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 
 /**
- * The focus and engagement of one [mapInput] node. The node writes both states, and [onChanged]
- * reports each engagement write.
+ * A camera step or focus command that a key performs. Camera actions require the map to be engaged;
+ * focus commands execute on key press without camera motion.
+ */
+internal enum class KeyAction {
+  ZoomIn,
+  ZoomOut,
+  PanLeft,
+  PanRight,
+  PanUp,
+  PanDown,
+  RotateLeft,
+  RotateRight,
+  PitchUp,
+  PitchDown,
+  Engage,
+  Disengage,
+  Back,
+}
+
+/**
+ * The focus and engagement of one [rememberMapInput] node. The node writes both states, and
+ * [onChanged] reports each engagement write.
  *
  * A focused node holds Compose focus. An engaged node consumes the keys that pan, zoom, rotate, and
  * pitch. A node that is focused and not engaged passes those keys through, so focus traversal
@@ -25,7 +44,7 @@ internal class InputFocus(private val onChanged: (engaged: Boolean) -> Unit) {
   val indicationInteractions = MutableInteractionSource()
 
   /** A null action retains only consumption until release after cancellation. */
-  val claimedKeys = mutableStateMapOf<Key, KeyAction?>()
+  val claimedKeys = mutableMapOf<Key, KeyAction?>()
 
   var isFocused = false
     private set

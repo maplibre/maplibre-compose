@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.isSpecified
 import kotlin.math.log2
 import kotlinx.coroutines.CoroutineScope
+import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.internal.toScreenPoint
 import org.maplibre.nativeffi.GestureDelta
@@ -80,14 +81,7 @@ internal class RecognizedMapInput(
     offset.requireFinite()
     taps.dispatch(
       TapFamily.Tap,
-      GesturePointerSample(
-        0L,
-        offset,
-        target.positionFromScreenLocation(offset),
-        setOf(PointerType.Touch),
-        emptySet(),
-        emptySet(),
-      ),
+      ClickEvent(0L, offset, target.positionFromScreenLocation(offset), setOf(PointerType.Touch)),
     )
   }
 

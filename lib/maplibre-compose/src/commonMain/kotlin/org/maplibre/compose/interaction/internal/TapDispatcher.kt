@@ -66,8 +66,8 @@ internal class TapDispatcher(
     }
   }
 
-  fun dispatch(family: TapFamily, sample: GesturePointerSample) {
-    val path = captureClickPath(family) ?: return
-    queue.trySend(Dispatch(family, path, sample.toClickEvent()))
+  fun dispatch(family: TapFamily, event: ClickEvent, preCapturedPath: ClickPath? = null) {
+    val path = preCapturedPath ?: captureClickPath(family) ?: return
+    queue.trySend(Dispatch(family, path, event))
   }
 }

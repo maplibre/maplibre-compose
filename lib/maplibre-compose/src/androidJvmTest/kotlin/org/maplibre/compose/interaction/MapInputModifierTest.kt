@@ -111,10 +111,12 @@ class MapInputModifierTest {
       target.result = { input ->
         RecordingRecognizerTarget.NoResult.copy(
           events =
-            if (input is GestureInput.PointerUp) {
-              listOf(GestureEvent.Tap(GestureTap(input.value.id, input.value.position)))
-            } else {
-              emptyList()
+            when (input) {
+              is GestureInput.PointerUp ->
+                listOf(GestureEvent.Tap(GestureTap(input.value.id, input.value.position)))
+              is GestureInput.ConfirmTap ->
+                listOf(GestureEvent.SingleTap(GestureTap(input.value.id, ScreenPoint())))
+              else -> emptyList()
             },
         )
       }
@@ -122,6 +124,8 @@ class MapInputModifierTest {
       waitForIdle()
       for (instant in listOf(false, true)) {
         target.inputs.clear()
+        target.instantDeliveries = 0
+        target.fallbackCaptures = 0
         target.isInstantClick = { instant }
         mapNode().performTouchInput {
           down(center)
@@ -133,6 +137,8 @@ class MapInputModifierTest {
           target.inputs.any { it is GestureInput.ConfirmTap },
           "inputs: ${target.inputs}",
         )
+        assertEquals(if (instant) 1 else 0, target.instantDeliveries)
+        assertEquals(0, target.fallbackCaptures)
       }
     }
 

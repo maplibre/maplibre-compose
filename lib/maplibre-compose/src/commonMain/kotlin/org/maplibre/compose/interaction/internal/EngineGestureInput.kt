@@ -22,10 +22,15 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isAltPressed
+import androidx.compose.ui.input.pointer.isBackPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isForwardPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
@@ -37,7 +42,10 @@ import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.interaction.ClickEvent
 import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.HapticNotchTrigger
+import org.maplibre.compose.interaction.KeyModifier
+import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.compose.interaction.UnspecifiedHapticNotchTrigger
 import org.maplibre.compose.map.internal.toScreenPoint
@@ -71,12 +79,13 @@ internal class EngineGestureInput(
   private val focusRequester: FocusRequester,
   private val focus: InputFocus,
   private val boxZoom: BoxZoomPreview,
-  private val options: () -> InputConfiguration,
+  private val gestureOptions: () -> GestureOptions,
+  private val interactions: () -> MapInteractions,
   captureClickPath: (TapFamily) -> ClickPath?,
-  private val isInstantClick: suspend (ClickEvent) -> Boolean,
+  private val confirmInstantClick: suspend (ClickEvent) -> ClickPath?,
   private val onHaptic: (HapticFeedbackType) -> Unit,
 ) {
-  private val taps = TapDispatcher(scope, captureClickPath) { options().callbacks }
+  private val taps = TapDispatcher(scope, captureClickPath) { interactions().callbacks }
   private val ticker = GestureTicker(target, scope, ::answer)
 
   /** The camera authority of the pointers in progress. */
@@ -85,11 +94,15 @@ internal class EngineGestureInput(
   /** The recognizer's pointer ids of the pointers that it holds, by Compose pointer. */
   private val pressed = mutableMapOf<PointerId, UInt>()
 
-  /** The sample each recognizer pointer went down with, kept for the taps its lift reports. */
-  private val downs = mutableMapOf<UInt, GesturePointerSample>()
+  /**
+   * The click metadata each recognizer pointer went down with, kept for the taps its lift reports.
+   */
+  private val downs = mutableMapOf<UInt, ClickEvent>()
 
   /** Taps that the recognizer reported and may still confirm as single taps, by pointer. */
-  private val unconfirmedTaps = mutableMapOf<UInt, GesturePointerSample>()
+  private val unconfirmedTaps = mutableMapOf<UInt, UnconfirmedTap>()
+
+  private class UnconfirmedTap(val event: ClickEvent, var instantPath: ClickPath? = null)
 
   private var nextPointerId = 1u
 
@@ -158,27 +171,34 @@ internal class EngineGestureInput(
         is GestureEvent.Tap ->
           downs[event.value.id]?.let { down ->
             val id = event.value.id
-            val sample = down.at(event.value.position)
-            unconfirmedTaps[id] = sample
+            val tap = UnconfirmedTap(down.at(event.value.position))
+            unconfirmedTaps[id] = tap
             // Secondary clicks never pair into a double tap; confirm them immediately.
-            if (PointerButton.Secondary in sample.buttons) {
+            if (PointerButton.Secondary in tap.event.buttons) {
               handle(GestureInput.ConfirmTap(GestureConfirmTap(id)), time())
             } else {
               // An instant click doesn't wait for a second tap. The answer can take a feature
               // query; the recognizer ignores a confirmation that comes after the second press.
               scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                if (isInstantClick(sample.toClickEvent()) && id in unconfirmedTaps) {
-                  handle(GestureInput.ConfirmTap(GestureConfirmTap(id)), time())
+                val path = confirmInstantClick(tap.event) ?: return@launch
+                if (unconfirmedTaps[id] === tap) {
+                  tap.instantPath = path
+                  try {
+                    handle(GestureInput.ConfirmTap(GestureConfirmTap(id)), time())
+                  } finally {
+                    tap.instantPath = null
+                  }
                 }
               }
             }
           }
         is GestureEvent.SingleTap ->
-          unconfirmedTaps.remove(event.value.id)?.let {
+          unconfirmedTaps.remove(event.value.id)?.let { tap ->
             emitTap(
-              if (PointerButton.Secondary in it.buttons) TapFamily.SecondaryClick
+              if (PointerButton.Secondary in tap.event.buttons) TapFamily.SecondaryClick
               else TapFamily.Tap,
-              it,
+              tap.event,
+              tap.instantPath,
             )
           }
         is GestureEvent.DoubleTap -> {
@@ -189,12 +209,12 @@ internal class EngineGestureInput(
         is GestureEvent.LongPress ->
           downs[event.value.id]?.let { emitTap(TapFamily.LongPress, it.at(event.value.position)) }
         is GestureEvent.Notch -> {
-          val gestureOptions = options().gestureOptions
+          val gestures = gestureOptions()
           val notches =
             when (event.value.axis) {
-              GestureAxis.ZOOM -> gestureOptions.zoom.haptics
-              GestureAxis.BEARING -> gestureOptions.rotate.haptics
-              GestureAxis.PITCH -> gestureOptions.pitch.haptics
+              GestureAxis.ZOOM -> gestures.zoom.haptics
+              GestureAxis.BEARING -> gestures.rotate.haptics
+              GestureAxis.PITCH -> gestures.pitch.haptics
               else -> emptyList()
             }
           notches
@@ -213,15 +233,22 @@ internal class EngineGestureInput(
     }
   }
 
-  private fun GesturePointerSample.at(point: ScreenPoint): GesturePointerSample {
+  private fun ClickEvent.at(point: ScreenPoint): ClickEvent {
     val offset = point.toDp()
-    return copy(screenOffset = offset, position = target.positionFromScreenLocation(offset))
+    return ClickEvent(
+      uptimeMillis,
+      offset,
+      target.positionFromScreenLocation(offset),
+      pointerTypes,
+      buttons,
+      modifierKeys,
+    )
   }
 
   /** Delivers a tap that the recognizer reported to the click handlers. */
-  private fun emitTap(family: TapFamily, sample: GesturePointerSample) {
+  private fun emitTap(family: TapFamily, event: ClickEvent, preCapturedPath: ClickPath? = null) {
     accept()
-    taps.dispatch(family, sample)
+    taps.dispatch(family, event, preCapturedPath)
   }
 
   /** Sends a delta that isn't a pointer's, as one complete input. */
@@ -349,14 +376,14 @@ internal class EngineGestureInput(
     if (pressed.isEmpty()) uptimeOffset = null
     val id = nextPointerId++
     val kind = change.type.toKind()
-    val sample = event.gestureSample(target, density, change.position, setOf(change.type))
+    val click = event.toClickEvent(target, density, change.position, setOf(change.type))
     pressed[change.id] = id
-    downs[id] = sample
+    downs[id] = click
     val down =
       GesturePointerDown(
         id,
         kind,
-        sample.screenOffset.toScreenPoint(),
+        click.screenOffset.toScreenPoint(),
         dragAction(kind, event.buttons),
         // Touches pinch, twist, and tilt together, and a held second tap zooms.
         if (kind == PointerKind.TOUCH) {
@@ -425,12 +452,8 @@ internal class EngineGestureInput(
     val handled =
       when (event.type) {
         PointerEventType.ScaleStart -> {
-          val gestureOptions = options().gestureOptions
-          if (
-            !target.isGestureReady ||
-              !gestureOptions.zoom.enabled ||
-              !gestureOptions.pinch.zoomEnabled
-          ) {
+          val gestures = gestureOptions()
+          if (!target.isGestureReady || !gestures.zoom.enabled || !gestures.pinch.zoomEnabled) {
             return
           }
           val token = target.acquireGesture()
@@ -443,7 +466,7 @@ internal class EngineGestureInput(
         }
         PointerEventType.ScaleChange -> {
           val scale = change.scaleFactor.toDouble()
-          val anchor = options().gestureOptions.pinch.zoomAnchor
+          val anchor = gestureOptions().pinch.zoomAnchor
           pinching &&
             scale.isFinite() &&
             scale > 0.0 &&
@@ -532,7 +555,7 @@ internal class EngineGestureInput(
     )
 
   fun cancelKeys() {
-    focus.claimedKeys.keys.toList().forEach { focus.claimedKeys[it] = null }
+    focus.claimedKeys.entries.forEach { it.setValue(null) }
   }
 
   /** The center of the map, around which keys and rotary input zoom and turn. */
@@ -565,9 +588,9 @@ internal class EngineGestureInput(
       // A camera key that the recognizer doesn't use, as when its movement is off, stays unclaimed.
       val consumed =
         when (action) {
-          FocusAction.Engage -> focus.engage(byKey = true) || previous != null
-          FocusAction.Disengage -> focus.disengage() || previous != null
-          FocusAction.Back -> (focus.consumesBack && focus.disengage()) || previous != null
+          KeyAction.Engage -> focus.engage(byKey = true) || previous != null
+          KeyAction.Disengage -> focus.disengage() || previous != null
+          KeyAction.Back -> (focus.consumesBack && focus.disengage()) || previous != null
           else -> (focus.isEngaged && step(action)) || previous != null
         }
       if (!consumed) return false
@@ -578,15 +601,15 @@ internal class EngineGestureInput(
     private fun action(key: Key, typed: Int, shift: Boolean, other: Boolean): KeyAction? {
       if (other) return null
       return when (key) {
-        Key.DirectionLeft -> if (shift) CameraAction.RotateLeft else CameraAction.PanLeft
-        Key.DirectionRight -> if (shift) CameraAction.RotateRight else CameraAction.PanRight
-        Key.DirectionUp -> if (shift) CameraAction.PitchUp else CameraAction.PanUp
-        Key.DirectionDown -> if (shift) CameraAction.PitchDown else CameraAction.PanDown
+        Key.DirectionLeft -> if (shift) KeyAction.RotateLeft else KeyAction.PanLeft
+        Key.DirectionRight -> if (shift) KeyAction.RotateRight else KeyAction.PanRight
+        Key.DirectionUp -> if (shift) KeyAction.PitchUp else KeyAction.PanUp
+        Key.DirectionDown -> if (shift) KeyAction.PitchDown else KeyAction.PanDown
         Key.Enter,
         Key.NumPadEnter,
-        Key.DirectionCenter -> FocusAction.Engage.takeIf { !shift }
-        Key.Escape -> FocusAction.Disengage
-        Key.Back -> FocusAction.Back
+        Key.DirectionCenter -> KeyAction.Engage.takeIf { !shift }
+        Key.Escape -> KeyAction.Disengage
+        Key.Back -> KeyAction.Back
         else -> zoomKeyAction(key, typed, shift)
       }
     }
@@ -596,17 +619,19 @@ internal class EngineGestureInput(
       val pan = KeyPanStep
       val delta =
         when (action) {
-          CameraAction.PanLeft -> GestureDelta(pan = ScreenPoint(pan, 0.0))
-          CameraAction.PanRight -> GestureDelta(pan = ScreenPoint(-pan, 0.0))
-          CameraAction.PanUp -> GestureDelta(pan = ScreenPoint(0.0, pan))
-          CameraAction.PanDown -> GestureDelta(pan = ScreenPoint(0.0, -pan))
-          CameraAction.ZoomIn -> GestureDelta(zoom = 1.0)
-          CameraAction.ZoomOut -> GestureDelta(zoom = -1.0)
-          CameraAction.RotateLeft -> GestureDelta(bearing = -KeyBearingStep)
-          CameraAction.RotateRight -> GestureDelta(bearing = KeyBearingStep)
-          CameraAction.PitchUp -> GestureDelta(pitch = KeyPitchStep)
-          CameraAction.PitchDown -> GestureDelta(pitch = -KeyPitchStep)
-          else -> return false
+          KeyAction.PanLeft -> GestureDelta(pan = ScreenPoint(pan, 0.0))
+          KeyAction.PanRight -> GestureDelta(pan = ScreenPoint(-pan, 0.0))
+          KeyAction.PanUp -> GestureDelta(pan = ScreenPoint(0.0, pan))
+          KeyAction.PanDown -> GestureDelta(pan = ScreenPoint(0.0, -pan))
+          KeyAction.ZoomIn -> GestureDelta(zoom = 1.0)
+          KeyAction.ZoomOut -> GestureDelta(zoom = -1.0)
+          KeyAction.RotateLeft -> GestureDelta(bearing = -KeyBearingStep)
+          KeyAction.RotateRight -> GestureDelta(bearing = KeyBearingStep)
+          KeyAction.PitchUp -> GestureDelta(pitch = KeyPitchStep)
+          KeyAction.PitchDown -> GestureDelta(pitch = -KeyPitchStep)
+          KeyAction.Engage,
+          KeyAction.Disengage,
+          KeyAction.Back -> return false
         }
       return delta(delta.copy(hasAnchor = true, anchor = center(), discrete = true))
     }
@@ -629,23 +654,61 @@ internal class EngineGestureInput(
  * without Shift also zooms in, for the layouts that type `+` with Shift on that key. An event that
  * reports no character goes by its [key].
  */
-internal fun zoomKeyAction(key: Key, typed: Int, shift: Boolean): CameraAction? {
+internal fun zoomKeyAction(key: Key, typed: Int, shift: Boolean): KeyAction? {
   // The browser reports a key that types nothing as its legacy key code, and Insert's is `-`.
   if (key == Key.Insert) return null
   return when (typed) {
-    '+'.code -> CameraAction.ZoomIn
-    '='.code -> CameraAction.ZoomIn.takeIf { !shift }
-    '-'.code -> CameraAction.ZoomOut
+    '+'.code -> KeyAction.ZoomIn
+    '='.code -> KeyAction.ZoomIn.takeIf { !shift }
+    '-'.code -> KeyAction.ZoomOut
     0,
     AwtCharUndefined ->
       when (key) {
         Key.Plus,
-        Key.Equals -> CameraAction.ZoomIn
-        Key.Minus -> CameraAction.ZoomOut.takeIf { !shift }
+        Key.Equals -> KeyAction.ZoomIn
+        Key.Minus -> KeyAction.ZoomOut.takeIf { !shift }
         else -> null
       }
     else -> null
   }
+}
+
+private fun isPlatformTransform(type: PointerEventType): Boolean =
+  type == PointerEventType.ScaleStart ||
+    type == PointerEventType.ScaleChange ||
+    type == PointerEventType.ScaleEnd ||
+    type == PointerEventType.PanStart ||
+    type == PointerEventType.PanMove ||
+    type == PointerEventType.PanEnd
+
+private fun PointerEvent.toClickEvent(
+  target: GestureInputTarget?,
+  density: Density,
+  offset: Offset,
+  types: Set<PointerType>,
+): ClickEvent {
+  val location = DpOffset((offset.x / density.density).dp, (offset.y / density.density).dp)
+  return ClickEvent(
+    uptimeMillis = changes.maxOfOrNull { it.uptimeMillis } ?: 0L,
+    screenOffset = location,
+    position = target?.positionFromScreenLocation(location),
+    pointerTypes = types,
+    buttons =
+      buildSet {
+        if (buttons.isPrimaryPressed) add(PointerButton.Primary)
+        if (buttons.isSecondaryPressed) add(PointerButton.Secondary)
+        if (buttons.isTertiaryPressed) add(PointerButton.Tertiary)
+        if (buttons.isBackPressed) add(PointerButton.Back)
+        if (buttons.isForwardPressed) add(PointerButton.Forward)
+      },
+    modifierKeys =
+      buildSet {
+        if (keyboardModifiers.isShiftPressed) add(KeyModifier.Shift)
+        if (keyboardModifiers.isCtrlPressed) add(KeyModifier.Ctrl)
+        if (keyboardModifiers.isAltPressed) add(KeyModifier.Alt)
+        if (keyboardModifiers.isMetaPressed) add(KeyModifier.Meta)
+      },
+  )
 }
 
 /** The character of an AWT key event that types nothing, `KeyEvent.CHAR_UNDEFINED`. */
