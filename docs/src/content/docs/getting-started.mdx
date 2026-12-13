@@ -70,14 +70,15 @@ covers other windows, including Nucleus, which we recommend.
 
 Add the runtime for each operating system and CPU you ship, and
 `kotlinx-coroutines-swing`, which supplies the main thread that maps deliver
-their events on. This example is for Linux on x64:
+their events on. In Gradle, leave the runtime's version out: the library sets it
+to its own. This example is for Linux on x64:
 
 <Tabs syncKey="build-system">
   <TabItem label="Gradle" icon="seti:gradle">
     ```kotlin title="build.gradle.kts"
     jvmMain.dependencies {
       implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:{{coroutines}}")
-      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-linux-x64:{{release}}")
+      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-linux-x64")
     }
     ```
   </TabItem>

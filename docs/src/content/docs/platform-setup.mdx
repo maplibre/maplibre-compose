@@ -90,8 +90,8 @@ Desktop apps package one runtime for each operating system and CPU they ship to.
 Intel Macs are not supported.
 
 For local development and Compose Desktop installers, select the runtime for the
-machine running Gradle. Build each installer on its target operating system. This
-example uses the same version as the library:
+machine running Gradle. Build each installer on its target operating system. The
+library sets the runtime's version to its own:
 
 ```kotlin title="build.gradle.kts"
 val osName = providers.systemProperty("os.name").get()
@@ -111,7 +111,7 @@ val runtime = when {
 kotlin {
   sourceSets {
     jvmMain.dependencies {
-      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-$runtime:{{release}}")
+      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-$runtime")
     }
   }
 }

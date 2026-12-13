@@ -280,6 +280,21 @@ kotlin {
   }
 }
 
+// Apps can add a location runtime without a version: these constraints give it the library's
+// version, and raise one that names an older version. Apps call the runtimes' APIs, so the
+// constraints reach the compile classpath too.
+dependencies {
+  constraints {
+    listOf("location-runtime-gms", "location-runtime-hms").forEach {
+      add("androidMainApi", "$group:$it:$version")
+    }
+    DesktopHostPlatform.entries
+      .map { it.locationRuntimeArtifactId }
+      .distinct()
+      .forEach { add("jvmMainApi", "$group:$it:$version") }
+  }
+}
+
 androidComponents {
   onVariants { variant ->
     variant.sources.jniLibs?.addGeneratedSourceDirectory(
