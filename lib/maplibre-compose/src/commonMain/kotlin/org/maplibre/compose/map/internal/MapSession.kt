@@ -1014,14 +1014,18 @@ internal class MapSession(
     fitPadding: DpPadding,
     animation: CameraAnimation,
     guard: CameraCommandGuard?,
+    onStarted: () -> Unit = {},
   ) {
     check(viewport.hasViewport) {
       "A bounds animation requires the current presentation viewport"
     }
     val fitOptions = cameraFitOptions(bearing, pitch, cameraPadding, fitPadding)
     val bounds = boundingBox.toLatLngBounds()
-    startTransitionAwaitingRelease(animation.toAnimationOptions(), guard = guard) { target, options
-      ->
+    startTransitionAwaitingRelease(
+      animation.toAnimationOptions(),
+      guard = guard,
+      onStarted = onStarted,
+    ) { target, options ->
       val completion =
         target.fitCamera(
           area = CameraFitArea.Bounds(bounds),
@@ -1080,6 +1084,7 @@ internal class MapSession(
     guard: CameraCommandGuard? = null,
     anchored: Boolean = false,
     fields: Set<TransitionField> = TransitionField.entries.toSet(),
+    onStarted: () -> Unit = {},
     start: (MapHandle, AnimationOptions) -> Unit,
   ) {
     var transition: CameraTransitions.Transition? = null
@@ -1092,7 +1097,7 @@ internal class MapSession(
         } else {
           val started =
             continuation.isActive &&
-              runCameraCommand(null, guard, activate = {}) {
+              runCameraCommand(null, guard, activate = onStarted) {
                 transition =
                   cameraTransitions.start(map, animation, continuation, anchored, fields, start)
               }

@@ -253,6 +253,21 @@ class MapViewportTest {
       fitJob.join()
       assertTrue(fitJob.isCancelled)
 
+      // Pending animateCameraToBounds waiting for a viewport is also cancelled by moveCamera.
+      val animateFitJob =
+        launch(start = CoroutineStart.UNDISPATCHED) {
+          state.animateCameraToBounds(
+            org.maplibre.spatialk.geojson.BoundingBox(
+              southwest = Position(-10.0, -10.0),
+              northeast = Position(10.0, 10.0),
+            ),
+          )
+        }
+      assertTrue(animateFitJob.isActive)
+      state.moveCamera(CameraUpdate(center = target, zoom = 8.0))
+      animateFitJob.join()
+      assertTrue(animateFitJob.isCancelled)
+
       fixture.renderingPaused = false
       fixture.awaitUntil("moved camera to apply after viewport arrives") {
         val current = state.viewport?.cameraPosition ?: return@awaitUntil false

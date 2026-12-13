@@ -157,6 +157,7 @@ internal constructor(
     fitPadding: DpPadding,
     animation: CameraAnimation,
     guard: CameraCommandGuard?,
+    onStarted: () -> Unit = {},
   ): Unit = afterViewport {
     session.animateCameraToBounds(
       boundingBox,
@@ -166,6 +167,7 @@ internal constructor(
       fitPadding,
       animation,
       guard,
+      onStarted,
     )
   }
 
@@ -397,7 +399,7 @@ internal constructor(
   /**
    * Moves the camera to [position] immediately, replacing every camera property and cancelling
    * running camera animations and active input. Use [moveCamera] to change only some properties
-   * without stopping animations on the rest.
+   * while keeping independent animations running.
    *
    * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
    * the move. Before a viewport exists or while detached, this updates the retained
@@ -635,7 +637,8 @@ internal constructor(
     fit: CameraFit = CameraFit(),
     animation: CameraAnimation = CameraAnimation.Fly.Standard,
   ): Unit = coroutineScope {
-    val guard = gestureAuthority.beginProgrammatic(currentCoroutineContext()[Job])
+    val job = currentCoroutineContext()[Job]
+    val guard = gestureAuthority.beginProgrammatic(job, supersededByAnyCommand = true)
     attachmentAuthority
       .awaitAttachment()
       .animateCameraToBounds(
@@ -646,6 +649,7 @@ internal constructor(
         fit.fitPadding,
         animation.scaledBy(systemAnimatorDurationScale()),
         guard,
+        onStarted = { gestureAuthority.clearSupersededByAnyCommand(job) },
       )
   }
 

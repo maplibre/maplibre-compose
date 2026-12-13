@@ -182,6 +182,10 @@ internal class CameraInputAuthority(private val owner: MapState) {
     }
   }
 
+  fun clearSupersededByAnyCommand(job: Job?) {
+    if (job != null) supersededOnAnyCommandJobs.remove(job)
+  }
+
   private fun takeSupersededJobs(): List<Job> {
     if (supersededOnAnyCommandJobs.isEmpty()) return emptyList()
     val jobs = supersededOnAnyCommandJobs.toList()
