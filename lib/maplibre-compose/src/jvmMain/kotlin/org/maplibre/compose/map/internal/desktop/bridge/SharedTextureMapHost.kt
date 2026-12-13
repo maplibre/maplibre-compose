@@ -92,9 +92,6 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
   /** Closes the producer's contexts after their textures are gone. Runs on the renderer thread. */
   protected abstract fun closeProducers()
 
-  /** Wraps each action MapLibre runs on the renderer thread. */
-  protected open fun <R> onRendererThread(action: () -> R): R = action()
-
   /** [withComposeContext], after waiting for Compose to finish reading the shared texture. */
   protected fun <R> withPreparedContext(action: (C) -> R): R? = withComposeContext { context ->
     frameCompletion.prepare(context.skiaContext, ::contextReplaced)
@@ -104,13 +101,9 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
   override fun <R> withProducerAccess(frame: MapFrame, action: () -> R): R =
     withRendererAccess(action)
 
-  override fun <R> withRendererAccess(action: () -> R): R = rendererThread.run {
-    onRendererThread(action)
-  }
+  override fun <R> withRendererAccess(action: () -> R): R = rendererThread.run(action)
 
-  override fun enqueueRenderer(action: () -> Unit): Boolean = rendererThread.post {
-    onRendererThread(action)
-  }
+  override fun enqueueRenderer(action: () -> Unit): Boolean = rendererThread.post(action)
 
   override fun completeProducerAccess(frame: MapFrame) {
     presentationHost.onGpuThread {
