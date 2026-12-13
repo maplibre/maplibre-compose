@@ -199,7 +199,11 @@ def clone(commit, checkout):
         ],
         check=True,
     )
-    git("checkout", "--quiet", "--detach", commit, cwd=checkout)
+    try:
+        git("checkout", "--quiet", "--detach", commit, cwd=checkout)
+    except subprocess.CalledProcessError:
+        shutil.rmtree(checkout)
+        raise
 
 
 def copy_inputs(checkout):
