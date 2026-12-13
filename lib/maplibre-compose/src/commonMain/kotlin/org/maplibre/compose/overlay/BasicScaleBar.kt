@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import dev.sargunv.regionalpreferences.SystemRegionalPreferences
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.maplibre.compose.overlay.internal.rememberNumberFormatter
@@ -340,11 +341,9 @@ public object ScaleBarDefaults {
   /** Uses the system measurement settings, with the user's locale as a fallback. */
   @Composable
   public fun measures(): ScaleBarMeasures {
-    val region = LocalLocale.current.region
-    val system = systemDefaultPrimaryMeasure()
-    return remember(system, region) {
-      val primary = system ?: fallbackDefaultPrimaryMeasure(region)
-      ScaleBarMeasures(primary = primary, secondary = defaultSecondaryMeasure(primary, region))
+    val locale = LocalLocale.current
+    return remember(locale) {
+      defaultScaleBarMeasures(SystemRegionalPreferences.measurementSystem(), locale.region)
     }
   }
 }
