@@ -120,16 +120,23 @@ internal abstract class SharedTextureMapHost<C : DesktopGpuContext, T : Any>(
   }
 
   final override fun completeConsumerAccess() {
-    if (presentationHost.onGpuThread { frameCompletion.isIdle }) return
+    var failure: Throwable? = null
     val completed =
       try {
         withPreparedContext {} != null
       } catch (error: Throwable) {
         rethrowIfFatal(error)
-        MapLog.w(error) { "Could not finish Compose map reads; abandoning the held frame" }
+        failure = error
         false
       }
-    if (!completed) presentationHost.onGpuThread { frameCompletion.abandon() }
+    if (!completed) {
+      presentationHost.onGpuThread {
+        if (failure != null && frameCompletion.hasFrame) {
+          MapLog.w(failure) { "Could not finish Compose map reads; abandoning the held frame" }
+        }
+        frameCompletion.abandon()
+      }
+    }
   }
 
   final override fun draw(
