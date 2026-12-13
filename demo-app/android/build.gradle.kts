@@ -55,6 +55,4 @@ dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(libs.jetbrains.compose.ui.tooling)
   screenshotTestImplementation(libs.android.screenshotValidationApi)
-
-  runtimeOnly(project(":lib:maplibre-compose-runtime-android"))
 }

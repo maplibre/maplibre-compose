@@ -160,6 +160,11 @@ kotlin {
       jvmMain.dependsOn(this)
     }
 
+    androidMain.dependencies {
+      // Android has one runtime, with the Vulkan and OpenGL ES backends, so apps don't add it.
+      runtimeOnly(libs.maplibre.nativeFfi.runtime)
+    }
+
     appleMain {
       dependencies {
         // iOS and macOS run the Metal backend, including in the iOS simulator; the runtime klib

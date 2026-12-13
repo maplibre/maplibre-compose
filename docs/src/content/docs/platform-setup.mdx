@@ -41,9 +41,8 @@ reports why.
 
 ## Android
 
-Android apps require Android 7.0 (API 24) or later, must compile with
-`compileSdk` 37.2 or later, and package the `maplibre-compose-runtime-android`
-runtime.
+Android apps require Android 7.0 (API 24) or later and must compile with
+`compileSdk` 37.2 or later. The runtime comes with the library.
 
 By default, maps render with Vulkan on devices that have Vulkan 1.1, and with
 OpenGL ES on the others.
@@ -59,9 +58,6 @@ iOS always renders with Metal, and the runtime comes with the library. The
 library builds for devices (`iosArm64`) and Apple silicon simulators
 (`iosSimulatorArm64`). It has no `iosX64` target, so the simulator on Intel Macs
 is not supported.
-
-Add the system libraries to **Other Linker Flags**, as shown in
-[Getting started](/maplibre-compose/getting-started/#ios).
 
 ## Native macOS
 
@@ -138,8 +134,9 @@ driver.
 
 Desktop apps run on Java 25 or later. The map engine calls native code through
 Java's foreign function API, so every way you start the app must pass
-`--enable-native-access=ALL-UNNAMED` to the JVM. Without it, the map fails to
-load. [Getting started](/maplibre-compose/getting-started/#desktop-jvm) shows
+`--enable-native-access=ALL-UNNAMED` to the JVM. Without it, Java prints a
+warning when the map engine loads, and a future Java release will refuse to load
+it. [Getting started](/maplibre-compose/getting-started/#desktop-jvm) shows
 how to add the flag.
 
 ### Window hosts
