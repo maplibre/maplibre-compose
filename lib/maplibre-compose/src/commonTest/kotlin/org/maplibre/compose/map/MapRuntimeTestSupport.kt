@@ -11,8 +11,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.ViewportProjection
-import org.maplibre.compose.camera.VisibleBounds
-import org.maplibre.compose.camera.VisibleRegion
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -39,21 +37,9 @@ internal fun mapRuntimeForTest(
     mainDispatcher = mainDispatcher,
   )
 
-/** A viewport sized and positioned as [request] describes, around a small fixed region. */
+/** A viewport sized and positioned as [request] describes. */
 internal fun viewportFor(request: MapSnapshotRequest): Viewport =
-  Viewport(
-    cameraPosition = request.cameraPosition,
-    size = request.size,
-    visibleBounds = VisibleBounds(Position(-1.0, -1.0), Position(1.0, 1.0)),
-    visibleRegion =
-      VisibleRegion(
-        farLeft = Position(-1.0, 1.0),
-        farRight = Position(1.0, 1.0),
-        nearLeft = Position(-1.0, -1.0),
-        nearRight = Position(1.0, -1.0),
-      ),
-    metersPerDpAtCenter = 1.0,
-  )
+  Viewport(cameraPosition = request.cameraPosition, size = request.size)
 
 /** A viewport of [size] that projects each position with [project]. */
 internal fun projectingViewport(size: DpSize, project: (Position) -> DpOffset?): Viewport =

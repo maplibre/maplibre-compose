@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraProjection
@@ -18,7 +19,8 @@ class RenderOptionsTest {
   fun camera_projection_reaches_the_map_and_returns_to_perspective() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
-      val before = fixture.state.awaitViewport().visibleRegion
+      val beforeViewport = fixture.state.awaitViewport()
+      val before = beforeViewport.visibleRegion()
       fixture.session.setRenderSettings(
         RenderOptions { cameraProjection = CameraProjection.Oblique() },
       )
@@ -30,8 +32,13 @@ class RenderOptionsTest {
       assertEquals(0.0, defaultOblique.value.heightOffset.x)
       assertEquals(-1.0, defaultOblique.value.heightOffset.y)
       fixture.awaitUntil("the viewport to reflect the oblique projection") {
-        fixture.state.viewport?.visibleRegion != before
+        fixture.state.viewport?.visibleRegion() != before
       }
+      val afterViewport = assertNotNull(fixture.state.viewport)
+      assertEquals(beforeViewport.cameraPosition, afterViewport.cameraPosition)
+      assertEquals(beforeViewport.size, afterViewport.size)
+      assertEquals(beforeViewport.northDirection, afterViewport.northDirection)
+      assertNotEquals(beforeViewport, afterViewport)
 
       fixture.session.setRenderSettings(
         RenderOptions {

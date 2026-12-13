@@ -7,7 +7,7 @@ import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Length
 
 /**
- * One transform of the map: its camera, size, visible area, and the conversions between geographic
+ * One transform of the map: its camera, size, and the queries that project between geographic
  * positions and screen offsets in it.
  *
  * Read the current instance from [org.maplibre.compose.map.MapState.viewport], which is null until
@@ -15,9 +15,10 @@ import org.maplibre.spatialk.units.Length
  * applies a new camera or size, and draws that transform in its next frame, so the screen can lag
  * the newest instance by a frame. Every property and method of one instance answers for the
  * transform it describes, even after the camera has moved on, so read `viewport` again for the
- * latest one. One exception: on a map with terrain, the conversions between positions and screen
- * offsets and [terrainElevation] read the elevation data that the map has loaded, so their results
- * can change as elevation tiles load.
+ * latest one. One exception: on a map with terrain, projection queries ([visibleBounds],
+ * [visibleRegion], [screenLocationFromPosition], [positionFromScreenLocation], and
+ * [terrainElevation]) read the elevation data that the map has loaded, so their results can change
+ * as elevation tiles load.
  */
 @Immutable
 public data class Viewport
@@ -29,27 +30,13 @@ internal constructor(
   public val size: DpSize,
 
   /**
-   * The smallest bounds that contain the currently visible area.
-   *
-   * These north-aligned bounds can include areas outside [visibleRegion] when the map is rotated or
-   * pitched.
-   */
-  public val visibleBounds: VisibleBounds,
-
-  /**
-   * The polygon formed by the map composable's four corners. Camera pitch makes it a trapezoid
-   * instead of a rectangle.
-   */
-  public val visibleRegion: VisibleRegion,
-
-  /** Meters per dp at the camera's center position. */
-  public val metersPerDpAtCenter: Double,
-
-  /**
    * Where true geographic North points on screen at the camera's center, ignoring pitch
    * perspective.
    */
   public val northDirection: NorthDirection = NorthDirection.Angle(-cameraPosition.bearing),
+
+  /** Cheap transform identity (projection + frustum) so projection-only changes break equality. */
+  internal val transformKey: Any? = null,
 ) {
   // Outside the constructor, so equality, copy, and componentN ignore it. A copy describes a
   // different transform, so it starts without one.
@@ -59,6 +46,30 @@ internal constructor(
   internal fun withProjection(projection: ViewportProjection?): Viewport = also {
     this.projection = projection
   }
+
+  /**
+   * The smallest north-aligned bounds that contain the currently visible area.
+   *
+   * These bounds can include areas outside [visibleRegion] when the map is rotated or pitched.
+   * Returns null for a viewport that did not come from the map, or once the map is released.
+   */
+  public fun visibleBounds(): VisibleBounds? = projection?.visibleBounds(size)
+
+  /**
+   * The polygon formed by the map composable's four corners. Camera pitch makes it a trapezoid
+   * instead of a rectangle.
+   *
+   * Returns null for a viewport that did not come from the map, or once the map is released.
+   */
+  public fun visibleRegion(): VisibleRegion? = projection?.visibleRegion(size)
+
+  /**
+   * Meters per dp at the camera's center position.
+   *
+   * Returns null for a viewport that did not come from the map, or once the map is released.
+   */
+  public fun metersPerDpAtCenter(): Double? =
+    projection?.metersPerDpAtLatitude(cameraPosition.center.latitude)
 
   /**
    * Projects [position] into a logical-pixel offset from the top left of the map, as this
@@ -133,6 +144,10 @@ internal constructor(
 
 /** The projection of one transform, independent of later camera changes. */
 internal interface ViewportProjection {
+  fun visibleBounds(size: DpSize): VisibleBounds? = null
+
+  fun visibleRegion(size: DpSize): VisibleRegion? = null
+
   fun screenLocationFromPosition(position: Position): DpOffset?
 
   fun positionFromScreenLocation(offset: DpOffset): Position?

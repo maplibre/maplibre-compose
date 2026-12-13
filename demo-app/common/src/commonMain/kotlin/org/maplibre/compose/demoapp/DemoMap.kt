@@ -139,7 +139,7 @@ internal fun demoMapControls(
     scale = {
       val mapState = checkNotNull(LocalMapState.current)
       val material3 = settings.useMaterial3Controls
-      val metersPerDp = { mapState.viewport?.metersPerDpAtCenter ?: 0.0 }
+      val metersPerDp = { mapState.viewport?.metersPerDpAtCenter() ?: 0.0 }
       val zoom = { mapState.cameraPosition.zoom }
       if (material3) {
         DisappearingScaleBar(metersPerDp = metersPerDp, zoom = zoom)

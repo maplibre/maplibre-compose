@@ -3,6 +3,7 @@ package org.maplibre.compose.map.internal
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlin.concurrent.Volatile
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.ViewportProjection
@@ -12,6 +13,7 @@ import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
+import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.nativeffi.ViewConverterHandle
 import org.maplibre.nativeffi.ViewLocationInfoField
@@ -61,9 +63,6 @@ internal class MapViewportExtents(corners: List<Position>) {
     )
 }
 
-/** Answers reads made before the map has projected anything. */
-internal val EmptyCorners: List<Position> = List(4) { Position(0.0, 0.0) }
-
 /**
  * The map's corners as positions, ordered top-left, top-right, bottom-left, bottom-right.
  *
@@ -96,6 +95,16 @@ internal fun unprojectedCorners(
  */
 internal class MapViewProjection(private val map: MapHandle, private val view: MapView) :
   ViewportProjection {
+  @Volatile private var cachedCenterMetersPerDp: Double = Double.NaN
+
+  override fun visibleBounds(size: DpSize): VisibleBounds? = convert {
+    MapViewportExtents(unprojectedCorners(it, size)).bounds
+  }
+
+  override fun visibleRegion(size: DpSize): VisibleRegion? = convert {
+    MapViewportExtents(unprojectedCorners(it, size)).region
+  }
+
   override fun screenLocationFromPosition(position: Position): DpOffset? = convert {
     it.pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
   }
@@ -104,16 +113,26 @@ internal class MapViewProjection(private val map: MapHandle, private val view: M
     it.latLngsForPixels(listOf(offset.toScreenPoint()), wrapped = false).single().toPosition()
   }
 
-  override fun metersPerDpAtLatitude(latitude: Double): Double? = convert {
-    val centerLongitude = it.getCamera().camera.center.longitude
-    it
-      .getLocationInfo(
-        coordinate =
-          Position(longitude = centerLongitude, latitude = latitude.coerceIn(-90.0, 90.0))
-            .toLatLng(),
-        fields = ViewLocationInfoField.METERS_PER_PIXEL,
-      )
-      .metersPerPixel
+  override fun metersPerDpAtLatitude(latitude: Double): Double? {
+    if (map.isClosed) return null
+    val isCenter = latitude == view.camera.center.latitude
+    if (isCenter) {
+      val cached = cachedCenterMetersPerDp
+      if (!cached.isNaN()) return cached
+    }
+    val result = convert {
+      val centerLongitude = view.camera.center.longitude
+      it
+        .getLocationInfo(
+          coordinate =
+            Position(longitude = centerLongitude, latitude = latitude.coerceIn(-90.0, 90.0))
+              .toLatLng(),
+          fields = ViewLocationInfoField.METERS_PER_PIXEL,
+        )
+        .metersPerPixel
+    }
+    if (isCenter && result != null) cachedCenterMetersPerDp = result
+    return result
   }
 
   override fun isPositionOccluded(position: Position): Boolean? = convert {
@@ -155,9 +174,11 @@ internal class MapViewProjection(private val map: MapHandle, private val view: M
     val converter =
       try {
         map.viewConverterCreate(view)
-      } catch (error: IllegalStateException) {
-        // The map was released after the check.
-        if (map.isClosed) return null
+      } catch (error: Throwable) {
+        // The map was released concurrently after the check.
+        if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
+          return null
+        }
         throw error
       }
     return converter.use(block)
