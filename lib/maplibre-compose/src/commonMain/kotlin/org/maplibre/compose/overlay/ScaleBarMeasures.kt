@@ -1,5 +1,6 @@
 package org.maplibre.compose.overlay
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import dev.sargunv.regionalpreferences.MeasurementSystem
 import dev.sargunv.regionalpreferences.RegionDefaults
@@ -10,6 +11,12 @@ public data class ScaleBarMeasures(
   val primary: ScaleBarMeasure,
   val secondary: ScaleBarMeasure? = null,
 )
+
+/**
+ * Reads the OS measurement system for the locale the composition uses, again whenever that locale
+ * changes, or `null` when the platform doesn't report one.
+ */
+@Composable internal expect fun systemMeasurementSystem(): MeasurementSystem?
 
 /**
  * Shows the [system] measurement system first, or the [region]'s when the system reports none.
