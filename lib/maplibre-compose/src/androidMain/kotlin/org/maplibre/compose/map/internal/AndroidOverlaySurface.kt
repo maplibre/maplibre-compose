@@ -11,11 +11,9 @@ import android.view.SurfaceView
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,48 +38,40 @@ internal fun AndroidOverlaySurface(
   onFailure: (Throwable) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  var started by remember { mutableStateOf(false) }
-  ObserveLifecycleStarted(renderer) { started = it }
-  Box(modifier) {
-    if (!presentWindow || !started) return@Box
-    key(renderer, backend) {
-      var host by remember { mutableStateOf<MapHostResult.Created?>(null) }
-      AndroidView(
-        modifier = Modifier.matchParentSize().graphicsLayer(),
-        factory = { context ->
-          SurfaceView(context).apply {
-            holder.setFormat(PixelFormat.TRANSLUCENT)
-            holder.addCallback(
-              object : SurfaceHolder.Callback {
-                override fun surfaceCreated(holder: SurfaceHolder) {
-                  // Even the same view can get a new parent layer before the next composition.
-                  host = MapHostResult.Created(AndroidOverlayHost(this@apply, backend))
-                }
+  key(renderer, backend) {
+    val host = remember { AndroidOverlayHost(renderer, backend, onFailure) }
+    DisposableEffect(host) { onDispose { host.controller.close() } }
+    ObserveLifecycleStarted(host) { host.started = it }
+    Box(modifier) {
+      if (presentWindow) {
+        AndroidView(
+          modifier = Modifier.matchParentSize().graphicsLayer(),
+          factory = { context ->
+            SurfaceView(context).apply {
+              holder.setFormat(PixelFormat.TRANSLUCENT)
+              holder.addCallback(
+                object : SurfaceHolder.Callback {
+                  override fun surfaceCreated(holder: SurfaceHolder) {
+                    host.view = this@apply
+                  }
 
-                override fun surfaceChanged(
-                  holder: SurfaceHolder,
-                  format: Int,
-                  width: Int,
-                  height: Int,
-                ) = Unit
+                  override fun surfaceChanged(
+                    holder: SurfaceHolder,
+                    format: Int,
+                    width: Int,
+                    height: Int,
+                  ) = Unit
 
-                override fun surfaceDestroyed(holder: SurfaceHolder) {
-                  host = null
-                }
-              },
-            )
-          }
-        },
-      )
-      host?.let { result ->
-        TextureMapSurface(
-          renderer = renderer,
-          hostResult = result,
-          modifier = Modifier.matchParentSize(),
-          preparesOnFrame = true,
-          onFailure = onFailure,
+                  override fun surfaceDestroyed(holder: SurfaceHolder) {
+                    host.view = null
+                  }
+                },
+              )
+            }
+          },
         )
       }
+      Box(Modifier.matchParentSize().mapSurface(host.controller, presentWindow))
     }
   }
 }
@@ -93,8 +83,9 @@ internal fun AndroidOverlaySurface(
  */
 @RequiresApi(33)
 private class AndroidOverlayHost(
-  private val view: SurfaceView,
+  renderer: MapRenderer,
   private val backend: MapRenderBackend,
+  onFailure: (Throwable) -> Unit,
 ) : MapHost {
   override val backends = RenderBackendPair(backend, ComposeRenderBackend.OpenGl)
   private val main = Handler(Looper.getMainLooper())
@@ -103,6 +94,35 @@ private class AndroidOverlayHost(
   private var pending: AcquiredFrameHandle? = null
   private val submitted = mutableSetOf<AcquiredFrameHandle>()
   private var position: MapDestination? = null
+
+  // Surface and lifecycle callbacks can arrive in either order, even while composition is paused.
+  // Keep the controller and its render session until the map leaves composition.
+  val controller =
+    TextureSurfaceController(
+      renderer,
+      MapHostResult.Created(this),
+      preparesOnFrame = true,
+      targetAvailable = false,
+      onFailure = onFailure,
+    )
+
+  var view: SurfaceView? = null
+    set(value) {
+      field = value
+      updateTarget()
+    }
+
+  var started = false
+    set(value) {
+      field = value
+      updateTarget()
+    }
+
+  private fun updateTarget() {
+    val available = started && view != null
+    controller.setTargetAvailable(available)
+    if (!available) releaseLayer()
+  }
 
   override fun acquireFrame(extent: MapExtent) =
     MapFrameAcquisition.Acquired(
@@ -137,6 +157,7 @@ private class AndroidOverlayHost(
   override fun present(destination: MapDestination) {
     val frame = pending
     if (frame == null && position == destination) return
+    val view = checkNotNull(view)
     val root = checkNotNull(view.rootSurfaceControl)
     val child =
       layer
@@ -191,7 +212,7 @@ private class AndroidOverlayHost(
   override fun completeConsumerAccess() = withRendererAccess {
     pending?.release(Complete)
     pending = null
-    // The compositor may still be reading. Discard quarantines these slots until detach.
+    // The compositor may still be reading. Discard quarantines these slots until the ring retires.
     submitted.forEach { it.discard() }
     submitted.clear()
   }
@@ -211,6 +232,11 @@ private class AndroidOverlayHost(
 
   override fun close() {
     completeConsumerAccess()
+    releaseLayer()
+  }
+
+  private fun releaseLayer() {
+    position = null
     layer?.let { child ->
       SurfaceControl.Transaction().use { it.reparent(child, null).apply() }
       child.release()

@@ -137,9 +137,18 @@ class AndroidCoordinatedPresentationTest {
         scenario.onActivity { it.showMap = true }
         awaitPixels { it.aligned }
       }
+      lateinit var presentation: MapPresentationController
+      scenario.onActivity {
+        presentation = checkNotNull(it.map.currentMapAttachment).session.presentation
+      }
+      val attachments = presentation.attachCount
+      val replacements = presentation.retargetCount
       scenario.moveToState(Lifecycle.State.CREATED)
       scenario.moveToState(Lifecycle.State.RESUMED)
       awaitPixels { it.aligned }
+      // Resume replaces the ring and keeps the renderer and its tiles.
+      assertEquals(attachments, presentation.attachCount)
+      assertTrue(presentation.retargetCount > replacements)
     }
   }
 

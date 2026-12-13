@@ -24,12 +24,10 @@ internal fun TextureMapSurface(
   hostResult: MapHostResult,
   modifier: Modifier = Modifier,
   presentFrames: Boolean = true,
-  preparesOnFrame: Boolean = false,
-  onFailure: ((Throwable) -> Unit)? = null,
 ) {
   val controller =
     remember(renderer, hostResult) {
-      TextureSurfaceController(renderer, hostResult, preparesOnFrame, onFailure)
+      TextureSurfaceController(renderer, hostResult)
     }
   // Node detachment can be temporary; composition owns the platform resources.
   DisposableEffect(controller) { onDispose { controller.close() } }
@@ -41,6 +39,7 @@ internal class TextureSurfaceController(
   private val renderer: MapRenderer,
   private val hostResult: MapHostResult,
   override val preparesOnFrame: Boolean = false,
+  private var targetAvailable: Boolean = true,
   private val onFailure: ((Throwable) -> Unit)? = null,
 ) : ComposeMapSurface {
   private val host = (hostResult as? MapHostResult.Created)?.host
@@ -64,6 +63,19 @@ internal class TextureSurfaceController(
     if (enabled == value) return
     enabled = value
     requestFrame()
+  }
+
+  /** Release only the target while a platform surface is unavailable. */
+  fun setTargetAvailable(value: Boolean) {
+    if (closed || targetAvailable == value) return
+    targetAvailable = value
+    if (value) {
+      requestFrame()
+    } else {
+      val current = session ?: return
+      clearPresentation()
+      renderer.onTargetLost(current)
+    }
   }
 
   override fun attach(requestFrame: () -> Unit) {
@@ -111,7 +123,7 @@ internal class TextureSurfaceController(
 
   override fun prepare(extent: MapExtent): Boolean {
     val host = host ?: return false
-    if (closed || failed.load() || !enabled || extent.isEmpty) return false
+    if (closed || failed.load() || !enabled || !targetAvailable || extent.isEmpty) return false
     val frameId = nextFrameId++
     try {
       if (configuredExtent != extent) {
