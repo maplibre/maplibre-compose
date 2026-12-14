@@ -435,12 +435,17 @@ internal class StyleBinding(
     val pendingImage = pendingImageSources[sourceId]
     val geoJson = geoJsonCoordinators[sourceId]
     val tiles = tileCoordinators[sourceId]
+    // Data that lands while the engine removes the source would fail against the missing source.
+    geoJson?.hold()
     val removed = command { it.removeStyleSource(sourceId) }
     if (pendingImage != null && pendingImage.pendingRemoval == null) {
       pendingImage.pendingRemoval = removed
     }
     removed.invokeOnCompletion { error ->
-      if (error != null) return@invokeOnCompletion
+      if (error != null) {
+        geoJson?.resume()
+        return@invokeOnCompletion
+      }
       if (geoJsonCoordinators[sourceId] === geoJson) geoJsonCoordinators.remove(sourceId)
       geoJson?.close()
       if (tileCoordinators[sourceId] === tiles) tileCoordinators.remove(sourceId)
@@ -581,6 +586,7 @@ internal class StyleBinding(
     sourceId: String,
     coordinator: C,
     added: StyleCommand,
+    onRestored: (C) -> Unit = {},
     isClosed: (C) -> Boolean,
   ) {
     val previous = put(sourceId, coordinator)
@@ -590,7 +596,12 @@ internal class StyleBinding(
         return@invokeOnCompletion
       }
       if (get(sourceId) === coordinator) {
-        if (previous != null && !isClosed(previous)) put(sourceId, previous) else remove(sourceId)
+        if (previous != null && !isClosed(previous)) {
+          put(sourceId, previous)
+          onRestored(previous)
+        } else {
+          remove(sourceId)
+        }
       }
       coordinator.close()
     }
@@ -711,7 +722,16 @@ internal class StyleBinding(
       map.addStyleSourceJson(sourceId, json.toString())
     }
     val coordinator = geoJsonCoordinator(sourceId)
-    geoJsonCoordinators.replaceWhile(sourceId, coordinator, added) { it.isClosed }
+    // The replaced source's data must not reach the engine after the replacement's.
+    geoJsonCoordinators[sourceId]?.hold()
+    geoJsonCoordinators.replaceWhile(
+      sourceId,
+      coordinator,
+      added,
+      onRestored = GeoJsonCoordinator::resume,
+    ) {
+      it.isClosed
+    }
     // Register initial data before notifying source observers, which can submit newer data.
     coordinator.submit(data)
     return added

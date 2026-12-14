@@ -90,6 +90,54 @@ class GeoJsonCoordinatorTest {
   }
 
   @Test
+  fun held_features_install_only_after_every_hold_resumes() = runTest {
+    Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
+      fixture.coordinator.hold()
+      fixture.coordinator.hold()
+      fixture.submit("held")
+      runCurrent()
+      assertEquals(listOf("serialize held"), fixture.events)
+
+      fixture.coordinator.resume()
+      assertEquals(listOf("serialize held"), fixture.events)
+      fixture.coordinator.resume()
+      runCurrent()
+
+      assertEquals(listOf("serialize held", "install held"), fixture.events)
+      fixture.coordinator.awaitLatest()
+    }
+  }
+
+  @Test
+  fun data_submitted_on_main_installs_while_held_and_supersedes_held_features() = runTest {
+    Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
+      fixture.coordinator.hold()
+      fixture.submit("superseded")
+      runCurrent()
+      fixture.submitJson("latest")
+      fixture.coordinator.resume()
+      runCurrent()
+
+      assertEquals(listOf("serialize superseded", "install latest"), fixture.events)
+      fixture.coordinator.awaitLatest()
+    }
+  }
+
+  @Test
+  fun closing_while_held_drops_the_held_data() = runTest {
+    Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
+      fixture.coordinator.hold()
+      fixture.submit("held")
+      runCurrent()
+      fixture.coordinator.close()
+      fixture.coordinator.resume()
+
+      assertEquals(listOf("serialize held"), fixture.events)
+      fixture.coordinator.awaitLatest()
+    }
+  }
+
+  @Test
   fun json_and_urls_install_at_once_and_supersede_active_and_pending_features() = runTest {
     Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
       fixture.onSerialize = {

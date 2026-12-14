@@ -23,8 +23,8 @@ import org.maplibre.spatialk.geojson.toJson
  * conflating pending updates so only the latest Features serialize and superseded results are
  * dropped. JSON text and URLs go to [install] immediately on main. Serialized Features go to
  * [install] from the worker, so a busy main thread doesn't delay them; [install] runs under a lock
- * that [submit] and [close] also take, so installs keep submission order and none starts after
- * [close] returns. [reportFailure] runs on main.
+ * that [submit], [hold], [resume], and [close] also take, so installs keep submission order, and no
+ * worker install starts after [hold] or [close] returns. [reportFailure] runs on main.
  */
 internal class GeoJsonCoordinator(
   private val install: (GeoJsonData) -> Deferred<Unit>,
@@ -48,6 +48,8 @@ internal class GeoJsonCoordinator(
   private var pendingFeatures: Pair<Request, GeoJsonData.Features>? = null
   private var draining = false
   private var closed = false
+  private var holds = 0
+  private var heldInstall: Pair<Request, GeoJsonData.JsonString>? = null
 
   // Main only.
   private var serializer: Job? = null
@@ -65,6 +67,7 @@ internal class GeoJsonCoordinator(
         check(!closed) { "GeoJSON source installation is closed" }
         previous = latest?.also { it.superseded = true }
         latest = request
+        heldInstall = null
         if (data is GeoJsonData.Features) {
           pendingFeatures = request to data
           startDrain = !draining
@@ -105,7 +108,7 @@ internal class GeoJsonCoordinator(
             continue
           }
         lock.withLock {
-          if (!closed && latest === request) installNow(request, GeoJsonData.JsonString(json))
+          if (!closed && latest === request) installOrHold(request, GeoJsonData.JsonString(json))
         }
       }
     } catch (error: Throwable) {
@@ -119,6 +122,32 @@ internal class GeoJsonCoordinator(
       request?.completion?.complete(Result.failure(error))
       throw error
     }
+  }
+
+  /**
+   * Main only. Keeps serialized Features from the engine until a matching [resume], while the
+   * engine removes the source or replaces it with another source that has the same ID. A worker
+   * would otherwise install them between commands that main submits in one turn. Data submitted on
+   * main still installs at once, in order with main's commands.
+   */
+  fun hold() {
+    lock.withLock { holds++ }
+  }
+
+  /** Main only. Ends one [hold], and installs held Features once no hold remains. */
+  fun resume() {
+    lock.withLock {
+      check(holds > 0) { "resume() without hold()" }
+      if (--holds > 0) return
+      val (request, data) = heldInstall ?: return
+      heldInstall = null
+      if (!closed && latest === request) installNow(request, data)
+    }
+  }
+
+  /** Under [lock]. */
+  private fun installOrHold(request: Request, data: GeoJsonData.JsonString) {
+    if (holds > 0) heldInstall = request to data else installNow(request, data)
   }
 
   /** Under [lock]. Completes [request] with the outcome of installing [data]. */
@@ -164,6 +193,7 @@ internal class GeoJsonCoordinator(
     val request = lock.withLock {
       closed = true
       pendingFeatures = null
+      heldInstall = null
       latest.also { latest = null }
     }
     serializer?.cancel()
