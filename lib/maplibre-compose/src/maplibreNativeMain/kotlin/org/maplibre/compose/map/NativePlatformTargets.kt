@@ -69,6 +69,7 @@ internal fun List<VulkanImageTarget>.toVulkanDescriptor(
     textures = map(VulkanImageTarget::toBorrowedTexture),
     format = first.format.toUInt(),
     finalLayout = first.finalLayout.toUInt(),
+    owner = first.owner,
   )
 }
 
