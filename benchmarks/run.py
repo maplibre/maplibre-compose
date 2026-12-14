@@ -52,6 +52,12 @@ def ios_app(config, simulator):
     return f"{folder}/build/DerivedData/Build/Products/Release-{sdk}/{name}.app"
 
 
+def desktop_launcher(folder="demo-app/desktop-nucleus"):
+    """The script that `benchmarkLauncher` writes to start the desktop app in [folder]."""
+    name = "launch.cmd" if os.name == "nt" else "launch"
+    return f"{folder}/build/benchmark/{name}"
+
+
 def backend_args(backend):
     """The launch arguments that pin the demo's render backend, as DemoLaunch reads them."""
     return [f"--backend={backend}"] if backend else []
@@ -122,6 +128,19 @@ def stop(process):
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+
+
+def stop_desktop(process):
+    """Stop the desktop app [process] started; on Windows its JVM outlives the launch.cmd."""
+    if os.name != "nt" or process.poll() is not None:
+        stop(process)
+        return
+    subprocess.run(
+        ["taskkill", "/T", "/F", "/PID", str(process.pid)],
+        capture_output=True,
+        check=False,
+    )
+    process.wait()
 
 
 def android_launch_args(adb, config, backend=None):
@@ -236,7 +255,7 @@ def desktop(args, output):
         try:
             wait_for(output / "app.log")
         finally:
-            stop(app)
+            stop_desktop(app)
 
 
 class WebBundleHandler(http.server.SimpleHTTPRequestHandler):
@@ -346,6 +365,8 @@ def setup(platform, config, device=None, app=None, backend=None):
 
     [backend] pins the Compose app's render backend; the classic apps ignore it.
     """
+    if platform == "desktop":
+        app = app or desktop_launcher()
     context = {"device": device, "app": app, "backend": backend}
     if platform == "android":
         adb = [
@@ -419,7 +440,8 @@ def main():
     )
     parser.add_argument(
         "--app",
-        help="Packaged desktop executable, web distribution directory, or override iOS .app path",
+        help="Desktop app executable (the Nucleus host's launcher by default), web "
+        "distribution directory, or override iOS .app path",
     )
     parser.add_argument(
         "--backend",
@@ -439,8 +461,6 @@ def main():
         return
     if args.platform in ("android", "ios") and not args.device:
         parser.error("--device is required")
-    if args.platform == "desktop" and not args.app:
-        parser.error("desktop requires --app PATH")
     if args.backend and args.platform == "web":
         parser.error("the browser renders with WebGL2 only")
     if args.repeat < 1:

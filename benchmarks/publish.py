@@ -365,7 +365,9 @@ def main():
         "--device",
         help="Android serial, iOS simulator UDID, or physical iPhone identifier",
     )
-    parser.add_argument("--app", help="Packaged desktop executable")
+    parser.add_argument(
+        "--app", help="Desktop app executable; defaults to the Nucleus host's launcher"
+    )
     parser.add_argument(
         "--backend",
         choices=runner.BACKENDS,
@@ -393,8 +395,6 @@ def main():
         parser.error("--scope must be lowercase letters, digits, and dashes")
     if args.platform in ("android", "ios") and not args.device:
         parser.error("--device is required")
-    if args.platform == "desktop" and not args.app:
-        parser.error("desktop requires --app PATH")
     if args.backend and args.platform == "web":
         parser.error("the browser renders with WebGL2 only")
     if args.bucket and not args.url:

@@ -13,16 +13,21 @@ mise run benchmark:run -- android --device SERIAL --case paint-points \
 mise run benchmark:compare -- build/benchmarks/before build/benchmarks/after
 ```
 
+Desktop runs measure the Nucleus demo host, which `benchmark:build:desktop`
+builds as a launcher script. To measure the AWT host instead, package it with
+`./gradlew :demo-app:desktop:createDistributable` and pass its executable as
+`--app`.
+
 Add `--implementation classic-android` or `classic-ios` to compare SDKs.
 `mise run benchmark:run -- list` prints the presets in [cases.json](cases.json);
 `--config '{"rateHz":2}'` overrides a setting.
 
-| Target        | Build task                        | Run task                                         |
-| ------------- | --------------------------------- | ------------------------------------------------ |
-| iOS simulator | `benchmark:build:ios`             | `benchmark:run -- ios --device UDID`             |
-| iPhone        | `benchmark:build:ios -- --device` | `benchmark:run -- ios --device IDENTIFIER`       |
-| Desktop       | `benchmark:build:desktop`         | `benchmark:run -- desktop --app EXECUTABLE_PATH` |
-| Browser       | `benchmark:build:js`              | `benchmark:run -- web`                           |
+| Target        | Build task                        | Run task                                   |
+| ------------- | --------------------------------- | ------------------------------------------ |
+| iOS simulator | `benchmark:build:ios`             | `benchmark:run -- ios --device UDID`       |
+| iPhone        | `benchmark:build:ios -- --device` | `benchmark:run -- ios --device IDENTIFIER` |
+| Desktop       | `benchmark:build:desktop`         | `benchmark:run -- desktop`                 |
+| Browser       | `benchmark:build:js`              | `benchmark:run -- web`                     |
 
 ## What a run reports
 
@@ -35,7 +40,7 @@ Add `--implementation classic-android` or `classic-ios` to compare SDKs.
 - First close-call return and adapter cleanup completion for lifecycle
   workloads.
 - UI-thread callback intervals, and actual window frame timings on Android.
-- App drawing time on AWT desktop.
+- App drawing time on the AWT desktop host. The Nucleus host does not report it.
 - Map drawing FPS during the engine animation.
 - Engine encoding and rendering time per frame.
 

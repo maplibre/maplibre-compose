@@ -65,13 +65,13 @@ APPS = {
         "compose": ("demo-app/ios", runner.PACKAGE),
         "classic": ("benchmarks/ios", runner.CLASSIC_PACKAGE),
     },
-    "desktop": {"compose": ("demo-app/desktop", None)},
+    "desktop": {"compose": ("demo-app/desktop-nucleus", None)},
 }
 # The Gradle modules a host build needs besides the library's.
 MODULES = {
     "android": (":benchmarks:core", ":benchmarks:android", ":demo-app:android"),
     "ios": (":benchmarks:core", ":benchmarks:ios", ":demo-app:common"),
-    "desktop": (":benchmarks:core", ":demo-app:common", ":demo-app:desktop"),
+    "desktop": (":benchmarks:core", ":demo-app:common", ":demo-app:desktop-nucleus"),
 }
 HARNESS = "demo-app/common/src/{}/kotlin/org/maplibre/compose/demoapp/benchmark"
 # Per-ref harness ports, <ref>.patch, applied before the harness is overlaid.
@@ -729,48 +729,75 @@ struct iOSApp: App {
     )
 
 
+# The window size the desktop benchmarks measure in, as the Nucleus demo opens by default.
+DESKTOP_WINDOW = "DpSize(960.dp, 640.dp)"
+
+
 def desktop_host(checkout, backend, source=ROOT):
-    """Package the release's desktop app with a window that only runs the Compose harness."""
+    """Build the release's Nucleus desktop host with a window that only runs the Compose harness.
+
+    Every supported release has the Nucleus demo, but its presentation host, window API, and
+    packaging changed across them, so the host reuses the release's and launches through the
+    script that benchmarks/desktop-launcher.gradle.kts writes from its `run` task.
+    """
     common_host(checkout, "desktop", backend, source)
-    source = checkout / "demo-app/desktop/src"
-    main = read(source / "main/kotlin/org/maplibre/compose/demoapp/Main.kt")
-    # The presentation host's API has changed across releases; reuse the release's.
-    calls = [
-        re.search(
-            rf"^import (org\.maplibre\.compose\.[\w.]+\.({prefix}\w*MapPresentationHost))$",
-            main,
-            re.MULTILINE,
-        )
-        for prefix in ("remember", "Provide")
-    ]
-    if not all(calls):
+    module = checkout / "demo-app/desktop-nucleus"
+    path = module / "src/main/kotlin/org/maplibre/compose/nucleus/Main.kt"
+    main = read(path)
+    imports = {
+        match[2]: match[1]
+        for match in re.finditer(r"^import ([\w.]+\.(\w+))$", main, re.MULTILINE)
+    }
+    application = re.search(r"nucleusApplication\((.*?)\)\s*\{", main, re.DOTALL)
+    window = re.search(r"\b(\w*DecoratedWindow)\(", main)
+    remember = re.search(r"\b(remember\w*MapPresentationHost)\(\)", main)
+    provide = re.search(r"\b(Provide\w*MapPresentationHost)\(", main)
+    opt_in = re.search(r"^(@OptIn\(.*\))$", main, re.MULTILINE)
+    if not (application and window and remember and provide):
         raise SystemExit("Write the desktop host's Main.kt by hand")
-    (remember, remember_name), (provide, provide_name) = (c.groups() for c in calls)
-    shutil.rmtree(source)
-    gradle = checkout / "demo-app/desktop/build.gradle.kts"
-    write(
-        gradle,
-        read(gradle)
-        + "\n// jpackage needs a numeric version, and the placeholder project version is not.\n"
-        + 'compose.desktop.application.nativeDistributions.packageVersion = "1.0.0"\n',
-    )
-    write(
-        source / "main/kotlin/org/maplibre/compose/demoapp/Main.kt",
-        f"""package org.maplibre.compose.demoapp
-
-import androidx.compose.ui.window.singleWindowApplication
-import {remember}
-import {provide}
-import org.maplibre.compose.demoapp.benchmark.BenchmarkApp
-
-fun main() {{
-  singleWindowApplication(title = "Release benchmarks") {{
-    val host = {remember_name}(window)
-    {provide_name}(host = host) {{ BenchmarkApp() }}
+    window_name = window[1]
+    annotation = f"{opt_in[1]}\n" if opt_in else ""
+    # Newer releases pass the launch arguments on to Nucleus.
+    parameters = "args: Array<String>" if re.search(r"\bargs\b", application[1]) else ""
+    body = f"""{annotation}fun main({parameters}) {{
+  nucleusApplication({application[1]}) {{
+    {window_name}(
+      onCloseRequest = ::exitApplication,
+      title = "Release benchmarks",
+      state = rememberWindowState(size = {DESKTOP_WINDOW}),
+    ) {{
+      val host = {remember[1]}() ?: return@{window_name}
+      {provide[1]}(host = host) {{ BenchmarkApp() }}
+    }}
   }}
 }}
-""",
-    )
+"""
+    needed = {
+        "DpSize": "androidx.compose.ui.unit.DpSize",
+        "dp": "androidx.compose.ui.unit.dp",
+        "rememberWindowState": "androidx.compose.ui.window.rememberWindowState",
+        "BenchmarkApp": "org.maplibre.compose.demoapp.benchmark.BenchmarkApp",
+    }
+    # The release's imports for every other name the host uses, such as its window, its
+    # presentation host, and Nucleus' backend choice.
+    for name in set(re.findall(r"\b\w+\b", body)) - needed.keys():
+        if name in imports:
+            needed[name] = imports[name]
+    header = "".join(f"import {name}\n" for name in sorted(needed.values()))
+    # Flattening the harness's expect declarations leaves Compose inferring BenchmarkRun as a
+    # MapLibre composable, which the Nucleus window's UI content reports as a mismatch.
+    suppress = '@file:Suppress("COMPOSE_APPLIER_CALL_MISMATCH")\n\n'
+    write(path, f"{suppress}package org.maplibre.compose.nucleus\n\n{header}\n{body}")
+    gradle = module / "build.gradle.kts"
+    launcher = "benchmarks/desktop-launcher.gradle.kts"
+    if launcher not in read(gradle):
+        write(
+            gradle,
+            read(gradle)
+            + "\n// The desktop benchmarks launch this host through its benchmarkLauncher task.\n"
+            + f'apply(from = rootProject.file("{launcher}"))\n',
+        )
+    write(checkout / launcher, read(ROOT / launcher))
 
 
 HOSTS = {"android": android_host, "ios": ios_host, "desktop": desktop_host}
@@ -817,7 +844,7 @@ def build(target):
     elif target.platform == "ios":
         build_ios.build(checkout, device=True)
     else:
-        gradle(checkout, ":demo-app:desktop:createDistributable")
+        gradle(checkout, ":demo-app:desktop-nucleus:benchmarkLauncher")
 
 
 def app_path(target, kind):
@@ -828,13 +855,7 @@ def app_path(target, kind):
     if target.platform == "ios":
         name = "maplibre-compose-demo" if kind == "compose" else "ClassicBenchmark"
         return folder / f"build/DerivedData/Build/Products/Release-iphoneos/{name}.app"
-    # createDistributable lays the app out by operating system.
-    app = folder / "build/compose/binaries/main/app"
-    for pattern in ("*.app/Contents/MacOS/*", "*/*.exe", "*/bin/*"):
-        found = sorted(app.glob(pattern))
-        if found:
-            return found[0]
-    return app / "missing"
+    return target.checkout / runner.desktop_launcher(APPS["desktop"][kind][0])
 
 
 def archive(names, platform, backend, skip, store, url):
