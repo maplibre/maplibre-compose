@@ -54,6 +54,10 @@ internal expect fun unusedLoopbackPort(): Int
  * running after [haltAfter], the watchdog prints the stacks again and ends the test process, so the
  * hung test fails its run instead of holding it until the CI job times out. Where the platform
  * cannot list threads, [block] runs without a watchdog.
+ *
+ * The watchdog starts a thread for each call and needs the runtime to stop every thread to list
+ * them, so it cannot report a hang that keeps new threads from starting or the runtime from
+ * stopping its threads. CI's step timeout ends those.
  */
 internal expect fun <T> withHangWatchdog(
   dumpAfter: Duration,
