@@ -6,10 +6,11 @@ import platform.Foundation.valueForKey
 import platform.QuartzCore.CAMetalLayer
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
-import platform.UIKit.UIApplicationState.UIApplicationStateActive
+import platform.UIKit.UIApplicationState.UIApplicationStateBackground
 import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UIScene
 import platform.UIKit.UISceneActivationStateForegroundActive
+import platform.UIKit.UISceneActivationStateForegroundInactive
 import platform.UIKit.UISceneDidActivateNotification
 import platform.UIKit.UISceneWillDeactivateNotification
 import platform.UIKit.UIView
@@ -42,10 +43,15 @@ internal actual fun observeSceneActivity(
       onChange(true)
     }
 
-  // The layer may first attach after the scene has already resigned active.
+  // A scene is still inactive while it launches, and waiting for it to activate would hold back the
+  // map's first frame. As in MapLibre iOS, only the background stops a map that is just attaching.
   onChange(
-    if (scene != null) scene.activationState == UISceneActivationStateForegroundActive
-    else UIApplication.sharedApplication.applicationState == UIApplicationStateActive,
+    if (scene != null) {
+      scene.activationState == UISceneActivationStateForegroundActive ||
+        scene.activationState == UISceneActivationStateForegroundInactive
+    } else {
+      UIApplication.sharedApplication.applicationState != UIApplicationStateBackground
+    },
   )
   return AutoCloseable {
     center.removeObserver(pause)
