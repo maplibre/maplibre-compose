@@ -12,9 +12,9 @@ import org.maplibre.compose.logging.internal.MapLog
  *
  * The session outlives each surface: losing the surface or stopping releases only the session's
  * target, and the next surface replaces it, so the map keeps its renderer and tiles. The session
- * paces its own frames to the main thread's Choreographer, within [maximumFps], and keeps demanding
- * them while Choreographer stops, such as on an Android Auto car screen while the phone display is
- * off.
+ * paces its own frames to the display's vsync, within [maximumFps], from a Choreographer on a
+ * MapLibre thread, so a busy main thread doesn't delay them. It keeps demanding frames while
+ * Choreographer stops, such as on an Android Auto car screen while the phone display is off.
  *
  * Runs on the Android main thread. Surface callbacks and [close] may also come from other threads,
  * and wait for the main thread.

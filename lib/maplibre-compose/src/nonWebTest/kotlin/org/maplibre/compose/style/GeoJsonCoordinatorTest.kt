@@ -35,8 +35,6 @@ class GeoJsonCoordinatorTest {
       val worker = StandardTestDispatcher()
       Fixture(mainDispatcher = main, workerDispatcher = worker).use { fixture ->
         fixture.submit("first")
-        // Advance main so "first" is queued on worker, then supersede before worker runs.
-        main.scheduler.runCurrent()
         fixture.submit("second")
         fixture.submit("latest")
 
@@ -50,6 +48,26 @@ class GeoJsonCoordinatorTest {
         fixture.coordinator.awaitLatest()
       }
     }
+
+  @Test
+  fun serialized_features_install_from_the_worker_without_waiting_for_main() = runTest {
+    val main = StandardTestDispatcher()
+    val worker = StandardTestDispatcher()
+    Fixture(mainDispatcher = main, workerDispatcher = worker).use { fixture ->
+      fixture.submit("first")
+      worker.scheduler.runCurrent()
+      assertEquals(listOf("serialize first", "install first"), fixture.events)
+
+      // Features submitted while the worker drains also install without main running.
+      fixture.onSerialize = { if (it == "second") fixture.submit("third") }
+      fixture.submit("second")
+      worker.scheduler.runCurrent()
+      assertEquals("third", fixture.installed)
+
+      main.scheduler.runCurrent()
+      fixture.coordinator.awaitLatest()
+    }
+  }
 
   @Test
   fun updates_during_serialization_discard_its_result_and_conflate_the_pending_work() = runTest {
@@ -67,6 +85,54 @@ class GeoJsonCoordinatorTest {
         listOf("serialize first", "serialize latest", "install latest"),
         fixture.events,
       )
+      fixture.coordinator.awaitLatest()
+    }
+  }
+
+  @Test
+  fun held_features_install_only_after_every_hold_resumes() = runTest {
+    Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
+      fixture.coordinator.hold()
+      fixture.coordinator.hold()
+      fixture.submit("held")
+      runCurrent()
+      assertEquals(listOf("serialize held"), fixture.events)
+
+      fixture.coordinator.resume()
+      assertEquals(listOf("serialize held"), fixture.events)
+      fixture.coordinator.resume()
+      runCurrent()
+
+      assertEquals(listOf("serialize held", "install held"), fixture.events)
+      fixture.coordinator.awaitLatest()
+    }
+  }
+
+  @Test
+  fun data_submitted_on_main_installs_while_held_and_supersedes_held_features() = runTest {
+    Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
+      fixture.coordinator.hold()
+      fixture.submit("superseded")
+      runCurrent()
+      fixture.submitJson("latest")
+      fixture.coordinator.resume()
+      runCurrent()
+
+      assertEquals(listOf("serialize superseded", "install latest"), fixture.events)
+      fixture.coordinator.awaitLatest()
+    }
+  }
+
+  @Test
+  fun closing_while_held_drops_the_held_data() = runTest {
+    Fixture(StandardTestDispatcher(testScheduler)).use { fixture ->
+      fixture.coordinator.hold()
+      fixture.submit("held")
+      runCurrent()
+      fixture.coordinator.close()
+      fixture.coordinator.resume()
+
+      assertEquals(listOf("serialize held"), fixture.events)
       fixture.coordinator.awaitLatest()
     }
   }
