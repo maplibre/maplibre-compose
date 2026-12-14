@@ -13,6 +13,34 @@ java {
 
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 } }
 
+// The map-plugin Gradle plugin is published from lib/map-plugin-gradle. Compiling its sources
+// here too lets this build's own modules apply it.
+kotlin { sourceSets.main { kotlin.srcDir("../lib/map-plugin-gradle/src/main/kotlin") } }
+
+gradlePlugin {
+  plugins {
+    register("mapPlugin") {
+      id = "org.maplibre.compose.map-plugin"
+      implementationClass = "org.maplibre.compose.gradle.MapPluginGradlePlugin"
+    }
+  }
+}
+
+val mlnRsRevisionResource =
+  tasks.register("mlnRsRevisionResource") {
+    val revision = libs.versions.maplibre.mlnRs
+    val output = layout.buildDirectory.dir("generated/mlnRsRevision")
+    inputs.property("revision", revision)
+    outputs.dir(output)
+    doLast {
+      val file = output.get().file("org/maplibre/compose/gradle/mln-rs-revision.txt").asFile
+      file.parentFile.mkdirs()
+      file.writeText(revision.get() + "\n")
+    }
+  }
+
+sourceSets.main { resources.srcDir(mlnRsRevisionResource) }
+
 dependencies {
   pluginImplementation(libs.plugins.android.application)
   pluginImplementation(libs.plugins.android.library)
@@ -25,6 +53,7 @@ dependencies {
   pluginImplementation(libs.plugins.kotlin.libraryApiWatchdog)
   pluginImplementation(libs.plugins.kotlin.multiplatform)
   pluginImplementation(libs.plugins.kotlin.serialization)
+  pluginImplementation(libs.plugins.kotlin.samWithReceiver)
   pluginImplementation(libs.plugins.kotlin.composeCompiler)
   pluginImplementation(libs.plugins.mavenPublish)
   pluginImplementation(libs.plugins.nucleus)

@@ -1,4 +1,4 @@
-package org.maplibre.compose.demoapp.demos.ngon
+package org.maplibre.compose.demoapp.demos
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -95,10 +95,10 @@ class NgonLayerBuilder {
 }
 
 /**
- * Draws each point in [source] as a regular polygon with `corners` sides, rendered by MapLibre
- * Native's sample n-gon layer plugin. A typed wrapper over the generic [Layer]: each paint property
- * the plugin declares is a property on [NgonLayerBuilder] with the expression types the built-in
- * layers use. The plugin must be registered first; see [NgonPlugin].
+ * Draws each point in [source] as a regular polygon with `corners` sides, rendered by the n-gon
+ * layer of the demo's map plugin. A typed wrapper over the generic [Layer]: each paint property the
+ * plugin declares is a property on [NgonLayerBuilder] with the expression types the built-in layers
+ * use. The runtime must load the plugin first; see `DemoMapPlugin`.
  */
 @Composable
 @MaplibreComposable
@@ -109,7 +109,7 @@ fun NgonLayer(
   block: NgonLayerBuilder.() -> Unit = {},
 ) {
   val config = NgonLayerBuilder().apply(block)
-  Layer(id = id, type = "ngon", source = source) {
+  Layer(id = id, type = "org.maplibre.ngon", source = source) {
     config.interactionsBlock?.let(::interactions)
     if (sourceLayer.isNotEmpty()) root("source-layer", JsonPrimitive(sourceLayer))
     root("minzoom", JsonPrimitive(config.minZoom))

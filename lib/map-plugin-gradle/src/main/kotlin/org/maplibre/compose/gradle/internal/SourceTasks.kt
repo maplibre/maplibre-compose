@@ -1,0 +1,82 @@
+package org.maplibre.compose.gradle.internal
+
+import java.util.Base64
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+
+/** The properties that describe the plugin to the tasks that generate sources for it. */
+internal abstract class PluginSourceTask : DefaultTask() {
+  @get:Input abstract val packageName: Property<String>
+
+  @get:Input abstract val propertyName: Property<String>
+
+  @get:Input abstract val libraryName: Property<String>
+
+  @get:Input abstract val entrySymbol: Property<String>
+
+  @get:Internal
+  protected val spec: PluginSourceSpec
+    get() =
+      PluginSourceSpec(
+        packageName = packageName.get(),
+        propertyName = propertyName.get(),
+        libraryName = libraryName.get(),
+        entrySymbol = entrySymbol.get(),
+      )
+}
+
+/** Generates the Kotlin source that declares the plugin property for one platform. */
+internal abstract class GeneratePluginSourceTask : PluginSourceTask() {
+  @get:Input abstract val kind: Property<SourceKind>
+
+  /** Whether the property implements an `expect` declaration. */
+  @get:Input abstract val actual: Property<Boolean>
+
+  /** The plugin's WebAssembly module, for [SourceKind.Web]. */
+  @get:InputFile
+  @get:Optional
+  @get:PathSensitive(PathSensitivity.NONE)
+  abstract val wasmFile: RegularFileProperty
+
+  @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun generate() {
+    val spec = spec
+    val wasmBase64 =
+      wasmFile.orNull?.asFile?.let { Base64.getEncoder().encodeToString(it.readBytes()) }
+    val output = outputDirectory.get().asFile
+    output.deleteRecursively()
+    val file = output.resolve("${spec.packageName.replace('.', '/')}/${spec.propertyName}.kt")
+    file.parentFile.mkdirs()
+    file.writeText(pluginSource(spec, kind.get(), actual.get(), wasmBase64))
+  }
+}
+
+/** Generates the C interop definition and header that bind the plugin's entry function. */
+internal abstract class GeneratePluginCinteropTask : PluginSourceTask() {
+  @get:OutputFile abstract val definitionFile: RegularFileProperty
+
+  @get:OutputDirectory abstract val headerDirectory: DirectoryProperty
+
+  @TaskAction
+  fun generate() {
+    val spec = spec
+    definitionFile.get().asFile.writeText(cinteropDefinition(spec))
+    val headers = headerDirectory.get().asFile
+    headers.deleteRecursively()
+    headers.mkdirs()
+    headers.resolve(spec.headerFileName).writeText(entryHeader(spec))
+  }
+}

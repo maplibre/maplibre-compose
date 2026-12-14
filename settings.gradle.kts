@@ -58,6 +58,7 @@ include(
   ":lib:maplibre-compose",
   ":lib:maplibre-compose-material3",
   ":lib:maplibre-compose-nucleus",
+  ":lib:map-plugin-gradle",
   ":lib:location",
   ":lib:location-runtime-gms",
   ":lib:location-runtime-hms",

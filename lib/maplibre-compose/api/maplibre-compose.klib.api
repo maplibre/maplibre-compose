@@ -6219,6 +6219,9 @@ final fun org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_Ex
 final fun org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter(): kotlin/Int // org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter|org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter(){}[0]
 
 // Targets: [apple]
+final fun org.maplibre.compose.map/MapPlugin(kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed>): org.maplibre.compose.map/MapPlugin // org.maplibre.compose.map/MapPlugin|MapPlugin(kotlinx.cinterop.CPointer<out|kotlinx.cinterop.CPointed>){}[0]
+
+// Targets: [apple]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(){}[0]
 
 // Targets: [apple]
@@ -6346,6 +6349,9 @@ final val org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation$s
 
 // Targets: [js, wasmJs]
 final val org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation_ContainerBinding$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation_ContainerBinding$stableprop|#static{}org_maplibre_compose_map_WebMapPresentation_ContainerBinding$stableprop[0]
+
+// Targets: [js, wasmJs]
+final fun org.maplibre.compose.map/MapPlugin(kotlin/String): org.maplibre.compose.map/MapPlugin // org.maplibre.compose.map/MapPlugin|MapPlugin(kotlin.String){}[0]
 
 // Targets: [js, wasmJs]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation$stableprop_getter|org_maplibre_compose_map_WebMapPresentation$stableprop_getter(){}[0]

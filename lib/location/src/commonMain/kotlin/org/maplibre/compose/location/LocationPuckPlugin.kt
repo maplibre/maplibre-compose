@@ -2,6 +2,7 @@ package org.maplibre.compose.location
 
 import androidx.compose.runtime.Immutable
 import org.maplibre.compose.DelicateMaplibreComposeApi
+import org.maplibre.compose.location.internal.BundledLocationPuckPlugin
 import org.maplibre.compose.map.MapPlugin
 import org.maplibre.nativeffi.RegistryBuilderHandle
 
@@ -24,10 +25,6 @@ public object LocationPuckPlugin : MapPlugin {
 
   @DelicateMaplibreComposeApi
   override suspend fun install(builder: RegistryBuilderHandle) {
-    installLocationPuckPlugin(builder)
+    BundledLocationPuckPlugin.install(builder)
   }
 }
-
-internal const val LocationPuckEntrySymbol: String = "mln_location_puck_entry"
-
-internal expect suspend fun installLocationPuckPlugin(builder: RegistryBuilderHandle)

@@ -45,6 +45,9 @@ materialKolor = "5.0.1"
 maplibre-android = "13.7.1"
 maplibre-ios = "6.31.0"
 maplibre-nativeFfi = "0.202612.3"
+# The mln-rs commit that this maplibre-native-ffi release builds (its third_party/mln-rs
+# submodule). The map-plugin Gradle plugin requires plugin crates to build mln-rs at this commit.
+maplibre-mlnRs = "ed7821d6aedd9a5d7c55effb317f0b1966f77991"
 # The style-spec commit pinned by the mln-rs revision inside maplibre-native-ffi
 # (tools/style-codegen/v8.json). Gradle fetches v8.json from GitHub at this revision
 # to generate enums, layer builders, and root-object builders.
@@ -173,4 +176,5 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "gradle-kotlin" }
 kotlin-libraryApiWatchdog = { id = "org.jetbrains.kotlin.library.api-watchdog", version.ref = "gradle-libraryApiWatchdog" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "gradle-kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "gradle-kotlin" }
+kotlin-samWithReceiver = { id = "org.jetbrains.kotlin.plugin.sam.with.receiver", version.ref = "gradle-kotlin" }
 mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "gradle-mavenPublish" }

@@ -1,0 +1,22 @@
+# The demo app's MapLibre plugin: mln-rs's sample n-gon layer, packaged the way an app packages
+# a plugin of its own. The map-plugin Gradle plugin builds it for each target of :demo-app:common.
+[package]
+name = "demo-map-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "demo_map"
+
+# The revision is the one gradle/libs.versions.toml pins as maplibre-mlnRs.
+[dependencies]
+mln_ngon = { package = "mln-rs-ngon", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
+mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
+mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "debuginfo"

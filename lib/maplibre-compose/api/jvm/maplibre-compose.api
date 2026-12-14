@@ -3148,6 +3148,10 @@ public final class org/maplibre/compose/map/MapPlugin$DefaultImpls {
 	public static fun isReusable (Lorg/maplibre/compose/map/MapPlugin;)Z
 }
 
+public final class org/maplibre/compose/map/MapPlugin_jvmKt {
+	public static final fun MapPlugin (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)Lorg/maplibre/compose/map/MapPlugin;
+}
+
 public final class org/maplibre/compose/map/MapRuntime {
 	public static final field $stable I
 	public final fun awaitClosed (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

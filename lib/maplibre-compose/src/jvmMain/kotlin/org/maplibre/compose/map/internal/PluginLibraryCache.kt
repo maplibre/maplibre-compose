@@ -1,4 +1,4 @@
-package org.maplibre.compose.location
+package org.maplibre.compose.map.internal
 
 import java.io.IOException
 import java.io.InputStream
@@ -8,48 +8,39 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import org.maplibre.nativeffi.PluginLibraryPathModule
-import org.maplibre.nativeffi.PluginModule
-import org.maplibre.nativeffi.RegistryBuilderHandle
-
-internal actual suspend fun installLocationPuckPlugin(builder: RegistryBuilderHandle) {
-  builder.loadPlugin(
-    PluginModule.LibraryPath(
-      PluginLibraryPathModule(
-        path = ExtractedLocationPuckLibraryPath,
-        symbol = LocationPuckEntrySymbol,
-      ),
-    ),
-  )
-}
-
-private val ExtractedLocationPuckLibraryPath: String by lazy { extractLocationPuckLibrary() }
 
 /**
- * Resolves the bundled `mln_location_puck` native library to a file path on disk. Unpacked `file:`
- * resources load in place; JAR entries extract once into a per-user cache directory keyed by the
- * ZIP entry's byte size and CRC-32 so warm launches never inflate or hash the binary.
+ * Resolves a plugin's shared library on the classpath to a file path on disk. The library is the
+ * resource `<resourceDirectory>/<platform>/<file>`, where the platform is `<os>-<arch>` (such as
+ * `macos-arm64`) and the file is [libraryName] as [System.mapLibraryName] spells it.
+ *
+ * Unpacked `file:` resources load in place; JAR entries extract once into a per-user cache
+ * directory keyed by the ZIP entry's byte size and CRC-32 so warm launches never inflate or hash
+ * the binary.
  */
-internal fun extractLocationPuckLibrary(
+internal fun resolvePluginLibrary(
+  libraryName: String,
+  resourceDirectory: String,
+  classLoader: ClassLoader,
   baseDir: Path? = null,
-  classLoader: ClassLoader? = LocationPuckPlugin::class.java.classLoader,
 ): String {
-  val (platformDir, fileName) = resolveHostLibraryDescriptor()
-  val resourcePath = "org/maplibre/compose/location/native/$platformDir/$fileName"
+  val platformDir = hostPlatformDirectory()
+  val fileName = System.mapLibraryName(libraryName)
+  val resourcePath = "${resourceDirectory.trim('/')}/$platformDir/$fileName"
   val resourceUrl =
-    classLoader?.getResource(resourcePath)
+    classLoader.getResource(resourcePath)
       ?: error(
-        "Bundled location puck plugin library not found on classpath at '$resourcePath' " +
-          "for platform '$platformDir'.",
+        "Map plugin library '$libraryName' is not on the classpath at '$resourcePath'. " +
+          "The plugin was not built for platform '$platformDir'.",
       )
   return resolveLibraryResource(resourceUrl, platformDir, fileName, baseDir).toString()
 }
 
-internal fun resolveLibraryResource(
+private fun resolveLibraryResource(
   resourceUrl: URL,
   platformDir: String,
   fileName: String,
-  baseDir: Path? = null,
+  baseDir: Path?,
 ): Path {
   if (resourceUrl.protocol == "file") {
     return Path.of(resourceUrl.toURI()).toAbsolutePath().normalize()
@@ -59,8 +50,7 @@ internal fun resolveLibraryResource(
   if (connection is JarURLConnection) {
     return connection.jarFile.use { jarFile ->
       val entry =
-        connection.jarEntry
-          ?: error("Bundled location puck plugin JAR entry missing for '$resourceUrl'.")
+        connection.jarEntry ?: error("Map plugin library JAR entry missing for '$resourceUrl'.")
       val cacheKey = "%x-%08x".format(entry.size, entry.crc)
       val destination =
         resolveCacheRoot(baseDir).resolve(platformDir).resolve(cacheKey).resolve(fileName)
@@ -76,7 +66,7 @@ internal fun resolveLibraryResource(
       } catch (error: IOException) {
         if (baseDir != null) throw error
         // Fall back to a temp directory when an existing user cache directory is read-only.
-        val fallbackDir = Files.createTempDirectory("maplibre-compose-location-puck-")
+        val fallbackDir = Files.createTempDirectory(TemporaryDirectoryPrefix)
         fallbackDir.toFile().deleteOnExit()
         val fallback = fallbackDir.resolve(fileName)
         jarFile.getInputStream(entry).use { input ->
@@ -89,7 +79,7 @@ internal fun resolveLibraryResource(
   }
 
   // Fallback for custom classloaders whose resource URLs are not backed by a JarFile.
-  val directory = Files.createTempDirectory("maplibre-compose-location-puck-")
+  val directory = Files.createTempDirectory(TemporaryDirectoryPrefix)
   directory.toFile().deleteOnExit()
   val destination = directory.resolve(fileName)
   connection.getInputStream().use { input ->
@@ -98,6 +88,8 @@ internal fun resolveLibraryResource(
   destination.toFile().deleteOnExit()
   return destination.toAbsolutePath().normalize()
 }
+
+private const val TemporaryDirectoryPrefix = "maplibre-compose-plugins-"
 
 private fun writeAtomically(input: InputStream, destination: Path, expectedSize: Long) {
   val temporary = Files.createTempFile(destination.parent, ".${destination.fileName}.", ".tmp")
@@ -157,9 +149,9 @@ private fun resolveCacheRoot(explicitBaseDir: Path?): Path {
   if (base != null) {
     val subDir =
       if (osName.startsWith("windows") || osName.startsWith("mac")) {
-        base.resolve("MapLibreCompose").resolve("location-puck")
+        base.resolve("MapLibreCompose").resolve("plugins")
       } else {
-        base.resolve("maplibre-compose").resolve("location-puck")
+        base.resolve("maplibre-compose").resolve("plugins")
       }
     try {
       return Files.createDirectories(subDir)
@@ -167,18 +159,19 @@ private fun resolveCacheRoot(explicitBaseDir: Path?): Path {
       // Fall back to a temp directory when the user cache directory isn't writable.
     }
   }
-  return Files.createTempDirectory("maplibre-compose-location-puck-")
+  return Files.createTempDirectory(TemporaryDirectoryPrefix)
 }
 
-internal fun resolveHostLibraryDescriptor(): Pair<String, String> {
+/** The directory that holds this platform's library, such as `macos-arm64`. */
+internal fun hostPlatformDirectory(): String {
   val osName = System.getProperty("os.name").lowercase()
   val archName = System.getProperty("os.arch").lowercase()
-  val (os, fileName) =
+  val os =
     when {
-      osName.startsWith("mac") -> "macos" to "libmln_location_puck.dylib"
-      osName.startsWith("windows") -> "windows" to "mln_location_puck.dll"
-      osName.startsWith("linux") -> "linux" to "libmln_location_puck.so"
-      else -> error("Unsupported operating system for LocationPuckPlugin: '$osName'")
+      osName.startsWith("mac") -> "macos"
+      osName.startsWith("windows") -> "windows"
+      osName.startsWith("linux") -> "linux"
+      else -> error("Map plugins are not supported on operating system '$osName'")
     }
   val arch =
     when (archName) {
@@ -186,7 +179,7 @@ internal fun resolveHostLibraryDescriptor(): Pair<String, String> {
       "amd64" -> "x64"
       "aarch64",
       "arm64" -> "arm64"
-      else -> error("Unsupported architecture for LocationPuckPlugin: '$archName'")
+      else -> error("Map plugins are not supported on architecture '$archName'")
     }
-  return "$os-$arch" to fileName
+  return "$os-$arch"
 }
