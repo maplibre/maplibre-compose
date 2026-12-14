@@ -20,15 +20,13 @@ if [[ -z "$sdk_root" ]]; then
 fi
 
 # mise installs the command-line tools under their version; other SDKs use
-# `latest`, which sorts last.
-sdkmanager="$sdk_root/cmdline-tools/${MISE_TOOL_VERSION:-}/bin/sdkmanager"
-if [[ -z "${MISE_TOOL_VERSION:-}" ]]; then
-  sdkmanager=""
-  while IFS= read -r candidate; do
-    sdkmanager="$candidate"
-  done < <(find "$sdk_root/cmdline-tools" -mindepth 3 -maxdepth 3 -path '*/bin/sdkmanager' 2>/dev/null | sort)
-fi
-if [[ ! -x "$sdkmanager" ]]; then
+# `latest`, which sorts last. On Windows the launcher is sdkmanager.bat.
+sdkmanager=""
+while IFS= read -r candidate; do
+  sdkmanager="$candidate"
+done < <(find "$sdk_root/cmdline-tools" -mindepth 3 -maxdepth 3 \
+  -path "*/${MISE_TOOL_VERSION:-*}/bin/sdkmanager*" 2>/dev/null | sort)
+if [[ -z "$sdkmanager" ]]; then
   echo "${0##*/}: no sdkmanager under $sdk_root/cmdline-tools" >&2
   echo "Install the Android SDK command-line tools there, or let mise pin an SDK" >&2
   echo "of its own with \`mise -E android install\`." >&2

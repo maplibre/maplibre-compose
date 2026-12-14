@@ -45,6 +45,12 @@ every target, including iOS release frameworks, and can exhaust memory.
 - Documentation: `mise run build:docs` or `mise run //docs:dev`. These tasks
   supply versions derived from Git tags; direct Gradle builds use placeholders.
 
+On Windows, a Gradle daemon that a piped command starts keeps the pipe open, so
+the pipeline never ends
+([gradle/gradle#3987](https://github.com/gradle/gradle/issues/3987)). Redirect
+Gradle output to a file instead of piping it into `tail`, `Select-Object`, or
+similar.
+
 Checks, tests, and demo launches use local, disposable state. Run the ones a
 change needs without asking first.
 
@@ -64,7 +70,8 @@ that desktop, Android, iOS, and macOS share and the browser doesn't.
   it. Android host and device tests live in `androidHostTest` and
   `androidDeviceTest`.
 - Browser tests run real maps in Chromium, Firefox, and WebKit through Kotlin's
-  Playwright runner. `mise run test:js` installs the browsers and their Linux
+  Playwright runner; Windows hosts skip WebKit, whose build there lacks
+  `OffscreenCanvas`. `mise run test:js` installs the browsers and their Linux
   system dependencies. Kotlin/Wasm tests use Karma with Chromium through
   `mise run test:wasm`, because Kotlin’s Playwright runner does not support Wasm
   yet.

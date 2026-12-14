@@ -172,7 +172,8 @@ kotlin {
           )
         }
         firefox { headless.set(!System.getProperty("os.name").startsWith("Linux")) }
-        webkit()
+        // Playwright's Windows WebKit lacks OffscreenCanvas, and no user runs Safari on Windows.
+        if (!System.getProperty("os.name").startsWith("Windows")) webkit()
       }
     }
   }
