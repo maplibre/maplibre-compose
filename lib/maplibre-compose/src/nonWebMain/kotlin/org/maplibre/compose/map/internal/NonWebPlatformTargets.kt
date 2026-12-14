@@ -97,7 +97,7 @@ internal val MapRenderTarget.deviceKey: Any?
  * The FFI render target that renders into [this] at [extent]. A texture target is a borrowed ring
  * of its one texture.
  */
-private fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget =
+internal fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget =
   when (this) {
     is ExportedRingTarget ->
       RenderTarget.ExportedRing(
@@ -144,6 +144,7 @@ private fun borrowedRing(slots: List<MapRenderTarget>, extent: MapExtent): Rende
           textures = slots.map { (it as VulkanImageTarget).texture },
           format = first.format,
           finalLayout = first.finalLayout,
+          owner = first.owner,
         ),
       )
     is MetalTextureTarget ->
