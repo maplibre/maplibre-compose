@@ -383,7 +383,11 @@ jobs:
         with:
           save-toolchains: ${{ matrix.save_toolchains }}
       - uses: ./.github/actions/setup-desktop-vulkan
+      # A hang can stop a test process outright, so that nothing inside it,
+      # not even the tests' watchdog, runs again. Fail the step well before
+      # the job's timeout so its reports still upload.
       - id: desktop-tests
+        timeout-minutes: 25
         run: mise run test:desktop:all
       - name: Upload desktop test reports
         if: ${{ failure() && steps.desktop-tests.outcome == 'failure' }}
