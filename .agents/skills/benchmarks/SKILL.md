@@ -105,7 +105,8 @@ backend, such as `pixel-8-vulkan`.
    `--device <serial>` on Android, `--device <identifier>` for an iPhone, and
    this computer on desktop. iOS and desktop run the apps built in the prepared
    checkouts, which must match the archived patch. Restarting it reuses finished
-   runs.
+   runs. When a case fails only on one device, `--skip <case>/<kind>` leaves it
+   out of that device's snapshot, and `publish` accepts that gap.
 5. `publish --scope <id> --label <name>`, one device at a time.
 
 To measure on a machine that did not prepare the archive, such as Linux or
