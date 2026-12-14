@@ -44,6 +44,7 @@ import org.lwjgl.vulkan.VkMemoryWin32HandlePropertiesKHR
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.VulkanImageTarget
+import org.maplibre.nativeffi.VulkanImageOwner
 
 /** Where a [VulkanImage]'s memory comes from. */
 internal sealed interface VulkanImageMemory {
@@ -73,6 +74,7 @@ private constructor(
   private val extent: MapExtent,
   private val format: Int,
   private val finalLayout: Int,
+  private val owner: VulkanImageOwner,
 ) : ImportedMapTexture {
   private var image = NULL
   private var view = NULL
@@ -92,6 +94,7 @@ private constructor(
       imageView = NativeHandle(view),
       format = format,
       finalLayout = finalLayout,
+      owner = owner,
       extent = extent,
       generation = generation,
     )
@@ -240,8 +243,9 @@ private constructor(
       format: Int,
       finalLayout: Int,
       memory: VulkanImageMemory,
+      owner: VulkanImageOwner = VulkanImageOwner.GRAPHICS_QUEUE,
     ): VulkanImage {
-      val image = VulkanImage(vulkan, extent, format, finalLayout)
+      val image = VulkanImage(vulkan, extent, format, finalLayout, owner)
       try {
         image.create(memory)
         return image

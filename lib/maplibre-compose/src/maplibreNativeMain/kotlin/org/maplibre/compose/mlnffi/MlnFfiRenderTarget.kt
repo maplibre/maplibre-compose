@@ -5,6 +5,7 @@ import kotlin.jvm.JvmInline
 import org.maplibre.compose.map.MapExtent
 import org.maplibre.nativeffi.OpenGlClientApi
 import org.maplibre.nativeffi.OpenGlContextOwnership
+import org.maplibre.nativeffi.VulkanImageOwner
 
 /**
  * A borrowed pointer address or 64-bit Vulkan handle. The host owns the resource; MapLibre Compose
@@ -88,6 +89,8 @@ internal data class VulkanImageTarget(
   val finalLayout: Int,
   override val extent: MapExtent,
   override val generation: Long,
+  /** The queue family MapLibre hands the image to after rendering. */
+  val owner: VulkanImageOwner = VulkanImageOwner.GRAPHICS_QUEUE,
 ) : MlnFfiRenderTarget {
   override val backend: MapRenderBackend
     get() = MapRenderBackend.Vulkan

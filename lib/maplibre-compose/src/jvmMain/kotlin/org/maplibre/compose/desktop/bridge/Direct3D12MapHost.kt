@@ -33,6 +33,7 @@ import org.maplibre.compose.mlnffi.NativeHandle
 import org.maplibre.compose.mlnffi.RenderBackendPair
 import org.maplibre.compose.mlnffi.TextureOrigin
 import org.maplibre.compose.mlnffi.TextureRingTarget
+import org.maplibre.nativeffi.VulkanImageOwner
 
 internal const val DXGI_FORMAT_B8G8R8A8_UNORM: Int = 87
 private const val DXGI_FORMAT_R8G8B8A8_UNORM: Int = 28
@@ -312,6 +313,8 @@ private fun VulkanDevice.importDirect3D12Resource(sharedHandle: Long, extent: Ma
       sharedHandle,
       "D3D12 resource",
     ),
+    // Waiting for Vulkan to finish does not transfer ownership to Direct3D.
+    owner = VulkanImageOwner.EXTERNAL,
   )
 
 /**
