@@ -139,7 +139,7 @@ private fun borrowedRing(slots: List<MapRenderTarget>, extent: MapExtent): Rende
       RenderTarget.VulkanBorrowedTextures(
         VulkanBorrowedTexturesTarget(
           logicalSize = logicalSize,
-          physicalWidth = physicalWidth,
+          physicalWidth = first.imageWidth.coerceAtLeast(1).toUInt(),
           physicalHeight = physicalHeight,
           textures = slots.map { (it as VulkanImageTarget).texture },
           format = first.format,

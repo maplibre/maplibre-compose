@@ -8,7 +8,7 @@ import org.maplibre.compose.map.internal.MapExtent
 
 /** A Vulkan device on the DXGI adapter [adapterLuid] names, able to import Win32 handles. */
 internal fun VulkanDevice.Companion.forAdapter(adapterLuid: Long): VulkanDevice {
-  require(adapterLuid != 0L) { "ANGLE adapter LUID is required" }
+  require(adapterLuid != 0L) { "Direct3D adapter LUID is required" }
   return create(setOf(VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME)) { physical, _ ->
     vulkanDeviceLuid(physical) == adapterLuid
   }

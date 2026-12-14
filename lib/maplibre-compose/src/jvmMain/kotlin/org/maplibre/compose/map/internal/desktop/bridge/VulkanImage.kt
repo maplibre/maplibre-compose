@@ -70,6 +70,7 @@ private constructor(
   private val format: Int,
   private val finalLayout: Int,
   private val owner: VulkanImageOwner,
+  private val imageWidth: Int,
 ) : ImportedMapTexture {
   private var image = NULL
   private var view = NULL
@@ -89,6 +90,7 @@ private constructor(
       format = format.toUInt(),
       finalLayout = finalLayout.toUInt(),
       owner = owner,
+      imageWidth = imageWidth,
       extent = extent,
       generation = generation,
     )
@@ -107,10 +109,7 @@ private constructor(
           .imageType(VK_IMAGE_TYPE_2D)
           .format(format)
           .extent(
-            VkExtent3D.calloc(stack)
-              .width(extent.physicalWidth)
-              .height(extent.physicalHeight)
-              .depth(1),
+            VkExtent3D.calloc(stack).width(imageWidth).height(extent.physicalHeight).depth(1),
           )
           .mipLevels(1)
           .arrayLayers(1)
@@ -222,7 +221,7 @@ private constructor(
   }
 
   companion object {
-    /** Creates an image of [extent] in [format]; MapLibre leaves it in [finalLayout]. */
+    /** Creates an image for [extent] in [format]. MapLibre leaves it in [finalLayout]. */
     fun create(
       vulkan: VulkanDevice,
       extent: MapExtent,
@@ -230,8 +229,9 @@ private constructor(
       finalLayout: Int,
       memory: VulkanImageMemory,
       owner: VulkanImageOwner = VulkanImageOwner.GRAPHICS_QUEUE,
+      imageWidth: Int = extent.physicalWidth,
     ): VulkanImage {
-      val image = VulkanImage(vulkan, extent, format, finalLayout, owner)
+      val image = VulkanImage(vulkan, extent, format, finalLayout, owner, imageWidth)
       try {
         image.create(memory)
         return image

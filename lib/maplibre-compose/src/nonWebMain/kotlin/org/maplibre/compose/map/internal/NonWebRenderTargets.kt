@@ -100,6 +100,8 @@ internal data class VulkanImageTarget(
   val owner: VulkanImageOwner = VulkanImageOwner.GRAPHICS_QUEUE,
   override val extent: MapExtent,
   override val generation: Long,
+  /** Width of the render attachment in pixels. The map still occupies [extent] on screen. */
+  val imageWidth: Int = extent.physicalWidth,
 ) : MapRenderTarget {
   override val backend: MapRenderBackend
     get() = MapRenderBackend.Vulkan
