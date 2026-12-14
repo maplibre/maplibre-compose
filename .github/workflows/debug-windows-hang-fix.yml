@@ -25,7 +25,6 @@ jobs:
           - { label: "patched 1", patched: true }
           - { label: "patched 2", patched: true }
           - { label: "patched 3", patched: true }
-          - { label: "control", patched: false }
     runs-on: windows-2022
     timeout-minutes: 75
     steps:
@@ -49,17 +48,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/ffi"
+          ffi="$(cygpath -u "$RUNNER_TEMP")/ffi"
+          mkdir -p "$ffi"
           gh run download "$FFI_RUN_ID" --repo maplibre/maplibre-native-ffi \
-            --name "$FFI_ARTIFACT" --dir "$RUNNER_TEMP/ffi"
-          tar -xzf "$RUNNER_TEMP/ffi/maplibre-native-c-$FFI_PRESET.tar.gz" -C "$RUNNER_TEMP/ffi"
-          find "$RUNNER_TEMP/ffi" -name '*.dll' -exec ls -l {} \;
+            --name "$FFI_ARTIFACT" --dir "$ffi"
+          tar -xzf "$ffi/maplibre-native-c-$FFI_PRESET.tar.gz" -C "$ffi"
+          find "$ffi" -name '*.dll' -exec ls -l {} \;
       - name: Swap the DLL in the cached runtime jar
         if: matrix.patched
         shell: bash
         run: |
           set -euo pipefail
-          dll=$(find "$RUNNER_TEMP/ffi" -name 'maplibre-native-c.dll' | head -1)
+          dll=$(find "$(cygpath -u "$RUNNER_TEMP")/ffi" -name 'maplibre-native-c.dll' | head -1)
           jars=$(find "${GRADLE_USER_HOME:-$USERPROFILE/.gradle}" "$USERPROFILE/.gradle" -name 'maplibre-native-ffi-runtime-jvm-*-natives-windows-x64.jar' 2> /dev/null | sort -u)
           [[ -n "$dll" && -n "$jars" ]] || { echo "dll=$dll jars=$jars"; exit 1; }
           for jar in $jars; do
