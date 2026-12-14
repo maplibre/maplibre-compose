@@ -112,8 +112,8 @@ def release(directory, runtime_backends):
     checkout = Path(directory)
     for name in (
         "demo-app/android/build.gradle.kts",
-        "demo-app/desktop/build.gradle.kts",
-        "demo-app/desktop/src/main/kotlin/org/maplibre/compose/demoapp/Main.kt",
+        "demo-app/desktop-nucleus/build.gradle.kts",
+        "demo-app/desktop-nucleus/src/main/kotlin/org/maplibre/compose/nucleus/Main.kt",
         "demo-app/ios/iosApp/iOSApp.swift",
         "gradle/libs.versions.toml",
     ):
@@ -213,27 +213,78 @@ class HostTest(unittest.TestCase):
             )
             self.assertIn("MainViewController()", (swift / "iOSApp.swift").read_text())
 
-    def test_desktop_host_keeps_the_release_presentation_host(self):
+    def nucleus_host(self, main=None):
+        """The Main.kt and build file desktop_host writes, from [main] or this checkout's."""
         with tempfile.TemporaryDirectory() as directory:
             checkout = release(directory, runtime_backends=True)
-            main = (
-                checkout
-                / "demo-app/desktop/src/main/kotlin/org/maplibre/compose/demoapp/Main.kt"
-            )
-            # An older release's presentation host.
-            main.write_text(
-                "import org.maplibre.compose.desktop.ProvideMapPresentationHost\n"
-                "import org.maplibre.compose.desktop.rememberAwtComposeMapPresentationHost\n"
-            )
+            module = checkout / "demo-app/desktop-nucleus"
+            path = module / "src/main/kotlin/org/maplibre/compose/nucleus/Main.kt"
+            if main is not None:
+                path.write_text(main)
             desktop_host(checkout, "vulkan")
             self.assert_harness_compiles_alone(
                 checkout
                 / "demo-app/common/src/jvmMain/kotlin/org/maplibre/compose/demoapp/benchmark"
             )
-            text = main.read_text()
-            self.assertIn("rememberAwtComposeMapPresentationHost(window)", text)
-            self.assertIn("ProvideMapPresentationHost(host = host)", text)
-            self.assertNotIn("DemoApp", text)
+            self.assertTrue(
+                (checkout / "benchmarks/desktop-launcher.gradle.kts").exists()
+            )
+            return path.read_text(), (module / "build.gradle.kts").read_text()
+
+    def test_desktop_host_runs_the_harness_in_the_nucleus_host(self):
+        main, gradle = self.nucleus_host()
+        self.assertIn("fun main(args: Array<String>)", main)
+        self.assertIn(
+            "val host = rememberNucleusMapPresentationHost() ?: return@DecoratedWindow",
+            main,
+        )
+        self.assertIn(
+            "ProvideDesktopMapPresentationHost(host = host) { BenchmarkApp() }", main
+        )
+        self.assertIn("@OptIn(ExperimentalMaplibreComposeApi::class)", main)
+        self.assertIn(
+            "import org.maplibre.compose.ExperimentalMaplibreComposeApi", main
+        )
+        self.assertNotIn("DemoApp", main)
+        self.assertEqual(gradle.count("desktop-launcher.gradle.kts"), 1)
+
+    def test_desktop_host_keeps_an_older_release_window_and_host(self):
+        # An older release's Nucleus demo, with its own presentation host in the module.
+        main, gradle = self.nucleus_host(
+            "import dev.nucleusframework.application.NucleusBackend\n"
+            "import dev.nucleusframework.application.nucleusApplication\n"
+            "import dev.nucleusframework.window.material.MaterialDecoratedWindow\n"
+            "import org.maplibre.compose.demoapp.DemoApp\n"
+            "import org.maplibre.compose.desktop.ProvideMapPresentationHost\n"
+            "\n"
+            "fun main() {\n"
+            "  nucleusApplication(\n"
+            "    backend = NucleusBackend.Tao,\n"
+            "    enableSingleInstance = false,\n"
+            "  ) {\n"
+            "    MaterialDecoratedWindow(onCloseRequest = ::exitApplication) {\n"
+            "      val host = rememberTaoComposeMapPresentationHost() ?: return@MaterialDecoratedWindow\n"
+            "      ProvideMapPresentationHost(host = host) { DemoApp() }\n"
+            "    }\n"
+            "  }\n"
+            "}\n"
+        )
+        self.assertIn("fun main() {", main)
+        self.assertIn("import dev.nucleusframework.application.NucleusBackend", main)
+        self.assertIn(
+            "import dev.nucleusframework.window.material.MaterialDecoratedWindow", main
+        )
+        self.assertIn(
+            "rememberTaoComposeMapPresentationHost() ?: return@MaterialDecoratedWindow",
+            main,
+        )
+        self.assertIn(
+            "ProvideMapPresentationHost(host = host) { BenchmarkApp() }", main
+        )
+        self.assertNotIn("DemoApp", main)
+        self.assertIn(
+            'apply(from = rootProject.file("benchmarks/desktop-launcher', gradle
+        )
 
 
 class ClassicAndroidBuildTest(unittest.TestCase):
@@ -275,7 +326,7 @@ class SettingsTest(unittest.TestCase):
                     ":lib:maplibre-compose",
                     ":benchmarks:core",
                     ":demo-app:common",
-                    ":demo-app:desktop",
+                    ":demo-app:desktop-nucleus",
                 ],
             )
 

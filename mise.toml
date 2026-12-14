@@ -598,7 +598,7 @@ depends = ["deps:benchmarks"]
 run = "./gradlew :demo-app:common:jsBrowserDistribution"
 [tasks."benchmark:build:desktop"]
 depends = ["deps:benchmarks"]
-run = "./gradlew :demo-app:desktop:createDistributable"
+run = "./gradlew :demo-app:desktop-nucleus:benchmarkLauncher"
 [tasks."benchmark:run"]
 depends = ["deps:benchmarks"]
 run = "python benchmarks/run.py"

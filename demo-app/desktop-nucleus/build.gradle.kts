@@ -111,3 +111,6 @@ tasks.withType<ComposeHotRun>().configureEach {
   // Nucleus enables native access for ordinary launches; hot reload needs it explicitly.
   jvmArgs(NATIVE_ACCESS_JVM_ARGS)
 }
+
+// The desktop benchmarks launch this host through its benchmarkLauncher task.
+apply(from = rootProject.file("benchmarks/desktop-launcher.gradle.kts"))

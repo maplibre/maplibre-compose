@@ -26,6 +26,7 @@ import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.demoapp.DemoApp
 import org.maplibre.compose.demoapp.DemoAppTheme
 import org.maplibre.compose.demoapp.DemoLaunch
+import org.maplibre.compose.demoapp.isBenchmarkLaunch
 import org.maplibre.compose.demoapp.rememberDemoAppState
 import org.maplibre.compose.map.ProvideDesktopMapPresentationHost
 import org.maplibre.compose.map.rememberNucleusMapPresentationHost
@@ -47,6 +48,11 @@ fun main(args: Array<String>) {
       title = "MapLibre Compose on Nucleus Tao",
       state = rememberWindowState(size = launch.windowSize ?: DpSize(960.dp, 640.dp)),
     ) {
+      if (isBenchmarkLaunch()) {
+        // A benchmark measures the map alone, like the release hosts that the backfill builds.
+        ProvideDesktopMapPresentationHost(rememberNucleusMapPresentationHost()) { DemoApp(launch) }
+        return@DecoratedWindow
+      }
       val state = rememberDemoAppState(launch.camera, launch.renderOptions)
       DemoAppTheme(state) {
         WindowBackground(MaterialTheme.colorScheme.background)

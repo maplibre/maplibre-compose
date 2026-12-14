@@ -66,6 +66,9 @@ fun DemoApp(
   }
 }
 
+/** Whether this launch runs a benchmark, which `DemoApp(launch)` shows instead of the demo. */
+@Composable fun isBenchmarkLaunch(): Boolean = benchmarkLaunchConfig() != null
+
 /** [launch] is applied once, when the shell first composes. [state] holds its camera already. */
 @Composable
 fun DemoApp(
