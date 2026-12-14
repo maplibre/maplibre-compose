@@ -25,11 +25,9 @@ jobs:
           - { label: "patched 1", patched: true }
           - { label: "patched 2", patched: true }
           - { label: "patched 3", patched: true }
-          - { label: "patched 4", patched: true }
           - { label: "control 1", patched: false }
           - { label: "control 2", patched: false }
           - { label: "control 3", patched: false }
-          - { label: "control 4", patched: false }
     runs-on: windows-2022
     timeout-minutes: 75
     steps:
@@ -104,85 +102,25 @@ jobs:
           print("replaced", entry)
           EOF
           done
-      - name:
-          Run every module's Vulkan jvmTest twice, dumping a stalled test JVM
+      - name: Loop the density test class
         shell: bash
-        env:
-          STALL_SECONDS: "300"
         run: |
           set +e -uo pipefail
           diag="$PWD/hang-diag"
           mkdir -p "$diag"
-          cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
-
-          list_java() {
-            powershell -NoProfile -Command \
-              "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | ForEach-Object { '{0}|{1}|{2}' -f \$_.ProcessId, \$_.ExecutablePath, \$_.CommandLine }"
-          }
-
-          dump_workers() {
-            local tag=$1
-            list_java > "$diag/$tag-java-processes.txt"
-            grep "Gradle Test Executor" "$diag/$tag-java-processes.txt" | while IFS='|' read -r pid exe _; do
-              bin=$(cygpath -u "$(dirname "$exe")")
-              echo "::group::$tag: jhsdb jstack --mixed $pid"
-              timeout 300 "$bin/jhsdb" jstack --mixed --pid "$pid" > "$diag/$tag-jhsdb-$pid.txt" 2>&1 || true
-              cat "$diag/$tag-jhsdb-$pid.txt"
-              echo "::endgroup::"
-              echo "::group::$tag: cdb native stacks $pid"
-              timeout 900 "$cdb" -p "$pid" -pv -y "srv*C:\\symcache*https://msdl.microsoft.com/download/symbols" \
-                -c ".reload; ~*k 80; q" > "$diag/$tag-cdb-$pid.txt" 2>&1 || true
-              cat "$diag/$tag-cdb-$pid.txt"
-              echo "::endgroup::"
-            done
-          }
-
-          kill_java() {
-            list_java | while IFS='|' read -r pid _; do taskkill //F //T //PID "$pid" > /dev/null 2>&1 || true; done
-          }
-
-          results=()
-          for iteration in 1 2; do
-            log="$diag/gradle-$iteration.log"
-            extra=()
-            [[ $iteration -gt 1 ]] && extra=(--rerun)
-            ./gradlew jvmTest -Pmaplibre.desktop.backend=vulkan "${extra[@]}" > "$log" 2>&1 &
-            gradle_pid=$!
-            last_size=-1
-            stalled_since=$SECONDS
-            outcome=""
-            while kill -0 "$gradle_pid" 2> /dev/null; do
-              sleep 15
-              size=$(wc -c < "$log")
-              if [[ $size != "$last_size" ]]; then
-                last_size=$size
-                stalled_since=$SECONDS
-              elif ((SECONDS - stalled_since >= STALL_SECONDS)); then
-                outcome="hung"
-                echo "Iteration $iteration: no output for ${STALL_SECONDS}s; dumping"
-                dump_workers "iter$iteration"
-                kill_java
-                break
-              fi
-            done
-            wait "$gradle_pid"
+          failed=0
+          for iteration in $(seq 1 12); do
+            log="$diag/density-$iteration.log"
+            timeout 600 ./gradlew :lib:maplibre-compose:jvmTest -Pmaplibre.desktop.backend=vulkan --rerun \
+              --tests 'org.maplibre.compose.map.DesktopDensityPresentationTest' > "$log" 2>&1
             status=$?
-            [[ -z $outcome ]] && { [[ $status -eq 0 ]] && outcome="passed" || outcome="failed ($status)"; }
-            echo "::group::Gradle log, iteration $iteration ($outcome)"
-            cat "$log"
-            echo "::endgroup::"
-            started=$(grep -ac "STARTED" "$log" || true)
-            results+=("iteration $iteration: $outcome; $started tests started")
-            [[ $outcome == hung ]] && break
+            if [[ $status -ne 0 ]]; then
+              failed=$((failed + 1))
+              echo "iteration $iteration failed ($status):"
+              grep -a "FAILED\|AssertionError" "$log" | head -5
+            fi
           done
-
-          {
-            echo "### ${{ matrix.label }}"
-            printf -- '- %s\n' "${results[@]}"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          grep -q "hung" <<< "${results[*]}" && exit 1
-          grep -q "failed" <<< "${results[*]}" && exit 2
-          exit 0
+          echo "### ${{ matrix.label }}: $failed of 12 failed" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
