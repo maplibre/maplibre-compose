@@ -6,13 +6,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.toLong
 import org.maplibre.compose.map.internal.NonWebPresentationController
 import org.maplibre.compose.map.internal.appleFramePacingView
 import org.maplibre.compose.map.internal.observeAppMemoryPressure
+import org.maplibre.compose.map.internal.rendersOnAttach
 import org.maplibre.nativeffi.FramePacingOptions
 import org.maplibre.nativeffi.NativePointer
 import platform.CoreGraphics.CGRectMake
@@ -21,8 +24,14 @@ import platform.QuartzCore.CAMetalLayer
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
+import platform.UIKit.UIApplicationState
 import platform.UIKit.UIApplicationWillResignActiveNotification
+import platform.UIKit.UISceneActivationStateBackground
+import platform.UIKit.UISceneActivationStateForegroundActive
+import platform.UIKit.UISceneActivationStateForegroundInactive
+import platform.UIKit.UISceneActivationStateUnattached
 import platform.UIKit.UISceneDidActivateNotification
+import platform.UIKit.UISceneDidEnterBackgroundNotification
 import platform.UIKit.UISceneWillDeactivateNotification
 import platform.UIKit.UIView
 import platform.UIKit.UIWindow
@@ -123,6 +132,39 @@ class MaplibreMapViewTest {
         view.removeFromSuperview()
       }
     }
+
+  @Test
+  fun a_scene_entering_the_background_stops_its_map_at_once() = withFixture { f ->
+    val presentation = f.present()
+    val window = UIWindow(frame = CGRectMake(0.0, 0.0, 320.0, 240.0))
+    val view = MaplibreMapView(presentation, CGRectMake(0.0, 0.0, 160.0, 120.0))
+    try {
+      window.addSubview(view)
+      view.layoutIfNeeded()
+      val scene = assertNotNull(window.windowScene)
+      // A map that attached after deactivation began has only this notification to stop it.
+      assertPausesWhileInactive(
+        f,
+        presentation,
+        deactivate = { post(UISceneDidEnterBackgroundNotification, scene) },
+        activate = { post(UISceneDidActivateNotification, scene) },
+      )
+    } finally {
+      view.removeFromSuperview()
+    }
+  }
+
+  @Test
+  fun a_map_renders_on_attach_unless_its_scene_or_app_is_in_the_background() {
+    assertTrue(rendersOnAttach(UISceneActivationStateForegroundActive))
+    // A launching scene stays inactive until UIKit has presented it.
+    assertTrue(rendersOnAttach(UISceneActivationStateForegroundInactive))
+    assertFalse(rendersOnAttach(UISceneActivationStateBackground))
+    assertFalse(rendersOnAttach(UISceneActivationStateUnattached))
+    assertTrue(rendersOnAttach(UIApplicationState.UIApplicationStateActive))
+    assertTrue(rendersOnAttach(UIApplicationState.UIApplicationStateInactive))
+    assertFalse(rendersOnAttach(UIApplicationState.UIApplicationStateBackground))
+  }
 
   @Test
   fun a_layer_without_a_view_follows_the_app_activation() = withFixture { f ->
