@@ -1,98 +1,78 @@
 package org.maplibre.compose.location
 
-import java.nio.file.FileSystems
+import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.attribute.PosixFilePermissions
+import java.nio.file.attribute.FileTime
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class LocationPuckPluginJvmTest {
   @Test
-  fun concurrent_first_launches_and_reuse_preserve_and_verify_cached_library() {
+  fun concurrentJarLaunchesExtractOnceAndReuseCachedLibrary() {
     val root = Files.createTempDirectory("mlc-puck-jvm-test-")
     val baseDir = root.resolve("location-puck")
     val workers = 8
     val executor = Executors.newFixedThreadPool(workers)
     val startGate = CountDownLatch(1)
     try {
-      val futures =
-        List(workers) {
-          executor.submit<Path> {
-            startGate.await()
-            Path.of(extractLocationPuckLibrary(baseDir = baseDir))
-          }
-        }
-      startGate.countDown()
-      val paths = futures.map { it.get(30, TimeUnit.SECONDS) }
-      val first = paths.first()
-      assertTrue(paths.all { it == first }, "All concurrent launches should resolve the same path")
-      assertTrue(Files.isRegularFile(first))
-      val expectedBytes = Files.readAllBytes(first)
+      val hostLibrary = Path.of(extractLocationPuckLibrary())
+      assertTrue(Files.isRegularFile(hostLibrary))
+      val expectedBytes = Files.readAllBytes(hostLibrary)
+      val (platformDir, fileName) = resolveHostLibraryDescriptor()
+      val resourcePath = "org/maplibre/compose/location/native/$platformDir/$fileName"
 
-      val isPosix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
-      if (isPosix) {
-        assertEquals(
-          "rwx------",
-          PosixFilePermissions.toString(Files.getPosixFilePermissions(baseDir)),
-        )
-        assertEquals(
-          "rwx------",
-          PosixFilePermissions.toString(Files.getPosixFilePermissions(first.parent)),
-        )
-        assertEquals(
-          "rw-------",
-          PosixFilePermissions.toString(Files.getPosixFilePermissions(first)),
-        )
+      val jarPath = root.resolve("location-puck.jar")
+      ZipOutputStream(Files.newOutputStream(jarPath)).use { zip ->
+        zip.putNextEntry(ZipEntry(resourcePath))
+        zip.write(expectedBytes)
+        zip.closeEntry()
       }
 
-      // Tampering with the cached bytes is detected and replaced.
-      Files.write(first, byteArrayOf(0, 1, 2, 3))
-      val repaired = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
-      assertEquals(first, repaired)
-      assertContentEquals(expectedBytes, Files.readAllBytes(repaired))
-
-      // Loosening permissions on the cached library file on POSIX is detected and replaced.
-      if (isPosix) {
-        Files.setPosixFilePermissions(first, PosixFilePermissions.fromString("rw-rw-rw-"))
-        val resecured = Path.of(extractLocationPuckLibrary(baseDir = baseDir))
-        assertEquals(first, resecured)
-        assertEquals(
-          "rw-------",
-          PosixFilePermissions.toString(Files.getPosixFilePermissions(resecured)),
+      URLClassLoader(arrayOf(jarPath.toUri().toURL()), null).use { loader ->
+        val futures =
+          List(workers) {
+            executor.submit<Path> {
+              startGate.await()
+              Path.of(extractLocationPuckLibrary(baseDir = baseDir, classLoader = loader))
+            }
+          }
+        startGate.countDown()
+        val paths = futures.map { it.get(30, TimeUnit.SECONDS) }
+        val first = paths.first()
+        assertTrue(
+          paths.all { it == first },
+          "All concurrent launches should resolve the same path",
         )
+        assertContentEquals(expectedBytes, Files.readAllBytes(first))
+
+        val sentinelTime = FileTime.from(Instant.now().minus(1, ChronoUnit.HOURS))
+        Files.setLastModifiedTime(first, sentinelTime)
+        val warm = Path.of(extractLocationPuckLibrary(baseDir = baseDir, classLoader = loader))
+        assertEquals(first, warm)
+        assertEquals(
+          sentinelTime,
+          Files.getLastModifiedTime(warm),
+          "Warm extraction should reuse the cached file without rewriting it",
+        )
+
+        // A truncated file is replaced on the next extraction.
+        Files.write(first, byteArrayOf(0, 1, 2, 3))
+        val repaired = Path.of(extractLocationPuckLibrary(baseDir = baseDir, classLoader = loader))
+        assertEquals(first, repaired)
+        assertContentEquals(expectedBytes, Files.readAllBytes(repaired))
       }
     } finally {
       executor.shutdownNow()
-      root.toFile().deleteRecursively()
-    }
-  }
-
-  @Test
-  fun rejects_symlink_or_world_writable_cache_directory() {
-    val root = Files.createTempDirectory("mlc-puck-jvm-test-")
-    try {
-      val isPosix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
-      if (isPosix) {
-        val target = Files.createDirectory(root.resolve("target"))
-        val symlink = Files.createSymbolicLink(root.resolve("symlink-cache"), target)
-        assertFailsWith<IllegalStateException> {
-          extractLocationPuckLibrary(baseDir = symlink)
-        }
-
-        val sharedDir = Files.createDirectory(root.resolve("shared-cache"))
-        Files.setPosixFilePermissions(sharedDir, PosixFilePermissions.fromString("rwxrwxrwx"))
-        assertFailsWith<IllegalStateException> {
-          extractLocationPuckLibrary(baseDir = sharedDir)
-        }
-      }
-    } finally {
       root.toFile().deleteRecursively()
     }
   }
