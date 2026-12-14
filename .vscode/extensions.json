@@ -2,10 +2,12 @@
   "recommendations": [
     "dprint.dprint",
     "hverlin.mise-vscode",
-    "fwcd.kotlin",
-    "redhat.java",
-    "sswg.swift-lang",
+    "jetbrains.kotlin-server",
+    "swiftlang.swift-vscode",
     "tombi-toml.tombi",
-    "edwinhuish.better-comments-next"
+    "charliermarsh.ruff",
+    "timonwong.shellcheck",
+    "astro-build.astro-vscode",
+    "unifiedjs.vscode-mdx"
   ]
 }
