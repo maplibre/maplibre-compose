@@ -22,12 +22,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { label: "patched 1", patched: true }
+          - { label: "patched 2", patched: true }
+          - { label: "patched 3", patched: true }
           - { label: "patched 4", patched: true }
           - { label: "patched 5", patched: true }
           - { label: "patched 6", patched: true }
-          - { label: "control 2", patched: false }
-          - { label: "control 3", patched: false }
-          - { label: "control 4", patched: false }
     runs-on: windows-2022
     timeout-minutes: 75
     steps:
@@ -63,7 +63,10 @@ jobs:
         run: |
           set -euo pipefail
           dll=$(find "$(cygpath -u "$RUNNER_TEMP")/ffi" -name 'maplibre-native-c.dll' | head -1)
-          jars=$(find "${GRADLE_USER_HOME:-$USERPROFILE/.gradle}" "$USERPROFILE/.gradle" -name 'maplibre-native-ffi-runtime-jvm-*-natives-windows-x64.jar' 2> /dev/null | sort -u)
+          homes=("$(cygpath -u "$USERPROFILE")/.gradle")
+          [[ -n "${GRADLE_USER_HOME:-}" ]] && homes+=("$(cygpath -u "$GRADLE_USER_HOME")")
+          echo "Gradle homes: ${homes[*]}"
+          jars=$({ find "${homes[@]}" -name 'maplibre-native-ffi-runtime-jvm-*-natives-windows-x64.jar' 2> /dev/null || true; } | sort -u)
           [[ -n "$dll" && -n "$jars" ]] || { echo "dll=$dll jars=$jars"; exit 1; }
           for jar in $jars; do
             echo "patching $jar"
