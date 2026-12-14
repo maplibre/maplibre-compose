@@ -159,8 +159,11 @@ def checkout():
     return head, dirty, subprocess.run(command, check=False).returncode == 0
 
 
-def publishable(head, dirty, on_main, cases):
-    """Why the results must stay local, or None."""
+def publishable(head, dirty, on_main, cases, backend=None):
+    """Why the results must stay local, or None.
+
+    With [backend], a classic Android run must come from an APK that packages it.
+    """
     if dirty:
         return "the checkout has uncommitted changes"
     if on_main is None:
@@ -178,6 +181,16 @@ def publishable(head, dirty, on_main, cases):
             return "a run has no build information"
         if build["dirty"] or build["commit"] != head:
             return f"the app was built from {build['commit'][:7]}, not {head[:7]}"
+    if backend:
+        for case in cases.values():
+            classic = case.get("classic")
+            if not classic or classic["implementation"] != "classic-android":
+                continue
+            packaged = classic["build"]["dependency_versions"].get(
+                "classic_android_backend"
+            )
+            if packaged != backend:
+                return f"the classic APK packages {packaged or 'an unknown backend'}, not {backend}"
     return None
 
 
@@ -425,7 +438,7 @@ def main():
     print(table(cases))
     print(f"Runs and snapshot.json are in {output}")
 
-    reason = publishable(head, dirty, on_main, cases) if gated else None
+    reason = publishable(head, dirty, on_main, cases, args.backend) if gated else None
     if args.local or not (args.directory or args.bucket):
         return
     if reason:

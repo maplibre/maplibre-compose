@@ -17,6 +17,9 @@ val benchmarkBuildInfo =
         "classic_android" to libs.versions.maplibre.android.get(),
         "classic_ios" to libs.versions.maplibre.ios.get(),
         "native_ffi" to libs.versions.maplibre.nativeFfi.get(),
+        // The runtime the classic Android APK packages; the Compose app picks one at launch.
+        "classic_android_backend" to
+          providers.gradleProperty("maplibre.android.backend").getOrElse("opengl"),
       ),
     )
     fixtureSources.from(

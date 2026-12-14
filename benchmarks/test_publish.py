@@ -183,6 +183,20 @@ class PublishTest(unittest.TestCase):
         self.assertIn("fetched", publishable("c" * 40, False, None, cases))
         self.assertIn("built from", publishable("d" * 40, False, True, cases))
 
+    def test_classic_android_results_need_an_apk_with_the_pinned_backend(self):
+        cases = snapshot("c" * 40, "pixel", 100)["cases"]
+        compose = cases["paint-points"]["compose"]
+        build = compose["build"] | {
+            "dependency_versions": {"classic_android_backend": "opengl"}
+        }
+        classic = compose | {"implementation": "classic-android", "build": build}
+        cases["paint-points"]["classic"] = classic
+        self.assertIsNone(publishable("c" * 40, False, True, cases, "opengl"))
+        self.assertIn(
+            "packages opengl, not vulkan",
+            publishable("c" * 40, False, True, cases, "vulkan"),
+        )
+
     def test_sync_orders_commits_and_aligns_every_scope(self):
         store = Store()
         commits = {
