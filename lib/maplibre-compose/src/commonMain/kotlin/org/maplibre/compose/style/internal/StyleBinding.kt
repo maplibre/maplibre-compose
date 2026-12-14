@@ -123,7 +123,7 @@ internal class LoadedStyleContents(
  * A structural write returns a [StyleCommand] whose outcome completes on main after the events the
  * write raised; any other write that the engine rejects keeps the previous value and is logged.
  * Suspending reads observe every write submitted before them. GeoJSON and custom tile preparation
- * stay on workers.
+ * stay on workers, and GeoJSON data serialized from features is submitted from its worker.
  */
 internal class StyleBinding(
   private val map: MapHandle,
@@ -749,6 +749,9 @@ internal class StyleBinding(
    * Gives [sourceId] inline JSON or a URL. The outcome completes once the source holds the data.
    * Newer data, a URL, or the source's removal cancels data that native still prepares, which is no
    * failure.
+   *
+   * Runs on main, or on a worker under the source's [GeoJsonCoordinator] lock. [invalidate] closes
+   * every coordinator, taking that lock, before the map can be released, so [map] stays valid here.
    */
   private fun setGeoJson(sourceId: String, data: GeoJsonData): Deferred<Unit> {
     val outcome = CompletableDeferred<Unit>()
