@@ -129,7 +129,6 @@ internal class TextureSurfaceController(
               candidate =
                 CompletedPresentation(
                   target = frame.target,
-                  extent = frame.renderedExtent ?: frame.target.extent,
                   slot = frame.slot,
                   projection = result.projection,
                 )
@@ -292,10 +291,11 @@ internal class TextureSurfaceController(
 
   private class CompletedPresentation(
     val target: MapRenderTarget,
-    val extent: MapExtent,
     val slot: Int,
     val projection: MapFrameProjection?,
   ) : AutoCloseable {
+    // The target records the map bounds. A borrowed texture can be wider for GPU alignment.
+    val extent = target.extent
     var anchor = extent.centerPresentationAnchor()
     var presented = false
 

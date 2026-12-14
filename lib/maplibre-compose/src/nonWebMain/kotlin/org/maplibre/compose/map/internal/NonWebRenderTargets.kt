@@ -11,6 +11,7 @@ import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanContextDescriptor
+import org.maplibre.nativeffi.VulkanImageOwner
 
 /** How an [ExportedRingTarget] obtains its FFI [GpuDeviceHandle]. */
 internal sealed interface ExportedRingDevice {
@@ -95,8 +96,12 @@ internal data class VulkanImageTarget(
   val format: UInt,
   /** `VkImageLayout` MapLibre must leave [texture] in for the host to consume it. */
   val finalLayout: UInt,
+  /** The queue family MapLibre hands the image to after rendering. */
+  val owner: VulkanImageOwner = VulkanImageOwner.GRAPHICS_QUEUE,
   override val extent: MapExtent,
   override val generation: Long,
+  /** Width of the render attachment in pixels. The map still occupies [extent] on screen. */
+  val imageWidth: Int = extent.physicalWidth,
 ) : MapRenderTarget {
   override val backend: MapRenderBackend
     get() = MapRenderBackend.Vulkan

@@ -443,6 +443,27 @@ class DesktopMapSurfaceRecoveryTest {
   }
 
   @Test
+  fun a_wider_texture_is_drawn_into_the_requested_map_bounds() = runFfiComposeUiTest {
+    val host = FakeMapHost()
+    val renderer =
+      RecordingRenderer(
+        onRender = { _, frame, _ ->
+          val extent = frame.target.extent
+          val width = extent.physicalWidth + 42
+          val slot = (frame.target as VulkanImageTarget).copy(imageWidth = width)
+          frame.target = TextureRingTarget(listOf(slot))
+          frame.renderedExtent =
+            MapExtent.fromPhysical(width, extent.physicalHeight, extent.scaleFactor)
+        },
+      )
+    setContent { TextureMapSurface(renderer, MapHostResult.Created(host), Modifier.size(64.dp)) }
+    waitUntil(timeoutMillis = TimeoutMillis) { host.drawRecords.isNotEmpty() }
+    val draw = host.drawRecords.last()
+    assertEquals(0, draw.destinationLeft)
+    assertEquals(draw.scopeWidth, draw.destinationWidth)
+  }
+
+  @Test
   fun resizes_acquire_targets_for_the_current_draw_size() = runFfiComposeUiTest {
     val renderer = RecordingRenderer()
     val factory = FakeMapHostFactory()

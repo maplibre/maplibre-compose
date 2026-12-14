@@ -42,6 +42,7 @@ import org.lwjgl.vulkan.VkMemoryWin32HandlePropertiesKHR
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.VulkanImageTarget
 import org.maplibre.nativeffi.VulkanBorrowedTexture
+import org.maplibre.nativeffi.VulkanImageOwner
 
 /** Where a [VulkanImage]'s memory comes from. */
 internal sealed interface VulkanImageMemory {
@@ -68,6 +69,8 @@ private constructor(
   private val extent: MapExtent,
   private val format: Int,
   private val finalLayout: Int,
+  private val owner: VulkanImageOwner,
+  private val imageWidth: Int,
 ) : ImportedMapTexture {
   private var image = NULL
   private var view = NULL
@@ -86,6 +89,8 @@ private constructor(
       texture = VulkanBorrowedTexture(image = image.toULong(), imageView = view.toULong()),
       format = format.toUInt(),
       finalLayout = finalLayout.toUInt(),
+      owner = owner,
+      imageWidth = imageWidth,
       extent = extent,
       generation = generation,
     )
@@ -104,10 +109,7 @@ private constructor(
           .imageType(VK_IMAGE_TYPE_2D)
           .format(format)
           .extent(
-            VkExtent3D.calloc(stack)
-              .width(extent.physicalWidth)
-              .height(extent.physicalHeight)
-              .depth(1),
+            VkExtent3D.calloc(stack).width(imageWidth).height(extent.physicalHeight).depth(1),
           )
           .mipLevels(1)
           .arrayLayers(1)
@@ -219,15 +221,17 @@ private constructor(
   }
 
   companion object {
-    /** Creates an image of [extent] in [format]; MapLibre leaves it in [finalLayout]. */
+    /** Creates an image for [extent] in [format]. MapLibre leaves it in [finalLayout]. */
     fun create(
       vulkan: VulkanDevice,
       extent: MapExtent,
       format: Int,
       finalLayout: Int,
       memory: VulkanImageMemory,
+      owner: VulkanImageOwner = VulkanImageOwner.GRAPHICS_QUEUE,
+      imageWidth: Int = extent.physicalWidth,
     ): VulkanImage {
-      val image = VulkanImage(vulkan, extent, format, finalLayout)
+      val image = VulkanImage(vulkan, extent, format, finalLayout, owner, imageWidth)
       try {
         image.create(memory)
         return image

@@ -260,7 +260,9 @@ class DesktopDensityPresentationTest {
           waitUntil(timeoutMillis = 10_000) {
             state.currentMapAttachment != null && state.style.loadState == StyleLoadState.Ready
           }
-          val map = requireNotNull(requireNotNull(state.currentMapAttachment).session.mapForTest)
+          val session = requireNotNull(state.currentMapAttachment).session
+          waitUntilStyleLayers(session, timeoutMillis = 10_000) { "icon-layer" in it }
+          val map = requireNotNull(session.mapForTest)
           val iconImageJson =
             assertNotNull(map.getStyleLayerProperty("icon-layer", "icon-image").await())
           val imageId =
