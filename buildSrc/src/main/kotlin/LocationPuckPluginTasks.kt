@@ -19,6 +19,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
+import org.gradle.process.ExecSpec
 
 /** Desktop platforms bundled inside `:lib:location`'s JVM artifact. */
 val AllLocationPuckDesktopTargets: List<String> =
@@ -61,12 +62,20 @@ private fun resolveCargoExecutable(): String {
   return candidates.firstOrNull { File(it).canExecute() } ?: binaryName
 }
 
+/**
+ * Makes rustup select the toolchain that `rust-toolchain.toml` pins. rustup ranks
+ * `RUSTUP_TOOLCHAIN` above that file, and a tool manager such as mise exports the variable for the
+ * Rust it manages.
+ */
+private fun ExecSpec.usePinnedRustToolchain() {
+  environment.remove("RUSTUP_TOOLCHAIN")
+}
+
 private fun runCargoBuild(
   execOperations: ExecOperations,
   manifestFile: File,
   cargoTargetDir: File,
   rustTarget: String,
-  rustupToolchain: String? = null,
   extraEnv: Map<String, String> = emptyMap(),
 ) {
   execOperations.exec {
@@ -86,9 +95,7 @@ private fun runCargoBuild(
     // Avoid inheriting a shimmed RUSTC_WRAPPER (e.g. mise sccache) that rejects untrusted
     // tool configs inside ~/.cargo/git/checkouts/.
     environment("RUSTC_WRAPPER", "")
-    if (!rustupToolchain.isNullOrBlank()) {
-      environment("RUSTUP_TOOLCHAIN", rustupToolchain)
-    }
+    usePinnedRustToolchain()
     extraEnv.forEach { (k, v) -> environment(k, v) }
   }
 }
@@ -133,8 +140,6 @@ abstract class BuildLocationPuckJvmTask : DefaultTask() {
    * staged.
    */
   @get:Input abstract val requireAllDesktopTargets: Property<Boolean>
-
-  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
 
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
@@ -181,7 +186,7 @@ abstract class BuildLocationPuckJvmTask : DefaultTask() {
             )
         staged.copyTo(dest, overwrite = true)
       } else {
-        runCargoBuild(execOperations, manifest, targetDir, rustTarget, rustupToolchain.orNull)
+        runCargoBuild(execOperations, manifest, targetDir, rustTarget)
         val built = targetDir.resolve("$rustTarget/release/$artifactName")
         built.copyTo(dest, overwrite = true)
       }
@@ -251,8 +256,6 @@ abstract class BuildLocationPuckAppleTask : DefaultTask() {
 
   @get:Input abstract val appleMinVersion: Property<String>
 
-  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
-
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
   @TaskAction
@@ -265,7 +268,7 @@ abstract class BuildLocationPuckAppleTask : DefaultTask() {
     val targetDir = cargoTargetDir.get().asFile
     val target = rustTarget.get()
 
-    runCargoBuild(execOperations, manifest, targetDir, target, rustupToolchain.orNull)
+    runCargoBuild(execOperations, manifest, targetDir, target)
 
     val rawArchive = targetDir.resolve("$target/release/libmln_location_puck.a")
     val prelinkedObj = outDir.resolve("mln_location_puck_single.o")
@@ -297,7 +300,7 @@ abstract class BuildLocationPuckAppleTask : DefaultTask() {
     // The plugin compiles with panic = "abort" and never unwinds. Remove its private unwind tables
     // so Apple's compact unwind table does not exceed its 3-personality limit when linked alongside
     // libmaplibre-native-c.a (which has its own _rust_eh_personality).
-    val llvmObjcopy = resolveRustLlvmObjcopy(execOperations, manifest, rustupToolchain.orNull)
+    val llvmObjcopy = resolveRustLlvmObjcopy(execOperations, manifest)
     execOperations.exec {
       commandLine(
         llvmObjcopy,
@@ -317,16 +320,13 @@ abstract class BuildLocationPuckAppleTask : DefaultTask() {
   private fun resolveRustLlvmObjcopy(
     execOperations: ExecOperations,
     manifestFile: File,
-    rustupToolchain: String?,
   ): String {
     val rustc = resolveCargoExecutable().replace(Regex("cargo(\\.exe)?$"), "rustc$1")
     val out = ByteArrayOutputStream()
     execOperations.exec {
       workingDir(manifestFile.parentFile)
       commandLine(rustc, "--print", "sysroot")
-      if (!rustupToolchain.isNullOrBlank()) {
-        environment("RUSTUP_TOOLCHAIN", rustupToolchain)
-      }
+      usePinnedRustToolchain()
       standardOutput = out
     }
     val sysroot = File(out.toString(Charsets.UTF_8).trim())
@@ -373,8 +373,6 @@ abstract class BuildLocationPuckAndroidTask : DefaultTask() {
   @get:Input abstract val minSdk: Property<Int>
 
   @get:Input abstract val ndkVersion: Property<String>
-
-  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
 
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
@@ -428,7 +426,6 @@ abstract class BuildLocationPuckAndroidTask : DefaultTask() {
         manifestFile = manifest,
         cargoTargetDir = targetDir,
         rustTarget = rustTarget,
-        rustupToolchain = rustupToolchain.orNull,
         extraEnv = mapOf(envVar to linker.absolutePath),
       )
 
@@ -521,8 +518,6 @@ abstract class GenerateLocationPuckWasmKotlinTask : DefaultTask() {
 
   @get:Internal abstract val cargoTargetDir: DirectoryProperty
 
-  @get:Input @get:Optional abstract val rustupToolchain: Property<String>
-
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
   @TaskAction
@@ -533,13 +528,7 @@ abstract class GenerateLocationPuckWasmKotlinTask : DefaultTask() {
 
     val manifest = manifestFile.get().asFile
     val targetDir = cargoTargetDir.get().asFile
-    runCargoBuild(
-      execOperations,
-      manifest,
-      targetDir,
-      "wasm32-unknown-unknown",
-      rustupToolchain.orNull,
-    )
+    runCargoBuild(execOperations, manifest, targetDir, "wasm32-unknown-unknown")
 
     val wasmFile = targetDir.resolve("wasm32-unknown-unknown/release/mln_location_puck.wasm")
     val encoded = Base64.getEncoder().encodeToString(wasmFile.readBytes())

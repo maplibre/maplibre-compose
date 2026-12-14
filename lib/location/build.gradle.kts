@@ -26,7 +26,6 @@ val pluginLock = layout.projectDirectory.file("plugin/Cargo.lock")
 val pluginToolchain = layout.projectDirectory.file("plugin/rust-toolchain.toml")
 val pluginSourceDir = layout.projectDirectory.dir("plugin/src")
 val pluginCargoTargetDir = layout.buildDirectory.dir("rust-plugin")
-val pluginRustupToolchain = providers.environmentVariable("RUSTUP_TOOLCHAIN")
 val requireAllDesktopTargetsProvider =
   providers
     .gradleProperty("maplibre.locationPuck.requireAllDesktopTargets")
@@ -50,7 +49,6 @@ val buildLocationPuckPluginJvm =
     toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
-    rustupToolchain.set(pluginRustupToolchain)
     desktopTargets.set(configuredDesktopTargetsProvider)
     prebuiltDir.set(desktopPrebuiltDirProvider)
     requireAllDesktopTargets.set(requireAllDesktopTargetsProvider)
@@ -64,7 +62,6 @@ val buildLocationPuckPluginAndroid =
     toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
-    rustupToolchain.set(pluginRustupToolchain)
     rootProjectDir.set(rootProject.layout.projectDirectory)
     minSdk.set(libs.versions.android.minSdk.get().toInt())
     ndkVersion.set(libs.versions.android.ndk)
@@ -84,7 +81,6 @@ val generateLocationPuckWasmKotlin =
     toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
-    rustupToolchain.set(pluginRustupToolchain)
     outputDirectory.set(layout.buildDirectory.dir("generated/locationPuckWasm/webMain/kotlin"))
   }
 
@@ -101,7 +97,6 @@ fun registerAppleLocationPuckTask(
     toolchainFile.set(pluginToolchain)
     sourceDir.set(pluginSourceDir)
     cargoTargetDir.set(pluginCargoTargetDir)
-    rustupToolchain.set(pluginRustupToolchain)
     this.rustTarget.set(rustTarget)
     this.appleSdk.set(appleSdk)
     this.applePlatform.set(applePlatform)
