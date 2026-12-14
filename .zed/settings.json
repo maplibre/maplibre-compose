@@ -1,9 +1,24 @@
+// dprint formats every language here and passes other files through
+// unchanged. Zed's own per-language defaults outrank the top-level formatter,
+// so the languages below repeat it.
 {
   "format_on_save": "on",
   "formatter": {
     "external": {
       "command": "mise",
       "arguments": ["x", "--", "dprint", "fmt", "--stdin", "{buffer_path}"]
+    }
+  },
+  "languages": {
+    "Markdown": { "format_on_save": "on" },
+    "Python": {
+      "formatter": {
+        "external": {
+          "command": "mise",
+          "arguments": ["x", "--", "dprint", "fmt", "--stdin", "{buffer_path}"]
+        }
+      },
+      "code_actions_on_format": { "source.organizeImports.ruff": false }
     }
   }
 }

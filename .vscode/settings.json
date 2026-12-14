@@ -1,10 +1,8 @@
 {
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "dprint.dprint",
-  "java.autobuild.enabled": false,
-  "java.configuration.updateBuildConfiguration": "disabled",
+  "files.associations": { "*.kts": "kotlin" },
   "java.import.gradle.enabled": false,
   "java.server.launchMode": "LightWeight",
-  "kotlin.languageServer.enabled": false,
   "json.schemaDownload.trustedDomains": { "https://dprint.dev": true }
 }
