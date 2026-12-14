@@ -26,8 +26,10 @@ jobs:
           - { label: "patched 2", patched: true }
           - { label: "patched 3", patched: true }
           - { label: "patched 4", patched: true }
-          - { label: "patched 5", patched: true }
-          - { label: "patched 6", patched: true }
+          - { label: "control 1", patched: false }
+          - { label: "control 2", patched: false }
+          - { label: "control 3", patched: false }
+          - { label: "control 4", patched: false }
     runs-on: windows-2022
     timeout-minutes: 75
     steps:
@@ -39,11 +41,26 @@ jobs:
         with:
           save-toolchains: "false"
       - uses: ./.github/actions/setup-desktop-vulkan
-      - name: Resolve the test runtime classpath
+      - name: Download the test runtime classpath without building
         shell: bash
         run: |
-          ./gradlew :lib:maplibre-compose:jvmTest -Pmaplibre.desktop.backend=vulkan \
-            --tests 'org.maplibre.compose.map.MapCompositionTest.the_first_camera_position_reaches_the_map'
+          set -euo pipefail
+          init="$(cygpath -u "$RUNNER_TEMP")/resolve.gradle"
+          cat > "$init" << 'EOF'
+          allprojects {
+            if (path == ':lib:maplibre-compose') {
+              tasks.register('resolveTestRuntime') {
+                notCompatibleWithConfigurationCache('resolves at execution')
+                doLast {
+                  project.configurations.getByName('jvmTestRuntimeClasspath')
+                    .incoming.artifactView { lenient(true) }.files.files
+                }
+              }
+            }
+          }
+          EOF
+          ./gradlew --no-configuration-cache --init-script "$(cygpath -w "$init")" :lib:maplibre-compose:resolveTestRuntime
+          ./gradlew --stop
       - name: Download the patched DLL
         if: matrix.patched
         shell: bash
@@ -127,7 +144,9 @@ jobs:
           results=()
           for iteration in 1 2; do
             log="$diag/gradle-$iteration.log"
-            ./gradlew jvmTest -Pmaplibre.desktop.backend=vulkan --rerun > "$log" 2>&1 &
+            extra=()
+            [[ $iteration -gt 1 ]] && extra=(--rerun)
+            ./gradlew jvmTest -Pmaplibre.desktop.backend=vulkan "${extra[@]}" > "$log" 2>&1 &
             gradle_pid=$!
             last_size=-1
             stalled_since=$SECONDS
