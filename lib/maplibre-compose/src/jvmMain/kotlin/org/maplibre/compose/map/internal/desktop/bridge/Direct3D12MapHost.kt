@@ -10,10 +10,15 @@ import java.lang.foreign.ValueLayout
 import org.jetbrains.skia.SurfaceColorFormat
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.NULL
+import org.lwjgl.vulkan.KHRExternalMemoryWin32.VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME
+import org.lwjgl.vulkan.KHRExternalMemoryWin32.VK_STRUCTURE_TYPE_MEMORY_WIN32_HANDLE_PROPERTIES_KHR
+import org.lwjgl.vulkan.KHRExternalMemoryWin32.vkGetMemoryWin32HandlePropertiesKHR
 import org.lwjgl.vulkan.VK10.VK_FORMAT_B8G8R8A8_UNORM
 import org.lwjgl.vulkan.VK10.VK_IMAGE_LAYOUT_GENERAL
+import org.lwjgl.vulkan.VK10.VK_SUCCESS
 import org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceProperties
 import org.lwjgl.vulkan.VK11.VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_RESOURCE_BIT
+import org.lwjgl.vulkan.VkMemoryWin32HandlePropertiesKHR
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties
 import org.maplibre.compose.map.DesktopDirect3d12GpuContext
 import org.maplibre.compose.map.Direct3D12PresentationHost
@@ -148,12 +153,7 @@ internal class Direct3D12MapHost(
 
   private fun imageExtent(device: NativePointer, extent: MapExtent): MapExtent {
     if (producer != MapRenderBackend.Vulkan) return extent
-    // Match Compose's adapter before allocating so we know which tiling rules apply.
-    val context =
-      vulkan
-        ?: VulkanDevice.forAdapter(WindowsDirect3DInterop.adapterLuidOf(device)).also {
-          vulkan = it
-        }
+    val context = vulkan ?: VulkanDevice.forDirect3D12Device(device).also { vulkan = it }
     val width = direct3D12ImageWidth(extent.physicalWidth, context.vendorId())
     return if (width == extent.physicalWidth) extent
     else MapExtent.fromPhysical(width, extent.physicalHeight, extent.scaleFactor)
@@ -210,11 +210,9 @@ internal class Direct3D12MapHost(
     device: NativePointer,
     extent: MapExtent,
     imageWidth: Int,
-  ): ImportedMapTexture {
-    var sharedHandle = NULL
-    try {
-      sharedHandle = WindowsDirect3DInterop.createSharedHandle(texture)
-      return if (producer == MapRenderBackend.OpenGl) {
+  ): ImportedMapTexture =
+    WindowsDirect3DInterop.withSharedHandle(texture) { sharedHandle ->
+      if (producer == MapRenderBackend.OpenGl) {
         val context = wgl ?: WindowsWglContext.create().also { wgl = it }
         context.importTexture(
           sharedHandle,
@@ -225,11 +223,7 @@ internal class Direct3D12MapHost(
       } else {
         checkNotNull(vulkan).importDirect3D12Resource(sharedHandle, extent, imageWidth)
       }
-    } finally {
-      // The import duplicates the handle rather than taking ownership, so this copy is always ours.
-      WindowsComInterop.closeWin32Handle(sharedHandle)
     }
-  }
 
   private fun presentationTarget(texture: NativePointer, extent: MapExtent, generation: Long) =
     Direct3DTextureTarget(
@@ -328,6 +322,35 @@ internal class Direct3D12MapHost(
   }
 }
 
+/**
+ * Software adapters can report a different LUID per DXGI factory. Probe import support with a small
+ * texture once per device so we know the vendor before sizing the map textures.
+ */
+private fun VulkanDevice.Companion.forDirect3D12Device(device: NativePointer): VulkanDevice {
+  val probe = WindowsDirect3DInterop.createSharedTexture(device, MapExtent.fromPhysical(1, 1, 1.0))
+  try {
+    return WindowsDirect3DInterop.withSharedHandle(probe) { forDirect3D12Resource(it) }
+  } finally {
+    WindowsDirect3DInterop.release(probe)
+  }
+}
+
+/** A Vulkan device that can import [sharedHandle], an NT handle to a Direct3D 12 resource. */
+private fun VulkanDevice.Companion.forDirect3D12Resource(sharedHandle: Long): VulkanDevice =
+  create(setOf(VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME)) { _, device ->
+    MemoryStack.stackPush().use { stack ->
+      val properties =
+        VkMemoryWin32HandlePropertiesKHR.calloc(stack)
+          .sType(VK_STRUCTURE_TYPE_MEMORY_WIN32_HANDLE_PROPERTIES_KHR)
+      vkGetMemoryWin32HandlePropertiesKHR(
+        device,
+        VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_RESOURCE_BIT,
+        sharedHandle,
+        properties,
+      ) == VK_SUCCESS && properties.memoryTypeBits() != 0
+    }
+  }
+
 private fun VulkanDevice.vendorId(): Int =
   MemoryStack.stackPush().use { stack ->
     val properties = VkPhysicalDeviceProperties.malloc(stack)
@@ -424,11 +447,17 @@ private object WindowsDirect3DInterop {
     }
   }
 
-  /**
-   * Opens an NT handle naming [resource], which Vulkan can import. The handle belongs to the
-   * caller, who must close it once the import has duplicated it.
-   */
-  fun createSharedHandle(resource: NativePointer): Long {
+  /** The import duplicates the NT handle, so we can close our copy when [block] returns. */
+  inline fun <T> withSharedHandle(resource: NativePointer, block: (Long) -> T): T {
+    val handle = createSharedHandle(resource)
+    try {
+      return block(handle)
+    } finally {
+      WindowsComInterop.closeWin32Handle(handle)
+    }
+  }
+
+  private fun createSharedHandle(resource: NativePointer): Long {
     check(resource.address != 0L) { "Cannot share a null D3D12 resource" }
     Arena.ofConfined().use { arena ->
       val deviceOut = arena.allocate(ValueLayout.ADDRESS)
