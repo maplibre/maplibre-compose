@@ -23,7 +23,7 @@ mavenPublishing {
 
 val pluginManifest = layout.projectDirectory.file("plugin/Cargo.toml")
 val pluginLock = layout.projectDirectory.file("plugin/Cargo.lock")
-val pluginToolchain = layout.projectDirectory.file("plugin/rust-toolchain.toml")
+val pluginToolchain = rootProject.layout.projectDirectory.file("rust-toolchain.toml")
 val pluginSourceDir = layout.projectDirectory.dir("plugin/src")
 val pluginCargoTargetDir = layout.buildDirectory.dir("rust-plugin")
 val pluginRustupToolchain = providers.environmentVariable("RUSTUP_TOOLCHAIN")

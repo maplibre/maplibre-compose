@@ -20,6 +20,9 @@ experimental = true
 activate_aggressive = true
 # Installing an SDK package accepts its license, so it is never a side effect.
 auto_install_disable_tools = ["android-sdk"]
+# Rust is pinned in rust-toolchain.toml, which rustup reads too. mise installs
+# that toolchain and selects it over a Rust from the user's own config.
+idiomatic_version_file_enable_tools = ["rust"]
 
 [monorepo]
 config_roots = ["docs"]

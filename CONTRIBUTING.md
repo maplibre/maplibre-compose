@@ -35,11 +35,10 @@ Some tools stay outside `mise install`:
 - **Vulkan:** on Linux and Windows, the desktop tests drive a real GPU through a
   headless Vulkan device and fail on a host without one. macOS tests render with
   Metal.
-- **Rust:** the location puck plugin is a Rust library that Gradle builds with
-  [rustup](https://rustup.rs/), which installs the toolchain that
-  `lib/location/plugin/rust-toolchain.toml` pins. On Windows, Rust links with
-  the MSVC tools from the Visual Studio Build Tools' **Desktop development with
-  C++** workload.
+- **MSVC build tools:** `mise install` installs the Rust toolchain that
+  `rust-toolchain.toml` pins, which builds the location puck plugin. On Windows,
+  Rust links with the MSVC tools from the Visual Studio Build Tools' **Desktop
+  development with C++** workload.
 - **Git for Windows:** mise runs tasks in its Git Bash, so run them from any
   shell.
 
