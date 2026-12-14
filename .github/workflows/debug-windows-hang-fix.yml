@@ -22,9 +22,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: "patched 1", patched: true }
-          - { label: "patched 2", patched: true }
-          - { label: "patched 3", patched: true }
+          - { label: "patched 4", patched: true }
+          - { label: "patched 5", patched: true }
+          - { label: "patched 6", patched: true }
+          - { label: "control 2", patched: false }
+          - { label: "control 3", patched: false }
+          - { label: "control 4", patched: false }
     runs-on: windows-2022
     timeout-minutes: 75
     steps:
