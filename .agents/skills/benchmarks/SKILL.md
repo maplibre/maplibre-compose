@@ -56,10 +56,11 @@ the public URL with a unique query string, which skips Cloudflare's cache.
   index. `kind` is `compose` or `classic`. `null` means not measured.
 - `benchmarks/snapshots/<commit>/<scope>.json`: every run behind a published
   median.
-- `benchmarks/artifacts/index.json`: the archived backfill builds. Each manifest
-  lists its APKs, the harness patch applied to the release, and the plan of
-  cases it runs. Objects under `benchmarks/artifacts/sha256/` are
-  content-addressed and immutable.
+- `benchmarks/artifacts/index.json`: the archived backfill targets. Each
+  manifest names its ref, platform, and backend, and lists its APKs on Android,
+  the harness patch applied to the release, and the plan of cases it runs.
+  Objects under `benchmarks/artifacts/sha256/` are content-addressed and
+  immutable.
 - `benchmark-fixtures/<version>/`: the basemap snapshot that
   `benchmarks/fixtures/manifest.json` pins.
 - `index.json`, `series/`, and `snapshots/` at the root belong to the code
@@ -74,25 +75,47 @@ for every scope; the next publish creates a new index.
 ## Backfilling releases
 
 A backfill measures past releases with today's harness, so the history uses the
-same workloads as new measurements. Only Android is backfilled.
+same workloads as new measurements. Every action takes `--platform` (`android`,
+`ios`, or `desktop`) and `--backend`, the backend the scope pins: `vulkan` on
+Android, Linux, and Windows, and `metal` on iOS and macOS. Scope ids end in the
+backend, such as `pixel-8-vulkan`.
 `mise run benchmark:backfill -- <action> --help` documents each step:
 
-1. `prepare <tag> --classic <version>` checks out the release under
-   `build/benchmarks/backfill/<tag>` and overlays the harness and a small
-   Compose host app. For the classic SDK version, use the newest stable
-   `android-v*` release of maplibre/maplibre-native that was published before
-   the tag.
-2. `build <tag>`. When the harness does not compile against the release, port
-   the harness in the checkout. Never change the release's `lib/`.
-3. `archive <tags...> --skip <case>[@<tag>]` writes manifests, and `--upload`
-   replaces the archive in the bucket. Before uploading, run
-   `run --local --smoke --release <tag>` on a device to catch runtime failures.
-4. `run --device <serial> --scope <id> --label <name>` measures every archived
-   release on one device. Restarting it reuses finished runs.
+1. `prepare <ref>` checks out a release tag or a commit under
+   `build/benchmarks/backfill/<ref>-<platform>-<backend>` and overlays the
+   harness and a small Compose host app that renders with that backend. Android
+   and iOS also build the classic SDK app, with the newest stable `android-v*`
+   or `ios-v*` release of maplibre/maplibre-native published before the ref;
+   `--classic <version>` overrides it.
+2. `build <ref>`. When the harness does not compile against the release, port
+   the harness in the checkout. Never change the release's `lib/`. A port that
+   should outlive the checkout goes in `benchmarks/ports/<ref>.patch`: a
+   `git diff` of the harness sources in this repository (the demo's `benchmark`
+   folders and `benchmarks/core`), which `prepare` applies for every platform
+   before it overlays the harness. iOS builds for a physical iPhone, signed with
+   the project's development team. An Android release pins its own CMake and
+   NDK, so run `mise trust` and `mise run android-sdk-packages` in its checkout
+   before the first build.
+3. `archive <refs...> --skip <case>[@<ref>]` writes manifests, and `--upload`
+   merges them into the bucket's archive, replacing the same targets. Before
+   uploading, run `run --local --smoke --release <ref>` to catch runtime
+   failures. Android APKs are uploaded; iOS and desktop upload only the harness
+   patch.
+4. `run --scope <id> --label <name>` measures every archived ref on one device:
+   `--device <serial>` on Android, `--device <identifier>` for an iPhone, and
+   this computer on desktop. iOS and desktop run the apps built in the prepared
+   checkouts, which must match the archived patch. Restarting it reuses finished
+   runs.
 5. `publish --scope <id> --label <name>`, one device at a time.
 
-Measure current `main` with `benchmark:publish` alongside, so cases the releases
-skip still have a point on the page.
+To measure on a machine that did not prepare the archive, such as Linux or
+Windows desktops, check out the harness commit, then run
+`prepare <ref> --from-archive`, `build`, and `run` there, and copy
+`build/benchmarks/backfill/results/<scope>` back to the machine that publishes.
+
+Prepare main's head as a commit alongside the releases, so cases the releases
+skip still have a point on the page; later commits are measured with
+`benchmark:publish --backend`.
 
 Porting means reaching the same operation through the release's public API, such
 as an older name for a camera animation or image registration without prepared

@@ -95,16 +95,20 @@ presentation.
 ## Publish to the benchmarks page
 
 ```sh
-mise run benchmark:publish -- android --device SERIAL --scope pixel-8 --label "Pixel 8"
+mise run benchmark:publish -- android --device SERIAL --backend vulkan \
+  --scope pixel-8-vulkan --label "Pixel 8"
 ```
 
 Runs the tracked presets three times each and uploads medians and repetition
-ranges under the device scope. [cases.json](cases.json) selects the tracked
-cases, their platforms, and which also run the classic SDK. Images and metadata
-consumers are tracked alongside the existing map workloads. Runtime readiness
-runs on Android, iOS and desktop; map return runs on Android and iOS. Classic
-comparisons run only where the preset requests one and the platform has that
-SDK.
+ranges under the device scope. Each scope measures one render backend for its
+whole history: `--backend` pins it, the scope id ends in it, and on Android the
+classic APK is built with the same backend. Use the library's default for the
+device: Vulkan on Android, Linux, and Windows, and Metal on iOS and macOS.
+[cases.json](cases.json) selects the tracked cases, their platforms, and which
+also run the classic SDK. Images and metadata consumers are tracked alongside
+the existing map workloads. Runtime readiness runs on Android, iOS and desktop;
+map return runs on Android and iOS. Classic comparisons run only where the
+preset requests one and the platform has that SDK.
 
 Submission, completion, close return and cleanup completion remain separate
 metrics on the page. Uploads need a clean checkout of a commit on `main`;
@@ -116,13 +120,16 @@ same comparison.
 
 ## Backfill releases
 
-`mise run benchmark:backfill` measures past releases on Android with the current
-harness, so the page's history uses the same workloads as new measurements. It
-builds each release with the harness overlaid and archives the APKs in the
-[artifact archive][artifacts]. Each manifest records the APK hashes, the release
-and harness commits, the harness patch applied to the release, and the cases it
-runs. Adding a device measures the archived builds; changing the harness
-requires a new archive. The
+`mise run benchmark:backfill` measures past releases, or any commit, on Android,
+iOS, and desktop with the current harness, so the page's history uses the same
+workloads as new measurements. Each target is a ref, a platform, and the backend
+its scope pins. A release packages that backend's runtime when it is built; a
+later commit chooses it when the map starts. The [artifact archive][artifacts]
+holds a manifest per target with the release and harness commits, the harness
+patch applied to the release, and the cases it runs, plus the Android APKs. iOS
+and desktop apps are built from the archived patch on the machine that runs
+them, so Linux and Windows measure releases prepared on another machine.
+Changing the harness requires a new archive. The
 [benchmarks skill](../.agents/skills/benchmarks/SKILL.md) walks through the
 steps.
 

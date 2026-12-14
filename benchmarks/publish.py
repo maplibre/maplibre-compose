@@ -9,6 +9,7 @@ stay in the output directory.
 import argparse
 import datetime
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -106,8 +107,12 @@ def capture_with_retries(platform, context, config, directory, repeat):
     raise AssertionError("unreachable")
 
 
-def measure(platform, device, app, output, repeat, build=True):
-    """Run the plan into [output] and return the snapshot of this device's results."""
+def measure(platform, device, app, output, repeat, build=True, backend=None):
+    """Run the plan into [output] and return the snapshot of this device's results.
+
+    [backend] pins the Compose app's render backend, and on Android the backend the
+    classic APK packages.
+    """
     if build:
         task = {"web": "benchmark:build:js"}.get(
             platform, f"benchmark:build:{platform}"
@@ -115,13 +120,16 @@ def measure(platform, device, app, output, repeat, build=True):
         command = ["mise", "run", task]
         if platform == "ios" and not runner.is_simulator(device):
             command += ["--", "--device"]
-        subprocess.run(command, check=True)
+        environment = dict(os.environ)
+        if backend and platform == "android":
+            environment["ORG_GRADLE_PROJECT_maplibre.android.backend"] = backend
+        subprocess.run(command, check=True, env=environment)
     contexts = {}
     cases = {}
     for name, kind, config in plan(platform):
         package = runner.app_package(config)
         if package not in contexts:
-            contexts[package] = runner.setup(platform, config, device, app)
+            contexts[package] = runner.setup(platform, config, device, app, backend)
         print(f"== {name} ({kind})", flush=True)
         reports = capture_with_retries(
             platform, contexts[package], config, output / name / kind, repeat
@@ -151,8 +159,11 @@ def checkout():
     return head, dirty, subprocess.run(command, check=False).returncode == 0
 
 
-def publishable(head, dirty, on_main, cases):
-    """Why the results must stay local, or None."""
+def publishable(head, dirty, on_main, cases, backend=None):
+    """Why the results must stay local, or None.
+
+    With [backend], a classic Android run must come from an APK that packages it.
+    """
     if dirty:
         return "the checkout has uncommitted changes"
     if on_main is None:
@@ -170,6 +181,16 @@ def publishable(head, dirty, on_main, cases):
             return "a run has no build information"
         if build["dirty"] or build["commit"] != head:
             return f"the app was built from {build['commit'][:7]}, not {head[:7]}"
+    if backend:
+        for case in cases.values():
+            classic = case.get("classic")
+            if not classic or classic["implementation"] != "classic-android":
+                continue
+            packaged = classic["build"]["dependency_versions"].get(
+                "classic_android_backend"
+            )
+            if packaged != backend:
+                return f"the classic APK packages {packaged or 'an unknown backend'}, not {backend}"
     return None
 
 
@@ -335,7 +356,7 @@ def main():
     parser.add_argument(
         "--scope",
         required=True,
-        help="Device id, such as pixel-8: lowercase letters, digits, dashes",
+        help="Device id, such as pixel-8-vulkan: lowercase letters, digits, dashes",
     )
     parser.add_argument(
         "--label", help="Device name shown on the page; defaults to the scope"
@@ -345,6 +366,11 @@ def main():
         help="Android serial, iOS simulator UDID, or physical iPhone identifier",
     )
     parser.add_argument("--app", help="Packaged desktop executable")
+    parser.add_argument(
+        "--backend",
+        choices=runner.BACKENDS,
+        help="Render backend to measure; the scope records it",
+    )
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--output", type=Path, help="Where the runs go; must not exist")
     parser.add_argument(
@@ -369,6 +395,8 @@ def main():
         parser.error("--device is required")
     if args.platform == "desktop" and not args.app:
         parser.error("desktop requires --app PATH")
+    if args.backend and args.platform == "web":
+        parser.error("the browser renders with WebGL2 only")
     if args.bucket and not args.url:
         parser.error("--bucket needs --url")
     if args.repeat < 1:
@@ -395,11 +423,13 @@ def main():
         output,
         args.repeat,
         build=not args.no_build,
+        backend=args.backend,
     )
     snapshot = {
         "commit": head,
         "scope": args.scope,
         "platform": args.platform,
+        **({"backend": args.backend} if args.backend else {}),
         "device": args.label or args.scope,
         "measuredAt": stamp.isoformat(timespec="seconds"),
         "cases": cases,
@@ -408,7 +438,7 @@ def main():
     print(table(cases))
     print(f"Runs and snapshot.json are in {output}")
 
-    reason = publishable(head, dirty, on_main, cases) if gated else None
+    reason = publishable(head, dirty, on_main, cases, args.backend) if gated else None
     if args.local or not (args.directory or args.bucket):
         return
     if reason:
@@ -423,6 +453,7 @@ def main():
         "id": args.scope,
         "label": args.label or args.scope,
         "platform": args.platform,
+        **({"backend": args.backend} if args.backend else {}),
     }
     commit_info = {
         "commit": head,

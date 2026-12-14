@@ -620,7 +620,7 @@ tools = { "npm:wrangler" = "{{vars.wrangler_version}}" }
 run = 'python benchmarks/publish.py --bucket {{vars.metrics_bucket}} --url "$METRICS_DATA_URL"'
 
 [tasks."benchmark:backfill"]
-description = "Build, archive, measure, and publish past releases with the current Android harness."
+description = "Build, archive, measure, and publish past releases with the current harness."
 depends = ["deps:benchmarks"]
 tools = { "npm:wrangler" = "{{vars.wrangler_version}}" }
 run = 'python benchmarks/backfill.py --bucket {{vars.metrics_bucket}} --url "$METRICS_DATA_URL"'

@@ -83,7 +83,7 @@ class ClassicAndroidDriver(
     config.maximumFps?.let(view::setMaximumFps)
     withTimeout(15000) {
       while (view.width == 0 || view.height == 0) {
-        val _ = nextFrame()
+        @Suppress("RETURN_VALUE_NOT_USED") nextFrame()
       }
     }
     camera(benchmarkCamera(-1.0))

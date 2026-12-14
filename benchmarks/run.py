@@ -18,6 +18,7 @@ from performance import analyze
 ROOT = Path(__file__).resolve().parent
 PACKAGE = "org.maplibre.compose.demoapp"
 CLASSIC_PACKAGE = "org.maplibre.compose.benchmark.classic"
+BACKENDS = ("metal", "vulkan", "opengl")
 
 
 def app_package(config):
@@ -51,7 +52,12 @@ def ios_app(config, simulator):
     return f"{folder}/build/DerivedData/Build/Products/Release-{sdk}/{name}.app"
 
 
-def ios_launch_args(device, config, simulator):
+def backend_args(backend):
+    """The launch arguments that pin the demo's render backend, as DemoLaunch reads them."""
+    return [f"--backend={backend}"] if backend else []
+
+
+def ios_launch_args(device, config, simulator, backend=None):
     package = app_package(config)
     if simulator:
         return [
@@ -62,6 +68,7 @@ def ios_launch_args(device, config, simulator):
             "--console",
             device,
             package,
+            *backend_args(backend),
         ]
     return [
         "xcrun",
@@ -76,6 +83,7 @@ def ios_launch_args(device, config, simulator):
         "--environment-variables",
         json.dumps({"MAP_BENCHMARK": config}),
         package,
+        *backend_args(backend),
     ]
 
 
@@ -116,8 +124,9 @@ def stop(process):
             process.wait()
 
 
-def android_launch_args(adb, config):
+def android_launch_args(adb, config, backend=None):
     # adb joins argv into a remote shell command, so JSON needs shell quoting.
+    extras = ["--es", "backend", backend] if backend else []
     return [
         *adb,
         "shell",
@@ -130,6 +139,7 @@ def android_launch_args(adb, config):
         "--es",
         "benchmark",
         shlex.quote(config),
+        *extras,
     ]
 
 
@@ -146,7 +156,7 @@ def android_read(adb, path):
     return result.stdout if result.returncode == 0 else b""
 
 
-def android_capture(adb, config, output, log_file):
+def android_capture(adb, config, output, log_file, backend=None):
     """Run once, reading the app's own log file instead of the lossy logcat stream."""
     package = app_package(config)
     call(*adb, "shell", "am", "force-stop", package)
@@ -155,7 +165,7 @@ def android_capture(adb, config, output, log_file):
     since = call(*adb, "shell", "date", "+%s.%N")
     logger = None
     try:
-        call(*android_launch_args(adb, config))
+        call(*android_launch_args(adb, config, backend))
         pid = call(*adb, "shell", "pidof", package)
         with (output / "logcat.log").open("w") as log:
             logger = subprocess.Popen(
@@ -181,13 +191,16 @@ def android(args, output):
         args.config,
         output,
         android_log_file(app_package(args.config)),
+        getattr(args, "backend", None),
     )
 
 
 def ios(args, output):
     with (output / "app.log").open("w") as log:
         app = subprocess.Popen(
-            ios_launch_args(args.device, args.config, args.simulator),
+            ios_launch_args(
+                args.device, args.config, args.simulator, getattr(args, "backend", None)
+            ),
             env=dict(os.environ, SIMCTL_CHILD_MAP_BENCHMARK=args.config),
             stdout=log,
             stderr=log,
@@ -215,7 +228,7 @@ def desktop(args, output):
     executable = Path(args.app).resolve()
     with (output / "app.log").open("w") as log:
         app = subprocess.Popen(
-            [str(executable)],
+            [str(executable), *backend_args(getattr(args, "backend", None))],
             env=dict(os.environ, MAP_BENCHMARK=args.config),
             stdout=log,
             stderr=log,
@@ -328,9 +341,12 @@ def android_compile(adb, apk, package):
         time.sleep(1)
 
 
-def setup(platform, config, device=None, app=None):
-    """Install the app that runs [config] and return the launch context for [capture]."""
-    context = {"device": device, "app": app}
+def setup(platform, config, device=None, app=None, backend=None):
+    """Install the app that runs [config] and return the launch context for [capture].
+
+    [backend] pins the Compose app's render backend; the classic apps ignore it.
+    """
+    context = {"device": device, "app": app, "backend": backend}
     if platform == "android":
         adb = [
             str(Path(call(".mise/bin/android-sdk-root")) / "platform-tools/adb"),
@@ -405,6 +421,11 @@ def main():
         "--app",
         help="Packaged desktop executable, web distribution directory, or override iOS .app path",
     )
+    parser.add_argument(
+        "--backend",
+        choices=BACKENDS,
+        help="Render backend the Compose app starts with; defaults to the platform's",
+    )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
@@ -420,6 +441,8 @@ def main():
         parser.error("--device is required")
     if args.platform == "desktop" and not args.app:
         parser.error("desktop requires --app PATH")
+    if args.backend and args.platform == "web":
+        parser.error("the browser renders with WebGL2 only")
     if args.repeat < 1:
         parser.error("--repeat must be positive")
     try:
@@ -431,7 +454,7 @@ def main():
     except (ValueError, TypeError) as error:
         parser.error(str(error))
     args.output.mkdir(parents=True, exist_ok=False)
-    context = setup(args.platform, config, args.device, args.app)
+    context = setup(args.platform, config, args.device, args.app, args.backend)
     for report in capture(args.platform, context, config, args.output, args.repeat):
         print(json.dumps(report, indent=2))
 

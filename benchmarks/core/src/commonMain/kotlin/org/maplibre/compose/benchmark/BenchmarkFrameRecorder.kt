@@ -72,8 +72,10 @@ class BenchmarkFrameRecorder(private val timeSource: TimeSource = TimeSource.Mon
     val stats = FrameStats(frames.size, durationMs)
     lastStats = stats
     println("MAP_BENCHMARK FRAMESTATS " + BenchmarkJson.encodeToString(stats))
-    // Batches stay below logcat's per-entry limit without overflowing its message queue.
-    frames.chunked(16).forEach { batch ->
+    // Batches stay below logcat's per-entry limit without overflowing its message queue, and
+    // below the 1 KiB writes in which iOS forwards stdout, where another thread's log line could
+    // otherwise land mid-batch.
+    frames.chunked(6).forEach { batch ->
       println("MAP_BENCHMARK FRAMETIMES " + BenchmarkJson.encodeToString(batch))
     }
     return stats

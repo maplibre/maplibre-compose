@@ -10,11 +10,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def main():
-    version = tomllib.loads((ROOT / "gradle/libs.versions.toml").read_text())[
+def prepare(root=ROOT):
+    """Fetch the classic iOS SDK that [root]'s version catalog pins."""
+    version = tomllib.loads((root / "gradle/libs.versions.toml").read_text())[
         "versions"
     ]["maplibre-ios"]
-    destination = ROOT / "benchmarks/ios/build/sdk"
+    destination = root / "benchmarks/ios/build/sdk"
     marker = destination / ".version"
     if marker.exists() and marker.read_text() == version:
         return
@@ -36,4 +37,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    prepare()
