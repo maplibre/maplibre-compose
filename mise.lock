@@ -269,10 +269,18 @@ url = "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz"
 checksum = "sha256:fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 url = "https://dl.google.com/go/go1.27.5.darwin-arm64.tar.gz"
 
+[tools.go."platforms.windows-arm64"]
+checksum = "sha256:b7e41817ec8dac63a69df507c489b0ea4d958e7fd14fd16e2cf3656b14abf2ef"
+url = "https://dl.google.com/go/go1.27.5.windows-arm64.zip"
+
+[tools.go."platforms.windows-x64"]
+checksum = "sha256:d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847"
+url = "https://dl.google.com/go/go1.27.5.windows-amd64.zip"
+
 [[tools."go:github.com/sargunv/devices-cli"]]
-version = "0.0.0-20261209011641-3f57f089c9b7"
+version = "0.0.0-20261214211339-b6c17de10ea7"
 backend = "go:github.com/sargunv/devices-cli"
-specifiers = ["v0.0.0-20261209011641-3f57f089c9b7"]
+specifiers = ["v0.0.0-20261214211339-b6c17de10ea7"]
 
 [[tools.java]]
 version = "zulu-25.38.201.0"

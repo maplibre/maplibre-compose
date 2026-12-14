@@ -59,11 +59,8 @@ xcodes_version = "2.2.1"
 "aqua:koalaman/shellcheck" = "{{vars.shellcheck_version}}" # Shell linter, also used by jactionlint
 "aqua:astral-sh/ruff" = "{{vars.ruff_version}}" # Python linter for ci/ and .mise/tasks/
 
-"core:go" = { version = "{{vars.go_version}}", os = ["linux", "macos"] }
-"go:github.com/sargunv/devices-cli" = { version = "v0.0.0-20261209011641-3f57f089c9b7", os = [
-  "linux",
-  "macos",
-] }
+"core:go" = "{{vars.go_version}}"
+"go:github.com/sargunv/devices-cli" = "v0.0.0-20261214211339-b6c17de10ea7"
 
 "core:java" = "{{vars.java_version}}"
 
@@ -114,17 +111,13 @@ run = "mise deps install chromium"
 [tasks.check]
 description = "Run every formatter and linter in report-only mode."
 # The type checker reads the types Astro generates.
-run = '''
-mise run //docs:install
-hk check --all
-'''
+depends = ["//docs:install"]
+run = "hk check --all"
 
 [tasks.fix]
 description = "Apply every formatter and auto-fixable lint."
-run = '''
-mise run //docs:install
-hk fix --all
-'''
+depends = ["//docs:install"]
+run = "hk fix --all"
 
 [tasks.clean]
 description = "Remove every Gradle build output."
@@ -252,11 +245,10 @@ depends = ["build:macos-app"]
 run = "demo-app/macos/build/MapLibreCompose.app/Contents/MacOS/MapLibreCompose"
 
 [tasks."test:js"]
-description = "Run Kotlin/JS tests in Chromium, Firefox, and WebKit."
+description = "Run Kotlin/JS tests in Chromium, Firefox, and, except on Windows, WebKit."
 run = '''
-./gradlew :lib:maplibre-compose:kotlinInstallPlaywrightChromium \
-  :lib:maplibre-compose:kotlinInstallPlaywrightFirefox \
-  :lib:maplibre-compose:kotlinInstallPlaywrightWebkit
+# Installs the Playwright package that the next steps read. The tests install the browsers.
+./gradlew kotlinNpmInstall
 node --input-type=module <<'JS'
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -318,7 +310,7 @@ run = ".mise/bin/test-desktop-backends"
 
 [tasks."build:docs"]
 description = "Build the documentation site and the Dokka API reference into docs/dist."
-run = "mise run //docs:build"
+depends = ["//docs:build"]
 
 [tasks."build:js-app"]
 description = "Build the browser demo app for static hosting."

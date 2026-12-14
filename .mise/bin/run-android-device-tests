@@ -23,7 +23,9 @@ printf '%s\n' "$ANDROID_SERIAL" >"$project_root/build/android-emulator/serial"
 log="$project_root/build/android-emulator/device-tests.log"
 
 run_gradle() {
-  "$project_root/gradlew" --no-parallel \
+  # On Windows, a daemon that this run started would hold the pipe to `tee`
+  # open after the build ends (gradle/gradle#3987).
+  "$project_root/gradlew" --no-daemon --no-parallel \
     connectedDebugAndroidTest \
     connectedAndroidDeviceTest
 }

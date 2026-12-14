@@ -16,3 +16,14 @@ dependencies {
   dokka(project(":lib:location-runtime-macos"))
   dokka(project(":lib:location-runtime-windows"))
 }
+
+// Installing a Playwright browser locks a file in the browser directory, and on Windows a locked
+// file is unreadable. Every project's browser tests fingerprint that directory, so they wait for
+// all of the installs, not only their own project's.
+val playwrightInstalls = subprojects.map { project ->
+  project.tasks.matching { it.name.startsWith("kotlinInstallPlaywright") }
+}
+
+subprojects {
+  tasks.matching { it.name == "jsBrowserTest" }.configureEach { mustRunAfter(playwrightInstalls) }
+}

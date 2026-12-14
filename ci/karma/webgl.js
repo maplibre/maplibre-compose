@@ -54,8 +54,10 @@ if (ffiRuntimeDir) {
     "application/wasm": ["wasm"],
   });
   const shimPath = path.join(config.basePath, "kotlin/karma-ffi-runtime.mjs");
+  // Karma serves a file outside basePath at "/absolute" + its path, which on
+  // Windows gives "/absoluteC:/...", and strips the prefix to find it again.
   const normalizedDir = ffiRuntimeDir.replaceAll("\\", "/");
-  const indexUrl = `/absolute${normalizedDir.startsWith("/") ? "" : "/"}${normalizedDir}/index.js`;
+  const indexUrl = `/absolute${normalizedDir}/index.js`;
   const runtimePath = path
     .join(ffiRuntimeDir, "runtime.mjs")
     .replaceAll("\\", "/");
