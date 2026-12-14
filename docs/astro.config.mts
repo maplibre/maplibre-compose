@@ -70,6 +70,7 @@ export default defineConfig({
             { label: "Query and highlight features", slug: "features" },
             { label: "Overlay Compose UI", slug: "controls" },
             { label: "Show the user's location", slug: "location" },
+            { label: "Add a layer type with a plugin", slug: "plugins" },
             { label: "Capture a map image", slug: "snapshotter" },
             { label: "Download maps for offline use", slug: "offline" },
             { label: "Rewrite or serve map requests", slug: "requests" },

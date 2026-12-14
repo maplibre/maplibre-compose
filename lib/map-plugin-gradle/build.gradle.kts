@@ -85,4 +85,15 @@ dependencies {
   testImplementation(kotlin("test"))
 }
 
+dokka {
+  dokkaSourceSets {
+    configureEach {
+      perPackageOption {
+        matchingRegex.set("""org\.maplibre\.compose\.gradle\.internal(\..*)?""")
+        suppress.set(true)
+      }
+    }
+  }
+}
+
 tasks.register("jvmTest") { dependsOn(tasks.test) }

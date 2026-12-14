@@ -91,7 +91,7 @@ private class PropertyCode(
   val type: String,
   /** The builder property's default. */
   val default: String,
-  /** The call that sets the style property from the builder property [value]. */
+  /** The call that sets the style property `name` from the builder property `value`. */
   val set: (section: String, name: String, value: String) -> String,
   /** What the KDoc says about the value, after the property's name. */
   val note: String = "",

@@ -112,13 +112,16 @@ such as `colorTransition` for `color`.
 ## Use another layer type
 
 <Api of="Layer" /> declares a layer of any type by name. Use it for a type
-that has no composable in this library, such as one that a MapLibre Native
-plugin adds. This example wraps the `ngon` type from MapLibre Native's sample
-layer plugin in a composable, so the properties get Kotlin types:
+that has no composable in this library, such as one that a
+[map plugin](/maplibre-compose/plugins/) adds. This example wraps the
+`org.maplibre.ngon` type of mln-rs's n-gon plugin in a composable, so the
+properties get Kotlin types:
 
 <Code code={region(layers, "custom-layer")} lang="kotlin" title="NgonLayer.kt" />
 
 The map must support the layer type and its properties.
-<Api of="LayerProperties" /> lists the functions that set properties.
+<Api of="LayerProperties" /> lists the functions that set properties. For a
+layer type from a plugin crate of your own, the build can
+[generate this composable](/maplibre-compose/plugins/#draw-the-layer).
 
 [spec-layers]: https://maplibre.org/maplibre-style-spec/layers/

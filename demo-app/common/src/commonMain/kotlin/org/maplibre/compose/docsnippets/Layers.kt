@@ -137,7 +137,7 @@ fun NgonLayer(
   radius: Expression<DpValue> = const(5.dp),
   color: Expression<ColorValue> = const(Color.Black),
 ) {
-  Layer(id = id, type = "ngon", source = source) {
+  Layer(id = id, type = "org.maplibre.ngon", source = source) {
     paint("ngon-corners", corners)
     paint("ngon-radius", radius)
     paint("ngon-color", color)

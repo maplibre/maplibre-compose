@@ -32,6 +32,10 @@ Some tools stay outside `mise install`:
   packages accepts their licenses; run Android tasks with `MISE_ENV=android`.
 - **Xcode:** `mise run install-xcode`. It is several gigabytes, so
   `mise install` only fetches the `xcodes` CLI that manages it.
+- **Rust:** install [rustup](https://rustup.rs). The location puck and the
+  demo's n-gon layer are MapLibre plugin crates (`lib/location/plugin`,
+  `demo-app/common/plugin`) that the build compiles with Cargo, and each crate's
+  `rust-toolchain.toml` selects its toolchain and targets.
 - **Vulkan:** on Linux and Windows, the desktop tests drive a real GPU through a
   headless Vulkan device and fail on a host without one. macOS tests render with
   Metal.

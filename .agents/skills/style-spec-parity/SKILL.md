@@ -33,9 +33,12 @@ property value type that the generator does not map.
 
 When bumping `maplibre-nativeFfi`:
 
-1. Check the `mln-rs` submodule pin in `maplibre-native-ffi` and update
-   `maplibre-styleSpec` in `gradle/libs.versions.toml` to the commit in
-   `mln-rs`'s `.config/mise/tasks/deps/style-spec`.
+1. Check the `mln-rs` submodule pin in `maplibre-native-ffi`. Set
+   `maplibre-mlnRs` in `gradle/libs.versions.toml` to that commit, set the same
+   `rev` in `lib/location/plugin/Cargo.toml` and
+   `demo-app/common/plugin/Cargo.toml`, and run `cargo update` in both
+   directories. Update `maplibre-styleSpec` to the commit in `mln-rs`'s
+   `.config/mise/tasks/deps/style-spec`.
 2. Run `./gradlew :lib:maplibre-compose:generateStyleSpec` — generated enums,
    layers, transitions, and `light`/`sky`/`terrain` options update
    automatically, and any new layer type, enum property, or value type fails the

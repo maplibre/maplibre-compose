@@ -15,6 +15,7 @@ dependencies {
   dokka(project(":lib:location-runtime-linux"))
   dokka(project(":lib:location-runtime-macos"))
   dokka(project(":lib:location-runtime-windows"))
+  dokka(project(":lib:map-plugin-gradle"))
 }
 
 // Installing a Playwright browser locks a file in the browser directory, and on Windows a locked

@@ -168,6 +168,11 @@ ci:
     differently: its source sets, expect/actual declarations that it implements,
     its runtime modules, or its packaging.
 
+    The map-plugin Gradle plugin in `lib/map-plugin-gradle` compiles the Rust
+    plugin crates in `lib/location/plugin` and `demo-app/common/plugin` and
+    packages them differently for each platform. A change to the plugin, to a
+    crate, or to the plugin loaders in `MapPlugin.*.kt` puts every unit at risk.
+
     Upgrading maplibre-native-ffi, Kotlin, Compose Multiplatform, the Android
     Gradle plugin, or the Gradle wrapper changes how every platform builds and
     puts every unit that builds with it at risk. Other dependency updates put at

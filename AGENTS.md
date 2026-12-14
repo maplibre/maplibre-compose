@@ -88,6 +88,13 @@ that desktop, Android, iOS, and macOS share and the browser doesn't.
 - `.mise/bin/version-args` derives published versions from `vMAJOR.MINOR.PATCH`
   tags and passes them to Gradle, so Gradle configuration does not depend on the
   checkout's Git state. Keep Git access in mise tasks and scripts.
+- The `org.maplibre.compose.map-plugin` Gradle plugin is published from
+  `lib/map-plugin-gradle`. `buildSrc` compiles the same sources, so that
+  `:lib:location` and `:demo-app:common` apply the plugin they ship. Both
+  compile Gradle `Action` lambdas with a receiver.
+- `maplibre-mlnRs` in the catalog is the mln-rs commit inside the pinned
+  `maplibre-native-ffi` release. The plugin crates' `Cargo.toml` files name the
+  same commit, and the build fails when a crate's `Cargo.lock` differs.
 - CI jobs call mise tasks, so a job's command lives in its task. Workflows and
   composite actions pin each third-party action to a commit SHA with a
   `# version` comment, the same pin everywhere it is used;
