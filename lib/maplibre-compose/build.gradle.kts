@@ -129,6 +129,7 @@ kotlin {
       api(libs.lifecycle.runtime.compose)
       api(libs.kotlinx.coroutines.core)
       implementation(libs.kotlinx.atomicfu)
+      implementation(libs.regionalPreferences)
       api(libs.kotlinx.io.core)
       api(libs.spatialk.geojson)
       api(libs.spatialk.units)

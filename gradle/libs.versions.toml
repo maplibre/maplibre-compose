@@ -51,6 +51,7 @@ maplibre-nativeFfi = "0.202612.3"
 maplibre-styleSpec = "0e4375c2258c2ce8d8de556bb098f161ac7ec997"
 mobilityData = "0.7.2"
 playServices-location = "21.4.0"
+regionalPreferences = "0.1.0"
 spatialk = "0.8.0"
 robolectric = "4.18.1"
 # Kotlin browser reporter is incompatible with Mocha 12 and later.
@@ -86,6 +87,7 @@ gradle-composeScreenshot = "0.0.1-alpha16"
 
 [libraries]
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+regionalPreferences = { module = "dev.sargunv.regional-preferences:regional-preferences", version.ref = "regionalPreferences" }
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanistPermissions" }
 alchemist = { module = "io.github.kevincianfarini.alchemist:alchemist", version.ref = "alchemist" }
 android-screenshotValidationApi = { module = "com.android.tools.screenshot:screenshot-validation-api", version.ref = "gradle-composeScreenshot" }

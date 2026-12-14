@@ -340,12 +340,9 @@ public object ScaleBarDefaults {
   /** Uses the system measurement settings, with the user's locale as a fallback. */
   @Composable
   public fun measures(): ScaleBarMeasures {
+    val system = systemMeasurementSystem()
     val region = LocalLocale.current.region
-    val system = systemDefaultPrimaryMeasure()
-    return remember(system, region) {
-      val primary = system ?: fallbackDefaultPrimaryMeasure(region)
-      ScaleBarMeasures(primary = primary, secondary = defaultSecondaryMeasure(primary, region))
-    }
+    return remember(system, region) { defaultScaleBarMeasures(system, region) }
   }
 }
 

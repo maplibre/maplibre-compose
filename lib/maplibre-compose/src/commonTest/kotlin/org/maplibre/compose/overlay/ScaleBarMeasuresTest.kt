@@ -1,29 +1,36 @@
 package org.maplibre.compose.overlay
 
+import dev.sargunv.regionalpreferences.MeasurementSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class ScaleBarMeasuresTest {
   @Test
-  fun appleMeasurementSystemsMapToScaleBarMeasures() {
+  fun systemMeasurementSystemIsPrimary() {
     assertEquals(
-      ScaleBarMeasure.Metric,
-      scaleBarMeasureForAppleMeasurementSystem("Metric"),
+      ScaleBarMeasures(ScaleBarMeasure.YardsAndMiles, ScaleBarMeasure.Metric),
+      defaultScaleBarMeasures(MeasurementSystem.Uk, "DE"),
     )
     assertEquals(
-      ScaleBarMeasure.FeetAndMiles,
-      scaleBarMeasureForAppleMeasurementSystem("U.S."),
-    )
-    assertEquals(
-      ScaleBarMeasure.YardsAndMiles,
-      scaleBarMeasureForAppleMeasurementSystem("U.K."),
+      ScaleBarMeasures(ScaleBarMeasure.Metric),
+      defaultScaleBarMeasures(MeasurementSystem.Metric, "FR"),
     )
   }
 
   @Test
-  fun unknownAppleMeasurementSystemFallsBackToTheLocale() {
-    assertNull(scaleBarMeasureForAppleMeasurementSystem(null))
-    assertNull(scaleBarMeasureForAppleMeasurementSystem("Nautical"))
+  fun metricUserInImperialRegionAlsoSeesTheRegionsMeasure() {
+    assertEquals(
+      ScaleBarMeasures(ScaleBarMeasure.Metric, ScaleBarMeasure.FeetAndMiles),
+      defaultScaleBarMeasures(MeasurementSystem.Metric, "US"),
+    )
+  }
+
+  @Test
+  fun missingSystemMeasurementSystemFallsBackToTheRegion() {
+    assertEquals(
+      ScaleBarMeasures(ScaleBarMeasure.FeetAndMiles, ScaleBarMeasure.Metric),
+      defaultScaleBarMeasures(null, "US"),
+    )
+    assertEquals(ScaleBarMeasures(ScaleBarMeasure.Metric), defaultScaleBarMeasures(null, null))
   }
 }
