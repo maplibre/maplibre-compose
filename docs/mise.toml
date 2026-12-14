@@ -23,10 +23,8 @@ sources = [
   "scripts/generate-versions.mjs",
 ]
 outputs = ["src/generated/versions.json"]
-run = '''
-flags="$(../.mise/bin/version-args build)"
-printf '%s\n' "$flags" | node scripts/generate-versions.mjs
-'''
+# Providers run in the platform shell, cmd on Windows; the task runs in bash.
+run = "mise run --no-deps //docs:versions"
 
 [tasks.versions]
 description = "Write the versions the pages quote into src/generated."

@@ -92,6 +92,10 @@ swiftformat = { version = "{{vars.swiftformat_version}}", no_app = true, rename_
 # Linux-only. Packs the jpackage application directory into a .AppImage.
 
 [env]
+# On Windows, tasks run in Git Bash, which rewrites arguments that look like
+# POSIX paths before running a native program. Keep `mise run //docs:...`
+# intact; other paths still convert.
+MSYS2_ARG_CONV_EXCL = "//"
 PLAYWRIGHT_BROWSERS_PATH = "{{ config_root }}/.cache/playwright"
 # Where the code metrics dashboard reads its data; `mise run metrics:publish` writes it.
 METRICS_DATA_URL = "https://mlc-data.sargunv.dev/"
