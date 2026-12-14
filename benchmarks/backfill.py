@@ -1210,8 +1210,16 @@ def measure(args):
         ):
             paths = apps(target, manifest, args.local)
             device.install(manifest, paths)
+            left_out = sorted(
+                [e["case"], e["kind"]]
+                for e in manifest["plan"]
+                if f"{e['case']}/{e['kind']}" in (args.skip or [])
+            )
             plan = [
-                e for e in manifest["plan"] if not args.case or e["case"] in args.case
+                e
+                for e in manifest["plan"]
+                if (not args.case or e["case"] in args.case)
+                and [e["case"], e["kind"]] not in left_out
             ]
             cases = {}
             for name in dict.fromkeys(entry["case"] for entry in plan):
@@ -1263,11 +1271,22 @@ def measure(args):
                     timespec="seconds"
                 ),
                 "backfill": manifest["build"]["backfill"] | {"archive": archive_id},
+                **({"skipped": left_out} if left_out else {}),
                 "cases": cases,
             }
             write(folder / f"{target.ref}.json", json.dumps(snapshot, indent=2) + "\n")
             print(publish.table(cases), flush=True)
             print(f"[{args.scope}] finished {target.ref}", flush=True)
+
+
+def complete(manifest, snapshot):
+    """Whether [snapshot] measured every planned case except those the device skipped."""
+    left_out = {tuple(entry) for entry in snapshot.get("skipped", [])}
+    expected = {(e["case"], e["kind"]) for e in manifest["plan"]} - left_out
+    measured = {
+        (name, kind) for name, case in snapshot["cases"].items() for kind in case
+    }
+    return measured == expected
 
 
 def measure_one(device, config, output, app):
@@ -1319,13 +1338,9 @@ def publish_results(args, store):
         args.release, args.platform, args.backend, False, args.url
     ):
         snapshot = json.loads(read(folder / f"{target.ref}.json"))
-        expected = {(e["case"], e["kind"]) for e in manifest["plan"]}
-        measured = {
-            (name, kind) for name, case in snapshot["cases"].items() for kind in case
-        }
         if snapshot["backfill"].get("archive") != archive_id:
             raise SystemExit(f"{target.ref}: the results measured another archive")
-        if measured != expected or snapshot["device"] != args.label:
+        if not complete(manifest, snapshot) or snapshot["device"] != args.label:
             raise SystemExit(
                 f"{target.ref}: the results are incomplete or for another label"
             )
@@ -1406,6 +1421,12 @@ def main():
         "--case",
         action="append",
         help="Only this case; nothing is saved for publishing",
+    )
+    command.add_argument(
+        "--skip",
+        action="append",
+        metavar="CASE/KIND",
+        help="Leave out a case that fails on this device, such as map-return/classic",
     )
     command.add_argument(
         "--smoke", action="store_true", help="One 3-second run of each case"

@@ -14,6 +14,7 @@ from backfill import (
     android_host,
     capture,
     classic_android_build,
+    complete,
     desktop_host,
     ios_host,
     measure_one,
@@ -55,6 +56,20 @@ class MeasureTest(unittest.TestCase):
                 measure_one(device, {}, output, {})
             accepted = json.loads((output / "accepted.json").read_text())
             self.assertEqual(accepted, {"thermalStatusAfter": None})
+
+
+class PublishTest(unittest.TestCase):
+    def test_a_snapshot_may_leave_out_only_the_cases_its_device_skipped(self):
+        manifest = {
+            "plan": [
+                {"case": "map-return", "kind": "compose"},
+                {"case": "map-return", "kind": "classic"},
+            ]
+        }
+        snapshot = {"cases": {"map-return": {"compose": {}}}}
+        self.assertFalse(complete(manifest, snapshot))
+        snapshot["skipped"] = [["map-return", "classic"]]
+        self.assertTrue(complete(manifest, snapshot))
 
 
 class ArchiveTest(unittest.TestCase):
