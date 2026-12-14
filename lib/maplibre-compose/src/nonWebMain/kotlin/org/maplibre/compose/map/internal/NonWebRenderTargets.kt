@@ -13,7 +13,7 @@ import org.maplibre.nativeffi.VulkanBorrowedTexture
 import org.maplibre.nativeffi.VulkanContextDescriptor
 
 /** How an [ExportedRingTarget] obtains its FFI [GpuDeviceHandle]. */
-internal interface ExportedRingDevice {
+internal sealed interface ExportedRingDevice {
   fun acquire(): DeviceLease<GpuDeviceHandle>
 
   /** Wraps a host-owned GPU device (for example, Compose's Metal device on macOS). */
@@ -30,16 +30,15 @@ internal interface ExportedRingDevice {
 /**
  * A ring of textures allocated, resized, and exported by MapLibre Native FFI on its own worker.
  *
- * The host imports each acquired frame's texture (Android hardware buffer, IOSurface, DXGI handle,
- * or Vulkan opaque fd) in `completeProducerAccess` and lets FFI manage ring allocations across
- * resizes and scale-factor changes.
+ * The host imports each acquired frame's texture (IOSurface/Metal texture, DXGI shared handle, or
+ * Vulkan opaque fd) in `completeProducerAccess` and lets FFI manage ring allocations across resizes
+ * and scale-factor changes.
  */
 @Immutable
 internal data class ExportedRingTarget(
   val device: ExportedRingDevice,
   val exportKinds: GpuExportKindFlag,
   val textureCount: UInt = 2u,
-  val androidHardwareBufferUsage: ULong = 0uL,
   override val backend: MapRenderBackend,
   override val extent: MapExtent,
   override val generation: Long,

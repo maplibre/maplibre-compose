@@ -38,8 +38,6 @@ internal fun TextureMapSurface(
 internal class TextureSurfaceController(
   private val renderer: MapRenderer,
   private val hostResult: MapHostResult,
-  private var targetAvailable: Boolean = true,
-  private val onFailure: ((Throwable) -> Unit)? = null,
 ) : ComposeMapSurface {
   private var host = (hostResult as? MapHostResult.Created)?.host
   private var createFallback = (hostResult as? MapHostResult.Created)?.createFallback
@@ -62,19 +60,6 @@ internal class TextureSurfaceController(
     if (enabled == value) return
     enabled = value
     requestFrame()
-  }
-
-  /** Release only the target while a platform surface is unavailable. */
-  fun setTargetAvailable(value: Boolean) {
-    if (closed || targetAvailable == value) return
-    targetAvailable = value
-    if (value) {
-      requestFrame()
-    } else {
-      val current = session ?: return
-      clearPresentation()
-      renderer.onTargetLost(current)
-    }
   }
 
   override fun attach(requestFrame: () -> Unit) {
@@ -124,7 +109,7 @@ internal class TextureSurfaceController(
 
   override fun prepare(extent: MapExtent): Boolean {
     val host = host ?: return false
-    if (closed || failed.load() || !enabled || !targetAvailable || extent.isEmpty) return false
+    if (closed || failed.load() || !enabled || extent.isEmpty) return false
     val frameId = nextFrameId++
     try {
       val acquired = host.acquireFrame(extent)
@@ -196,11 +181,6 @@ internal class TextureSurfaceController(
       )
     this.destination = destination
     renderer.presentFrame(completed.projection, destination, extent.scaleFactor)
-    try {
-      host?.present(destination)
-    } catch (error: Throwable) {
-      recover(error, nextFrameId - 1)
-    }
   }
 
   override fun draw(scope: DrawScope) {
@@ -282,10 +262,6 @@ internal class TextureSurfaceController(
   private fun fail(error: Throwable) {
     rethrowIfFatal(error)
     if (!failed.compareAndSet(expectedValue = false, newValue = true)) return
-    if (onFailure != null) {
-      onFailure(error)
-      return
-    }
     MapLog.e(error) { "Map surface failed" }
     runCatching { renderer.close() }.onFailure { MapLog.e(it) { "Map renderer failed to close" } }
   }
