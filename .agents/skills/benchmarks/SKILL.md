@@ -93,7 +93,9 @@ backend, such as `pixel-8-vulkan`.
    `git diff` of the harness sources in this repository (the demo's `benchmark`
    folders and `benchmarks/core`), which `prepare` applies for every platform
    before it overlays the harness. iOS builds for a physical iPhone, signed with
-   the project's development team.
+   the project's development team. An Android release pins its own CMake and
+   NDK, so run `mise trust` and `mise run android-sdk-packages` in its checkout
+   before the first build.
 3. `archive <refs...> --skip <case>[@<ref>]` writes manifests, and `--upload`
    merges them into the bucket's archive, replacing the same targets. Before
    uploading, run `run --local --smoke --release <ref>` to catch runtime
