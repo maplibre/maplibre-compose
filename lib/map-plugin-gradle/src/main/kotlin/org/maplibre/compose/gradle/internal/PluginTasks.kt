@@ -45,6 +45,43 @@ internal class PluginTasks(val project: Project, val extension: MapPluginExtensi
     }
   }
 
+  /** Prints the crate's layer types, for the tasks that generate their composables. */
+  private val dumpSchema: TaskProvider<DumpPluginSchemaTask> by lazy {
+    project.tasks.register<DumpPluginSchemaTask>("dumpMapPluginSchema") {
+      description = "Reads the layer types that the map plugin crate registers."
+      configureCargo(this)
+      val generate = extension.layers.generate
+      onlyIf("mapPlugin.layers.generate is set") { generate.get() }
+      registerFunction.set(extension.layers.registerFunction)
+      programDirectory.set(project.layout.buildDirectory.dir("mapPlugin/schema"))
+      schemaFile.set(generated("schema").map { it.file("layers.json") })
+    }
+  }
+
+  /**
+   * Registers the task that generates the layer composables, which does nothing unless
+   * `mapPlugin.layers.generate` is set.
+   *
+   * @param name What the source is for, in the task and directory names. Empty for a module that
+   *   generates the composables once.
+   */
+  fun registerLayerSource(name: String = ""): TaskProvider<GenerateLayerSourceTask> {
+    // Registered here, because a task's configuration can't register another task.
+    val schema = dumpSchema
+    return project.tasks.register<GenerateLayerSourceTask>(
+      "generateMapPlugin${name.capitalized()}Layers",
+    ) {
+      group = TaskGroup
+      description = "Generates a composable for each layer type of the map plugin crate."
+      val generate = extension.layers.generate
+      onlyIf("mapPlugin.layers.generate is set") { generate.get() }
+      schemaFile.set(schema.flatMap { it.schemaFile })
+      packageName.set(extension.packageName)
+      dpProperties.set(extension.layers.dpProperties)
+      outputDirectory.set(generated("layers/${name.ifEmpty { "main" }}"))
+    }
+  }
+
   /** A directory under the build directory for generated files. Detekt skips `build/generated`. */
   fun generated(name: String): Provider<Directory> =
     project.layout.buildDirectory.dir("generated/mapPlugin/$name")

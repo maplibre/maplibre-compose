@@ -33,11 +33,11 @@ internal object AndroidIntegration {
       )
       // A Kotlin Multiplatform module declares the property in its Android source set instead.
       if (!project.pluginManager.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
+        val sources = variant.sources.kotlin ?: variant.sources.java
         val source = tasks.registerSource(name, SourceKind.Android, actual = false)
-        (variant.sources.kotlin ?: variant.sources.java)?.addGeneratedSourceDirectory(
-          source,
-          GeneratePluginSourceTask::outputDirectory,
-        )
+        sources?.addGeneratedSourceDirectory(source, GeneratePluginSourceTask::outputDirectory)
+        val layers = tasks.registerLayerSource(name)
+        sources?.addGeneratedSourceDirectory(layers, GenerateLayerSourceTask::outputDirectory)
       }
     }
   }

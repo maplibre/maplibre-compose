@@ -30,13 +30,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.demoapp.plugin.NgonLayer
+import org.maplibre.compose.demoapp.plugin.NgonPitchAlignment
+import org.maplibre.compose.demoapp.plugin.NgonPitchScale
 import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.feature
 import org.maplibre.compose.expression.dsl.interpolate
 import org.maplibre.compose.expression.dsl.linear
-import org.maplibre.compose.expression.value.CirclePitchAlignment
-import org.maplibre.compose.expression.value.CirclePitchScale
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
@@ -90,8 +91,8 @@ internal object EarthquakeHexbins {
       strokeWidth = const(1.dp)
       strokeColor = const(Color.White)
       strokeOpacity = const(0.7f)
-      pitchAlignment = const(CirclePitchAlignment.Map)
-      pitchScale = const(CirclePitchScale.Map)
+      pitchAlignment = const(NgonPitchAlignment.Map)
+      pitchScale = const(NgonPitchScale.Map)
     }
   }
 }

@@ -1,0 +1,394 @@
+package org.maplibre.compose.gradle.internal
+
+/** `org.maplibre.location-puck` becomes `LocationPuck`. */
+internal fun layerBaseName(type: String): String = pascalCase(type.substringAfterLast('.'))
+
+private fun words(name: String): List<String> = name.split('-', '_').filter { it.isNotEmpty() }
+
+private fun pascalCase(name: String): String =
+  words(name).joinToString("") { word -> word.replaceFirstChar { it.uppercaseChar() } }
+
+private fun camelCase(name: String): String =
+  pascalCase(name).replaceFirstChar { it.lowercaseChar() }
+
+/** Names that the generated builder and composable already use. */
+private val ReservedNames =
+  setOf("minZoom", "maxZoom", "visible", "filter", "interactions", "interactionsBlock")
+
+private val Keywords =
+  setOf(
+    "as",
+    "break",
+    "class",
+    "continue",
+    "do",
+    "else",
+    "false",
+    "for",
+    "fun",
+    "if",
+    "in",
+    "interface",
+    "is",
+    "null",
+    "object",
+    "package",
+    "return",
+    "super",
+    "this",
+    "throw",
+    "true",
+    "try",
+    "typealias",
+    "typeof",
+    "val",
+    "var",
+    "when",
+    "while",
+  )
+
+/**
+ * The Kotlin name of each property, by its style name. Style properties usually repeat the layer's
+ * name, as `ngon-radius` does; the Kotlin names drop a first word that every property shares.
+ */
+internal fun propertyNames(properties: List<PropertySchema>): Map<String, String> {
+  val firstWords = properties.map { words(it.name) }
+  val sharedPrefix =
+    firstWords.isNotEmpty() &&
+      firstWords.all { it.size > 1 && it.first() == firstWords.first().first() }
+  return properties.associate { property ->
+    val full = camelCase(property.name)
+    val short = if (sharedPrefix) camelCase(property.name.substringAfter('-')) else full
+    val name = if (short in ReservedNames || short.first().isDigit()) full else short
+    property.name to if (name in Keywords) "`$name`" else name
+  }
+}
+
+private fun stringLiteral(value: String): String =
+  "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
+
+/** `5.0` becomes `5`, and other numbers keep their digits. */
+private fun number(value: Any?): String {
+  val float = (value as Number).toFloat()
+  return if (float == float.toInt().toFloat()) float.toInt().toString() else float.toString()
+}
+
+private fun floatLiteral(value: Any?): String = "${number(value)}f"
+
+private fun dpLiteral(value: Any?): String = "${number(value)}.dp"
+
+private fun doubleLiteral(value: Any?): String = (value as Number).toDouble().toString()
+
+/** The name of an enum value as a Kotlin constant: `viewport-y` becomes `ViewportY`. */
+private fun variantName(variant: String): String {
+  val name = pascalCase(variant.replace(Regex("[^A-Za-z0-9_-]"), "-"))
+  return if (name.isEmpty() || name.first().isDigit()) "_$name" else name
+}
+
+/** How one property appears in the builder and in the layer's properties block. */
+private class PropertyCode(
+  /** The Kotlin type of the builder property. */
+  val type: String,
+  /** The builder property's default. */
+  val default: String,
+  /** The call that sets the style property from the builder property [value]. */
+  val set: (section: String, name: String, value: String) -> String,
+  /** What the KDoc says about the value, after the property's name. */
+  val note: String = "",
+  val imports: List<String> = emptyList(),
+)
+
+private val SetExpression = { section: String, name: String, value: String ->
+  "$section(${stringLiteral(name)}, $value)"
+}
+
+private fun propertyCode(
+  layerName: String,
+  propertyName: String,
+  property: PropertySchema,
+  dp: Boolean,
+): PropertyCode {
+  val value = property.default
+  val expression = "org.maplibre.compose.expression.value"
+  return when (property.type) {
+    PropertyType.Float ->
+      if (dp) {
+        PropertyCode(
+          "Expression<DpValue>",
+          "const(${dpLiteral(value)})",
+          SetExpression,
+          ", in dp",
+          listOf("$expression.DpValue", "androidx.compose.ui.unit.dp"),
+        )
+      } else {
+        PropertyCode(
+          "Expression<FloatValue>",
+          "const(${floatLiteral(value)})",
+          SetExpression,
+          imports = listOf("$expression.FloatValue"),
+        )
+      }
+    PropertyType.Rotation ->
+      PropertyCode(
+        "Expression<FloatValue>",
+        "const(${floatLiteral(value)})",
+        SetExpression,
+        ", in degrees clockwise",
+        listOf("$expression.FloatValue"),
+      )
+    PropertyType.Bool ->
+      PropertyCode(
+        "Expression<BooleanValue>",
+        "const($value)",
+        SetExpression,
+        imports = listOf("$expression.BooleanValue"),
+      )
+    PropertyType.Color -> {
+      val (red, green, blue, alpha) = (value as List<*>).map(::floatLiteral)
+      PropertyCode(
+        "Expression<ColorValue>",
+        "const(Color(red = $red, green = $green, blue = $blue, alpha = $alpha))",
+        SetExpression,
+        imports = listOf("$expression.ColorValue", "androidx.compose.ui.graphics.Color"),
+      )
+    }
+    PropertyType.Vec2 -> {
+      val (x, y) = (value as List<*>).map(if (dp) ::dpLiteral else ::floatLiteral)
+      if (dp) {
+        PropertyCode(
+          "Expression<DpOffsetValue>",
+          "const(DpOffset($x, $y))",
+          SetExpression,
+          ", in dp",
+          listOf(
+            "$expression.DpOffsetValue",
+            "androidx.compose.ui.unit.DpOffset",
+            "androidx.compose.ui.unit.dp",
+          ),
+        )
+      } else {
+        PropertyCode(
+          "Expression<FloatOffsetValue>",
+          "const(Offset($x, $y))",
+          SetExpression,
+          imports = listOf("$expression.FloatOffsetValue", "androidx.compose.ui.geometry.Offset"),
+        )
+      }
+    }
+    PropertyType.String ->
+      PropertyCode(
+        "Expression<StringValue>",
+        "const(${stringLiteral(value as String)})",
+        SetExpression,
+        imports = listOf("$expression.StringValue"),
+      )
+    PropertyType.Enum -> {
+      val values = enumName(layerName, propertyName)
+      PropertyCode(
+        "Expression<StringValue>",
+        "const($values.${variantName(value as String)})",
+        SetExpression,
+        ", one of [$values]",
+        listOf("$expression.StringValue"),
+      )
+    }
+    PropertyType.LatLng -> {
+      val (latitude, longitude) = (value as List<*>).map(::doubleLiteral)
+      PropertyCode(
+        "Position",
+        "Position(longitude = $longitude, latitude = $latitude)",
+        { section, name, position ->
+          "$section(${stringLiteral(name)}, JsonArray(listOf(" +
+            "JsonPrimitive($position.longitude), JsonPrimitive($position.latitude))))"
+        },
+        imports =
+          listOf("org.maplibre.spatialk.geojson.Position", "kotlinx.serialization.json.JsonArray"),
+      )
+    }
+    PropertyType.Resource ->
+      PropertyCode(
+        "String",
+        stringLiteral(value as String),
+        { section, name, url -> "$section(${stringLiteral(name)}, JsonPrimitive($url))" },
+        ", the URL of a file the layer loads",
+      )
+  }
+}
+
+/** The object that holds an enum property's values: `NgonPitchAlignment` for `pitchAlignment`. */
+private fun enumName(layerName: String, propertyName: String): String =
+  layerName + propertyName.trim('`').replaceFirstChar { it.uppercaseChar() }
+
+/**
+ * The Kotlin source of a composable and its builder for [layer], modeled on the library's own layer
+ * composables and written with the public API that the library's `Layer` composable offers.
+ *
+ * @param dpProperties Style names of the float and vector properties that are measured in dp.
+ */
+internal fun layerSource(
+  packageName: String,
+  layer: LayerSchema,
+  dpProperties: Set<String>,
+): String {
+  val base = layerBaseName(layer.type)
+  val composable = "${base}Layer"
+  val builder = "${base}LayerBuilder"
+  val names = propertyNames(layer.properties)
+  val codes =
+    layer.properties.associateWith {
+      propertyCode(base, names.getValue(it.name), it, it.name in dpProperties)
+    }
+  val filters = layer.input == LayerInput.GeometryTiles
+
+  val imports =
+    sortedSetOf(
+      "androidx.compose.runtime.Composable",
+      "kotlinx.serialization.json.JsonPrimitive",
+      "org.maplibre.compose.MaplibreComposable",
+      "org.maplibre.compose.interaction.FeatureInteractionsBuilder",
+      "org.maplibre.compose.layer.Layer",
+      "org.maplibre.compose.layer.LayerBuilder",
+      "org.maplibre.compose.layer.MapLayerDsl",
+    )
+  codes.values.forEach { imports += it.imports }
+  if (layer.properties.any { it.type != PropertyType.LatLng && it.type != PropertyType.Resource }) {
+    imports += "org.maplibre.compose.expression.Expression"
+    imports += "org.maplibre.compose.expression.dsl.const"
+  }
+  if (filters) {
+    imports += "org.maplibre.compose.expression.Expression"
+    imports += "org.maplibre.compose.expression.value.BooleanValue"
+  }
+  if (layer.input.hasSource) imports += "org.maplibre.compose.source.Source"
+  if (layer.properties.any { it.paint && it.transitions }) {
+    imports += "org.maplibre.compose.style.TransitionOptions"
+  }
+
+  return buildString {
+    appendLine("// Generated by the org.maplibre.compose.map-plugin Gradle plugin. Do not edit.")
+    appendLine("package $packageName")
+    appendLine()
+    imports.forEach { appendLine("import $it") }
+
+    for (property in layer.properties.filter { it.type == PropertyType.Enum }) {
+      appendLine()
+      appendLine("/** The values of the `${property.name}` property of [$composable]. */")
+      appendLine("internal object ${enumName(base, names.getValue(property.name))} {")
+      property.variants.forEach {
+        appendLine("  const val ${variantName(it)}: String = ${stringLiteral(it)}")
+      }
+      appendLine("}")
+    }
+
+    appendLine()
+    appendLine("/** The properties of [$composable]. Omitted properties keep their defaults. */")
+    appendLine("@MapLayerDsl")
+    appendLine("internal class $builder : LayerBuilder() {")
+    if (filters) {
+      appendLine(
+        "  /** Only features that match this expression are drawn. Null draws them all. */",
+      )
+      appendLine("  var filter: Expression<BooleanValue>? = null")
+      appendLine()
+    }
+    for (property in layer.properties) {
+      val name = names.getValue(property.name)
+      val code = codes.getValue(property)
+      val section = if (property.paint) "paint" else "layout"
+      val varies = if (property.dataDriven) " It can vary by feature." else ""
+      appendLine("  /** The `${property.name}` $section property${code.note}.$varies */")
+      appendLine("  var $name: ${code.type} = ${code.default}")
+      appendLine()
+      if (property.paint && property.transitions) {
+        appendLine("  /** How a change to [$name] animates. Null uses the style's transition. */")
+        appendLine("  var ${transitionName(name)}: TransitionOptions? = null")
+        appendLine()
+      }
+    }
+    appendLine("  internal var interactionsBlock: (FeatureInteractionsBuilder.() -> Unit)? = null")
+    appendLine("    private set")
+    appendLine()
+    appendLine("  /**")
+    appendLine(
+      "   * Sets this layer's click handlers and hit padding. The layer type decides which",
+    )
+    appendLine("   * clicks hit it; a type that doesn't answer feature queries receives none.")
+    appendLine("   */")
+    appendLine("  fun interactions(block: FeatureInteractionsBuilder.() -> Unit) {")
+    appendLine("    interactionsBlock = block")
+    appendLine("  }")
+    appendLine("}")
+
+    appendLine()
+    appendLine("/**")
+    appendLine(
+      " * Declares a layer of the `${layer.type}` type, which the module's map plugin adds.",
+    )
+    appendLine(" * The runtime must load that plugin before the layer is declared.")
+    appendLine(" *")
+    appendLine(" * @param id Unique layer name. A changed [id] declares a different layer.")
+    if (layer.input.hasSource) appendLine(" * @param source The source whose data the layer draws.")
+    if (filters) {
+      appendLine(" * @param sourceLayer The layer of a vector tile source to draw. Empty for a")
+      appendLine(" *   source without layers, such as GeoJSON.")
+    }
+    appendLine(" * @param block Sets the layer's properties.")
+    appendLine(" */")
+    appendLine("@Composable")
+    appendLine("@MaplibreComposable")
+    appendLine("internal fun $composable(")
+    appendLine("  id: String,")
+    if (layer.input.hasSource) appendLine("  source: Source,")
+    if (filters) appendLine("  sourceLayer: String = \"\",")
+    appendLine("  block: $builder.() -> Unit = {},")
+    appendLine(") {")
+    appendLine("  val builder = $builder().apply(block)")
+    val source = if (layer.input.hasSource) ", source = source" else ""
+    appendLine("  Layer(id = id, type = ${stringLiteral(layer.type)}$source) {")
+    appendLine("    builder.interactionsBlock?.let(::interactions)")
+    if (filters) {
+      appendLine(
+        "    if (sourceLayer.isNotEmpty()) root(\"source-layer\", JsonPrimitive(sourceLayer))",
+      )
+      appendLine("    root(\"filter\", builder.filter)")
+    }
+    appendLine("    root(\"minzoom\", JsonPrimitive(builder.minZoom))")
+    appendLine("    root(\"maxzoom\", JsonPrimitive(builder.maxZoom))")
+    appendLine(
+      "    layout(\"visibility\", JsonPrimitive(if (builder.visible) \"visible\" else \"none\"))",
+    )
+    for (property in layer.properties) {
+      val name = names.getValue(property.name)
+      val section = if (property.paint) "paint" else "layout"
+      appendLine("    ${codes.getValue(property).set(section, property.name, "builder.$name")}")
+      if (property.paint && property.transitions) {
+        val transition = "builder.${transitionName(name)}"
+        appendLine("    paintTransition(${stringLiteral(property.name)}, $transition)")
+      }
+    }
+    appendLine("  }")
+    appendLine("}")
+  }
+}
+
+private fun transitionName(propertyName: String): String =
+  if (propertyName.startsWith("`")) "`${propertyName.trim('`')}Transition`"
+  else "${propertyName}Transition"
+
+/**
+ * Describes the entries of [dpProperties] that no layer can measure in dp, or null when every entry
+ * names a float or vector property of one of [layers].
+ */
+internal fun dpPropertiesProblem(layers: List<LayerSchema>, dpProperties: Set<String>): String? {
+  val measurable =
+    layers
+      .flatMap { it.properties }
+      .filter { it.type == PropertyType.Float || it.type == PropertyType.Vec2 }
+      .map { it.name }
+      .toSet()
+  val unknown = dpProperties - measurable
+  if (unknown.isEmpty()) return null
+  return "mapPlugin.layers.dpProperties names ${unknown.sorted()}, but the crate's layers have " +
+    "no float or vector property with those names. Their float and vector properties are " +
+    "${measurable.sorted()}."
+}

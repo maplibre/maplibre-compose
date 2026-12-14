@@ -4,23 +4,27 @@ package org.maplibre.compose.gradle.internal
  * The library name Cargo gives the crate with this `Cargo.toml`: the `name` of its `[lib]` table,
  * or else its package name with `-` replaced by `_`. Null when the manifest names neither.
  */
-internal fun crateLibraryName(cargoToml: String): String? {
-  var table = ""
-  var libName: String? = null
-  var packageName: String? = null
+internal fun crateLibraryName(cargoToml: String): String? =
+  tableName(cargoToml, "lib") ?: cratePackageName(cargoToml)?.replace('-', '_')
+
+/** The package name in this `Cargo.toml`, or null when it has no `[package]` table. */
+internal fun cratePackageName(cargoToml: String): String? = tableName(cargoToml, "package")
+
+/** The `name` key of [table] in this `Cargo.toml`. */
+private fun tableName(cargoToml: String, table: String): String? {
+  var current = ""
   for (rawLine in cargoToml.lineSequence()) {
     val line = rawLine.substringBefore('#').trim()
     if (line.startsWith("[")) {
-      table = line.trim('[', ']').trim()
+      current = line.trim('[', ']').trim()
       continue
     }
-    val name = NameAssignment.matchEntire(line)?.groupValues?.get(1) ?: continue
-    when (table) {
-      "lib" -> libName = name
-      "package" -> packageName = name
+    if (current != table) continue
+    NameAssignment.matchEntire(line)?.let {
+      return it.groupValues[1]
     }
   }
-  return libName ?: packageName?.replace('-', '_')
+  return null
 }
 
 private val NameAssignment = Regex("""name\s*=\s*["']([^"']+)["']""")

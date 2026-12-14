@@ -5,6 +5,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Nested
 
 /**
@@ -78,6 +79,41 @@ public abstract class MapPluginExtension internal constructor() {
   /** Configures [desktop]. */
   public fun desktop(action: Action<in DesktopOptions>) {
     action.execute(desktop)
+  }
+
+  /** Options for the composables generated for the crate's layer types. */
+  @get:Nested public abstract val layers: LayerOptions
+
+  /** Configures [layers]. */
+  public fun layers(action: Action<in LayerOptions>) {
+    action.execute(layers)
+  }
+
+  /**
+   * How a composable is generated for each layer type the crate registers.
+   *
+   * For a layer type such as `com.example.heat`, the build generates an `internal` composable
+   * `HeatLayer` and its builder `HeatLayerBuilder`, which has one property for each style property
+   * the layer type declares. To read the declarations, the build compiles the crate for the build
+   * machine and calls its [registerFunction].
+   */
+  public abstract class LayerOptions internal constructor() {
+    /** Whether to generate the composables. Defaults to false. */
+    public abstract val generate: Property<Boolean>
+
+    /**
+     * The crate's public function that registers its plugins, which must accept any registrar: `pub
+     * fn register<R: mln_plugin::PluginRegistrar>(registrar: &mut R) -> mln_plugin::Result<()>`.
+     * Defaults to `register`.
+     */
+    public abstract val registerFunction: Property<String>
+
+    /**
+     * Style names of the number and vector properties that are measured in logical pixels, such as
+     * `heat-radius`. Their builder properties take `Dp` and `DpOffset` values; the others take
+     * `Float` and `Offset`.
+     */
+    public abstract val dpProperties: SetProperty<String>
   }
 
   /** How the plugin is built for Android. */

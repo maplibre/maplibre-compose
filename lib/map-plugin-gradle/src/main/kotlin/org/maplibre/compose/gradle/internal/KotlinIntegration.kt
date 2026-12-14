@@ -18,8 +18,10 @@ internal object KotlinIntegration {
     val kotlin = project.extensions.getByType<KotlinMultiplatformExtension>()
 
     val commonSource = tasks.registerSource("common", SourceKind.Common, actual = false)
+    val layers = tasks.registerLayerSource()
     kotlin.sourceSets.named("commonMain") {
       this.kotlin.srcDir(commonSource.flatMap { it.outputDirectory })
+      this.kotlin.srcDir(layers.flatMap { it.outputDirectory })
     }
     // The common declaration needs no compiled plugin, so an IDE import can generate it.
     project.tasks
@@ -103,8 +105,10 @@ internal object KotlinIntegration {
     val kotlin = tasks.project.extensions.getByType<KotlinJvmProjectExtension>()
     val source = tasks.registerSource("jvm", SourceKind.Jvm, actual = false)
     val build = tasks.registerDesktopBuild("jvm")
+    val layers = tasks.registerLayerSource()
     kotlin.sourceSets.named("main") {
       this.kotlin.srcDir(source.flatMap { it.outputDirectory })
+      this.kotlin.srcDir(layers.flatMap { it.outputDirectory })
       resources.srcDir(build.flatMap { it.outputDirectory })
     }
   }

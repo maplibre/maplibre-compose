@@ -57,6 +57,8 @@ public class MapPluginGradlePlugin : Plugin<Project> {
     extension.entrySymbol.convention("mln_plugin_entry")
     extension.locked.convention(true)
     extension.checkMlnRsRevision.convention(true)
+    extension.layers.generate.convention(false)
+    extension.layers.registerFunction.convention("register")
     extension.android.abis.convention(AndroidAbi.entries.map { it.id })
     extension.desktop.targets.convention(project.provider { listOf(DesktopPlatform.current().id) })
 

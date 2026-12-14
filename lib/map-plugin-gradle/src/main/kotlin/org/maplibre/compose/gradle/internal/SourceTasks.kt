@@ -2,9 +2,11 @@ package org.maplibre.compose.gradle.internal
 
 import java.util.Base64
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Internal
@@ -78,5 +80,34 @@ internal abstract class GeneratePluginCinteropTask : PluginSourceTask() {
     headers.deleteRecursively()
     headers.mkdirs()
     headers.resolve(spec.headerFileName).writeText(entryHeader(spec))
+  }
+}
+
+/** Generates a composable and its builder for each layer type the plugin crate registers. */
+internal abstract class GenerateLayerSourceTask : DefaultTask() {
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.NONE)
+  abstract val schemaFile: RegularFileProperty
+
+  @get:Input abstract val packageName: Property<String>
+
+  @get:Input abstract val dpProperties: SetProperty<String>
+
+  @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun generate() {
+    val layers = parseLayerSchemas(schemaFile.get().asFile.readText())
+    val dp = dpProperties.get()
+    dpPropertiesProblem(layers, dp)?.let { throw GradleException(it) }
+    val output = outputDirectory.get().asFile
+    output.deleteRecursively()
+    val directory = output.resolve(packageName.get().replace('.', '/'))
+    directory.mkdirs()
+    for (layer in layers) {
+      directory
+        .resolve("${layerBaseName(layer.type)}Layer.kt")
+        .writeText(layerSource(packageName.get(), layer, dp))
+    }
   }
 }

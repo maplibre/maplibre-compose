@@ -361,3 +361,74 @@ internal abstract class BuildWasmPluginTask : CargoBuildTask() {
     built.copyTo(wasmFile.get().asFile, overwrite = true)
   }
 }
+
+/**
+ * Builds and runs a program that prints the layer types the plugin crate registers, by calling the
+ * crate's register function with a registrar that records them.
+ */
+internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
+  /** The crate's public function that registers its plugins with any `PluginRegistrar`. */
+  @get:Input abstract val registerFunction: Property<String>
+
+  /** Where the program's package is written. */
+  @get:Internal abstract val programDirectory: DirectoryProperty
+
+  @get:OutputFile abstract val schemaFile: RegularFileProperty
+
+  @TaskAction
+  fun dump() {
+    val crate = crateDirectory.get().asFile
+    val lock = crate.resolve("Cargo.lock")
+    if (!lock.isFile) {
+      throw GradleException(
+        "'${crate.path}' has no Cargo.lock, which says where the layer composables' schema " +
+          "program gets mln-rs-plugin from. Run `cargo generate-lockfile` there.",
+      )
+    }
+    val program = programDirectory.get().asFile
+    program.resolve("src").mkdirs()
+    val manifest =
+      try {
+        schemaManifest(crate.absolutePath, crate.resolve("Cargo.toml").readText(), lock.readText())
+      } catch (error: IllegalStateException) {
+        throw GradleException(error.message.orEmpty(), error)
+      }
+    program.resolve("Cargo.toml").writeIfChanged(manifest)
+    program
+      .resolve("src/main.rs")
+      .writeIfChanged(SchemaProgram.replace("REGISTER_FUNCTION", registerFunction.get()))
+    // The crate's lock file, so the program builds the dependency versions the plugin ships with,
+    // and its toolchain file, so the same compiler builds it.
+    lock.copyTo(program.resolve("Cargo.lock"), overwrite = true)
+    for (name in listOf("rust-toolchain.toml", "rust-toolchain")) {
+      crate.resolve(name).takeIf { it.isFile }?.copyTo(program.resolve(name), overwrite = true)
+    }
+
+    val output = ByteArrayOutputStream()
+    val cargo = cargoExecutable()
+    execOperations.exec {
+      workingDir(program)
+      executable(cargo)
+      args("run", "--quiet", "--manifest-path", program.resolve("Cargo.toml").absolutePath)
+      args("--target-dir", cargoTargetDirectory.get().asFile.absolutePath)
+      environment(cargoEnvironment.get())
+      standardOutput = output
+    }
+    schemaFile.get().asFile.writeText(output.toString(Charsets.UTF_8))
+  }
+
+  /** Keeps the file's timestamp when nothing changed, so that Cargo doesn't rebuild the program. */
+  private fun File.writeIfChanged(text: String) {
+    if (!isFile || readText() != text) writeText(text)
+  }
+
+  private companion object {
+    val SchemaProgram: String by lazy {
+      val resource = "/org/maplibre/compose/gradle/schema-main.rs"
+      checkNotNull(DumpPluginSchemaTask::class.java.getResourceAsStream(resource)) {
+          "The map-plugin Gradle plugin is missing its resource $resource."
+        }
+        .use { it.readBytes().decodeToString() }
+    }
+  }
+}

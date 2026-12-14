@@ -39,7 +39,10 @@ val mlnRsRevisionResource =
     }
   }
 
-sourceSets.main { resources.srcDir(mlnRsRevisionResource) }
+sourceSets.main {
+  resources.srcDir(mlnRsRevisionResource)
+  resources.srcDir("../lib/map-plugin-gradle/src/main/resources")
+}
 
 dependencies {
   pluginImplementation(libs.plugins.android.application)

@@ -1,10 +1,10 @@
 use mln_ngon::NgonPlugin;
-use mln_plugin::Result;
-use mln_plugin_c::PluginRegistrar;
+use mln_plugin::{PluginRegistrar, Result};
 
-fn register(registrar: &mut PluginRegistrar<'_>) -> Result<()> {
-    registrar.register_layer(NgonPlugin::new())?;
-    Ok(())
+/// Registers the demo's plugins. Generic over the registrar so that the map-plugin Gradle plugin
+/// can also call it at build time to read the layers' properties.
+pub fn register<R: PluginRegistrar>(registrar: &mut R) -> Result<()> {
+    registrar.add_layer_plugin(NgonPlugin::new())
 }
 
-mln_plugin_c::export_plugin!(register);
+mln_plugin_c::export_plugin!(|registrar| register(registrar));
