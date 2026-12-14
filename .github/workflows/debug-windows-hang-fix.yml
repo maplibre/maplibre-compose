@@ -1,0 +1,169 @@
+name: Debug Windows hang fix
+
+# Temporary: runs every module's Vulkan jvmTest on Windows with the
+# maplibre-native-c.dll from maplibre/maplibre-native-ffi#1898, and once with
+# the released DLL as a control. Delete with the branch.
+on:
+  push:
+    branches: [debug/windows-hang-fix]
+
+permissions:
+  contents: read
+
+env:
+  FFI_RUN_ID: "49242414848"
+  FFI_ARTIFACT: "native-package-windows-x64-68ae006989d5fe41c3d0c6333920971231dfb9fc"
+  FFI_PRESET: "windows-x64"
+
+jobs:
+  verify:
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: "patched 1", patched: true }
+          - { label: "patched 2", patched: true }
+          - { label: "patched 3", patched: true }
+          - { label: "control", patched: false }
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-toolchains: "false"
+      - uses: ./.github/actions/setup-desktop-vulkan
+      - name: Resolve the test runtime classpath
+        shell: bash
+        run: |
+          ./gradlew :lib:maplibre-compose:jvmTest -Pmaplibre.desktop.backend=vulkan \
+            --tests 'org.maplibre.compose.map.MapCompositionTest.the_first_camera_position_reaches_the_map'
+      - name: Download the patched DLL
+        if: matrix.patched
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ffi"
+          gh run download "$FFI_RUN_ID" --repo maplibre/maplibre-native-ffi \
+            --name "$FFI_ARTIFACT" --dir "$RUNNER_TEMP/ffi"
+          tar -xzf "$RUNNER_TEMP/ffi/maplibre-native-c-$FFI_PRESET.tar.gz" -C "$RUNNER_TEMP/ffi"
+          find "$RUNNER_TEMP/ffi" -name '*.dll' -exec ls -l {} \;
+      - name: Swap the DLL in the cached runtime jar
+        if: matrix.patched
+        shell: bash
+        run: |
+          set -euo pipefail
+          dll=$(find "$RUNNER_TEMP/ffi" -name 'maplibre-native-c.dll' | head -1)
+          jars=$(find "${GRADLE_USER_HOME:-$USERPROFILE/.gradle}" "$USERPROFILE/.gradle" -name 'maplibre-native-ffi-runtime-jvm-*-natives-windows-x64.jar' 2> /dev/null | sort -u)
+          [[ -n "$dll" && -n "$jars" ]] || { echo "dll=$dll jars=$jars"; exit 1; }
+          for jar in $jars; do
+            echo "patching $jar"
+            python -I - "$jar" "$dll" << 'EOF'
+          import shutil, sys, tempfile, zipfile
+          jar, dll = sys.argv[1], sys.argv[2]
+          entry = "META-INF/maplibre-native-ffi/natives-windows-x64/maplibre-native-c.dll"
+          out = tempfile.NamedTemporaryFile(delete=False, suffix=".jar").name
+          with zipfile.ZipFile(jar) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+              names = src.namelist()
+              assert entry in names, names
+              for info in src.infolist():
+                  if info.filename == entry:
+                      dst.write(dll, entry)
+                  else:
+                      dst.writestr(info, src.read(info.filename))
+          shutil.move(out, jar)
+          print("replaced", entry)
+          EOF
+          done
+      - name:
+          Run every module's Vulkan jvmTest twice, dumping a stalled test JVM
+        shell: bash
+        env:
+          STALL_SECONDS: "300"
+        run: |
+          set +e -uo pipefail
+          diag="$PWD/hang-diag"
+          mkdir -p "$diag"
+          cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
+
+          list_java() {
+            powershell -NoProfile -Command \
+              "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | ForEach-Object { '{0}|{1}|{2}' -f \$_.ProcessId, \$_.ExecutablePath, \$_.CommandLine }"
+          }
+
+          dump_workers() {
+            local tag=$1
+            list_java > "$diag/$tag-java-processes.txt"
+            grep "Gradle Test Executor" "$diag/$tag-java-processes.txt" | while IFS='|' read -r pid exe _; do
+              bin=$(cygpath -u "$(dirname "$exe")")
+              echo "::group::$tag: jhsdb jstack --mixed $pid"
+              timeout 300 "$bin/jhsdb" jstack --mixed --pid "$pid" > "$diag/$tag-jhsdb-$pid.txt" 2>&1 || true
+              cat "$diag/$tag-jhsdb-$pid.txt"
+              echo "::endgroup::"
+              echo "::group::$tag: cdb native stacks $pid"
+              timeout 900 "$cdb" -p "$pid" -pv -y "srv*C:\\symcache*https://msdl.microsoft.com/download/symbols" \
+                -c ".reload; ~*k 80; q" > "$diag/$tag-cdb-$pid.txt" 2>&1 || true
+              cat "$diag/$tag-cdb-$pid.txt"
+              echo "::endgroup::"
+            done
+          }
+
+          kill_java() {
+            list_java | while IFS='|' read -r pid _; do taskkill //F //T //PID "$pid" > /dev/null 2>&1 || true; done
+          }
+
+          results=()
+          for iteration in 1 2; do
+            log="$diag/gradle-$iteration.log"
+            ./gradlew jvmTest -Pmaplibre.desktop.backend=vulkan --rerun > "$log" 2>&1 &
+            gradle_pid=$!
+            last_size=-1
+            stalled_since=$SECONDS
+            outcome=""
+            while kill -0 "$gradle_pid" 2> /dev/null; do
+              sleep 15
+              size=$(wc -c < "$log")
+              if [[ $size != "$last_size" ]]; then
+                last_size=$size
+                stalled_since=$SECONDS
+              elif ((SECONDS - stalled_since >= STALL_SECONDS)); then
+                outcome="hung"
+                echo "Iteration $iteration: no output for ${STALL_SECONDS}s; dumping"
+                dump_workers "iter$iteration"
+                kill_java
+                break
+              fi
+            done
+            wait "$gradle_pid"
+            status=$?
+            [[ -z $outcome ]] && { [[ $status -eq 0 ]] && outcome="passed" || outcome="failed ($status)"; }
+            echo "::group::Gradle log, iteration $iteration ($outcome)"
+            cat "$log"
+            echo "::endgroup::"
+            started=$(grep -ac "STARTED" "$log" || true)
+            results+=("iteration $iteration: $outcome; $started tests started")
+            [[ $outcome == hung ]] && break
+          done
+
+          {
+            echo "### ${{ matrix.label }}"
+            printf -- '- %s\n' "${results[@]}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q "hung" <<< "${results[*]}" && exit 1
+          grep -q "failed" <<< "${results[*]}" && exit 2
+          exit 0
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 5
+          if-no-files-found: warn
+          name: hang-diag-${{ strategy.job-index }}
+          path: |
+            hang-diag
+            **/hs_err_pid*.log
