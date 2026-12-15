@@ -167,8 +167,7 @@ internal fun clearGlErrors() {
   }
 }
 
-internal fun checkGl(operation: String) {
-  val error = glGetError()
+internal fun checkGl(operation: String, error: Int = glGetError()) {
   check(error == GL_NO_ERROR) { "$operation failed with GL error 0x${error.toString(16)}" }
 }
 

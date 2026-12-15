@@ -20,15 +20,15 @@ import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.RenderTarget
 import org.maplibre.nativeffi.VulkanImageOwner
 
-class WindowsVulkanInteropTest {
+class WindowsDirect3D12InteropTest {
   @BeforeTest
-  fun requireWindowsVulkan() {
+  fun requireWindows() {
     assumeTrue(HostOperatingSystem.current() == HostOperatingSystem.Windows)
-    assumeTrue(FfiTestPlatform.renderBackend == MapRenderBackend.Vulkan)
   }
 
   @Test
   fun vulkan_releases_the_shared_image_to_direct3d_before_presentation() {
+    assumeTrue(FfiTestPlatform.renderBackend == MapRenderBackend.Vulkan)
     ProductionBridgeTestRenderDriver.create().use { driver ->
       val extent = MapExtent.fromPhysical(982, 704, 1.0)
       val frame = assertIs<MapFrameAcquisition.Acquired>(driver.acquireFrame(extent)).frame

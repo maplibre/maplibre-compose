@@ -41,6 +41,9 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
   /**
    * Imports [sharedHandle] as a texture. Software adapters report a LUID per DXGI factory, so a
    * LUID mismatch alone does not prove the import will fail; both are reported once it has.
+   *
+   * [allocationSize] is the size in bytes of the memory behind a Direct3D 12 [sharedHandle]. Intel
+   * drivers need it; see [WindowsWglImportedTexture].
    */
   fun importTexture(
     sharedHandle: Long,
@@ -48,9 +51,10 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
     consumer: String,
     consumerLuid: Long,
     d3d11: Boolean = false,
+    allocationSize: Long = 0L,
   ): WindowsWglImportedTexture =
     try {
-      WindowsWglImportedTexture.create(this, sharedHandle, extent, d3d11)
+      WindowsWglImportedTexture.create(this, sharedHandle, extent, d3d11, allocationSize)
     } catch (error: RuntimeException) {
       throw MapHostException(
         "WGL could not import the $consumer texture " +
