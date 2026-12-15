@@ -116,13 +116,14 @@ selects a street close to the tap:
 
 ## Snap rotation to bearings
 
-When a rotation ends within 7° of north, the map turns to exactly north. Use
-`snapping` to choose other bearings. This map snaps to north, east, south, and
-west:
+When a rotation ends within 7° of north, the map turns to exactly north. The
+rotation's `detent` sets the bearings it turns to, and also slows the rotation
+as it passes them. This map snaps to north, east, south, and west:
 
 <Code code={region(interaction, "bearing-snapping")} lang="kotlin" title="App.kt" />
 
-To turn snapping off, set `enabled = false` in the `snapping` block.
+To turn snapping off, set `enabled = false` in the `snap` block. The
+`resistance` block controls the slowing the same way.
 
 ## Change haptic feedback for gestures
 

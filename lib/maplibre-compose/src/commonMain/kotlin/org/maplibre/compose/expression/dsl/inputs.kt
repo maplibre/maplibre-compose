@@ -14,16 +14,29 @@ public fun zoom(): Expression<FloatValue> = call("zoom")
 /**
  * Gets the current pitch of the map in degrees.
  *
- * Supported in feature-constant paint expressions (not in layout properties or layer filters).
+ * Supported in feature-constant paint expressions and in the filters of symbol layers, not in
+ * layout properties.
  */
 public fun pitch(): Expression<FloatValue> = call("pitch")
 
 /**
  * Gets the current bearing of the map in degrees.
  *
- * Supported in feature-constant paint expressions (not in layout properties or layer filters).
+ * Supported in feature-constant paint expressions and in the filters of symbol layers, not in
+ * layout properties.
  */
 public fun bearing(): Expression<FloatValue> = call("bearing")
+
+/**
+ * Gets how far a symbol is from the camera, along the camera's view and relative to the center of
+ * the map: `1` at the center and everywhere on a map without pitch, `2` twice as far as the center,
+ * and `0.5` half as far. Use it to hide symbols too far from the camera, such as those near the
+ * horizon of a pitched map, or too close to it.
+ *
+ * Supported only in the filters of symbol layers, where it is evaluated each time symbols are
+ * placed.
+ */
+public fun distanceFromCamera(): Expression<FloatValue> = call("distance-from-camera")
 
 /**
  * Gets the kernel density estimation of a pixel in a heatmap layer, which is a relative measure of

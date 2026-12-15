@@ -49,7 +49,8 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.PointerButton
 import org.maplibre.compose.interaction.UnspecifiedHapticNotchTrigger
 import org.maplibre.compose.map.internal.toScreenPoint
-import org.maplibre.nativeffi.GestureAxis
+import org.maplibre.nativeffi.CameraAxis
+import org.maplibre.nativeffi.CameraNotchSource
 import org.maplibre.nativeffi.GestureConfirmTap
 import org.maplibre.nativeffi.GestureDelta
 import org.maplibre.nativeffi.GestureDeltaEnd
@@ -57,12 +58,12 @@ import org.maplibre.nativeffi.GestureDragAction
 import org.maplibre.nativeffi.GestureEvent
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureMode
-import org.maplibre.nativeffi.GestureNotchSource
 import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GesturePointerFlag
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.PointerKind
+import org.maplibre.nativeffi.RuntimeEventCameraNotch
 import org.maplibre.nativeffi.ScreenPoint
 
 /**
@@ -113,6 +114,27 @@ internal class EngineGestureInput(
 
   init {
     target.onGestureCancelled = ::cancelInput
+    target.onCameraNotch = ::playNotch
+  }
+
+  /** Plays the feedback of the haptic notch that a gesture or its glide reached. */
+  private fun playNotch(event: RuntimeEventCameraNotch) {
+    val gestures = gestureOptions()
+    val notches =
+      when (event.axis) {
+        CameraAxis.ZOOM -> gestures.zoom.haptics
+        CameraAxis.BEARING -> gestures.rotate.haptics
+        CameraAxis.PITCH -> gestures.pitch.haptics
+        else -> emptyList()
+      }
+    val notch = notches.getOrNull(event.kind.toInt()) ?: return
+    val plays =
+      when (notch.trigger) {
+        HapticNotchTrigger.Active -> event.source == CameraNotchSource.ACTIVE
+        HapticNotchTrigger.ActiveAndMomentum -> true
+        UnspecifiedHapticNotchTrigger -> false
+      }
+    if (plays) onHaptic(notch.type)
   }
 
   private fun cancelInput() {
@@ -127,6 +149,7 @@ internal class EngineGestureInput(
     unconfirmedTaps.clear()
     target.setGestureSlops(null)
     if (target.onGestureCancelled == ::cancelInput) target.onGestureCancelled = null
+    if (target.onCameraNotch == ::playNotch) target.onCameraNotch = null
   }
 
   private fun time(ageMillis: Long = 0L): Double = target.gestureTime(ageMillis.toDouble())
@@ -208,26 +231,6 @@ internal class EngineGestureInput(
         }
         is GestureEvent.LongPress ->
           downs[event.value.id]?.let { emitTap(TapFamily.LongPress, it.at(event.value.position)) }
-        is GestureEvent.Notch -> {
-          val gestures = gestureOptions()
-          val notches =
-            when (event.value.axis) {
-              GestureAxis.ZOOM -> gestures.zoom.haptics
-              GestureAxis.BEARING -> gestures.rotate.haptics
-              GestureAxis.PITCH -> gestures.pitch.haptics
-              else -> emptyList()
-            }
-          notches
-            .getOrNull(event.value.kind.toInt())
-            ?.takeIf { notch ->
-              when (notch.trigger) {
-                HapticNotchTrigger.Active -> event.value.source == GestureNotchSource.ACTIVE
-                HapticNotchTrigger.ActiveAndMomentum -> true
-                UnspecifiedHapticNotchTrigger -> false
-              }
-            }
-            ?.let { onHaptic(it.type) }
-        }
         else -> Unit
       }
     }

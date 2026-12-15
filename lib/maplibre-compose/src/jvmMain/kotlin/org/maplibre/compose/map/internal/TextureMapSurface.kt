@@ -125,7 +125,6 @@ internal class TextureSurfaceController(
             val result = renderer.render(checkNotNull(session), frame, captureProjection = true)
           ) {
             is FrameResult.Rendered -> {
-              // Own the handle before reading any properties or leaving producer access.
               candidate =
                 CompletedPresentation(
                   target = frame.target,
@@ -148,11 +147,7 @@ internal class TextureSurfaceController(
         candidate = null
         return true
       } finally {
-        try {
-          candidate?.close()
-        } finally {
-          host.releaseFrame(frame)
-        }
+        host.releaseFrame(frame)
       }
     } catch (error: Throwable) {
       recover(error, frameId)
@@ -205,10 +200,8 @@ internal class TextureSurfaceController(
 
   private fun clearPresentation() {
     renderer.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
-    val previous = presentation
     presentation = null
     destination = null
-    previous?.close()
   }
 
   private fun recover(error: Throwable, frameId: Long) {
@@ -293,15 +286,11 @@ internal class TextureSurfaceController(
     val target: MapRenderTarget,
     val slot: Int,
     val projection: MapFrameProjection?,
-  ) : AutoCloseable {
+  ) {
     // The target records the map bounds. A borrowed texture can be wider for GPU alignment.
     val extent = target.extent
     var anchor = extent.centerPresentationAnchor()
     var presented = false
-
-    override fun close() {
-      projection?.close()
-    }
   }
 }
 

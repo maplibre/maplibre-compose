@@ -16,28 +16,46 @@ import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.ScreenPoint
-import org.maplibre.nativeffi.ViewConverterHandle
 import org.maplibre.nativeffi.ViewLocationInfoField
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Length
 import org.maplibre.spatialk.units.extensions.meters
 
-/** The applied camera and the size it renders at, read from one map transform. */
+/** The applied camera, the map's viewport insets, and the size it renders at, from one view. */
 internal data class MapViewportGeometry(
   val camera: CameraPosition,
-  val padding: EdgeInsets,
+  val insets: EdgeInsets,
   val size: DpSize,
   val northDirection: NorthDirection = NorthDirection.Angle(-camera.bearing),
 )
 
-/** The camera and size that one published map snapshot describes. */
-internal fun MapSnapshot.viewportGeometry(viewportInsets: EdgeInsets): MapViewportGeometry =
+/** The camera, insets, and size that one published map snapshot describes. */
+internal fun MapSnapshot.viewportGeometry(): MapViewportGeometry =
   MapViewportGeometry(
-    camera = view.camera.toCameraPosition(viewportInsets),
-    padding = view.camera.padding,
+    camera = view.camera.toCameraPosition(),
+    insets = view.viewport.padding,
     size = DpSize(view.extent.width.toInt().dp, view.extent.height.toInt().dp),
     northDirection = northDirection.toNorthDirection(),
   )
+
+/**
+ * The physical pixel of this extent where a camera focused at ([focusX], [focusY]) of the visible
+ * area draws its center, inside the viewport [insets].
+ */
+internal fun MapExtent.presentationAnchor(
+  insets: EdgeInsets,
+  focusX: Double,
+  focusY: Double,
+): MapPresentationAnchor {
+  val left = insets.left * scaleFactor
+  val top = insets.top * scaleFactor
+  val width = physicalWidth - left - insets.right * scaleFactor
+  val height = physicalHeight - top - insets.bottom * scaleFactor
+  return MapPresentationAnchor(
+    x = (left + focusX * width).toInt(),
+    y = (top + focusY * height).toInt(),
+  )
+}
 
 /** The area a frozen transform renders, derived from its corners. */
 internal class MapViewportExtents(corners: List<Position>) {
@@ -65,25 +83,20 @@ internal class MapViewportExtents(corners: List<Position>) {
 }
 
 /**
- * The map's corners as positions, ordered top-left, top-right, bottom-left, bottom-right.
- *
- * The converter freezes its transform when it is created, so this answers for that transform on any
- * thread that holds the converter open.
+ * The map's corners in [view] as positions, ordered top-left, top-right, bottom-left, bottom-right.
  */
-internal fun unprojectedCorners(
-  converter: ViewConverterHandle,
-  size: DpSize,
-): List<Position> {
+internal fun MapHandle.unprojectedCorners(view: MapView, size: DpSize): List<Position> {
   val width = size.width.value.toDouble()
   val height = size.height.value.toDouble()
-  return converter
-    .latLngsForPixels(
-      listOf(
-        ScreenPoint(0.0, 0.0),
-        ScreenPoint(width, 0.0),
-        ScreenPoint(0.0, height),
-        ScreenPoint(width, height),
-      ),
+  return latLngsForPixels(
+      view = view,
+      points =
+        listOf(
+          ScreenPoint(0.0, 0.0),
+          ScreenPoint(width, 0.0),
+          ScreenPoint(0.0, height),
+          ScreenPoint(width, height),
+        ),
       wrapped = false,
     )
     .map { it.toPosition() }
@@ -91,33 +104,30 @@ internal fun unprojectedCorners(
 
 /**
  * Projects for one [view] of [map]. A view is plain data, so this holds no native resource and
- * stays valid after the map moves. While [view] is still the live viewport of [liveConverter],
- * queries borrow its reusable converter without handle churn; retained historical viewports fall
- * back to a short-lived converter, which converts over the terrain that the map has loaded by then.
- * Once [map] is released, every call returns null.
+ * stays valid after the map moves; it converts over the terrain that the map has drawn by the time
+ * of each call. Once [map] is released, every call returns null.
  */
 internal class MapViewProjection(
   private val map: MapHandle,
   private val view: MapView,
   private val globeRendering: Boolean? = null,
-  private val liveConverter: LiveViewConverter? = null,
 ) : ViewportProjection {
   @Volatile private var cachedCenterMetersPerDp: Double = Double.NaN
 
-  override fun visibleBounds(size: DpSize): VisibleBounds? = convert {
-    MapViewportExtents(unprojectedCorners(it, size)).bounds
+  override fun visibleBounds(size: DpSize): VisibleBounds? = map.convertOrNull {
+    MapViewportExtents(unprojectedCorners(view, size)).bounds
   }
 
-  override fun visibleRegion(size: DpSize): VisibleRegion? = convert {
-    MapViewportExtents(unprojectedCorners(it, size)).region
+  override fun visibleRegion(size: DpSize): VisibleRegion? = map.convertOrNull {
+    MapViewportExtents(unprojectedCorners(view, size)).region
   }
 
-  override fun screenLocationFromPosition(position: Position): DpOffset? = convert {
-    it.pixelsForLatLngs(listOf(position.toLatLng())).single().toDpOffset()
+  override fun screenLocationFromPosition(position: Position): DpOffset? = map.convertOrNull {
+    pixelsForLatLngs(view, listOf(position.toLatLng())).single().toDpOffset()
   }
 
-  override fun positionFromScreenLocation(offset: DpOffset): Position? = convert {
-    it.latLngsForPixels(listOf(offset.toScreenPoint()), wrapped = false).single().toPosition()
+  override fun positionFromScreenLocation(offset: DpOffset): Position? = map.convertOrNull {
+    latLngsForPixels(view, listOf(offset.toScreenPoint()), wrapped = false).single().toPosition()
   }
 
   override fun metersPerDpAtLatitude(latitude: Double): Double? {
@@ -127,7 +137,7 @@ internal class MapViewProjection(
       val cached = cachedCenterMetersPerDp
       if (!cached.isNaN()) return cached
     }
-    val result = convert {
+    val result = map.convertOrNull {
       val coordinate =
         if (isCenter) null
         else
@@ -135,9 +145,7 @@ internal class MapViewProjection(
             latitude = latitude.coerceIn(-90.0, 90.0),
             longitude = view.camera.center.longitude,
           )
-      it
-        .getLocationInfo(coordinate = coordinate, fields = ViewLocationInfoField.METERS_PER_PIXEL)
-        .metersPerPixel
+      getLocationInfo(view, coordinate, ViewLocationInfoField.METERS_PER_PIXEL).metersPerPixel
     }
     if (isCenter && result != null) cachedCenterMetersPerDp = result
     return result
@@ -145,73 +153,40 @@ internal class MapViewProjection(
 
   override fun isPositionOccluded(position: Position): Boolean? {
     if (globeRendering == false) return false
-    return convert {
-      it
-        .getLocationInfo(
-          coordinate = position.toLatLng(),
-          fields = ViewLocationInfoField.OCCLUDED,
-        )
-        .occluded
+    return map.convertOrNull {
+      getLocationInfo(view, position.toLatLng(), ViewLocationInfoField.OCCLUDED).occluded
     }
   }
 
-  override fun terrainElevation(position: Position): Length? = convert {
-    it
-      .getLocationInfo(
-        coordinate = position.toLatLng(),
-        fields = ViewLocationInfoField.TERRAIN_ELEVATION,
-      )
+  override fun terrainElevation(position: Position): Length? = map.convertOrNull {
+    getLocationInfo(view, position.toLatLng(), ViewLocationInfoField.TERRAIN_ELEVATION)
       .elevationMeters
       ?.meters
   }
 
-  override fun northDirectionAt(position: Position): NorthDirection? = convert {
-    it
-      .getLocationInfo(
-        coordinate = position.toLatLng(),
-        fields = ViewLocationInfoField.NORTH_DIRECTION,
-      )
+  override fun northDirectionAt(position: Position): NorthDirection? = map.convertOrNull {
+    getLocationInfo(view, position.toLatLng(), ViewLocationInfoField.NORTH_DIRECTION)
       .northDirection
       ?.toNorthDirection()
   }
 
-  override fun bearingForHeading(heading: Double, position: Position?): Double? = convert {
-    val result = it.getBearingForHeading(position?.toLatLng(), heading)
-    if (result.hasBearing) result.bearing else null
-  }
-
-  private fun <T> convert(block: (ViewConverterHandle) -> T): T? =
-    if (liveConverter != null) liveConverter.withView(map, view, block)
-    else withShortLivedConverter(map, view, block = block)
+  override fun bearingForHeading(heading: Double, position: Position?): Double? =
+    map.convertOrNull {
+      val result = getBearingForHeading(view, position?.toLatLng(), heading)
+      if (result.hasBearing) result.bearing else null
+    }
 }
 
-internal inline fun <T> withShortLivedConverter(
-  map: MapHandle,
-  view: MapView,
-  onCreate: () -> Unit = {},
-  block: (ViewConverterHandle) -> T,
-): T? {
-  if (map.isClosed) return null
-  val converter =
-    try {
-      map.viewConverterCreate(view)
-    } catch (error: Throwable) {
-      // The map was released concurrently after the check.
-      if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
-        return null
-      }
-      throw error
-    }
-  onCreate()
-  return converter.use {
-    try {
-      block(it)
-    } catch (error: Throwable) {
-      if (map.isClosed && (error is IllegalStateException || error is MaplibreException)) {
-        null
-      } else {
-        throw error
-      }
-    }
+/**
+ * Runs [block] on this map, or returns null once the map is released, including when it is released
+ * while [block] runs.
+ */
+internal inline fun <T> MapHandle.convertOrNull(block: MapHandle.() -> T): T? {
+  if (isClosed) return null
+  return try {
+    block()
+  } catch (error: Throwable) {
+    if (isClosed && (error is IllegalStateException || error is MaplibreException)) null
+    else throw error
   }
 }

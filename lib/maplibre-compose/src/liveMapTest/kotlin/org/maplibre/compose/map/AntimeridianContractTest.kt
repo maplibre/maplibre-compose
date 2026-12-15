@@ -58,7 +58,7 @@ class AntimeridianContractTest {
     }
   }
 
-  /** MapLibre Native wraps an out-of-range camera longitude into ±180° when it reads it back. */
+  /** The camera keeps an out-of-range longitude, which names its copy of the world. */
   @Test
   fun camera_target_readback_for_an_out_of_range_longitude(): MapTestResult = runMapTest {
     createMapFixture().use {
@@ -73,7 +73,7 @@ class AntimeridianContractTest {
       it.settle()
 
       val center = it.session.getCameraPosition().center
-      assertEquals(179.5, center.longitude, 0.01)
+      assertEquals(539.5, center.longitude, 0.01)
       // The visible bounds stay continuous around the camera's world copy.
       val bounds = assertNotNull(it.state.viewport?.visibleBounds())
       assertEquals(45.0, bounds.east - bounds.west, 1.0)

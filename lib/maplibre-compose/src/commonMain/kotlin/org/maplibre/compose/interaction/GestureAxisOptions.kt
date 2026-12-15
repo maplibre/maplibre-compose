@@ -58,14 +58,14 @@ internal constructor(
 }
 
 /**
- * Permission, release momentum, settling, magnetic detents, limit elasticity, and haptic notches
- * for the zoom, rotation, or pitch axis.
+ * Permission, release momentum, detents, limit elasticity, and haptic notches for the zoom,
+ * rotation, or pitch axis.
  *
  * @property enabled Whether gestures may move this axis.
  * @property momentum How this axis keeps moving after release.
- * @property snapping Where this axis settles after input and its momentum end.
  * @property haptics Haptic notches triggered while gestures move this axis.
- * @property detent Magnetic resistance felt around target values during active continuous gestures.
+ * @property detent Target values of this axis: resistance near them during active continuous
+ *   gestures, and settling on them after input.
  * @property elasticity Rubber-band and spring-back behavior when gestures push past resting limits.
  */
 @Immutable
@@ -73,7 +73,6 @@ public data class AxisGestureOptions
 internal constructor(
   public val enabled: Boolean,
   public val momentum: GestureMomentum,
-  public val snapping: GestureSnapping,
   public val haptics: List<HapticNotch>,
   public val detent: GestureDetent,
   public val elasticity: GestureElasticity,
@@ -86,7 +85,6 @@ internal constructor(
     public var enabled: Boolean = from.enabled
 
     private val momentum = GestureMomentum.Builder(from.momentum, defaultFriction)
-    private var snapping = from.snapping
     private var haptics = from.haptics
     private var detent = from.detent
     private var elasticity = from.elasticity
@@ -97,20 +95,10 @@ internal constructor(
     }
 
     /**
-     * Configures where this axis settles after gesture input and its momentum end. Entering this
-     * block enables snapping unless the block sets `enabled = false`. Programmatic camera movement
-     * is unaffected.
+     * Configures this axis's target values, the resistance near them, and settling on them. See
+     * [GestureDetent].
      */
-    public fun snapping(block: GestureSnapping.Builder.() -> Unit = {}) {
-      snapping = GestureSnapping.Builder(snapping).apply(block).build()
-    }
-
-    /**
-     * Configures magnetic resistance around target values while a continuous gesture actively moves
-     * this axis. Entering this block enables detents unless the block sets `enabled = false`.
-     * Programmatic camera movement is unaffected.
-     */
-    public fun detent(block: GestureDetent.Builder.() -> Unit = {}) {
+    public fun detent(block: GestureDetent.Builder.() -> Unit) {
       detent = GestureDetent.Builder(detent).apply(block).build()
     }
 
@@ -126,12 +114,15 @@ internal constructor(
      * Replaces the axis's haptic notches; an empty block disables feedback. Runs while a gesture
      * moves this axis, according to each notch's [HapticNotch.trigger], but not for programmatic
      * camera changes.
+     *
+     * @throws IllegalArgumentException if the block adds more than [HapticsBuilder.MaxNotches]
+     *   notches.
      */
     public fun haptics(block: HapticsBuilder.() -> Unit) {
       haptics = HapticsBuilder().apply(block).build()
     }
 
     internal fun build(): AxisGestureOptions =
-      AxisGestureOptions(enabled, momentum.build(), snapping, haptics, detent, elasticity)
+      AxisGestureOptions(enabled, momentum.build(), haptics, detent, elasticity)
   }
 }

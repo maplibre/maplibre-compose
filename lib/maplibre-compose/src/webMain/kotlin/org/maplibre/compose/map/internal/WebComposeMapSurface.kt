@@ -158,7 +158,6 @@ private class WebGlComposeSurfaceController(
       }
       when (val outcome = result) {
         is FrameResult.Rendered -> {
-          preparedProjection?.close()
           preparedProjection = outcome.projection
           preparedExtent = extent
           preparedGeneration = renderedGeneration
@@ -208,7 +207,6 @@ private class WebGlComposeSurfaceController(
 
   private fun clearPrepared() {
     preparedGeneration = -1
-    preparedProjection?.close()
     preparedProjection = null
   }
 }
@@ -231,7 +229,6 @@ private class DetachedWebComposeSurfaceController(
     val frame = MapFrame(WebCanvasRenderTarget(targetCanvas, extent, generation = 1L))
     return when (val outcome = renderer.render(this, frame, captureProjection = true)) {
       is FrameResult.Rendered -> {
-        preparedProjection?.close()
         preparedProjection = outcome.projection
         true
       }
@@ -256,7 +253,6 @@ private class DetachedWebComposeSurfaceController(
 
   override fun close() {
     if (!markClosed()) return
-    preparedProjection?.close()
     preparedProjection = null
     runCatching { renderer.onSurfaceLost(this) }
       .onFailure { MapLog.e(it) { "The detached browser map failed to release its surface" } }

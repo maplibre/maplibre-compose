@@ -177,7 +177,7 @@ internal constructor(
       contentLayoutDirection = value
     }
 
-  /** Insets added to camera padding for camera moves and fitting. See [MaplibreMap]. */
+  /** The edges of the map that the app's own UI covers. See [MaplibreMap]. */
   public var viewportInsets: PaddingValues
     get() = options.viewportInsets
     set(value) = update { copy(viewportInsets = value) }

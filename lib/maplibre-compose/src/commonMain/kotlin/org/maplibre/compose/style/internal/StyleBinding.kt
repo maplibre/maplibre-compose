@@ -136,12 +136,6 @@ internal class StyleBinding(
   private val getScale: () -> Float = { 1f },
   /** Receives the exception of a failed custom source provider call. */
   private val customTileFailed: (Throwable) -> Unit = {},
-  /** Called on main when a terrain write is submitted; returns a generation token. */
-  private val onTerrainWriteStart: (Boolean) -> Long = { 0L },
-  /** Called on main once a terrain clear completes, with the token from [onTerrainWriteStart]. */
-  private val onTerrainClearComplete: (Long) -> Unit = {},
-  /** Called on main if a terrain write is rejected, to reconcile against engine state. */
-  private val onTerrainWriteFailed: (Long) -> Unit = {},
 ) {
   private var loaded = true
 
@@ -1083,8 +1077,6 @@ internal class StyleBinding(
    */
   fun setTerrain(terrain: JsonObject?) {
     if (!isLoaded) return
-    val enabled = terrain != null
-    val token = onTerrainWriteStart(enabled)
     val json = (terrain ?: JsonNull).toString()
     val submitted =
       try {
@@ -1095,7 +1087,6 @@ internal class StyleBinding(
           terrain,
           StyleMutationException(error.message, error),
         )
-        if (enabled && isLoaded) onTerrainWriteFailed(token)
         return
       }
     owner.inEventOrder(submitted).invokeOnCompletion { error ->
@@ -1105,9 +1096,6 @@ internal class StyleBinding(
           terrain,
           StyleMutationException(error.message, error),
         )
-        if (enabled && isLoaded) onTerrainWriteFailed(token)
-      } else if (error == null && isLoaded && !enabled) {
-        onTerrainClearComplete(token)
       }
     }
   }

@@ -451,7 +451,7 @@ internal class NonWebPresentationController(
       rendererAttachment?.takeIf { it.host === host } ?: return FrameResult.AwaitUpdate
     if (frame.target.extent.isEmpty) return FrameResult.AwaitUpdate
 
-    viewport.captureRenderPadding()
+    viewport.captureRenderAnchor()
     if (!ensureAttached(attachment, map, frame.target)) return FrameResult.AwaitUpdate
     val attachedMap = attachment.map ?: return FrameResult.AwaitUpdate
     val completed = drainCompletedFrame(attachedMap) { attachment.demandPending = false }

@@ -8,7 +8,7 @@ const route = "M32 124L70 90L114 110L132 32L182 70L212 140L244 104L288 48";
 
 <figure class="camera-illustration fit-diagram">
   <MapDiagram
-    label="A route fits inside its dashed bounding box, with 32 dp of fit padding around it and the bottom-sheet viewport inset below."
+    label="A route fits inside its dashed bounding box, with a 32 dp margin around it and the bottom-sheet viewport inset below."
   >
     <path
       d="M0 0H320V172H0ZM32 32V140H288V32Z"
@@ -74,7 +74,7 @@ const route = "M32 124L70 90L114 110L132 32L182 70L212 140L244 104L288 48";
       font-size="12"
       text-anchor="middle"
     >
-      fitPadding
+      margin
     </text>
     <path
       d="M0 240V200A28 28 0 0 1 28 172H292A28 28 0 0 1 320 200V240Z"
@@ -122,6 +122,6 @@ const route = "M32 124L70 90L114 110L132 32L182 70L212 140L244 104L288 48";
     </text>
   </MapDiagram>
   <figcaption>
-    The route bounds fit inside the padding, above the bottom sheet.
+    The route bounds fit inside the margin, above the bottom sheet.
   </figcaption>
 </figure>

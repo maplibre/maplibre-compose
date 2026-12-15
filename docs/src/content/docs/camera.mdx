@@ -17,7 +17,9 @@ The camera decides which part of the map is on screen. A
 a pitch. At zoom 0 the whole world is 512 dp wide, and each zoom level doubles
 the scale. Bearing is the compass direction at the top of the screen, in
 degrees clockwise from north. Pitch tilts the map, in degrees away from looking
-straight down.
+straight down. The focus is where the center appears in the part of the map the
+user can see: in the middle by default, or lower down for a navigation view that
+shows more of the road ahead.
 
 ## Set the starting position
 
@@ -98,9 +100,9 @@ results. By default it flies.
 
 <Code code={region(camera, "fit-bounds")} lang="kotlin" title="App.kt" />
 
-`fitPadding` in <Api of="CameraFit" /> keeps space between the box and the
-edges of the map. The fit also stays clear of the `viewportInsets` that you pass
-to <Api of="MaplibreMap" />, such as the area under a bottom sheet; see
+`margin` in <Api of="CameraFit" /> keeps space between the box and the edges
+of the map. The fit also stays clear of the `viewportInsets` that you pass to
+<Api of="MaplibreMap" />, such as the area under a bottom sheet; see
 [Keep controls clear of your UI](/maplibre-compose/controls/#keep-controls-clear-of-your-ui). To fit
 without animation, call <Api of="MapState.fitCameraToBounds" />.
 
@@ -108,7 +110,7 @@ without animation, call <Api of="MapState.fitCameraToBounds" />.
 
 <Api of="MapState.cameraForBounds" /> calculates the fitted camera without
 moving the map, so you can change it before you apply it. It returns `null`
-when the padding and insets leave no room on the map. For example, cap the
+when the margin and insets leave no room on the map. For example, cap the
 zoom so that a fit around a few nearby points does not zoom in too far:
 
 <Code code={region(camera, "camera-for-bounds")} lang="kotlin" title="App.kt" />

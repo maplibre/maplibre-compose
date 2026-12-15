@@ -44,7 +44,7 @@ public class FeatureClickEvent(click: ClickEvent, hits: List<FeatureHit>) {
   internal val click: ClickEvent = click
   public val hits: List<FeatureHit> = hits.toList()
   public val uptimeMillis: Long = click.uptimeMillis
-  /** Map-local position in dp, before camera padding. */
+  /** Map-local position in dp, from the map's top-left corner. */
   public val screenOffset: DpOffset = click.screenOffset
   /** Geographic position in the pointed-to world copy; longitude may fall outside ±180°. */
   public val position: Position? = click.position
