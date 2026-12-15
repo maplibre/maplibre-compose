@@ -112,6 +112,16 @@ internal abstract class GenerateLayerSourceTask : DefaultTask() {
     val layers = parseLayerSchemas(schemaFile.get().asFile.readText())
     val dp = dpProperties.get()
     dpPropertiesProblem(layers, dp)?.let { throw GradleException(it) }
+    val duplicateNames = layers.groupBy { layerBaseName(it.type) }.filterValues { it.size > 1 }
+    if (duplicateNames.isNotEmpty()) {
+      val conflicts =
+        duplicateNames.entries.joinToString("; ") { (base, conflicting) ->
+          "${base}Layer (${conflicting.joinToString { it.type }})"
+        }
+      throw GradleException(
+        "Multiple plugin layer types map to the same generated composable name: $conflicts.",
+      )
+    }
     val directory = output.resolve(packageName.get().replace('.', '/'))
     directory.mkdirs()
     for (layer in layers) {

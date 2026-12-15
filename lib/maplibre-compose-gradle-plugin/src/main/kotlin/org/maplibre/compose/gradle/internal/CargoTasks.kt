@@ -440,19 +440,12 @@ internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
       programLock.writeText(lockText)
       lockSourceCopy.writeText(lockText)
     }
-    for (name in listOf("rust-toolchain.toml", "rust-toolchain")) {
-      crate
-        .resolve(name)
-        .takeIf { it.isFile }
-        ?.let { source ->
-          program.resolve(name).writeIfChanged(source.readText())
-        }
-    }
 
     val output = ByteArrayOutputStream()
     val cargo = cargoExecutable()
     execOperations.exec {
-      workingDir(program)
+      // Run from the crate directory so Cargo reads its .cargo/config.toml and rust-toolchain.toml.
+      workingDir(crate)
       executable(cargo)
       args("run", "--quiet", "--manifest-path", program.resolve("Cargo.toml").absolutePath)
       args("--target-dir", cargoTargetDirectory.get().asFile.absolutePath)
