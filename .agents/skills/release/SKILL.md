@@ -10,6 +10,10 @@ description:
 A release runs from the previous `vMAJOR.MINOR.PATCH` tag to a `main` commit
 whose CI passed; `mise run version` prints the checkout's versions.
 
+Before cutting a release that changed `lib/maplibre-compose` or bumped
+`maplibre-native-ffi`, refresh the committed Android baseline profile with
+`mise run baseline-profile:generate` and merge it first.
+
 ## Find what changed
 
 PR titles and descriptions show where to look, but confirm each change in the

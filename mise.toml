@@ -162,7 +162,34 @@ run = '''
 repository="$PWD/build/test-maven-repository"
 rm -rf -- "$repository"
 ./gradlew -Dmaven.repo.local="$repository" publishToMavenLocal
+python - "$repository" <<'PY'
+from pathlib import Path
+import sys
+import zipfile
+
+repo = Path(sys.argv[1])
+aars = sorted((repo / "org/maplibre/compose/maplibre-compose-android").glob("*/*.aar"))
+if len(aars) != 1:
+    sys.exit(f"Expected 1 maplibre-compose-android AAR, found {aars}")
+with zipfile.ZipFile(aars[0]) as archive:
+    if "baseline-prof.txt" not in archive.namelist():
+        sys.exit(f"{aars[0]} is missing baseline-prof.txt")
+    rules = [
+        line.strip()
+        for line in archive.read("baseline-prof.txt").decode("utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    if not rules:
+        sys.exit(f"{aars[0]} contains an empty baseline-prof.txt")
+print(f"Verified {aars[0].name} includes baseline-prof.txt with {len(rules)} rules.")
+PY
 '''
+
+[tasks."baseline-profile:generate"]
+description = "Generate and filter the Android baseline profile on an API 33+ emulator."
+depends = ["android-sdk-packages", "deps:benchmarks"]
+usage = 'arg "[api_level]" default="{{vars.android_api_level}}"'
+run = '.mise/bin/generate-baseline-profile "$usage_api_level"'
 [tasks."android-emulator:boot"]
 description = "Boot an Android emulator and wait until it is ready."
 usage = '''

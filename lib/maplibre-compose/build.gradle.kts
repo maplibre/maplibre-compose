@@ -1,3 +1,4 @@
+import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension
 import kotlin.time.Duration.Companion.minutes
 import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
@@ -256,6 +257,14 @@ kotlin {
       // The shared device-test render driver targets OpenGL.
       implementation(libs.maplibre.nativeFfi.runtime)
     }
+  }
+}
+
+// The KMP Android library plugin creates ProcessLibraryArtProfileTask and packages the merged
+// profile into the AAR, but leaves sources.baselineProfiles empty by default.
+extensions.configure<KotlinMultiplatformAndroidComponentsExtension> {
+  onVariants {
+    it.sources.baselineProfiles?.addStaticSourceDirectory("src/androidMain/baselineProfiles")
   }
 }
 
