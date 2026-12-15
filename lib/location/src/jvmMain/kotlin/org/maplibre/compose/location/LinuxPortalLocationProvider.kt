@@ -1,6 +1,5 @@
 package org.maplibre.compose.location
 
-import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -20,19 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.location.internal.linux.*
 import org.maplibre.compose.map.XdgPortalWindow
-
-/** Linux desktop location backend backed by the XDG Location portal. */
-public class LinuxPortalLocationBackend : DesktopLocationBackend {
-  override val id: String = "xdg-location-portal"
-
-  override fun isAvailable(): Boolean =
-    System.getProperty("os.name").lowercase(Locale.ROOT).startsWith("linux")
-
-  override fun createProvider(window: XdgPortalWindow?): LocationProvider =
-    LinuxPortalLocationProvider(window)
-
-  override fun toString(): String = "LinuxPortalLocationBackend(id=$id)"
-}
 
 // TODO: Add a Linux heading backend when an independent heading API is available.
 // iio-sensor-proxy exposes its compass only through GeoClue's location `Heading` field. That field

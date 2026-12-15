@@ -98,15 +98,15 @@ public sealed interface LocationBackendAvailability {
   /**
    * No implementation can run on this target or host.
    *
-   * For example, a browser may omit its Geolocation API, or a desktop runtime may omit the location
-   * artifact for its operating system.
+   * For example, a browser may omit its Geolocation API, or a Linux desktop may have no XDG
+   * Location portal.
    */
   public data object Unsupported : LocationBackendAvailability
 
   /**
    * An installed implementation could not be selected or initialized.
    *
-   * For example, a desktop runtime may contain two location backends when exactly one is required.
+   * For example, an Android application may package a location runtime without its vendor SDK.
    *
    * @property cause The underlying setup failure, when one is available.
    */
@@ -367,7 +367,7 @@ public sealed interface LocationPermission {
  */
 internal data object UnspecifiedLocationPermission : LocationPermission
 
-/** A provider for a target or host that has no installed location implementation. */
+/** A provider for a target or host that has no location implementation. */
 public object UnsupportedLocationProvider :
   LocationProvider by UnavailableLocationProvider(LocationBackendAvailability.Unsupported)
 

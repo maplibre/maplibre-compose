@@ -42,29 +42,10 @@ public class DesktopRuntimeDependencies internal constructor(private val version
 }
 
 /**
- * Version-matched Maven dependency notations for the platform location runtime artifacts
+ * Version-matched Maven dependency notations for the optional Android location runtime artifacts
  * (`org.maplibre.compose:location-runtime-*`).
  */
 public class LocationRuntimeDependencies internal constructor(private val version: String) {
-  /**
-   * The desktop location runtime artifact for the operating system running Gradle (`linux`,
-   * `macos`, or `windows`).
-   *
-   * @throws IllegalStateException if the current host has no published MapLibre Compose desktop
-   *   runtime (for example, Intel macOS).
-   */
-  public val currentOs: String
-    get() = artifact(DesktopPlatform.current().os)
-
-  /** The Linux desktop location runtime (`location-runtime-linux`). */
-  public val linux: String = artifact("linux")
-
-  /** The macOS desktop location runtime (`location-runtime-macos`). */
-  public val macos: String = artifact("macos")
-
-  /** The Windows desktop location runtime (`location-runtime-windows`). */
-  public val windows: String = artifact("windows")
-
   /** The Android Google Play services location runtime (`location-runtime-gms`). */
   public val gms: String = artifact("gms")
 

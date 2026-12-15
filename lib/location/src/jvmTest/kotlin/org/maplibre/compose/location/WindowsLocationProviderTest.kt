@@ -1,6 +1,5 @@
 package org.maplibre.compose.location
 
-import java.util.ServiceLoader
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -39,13 +38,6 @@ class WindowsLocationProviderTest {
     provider.close()
     assertFailsWith<IllegalStateException> { provider.updates().toList() }
     assertTrue(client.sessions.isEmpty())
-  }
-
-  @Test
-  fun serviceLoaderFindsWindowsBackend() {
-    assertTrue(
-      ServiceLoader.load(DesktopLocationBackend::class.java).any { it is WindowsLocationBackend },
-    )
   }
 
   @Test

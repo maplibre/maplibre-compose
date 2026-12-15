@@ -170,6 +170,14 @@ kotlin {
         androidDeviceTest.get().dependsOn(this)
       }
 
+    jvmMain.dependencies {
+      // The Linux provider reaches the XDG Location portal over D-Bus.
+      implementation(libs.dbus.java.core)
+      implementation(libs.dbus.java.transport.native.unixsocket)
+      // The macOS provider calls Core Location through LWJGL's Objective-C bindings.
+      implementation(libs.lwjgl.core)
+    }
+
     jvmTest.dependencies {
       implementation(libs.jetbrains.compose.desktop)
       implementation(libs.kotlinx.coroutines.swing)
@@ -199,10 +207,6 @@ dependencies {
     listOf("location-runtime-gms", "location-runtime-hms").forEach {
       add("androidMainApi", "$group:$it:$version")
     }
-    DesktopHostPlatform.entries
-      .map { it.locationRuntimeArtifactId }
-      .distinct()
-      .forEach { add("jvmMainApi", "$group:$it:$version") }
   }
 }
 

@@ -9,12 +9,6 @@ public final class org/maplibre/compose/location/BearingUpdate : java/lang/Enum 
 	public static fun values ()[Lorg/maplibre/compose/location/BearingUpdate;
 }
 
-public abstract interface class org/maplibre/compose/location/DesktopLocationBackend {
-	public abstract fun createProvider (Lorg/maplibre/compose/map/XdgPortalWindow;)Lorg/maplibre/compose/location/LocationProvider;
-	public abstract fun getId ()Ljava/lang/String;
-	public abstract fun isAvailable ()Z
-}
-
 public final class org/maplibre/compose/location/DesktopLocationProviderKt {
 	public static final fun createDefaultLocationProvider (Lorg/maplibre/compose/map/XdgPortalWindow;)Lorg/maplibre/compose/location/LocationProvider;
 	public static synthetic fun createDefaultLocationProvider$default (Lorg/maplibre/compose/map/XdgPortalWindow;ILjava/lang/Object;)Lorg/maplibre/compose/location/LocationProvider;
@@ -209,6 +203,30 @@ public final class org/maplibre/compose/location/HeadingUnavailableReason$Unsupp
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/LinuxPortalLocationPermissionRequester : java/lang/AutoCloseable {
+	public static final field $stable I
+	public fun <init> (Lorg/maplibre/compose/map/XdgPortalWindow;)V
+	public synthetic fun <init> (Lorg/maplibre/compose/map/XdgPortalWindow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public final fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
+	public final fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun requestForegroundPermission ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/LinuxPortalLocationProvider : org/maplibre/compose/location/LocationProvider {
+	public static final field $stable I
+	public fun <init> (Lorg/maplibre/compose/map/XdgPortalWindow;)V
+	public synthetic fun <init> (Lorg/maplibre/compose/map/XdgPortalWindow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
+	public fun getBackendId ()Ljava/lang/String;
+	public fun getPermission ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun requestPermission ()V
+	public fun toString ()Ljava/lang/String;
+	public fun updates (Lorg/maplibre/compose/location/LocationRequest;)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class org/maplibre/compose/location/LocationAccuracy : java/lang/Enum {
@@ -636,6 +654,26 @@ public final class org/maplibre/compose/location/LocationUnavailableReason$Unsup
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/maplibre/compose/location/MacosLocationPermissionRequester : java/lang/AutoCloseable {
+	public static final field $stable I
+	public fun close ()V
+	public final fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
+	public final fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun requestForegroundPermission ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/MacosLocationProvider : org/maplibre/compose/location/LocationProvider {
+	public static final field $stable I
+	public fun close ()V
+	public fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
+	public fun getBackendId ()Ljava/lang/String;
+	public fun getPermission ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun requestPermission ()V
+	public fun toString ()Ljava/lang/String;
+	public fun updates (Lorg/maplibre/compose/location/LocationRequest;)Lkotlinx/coroutines/flow/Flow;
+}
+
 public final class org/maplibre/compose/location/RememberDefaults_jvmKt {
 	public static final fun rememberDefaultHeadingProvider (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/location/HeadingProvider;
 	public static final fun rememberDefaultLocationProvider (Landroidx/compose/runtime/Composer;I)Lorg/maplibre/compose/location/LocationProvider;
@@ -666,5 +704,61 @@ public final class org/maplibre/compose/location/UnsupportedLocationProvider : o
 public final class org/maplibre/compose/location/UpdateCameraKt {
 	public static final fun updateCamera (Lorg/maplibre/compose/location/LocationChange;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun updateCamera$default (Lorg/maplibre/compose/location/LocationChange;Lorg/maplibre/compose/map/MapState;Lorg/maplibre/compose/camera/CameraAnimation;Lorg/maplibre/compose/location/BearingUpdate;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class org/maplibre/compose/location/WindowsLocationPermissionRequester : java/lang/AutoCloseable {
+	public static final field $stable I
+	public fun close ()V
+	public final fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
+	public final fun getStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun requestForegroundPermission ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/location/WindowsLocationProvider : org/maplibre/compose/location/LocationProvider {
+	public static final field $stable I
+	public fun close ()V
+	public fun getBackendAvailability ()Lorg/maplibre/compose/location/LocationBackendAvailability;
+	public fun getBackendId ()Ljava/lang/String;
+	public fun getPermission ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun requestPermission ()V
+	public fun toString ()Ljava/lang/String;
+	public fun updates (Lorg/maplibre/compose/location/LocationRequest;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public abstract interface class org/maplibre/compose/location/internal/linux/portal/LocationPortal : org/freedesktop/dbus/interfaces/DBusInterface {
+	public abstract fun createSession (Ljava/util/Map;)Lorg/freedesktop/dbus/DBusPath;
+	public abstract fun start (Lorg/freedesktop/dbus/DBusPath;Ljava/lang/String;Ljava/util/Map;)Lorg/freedesktop/dbus/DBusPath;
+}
+
+public final class org/maplibre/compose/location/internal/linux/portal/LocationPortal$LocationUpdated : org/freedesktop/dbus/messages/DBusSignal {
+	public final field location Ljava/util/Map;
+	public final field sessionHandle Lorg/freedesktop/dbus/DBusPath;
+	public fun <init> (Ljava/lang/String;Lorg/freedesktop/dbus/DBusPath;Ljava/util/Map;)V
+}
+
+public abstract interface class org/maplibre/compose/location/internal/linux/portal/PortalRequest : org/freedesktop/dbus/interfaces/DBusInterface {
+	public abstract fun Close ()V
+}
+
+public final class org/maplibre/compose/location/internal/linux/portal/PortalRequest$Response : org/freedesktop/dbus/messages/DBusSignal {
+	public final field response Lorg/freedesktop/dbus/types/UInt32;
+	public final field results Ljava/util/Map;
+	public fun <init> (Ljava/lang/String;Lorg/freedesktop/dbus/types/UInt32;Ljava/util/Map;)V
+}
+
+public abstract interface class org/maplibre/compose/location/internal/linux/portal/PortalSession : org/freedesktop/dbus/interfaces/DBusInterface {
+	public abstract fun Close ()V
+}
+
+public final class org/maplibre/compose/location/internal/linux/portal/PortalSession$Closed : org/freedesktop/dbus/messages/DBusSignal {
+	public final field details Ljava/util/Map;
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+}
+
+public final class org/maplibre/compose/location/internal/linux/portal/PortalTimestamp : org/freedesktop/dbus/Struct {
+	public final field microseconds Lorg/freedesktop/dbus/types/UInt64;
+	public final field seconds Lorg/freedesktop/dbus/types/UInt64;
+	public fun <init> (Lorg/freedesktop/dbus/types/UInt64;Lorg/freedesktop/dbus/types/UInt64;)V
 }
 

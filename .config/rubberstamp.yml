@@ -298,7 +298,10 @@ ci:
         each backend, and packages the desktop demo as an AppImage. This is the
         general correctness check for shared Kotlin code, the map, style, and
         expression APIs, and calls into maplibre-native-ffi.
-      paths: [lib/*-linux-x64/*, lib/location-runtime-linux/*]
+      paths:
+        - lib/*-linux-x64/*
+        - "lib/location/src/jvm*/*/internal/linux/*"
+        - "lib/location/src/jvm*/*/LinuxPortalLocation*"
     desktop-linux-arm64:
       covers: >-
         The JVM desktop target on Linux ARM64, on ARM runners. Runs the same
@@ -313,7 +316,10 @@ ci:
         and packages the desktop demo as a DMG. Catches macOS, AWT on macOS,
         Metal, and macOS packaging problems. Shared code that Linux x64 already
         tests does not need it.
-      paths: [lib/*-macos-arm64/*, lib/location-runtime-macos/*]
+      paths:
+        - lib/*-macos-arm64/*
+        - "lib/location/src/jvm*/*/internal/macos/*"
+        - "lib/location/src/jvm*/*/MacosLocation*"
     desktop-windows-x64:
       covers: >-
         The JVM desktop target on Windows x64 with OpenGL and Vulkan: runs the
@@ -321,7 +327,10 @@ ci:
         installer. Catches Windows API, path and filesystem, shell, native
         library loading, and Windows packaging problems. Shared code that Linux
         x64 already tests does not need it.
-      paths: [lib/*-windows-x64/*, lib/location-runtime-windows/*]
+      paths:
+        - lib/*-windows-x64/*
+        - "lib/location/src/jvm*/*/internal/windows/*"
+        - "lib/location/src/jvm*/*/WindowsLocation*"
     # TODO: restore this unit and its job in ci/jobs.json once the FFI's Windows ARM64 runtime
     # JARs load again: https://github.com/maplibre/maplibre-native-ffi/issues/1756
     # desktop-windows-arm64:

@@ -1,7 +1,6 @@
 package org.maplibre.compose.location
 
 import java.io.IOException
-import java.util.ServiceLoader
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -42,15 +41,6 @@ import org.maplibre.spatialk.units.extensions.meters
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LinuxPortalLocationProviderTest {
-  @Test
-  fun serviceLoaderFindsLinuxBackend() {
-    assertTrue(
-      ServiceLoader.load(DesktopLocationBackend::class.java).any {
-        it is LinuxPortalLocationBackend
-      },
-    )
-  }
-
   @Test
   fun formatsX11WindowAsPortalParent() = runTest {
     val window = XdgPortalWindow.X11(0x1234)

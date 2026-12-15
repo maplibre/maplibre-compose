@@ -2,7 +2,6 @@ package org.maplibre.compose.location
 
 import java.util.Collections
 import java.util.Locale
-import java.util.ServiceLoader
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -92,13 +91,6 @@ class MacosLocationProviderTest {
     assertTrue(client.managers.last().closed)
     assertTrue(client.managers.all { it.whenInUseRequests == 0 })
     provider.close()
-  }
-
-  @Test
-  fun serviceLoaderFindsMacosBackend() {
-    assertTrue(
-      ServiceLoader.load(DesktopLocationBackend::class.java).any { it is MacosLocationBackend },
-    )
   }
 
   @Test
