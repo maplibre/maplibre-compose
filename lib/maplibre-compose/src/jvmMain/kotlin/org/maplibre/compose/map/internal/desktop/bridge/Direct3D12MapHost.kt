@@ -219,6 +219,7 @@ internal class Direct3D12MapHost(
           extent,
           "Direct3D 12",
           WindowsDirect3DInterop.adapterLuidOf(device),
+          allocationSize = WindowsDirect3DInterop.allocationSizeOf(device, extent, dxgiFormat),
         )
       } else {
         checkNotNull(vulkan).importDirect3D12Resource(sharedHandle, extent, imageWidth)
@@ -400,6 +401,7 @@ private object WindowsDirect3DInterop {
   private const val D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET = 0x1
   private const val D3D12_TEXTURE_LAYOUT_UNKNOWN = 0
   private const val ID3d12DeviceChildGetDeviceIndex = 7
+  private const val ID3d12DeviceGetResourceAllocationInfoIndex = 25
   private const val ID3d12DeviceCreateCommittedResourceIndex = 27
   private const val ID3d12DeviceCreateSharedHandleIndex = 31
   private const val ID3d12DeviceGetAdapterLuidIndex = 43
@@ -415,6 +417,34 @@ private object WindowsDirect3DInterop {
         )
         .invokeWithArguments(address(device.address), luid)
       luid.get(ValueLayout.JAVA_LONG, 0)
+    }
+
+  /** The bytes [device] allocates for a texture from [createSharedTexture]. */
+  fun allocationSizeOf(device: NativePointer, extent: MapExtent, dxgiFormat: Int): Long =
+    Arena.ofConfined().use { arena ->
+      // D3D12_RESOURCE_ALLOCATION_INFO: the size, then the alignment. Like LUID above, the struct
+      // comes back through an output pointer.
+      val info = arena.allocate(ValueLayout.JAVA_LONG, 2)
+      WindowsComInterop.linker
+        .downcallHandle(
+          comMethod(device.address, ID3d12DeviceGetResourceAllocationInfoIndex),
+          FunctionDescriptor.of(
+            ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS,
+            ValueLayout.ADDRESS,
+            ValueLayout.JAVA_INT,
+            ValueLayout.JAVA_INT,
+            ValueLayout.ADDRESS,
+          ),
+        )
+        .invokeWithArguments(
+          address(device.address),
+          info,
+          0,
+          1,
+          textureDesc(arena, extent, dxgiFormat),
+        )
+      info.get(ValueLayout.JAVA_LONG, 0)
     }
 
   /**
