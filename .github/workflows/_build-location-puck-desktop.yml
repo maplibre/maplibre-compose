@@ -66,8 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           rustup target add "$RUST_TARGET"
-          # The command the map-plugin Gradle plugin runs for a desktop target, which then
-          # packages these libraries (mapPlugin.desktop.prebuiltDirectory).
+          # The command the org.maplibre.compose Gradle plugin runs for a desktop target, which
+          # then packages these libraries (desktop.prebuiltDirectory in mapPlugin { }).
           build=(cargo rustc --lib --crate-type cdylib --locked --release --target "$RUST_TARGET")
           if [[ -n "$ZIG_TARGET" ]]; then
             linker_wrapper="$(mktemp)"

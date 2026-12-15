@@ -168,7 +168,7 @@ ci:
     differently: its source sets, expect/actual declarations that it implements,
     its runtime modules, or its packaging.
 
-    The map-plugin Gradle plugin in `lib/map-plugin-gradle` compiles the Rust
+    The Gradle plugin in `lib/maplibre-compose-gradle-plugin` compiles the Rust
     plugin crates in `lib/location/plugin` and `demo-app/common/plugin` and
     packages them differently for each platform. A change to the plugin, to a
     crate, or to the plugin loaders in `MapPlugin.*.kt` puts every unit at risk.

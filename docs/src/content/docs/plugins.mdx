@@ -17,8 +17,8 @@ Rust crates written with the plugin SDK of
 [mln-rs](https://github.com/maplibre/mln-rs), the renderer inside MapLibre
 Compose.
 
-The `org.maplibre.compose.map-plugin` Gradle plugin builds a plugin crate for
-each platform of your module and packages it with your app. This guide packages
+The `org.maplibre.compose` Gradle plugin builds a plugin crate for each
+platform of your module and packages it with your app. This guide packages
 the n-gon layer from mln-rs, which draws a regular polygon at each point of a
 source. A crate with your own layer type is packaged the same way.
 
@@ -93,16 +93,18 @@ Run `cargo generate-lockfile` in the `plugin` directory, and commit the
 
 ## Build the crate with your module
 
-Apply the Gradle plugin to the module, with the same version as the library,
-and name the Kotlin package for the code it generates:
+Apply the Gradle plugin to the module, with the same version as the library.
+Add a `mapPlugin` block, and name the Kotlin package for the code it generates:
 
 ```kotlin title="build.gradle.kts"
 plugins {
-  id("org.maplibre.compose.map-plugin") version "{{release}}"
+  id("org.maplibre.compose") version "{{release}}"
 }
 
-mapPlugin {
-  packageName = "com.example.app.map"
+maplibreCompose {
+  mapPlugin {
+    packageName = "com.example.app.map"
+  }
 }
 ```
 
@@ -110,7 +112,7 @@ When the build compiles the module for a platform, it now also compiles the
 crate for that platform and packages the result. It generates a
 <Api of="MapPlugin" /> property in that package, named after the crate's
 library: `demo_map` becomes `DemoMapPlugin`.
-<Api of="MapPluginExtension" /> lists the other settings.
+<Api of="MapPluginOptions" /> lists the other settings.
 
 ## Load the plugin
 
@@ -125,11 +127,13 @@ A layer type from a plugin has no composable in this library. The build can
 generate one from the properties that the layer type declares in Rust:
 
 ```kotlin title="build.gradle.kts"
-mapPlugin {
-  packageName = "com.example.app.map"
-  layers {
-    generate = true
-    dpProperties.addAll("ngon-radius", "ngon-stroke-width", "ngon-translate")
+maplibreCompose {
+  mapPlugin {
+    packageName = "com.example.app.map"
+    layers {
+      generate = true
+      dpProperties.addAll("ngon-radius", "ngon-stroke-width", "ngon-translate")
+    }
   }
 }
 ```
@@ -146,7 +150,7 @@ sizes of other layers.
 
 The build reads the declarations by calling the crate's `register` function,
 which must be public and accept any registrar, as in the example crate.
-<Api of="MapPluginExtension.LayerOptions" /> describes the generated code.
+<Api of="MapPluginOptions.LayerOptions" /> describes the generated code.
 
 You can also declare the layer without generated code, with
 [the `Layer` composable](/maplibre-compose/layers/#use-another-layer-type).

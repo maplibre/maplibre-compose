@@ -1,5 +1,5 @@
 # The demo app's MapLibre plugin: mln-rs's sample n-gon layer, packaged the way an app packages
-# a plugin of its own. The map-plugin Gradle plugin builds it for each target of :demo-app:common.
+# a plugin of its own. The org.maplibre.compose Gradle plugin builds it for each target of :demo-app:common.
 [package]
 name = "demo-map-plugin"
 version = "0.1.0"

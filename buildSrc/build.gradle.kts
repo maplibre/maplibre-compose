@@ -13,15 +13,18 @@ java {
 
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 } }
 
-// The map-plugin Gradle plugin is published from lib/map-plugin-gradle. Compiling its sources
+// The org.maplibre.compose Gradle plugin is published from lib/maplibre-compose-gradle-plugin.
+// Compiling its sources
 // here too lets this build's own modules apply it.
-kotlin { sourceSets.main { kotlin.srcDir("../lib/map-plugin-gradle/src/main/kotlin") } }
+kotlin {
+  sourceSets.main { kotlin.srcDir("../lib/maplibre-compose-gradle-plugin/src/main/kotlin") }
+}
 
 gradlePlugin {
   plugins {
-    register("mapPlugin") {
-      id = "org.maplibre.compose.map-plugin"
-      implementationClass = "org.maplibre.compose.gradle.MapPluginGradlePlugin"
+    register("maplibreCompose") {
+      id = "org.maplibre.compose"
+      implementationClass = "org.maplibre.compose.gradle.MaplibreComposeGradlePlugin"
     }
   }
 }
@@ -41,7 +44,7 @@ val mlnRsRevisionResource =
 
 sourceSets.main {
   resources.srcDir(mlnRsRevisionResource)
-  resources.srcDir("../lib/map-plugin-gradle/src/main/resources")
+  resources.srcDir("../lib/maplibre-compose-gradle-plugin/src/main/resources")
 }
 
 dependencies {

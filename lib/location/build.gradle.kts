@@ -10,7 +10,7 @@ plugins {
   id(libs.plugins.android.library.get().pluginId)
   id(libs.plugins.compose.get().pluginId)
   id(libs.plugins.mavenPublish.get().pluginId)
-  id("org.maplibre.compose.map-plugin")
+  id("org.maplibre.compose")
 }
 
 mavenPublishing {
@@ -35,27 +35,29 @@ val desktopPrebuiltDirectory =
     .orElse(providers.environmentVariable("MAPLIBRE_LOCATION_PUCK_DESKTOP_PREBUILT_DIR"))
     .map { layout.projectDirectory.dir(it) }
 
-mapPlugin {
-  packageName = "org.maplibre.compose.location.internal"
-  propertyName = "BundledLocationPuckPlugin"
-  entrySymbol = "mln_location_puck_entry"
-  // Mise's sccache shim rejects the tool configuration inside Cargo's Git checkouts.
-  cargoEnvironment.put("RUSTC_WRAPPER", "")
-  android { ndkVersion = libs.versions.android.ndk }
-  desktop {
-    prebuiltDirectory = desktopPrebuiltDirectory
-    if (requireAllDesktopTargets.get()) {
-      targets = DesktopHostPlatform.entries.map { it.artifactSuffix }
-      prebuiltDirectory =
-        desktopPrebuiltDirectory.orElse(
-          provider<Directory> {
-            error(
-              "Publishing :lib:location needs the puck plugin for every desktop platform. " +
-                "Pass -Pmaplibre.locationPuck.desktopPrebuiltDir=<dir> with each library at " +
-                "<platform>/<file>.",
-            )
-          },
-        )
+maplibreCompose {
+  mapPlugin {
+    packageName = "org.maplibre.compose.location.internal"
+    propertyName = "BundledLocationPuckPlugin"
+    entrySymbol = "mln_location_puck_entry"
+    // Mise's sccache shim rejects the tool configuration inside Cargo's Git checkouts.
+    cargoEnvironment.put("RUSTC_WRAPPER", "")
+    android { ndkVersion = libs.versions.android.ndk }
+    desktop {
+      prebuiltDirectory = desktopPrebuiltDirectory
+      if (requireAllDesktopTargets.get()) {
+        targets = DesktopHostPlatform.entries.map { it.artifactSuffix }
+        prebuiltDirectory =
+          desktopPrebuiltDirectory.orElse(
+            provider<Directory> {
+              error(
+                "Publishing :lib:location needs the puck plugin for every desktop platform. " +
+                  "Pass -Pmaplibre.locationPuck.desktopPrebuiltDir=<dir> with each library at " +
+                  "<platform>/<file>.",
+              )
+            },
+          )
+      }
     }
   }
 }
