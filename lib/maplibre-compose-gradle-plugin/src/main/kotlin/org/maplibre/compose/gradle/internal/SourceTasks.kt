@@ -91,7 +91,10 @@ internal abstract class GeneratePluginCinteropTask : PluginSourceTask() {
 /** Generates a composable and its builder for each layer type the plugin crate registers. */
 @CacheableTask
 internal abstract class GenerateLayerSourceTask : DefaultTask() {
+  @get:Input abstract val generate: Property<Boolean>
+
   @get:InputFile
+  @get:Optional
   @get:PathSensitive(PathSensitivity.NONE)
   abstract val schemaFile: RegularFileProperty
 
@@ -103,17 +106,22 @@ internal abstract class GenerateLayerSourceTask : DefaultTask() {
 
   @TaskAction
   fun generate() {
+    val output = outputDirectory.get().asFile
+    output.deleteRecursively()
+    if (!generate.get()) return
     val layers = parseLayerSchemas(schemaFile.get().asFile.readText())
     val dp = dpProperties.get()
     dpPropertiesProblem(layers, dp)?.let { throw GradleException(it) }
-    val output = outputDirectory.get().asFile
-    output.deleteRecursively()
     val directory = output.resolve(packageName.get().replace('.', '/'))
     directory.mkdirs()
     for (layer in layers) {
-      directory
-        .resolve("${layerBaseName(layer.type)}Layer.kt")
-        .writeText(layerSource(packageName.get(), layer, dp))
+      val source =
+        try {
+          layerSource(packageName.get(), layer, dp)
+        } catch (error: IllegalArgumentException) {
+          throw GradleException(error.message.orEmpty(), error)
+        }
+      directory.resolve("${layerBaseName(layer.type)}Layer.kt").writeText(source)
     }
   }
 }

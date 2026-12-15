@@ -24,7 +24,9 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
       description = "Checks that the map plugin crate builds the mln-rs revision in use."
       manifestFile.set(extension.crateDirectory.file("Cargo.toml"))
       lockFile.fileProvider(
-        extension.crateDirectory.map { it.file("Cargo.lock").asFile }.filter { it.isFile },
+        extension.crateDirectory
+          .map { findCargoLockFile(it.asFile) ?: it.file("Cargo.lock").asFile }
+          .filter { it.isFile },
       )
       expectedRevision.set(PluginInfo.MlnRsRevision)
       checkRevision.set(extension.checkMlnRsRevision)
@@ -72,9 +74,12 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
     ) {
       group = TaskGroup
       description = "Generates a composable for each layer type of the map plugin crate."
-      val generate = extension.layers.generate
-      onlyIf("layers.generate is set in mapPlugin { }") { generate.get() }
-      schemaFile.set(schema.flatMap { it.schemaFile })
+      generate.set(extension.layers.generate)
+      schemaFile.set(
+        extension.layers.generate.flatMap { enabled ->
+          if (enabled) schema.flatMap { it.schemaFile } else project.objects.fileProperty()
+        },
+      )
       packageName.set(extension.packageName)
       dpProperties.set(extension.layers.dpProperties)
       outputDirectory.set(generated("layers/${name.ifEmpty { "main" }}"))
@@ -91,6 +96,8 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
     task.cargoTargetDirectory.set(project.layout.buildDirectory.dir("mapPlugin/cargo"))
     task.libraryName.set(extension.libraryName)
     task.locked.set(extension.locked)
+    task.checkMlnRsRevision.set(extension.checkMlnRsRevision)
+    task.expectedMlnRsRevision.set(PluginInfo.MlnRsRevision)
     task.cargoEnvironment.set(extension.cargoEnvironment)
     task.cargoBuildService.set(cargoBuildService)
     task.usesService(cargoBuildService)

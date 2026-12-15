@@ -1,5 +1,35 @@
 package org.maplibre.compose.gradle.internal
 
+import java.io.File
+
+/**
+ * Finds the `Cargo.lock` for [crateDirectory]: if [crateDirectory] does not declare its own
+ * `[workspace]` table, prefers the `Cargo.lock` of the nearest enclosing Cargo workspace root, and
+ * falls back to `Cargo.lock` beside `Cargo.toml`. Returns null when neither exists yet.
+ */
+internal fun findCargoLockFile(crateDirectory: File): File? {
+  val localManifest = crateDirectory.resolve("Cargo.toml")
+  val localLock = crateDirectory.resolve("Cargo.lock").takeIf { it.isFile }
+  if (localManifest.isFile && hasWorkspaceTable(localManifest.readText())) {
+    return localLock
+  }
+  var parent = crateDirectory.absoluteFile.parentFile
+  while (parent != null) {
+    val manifest = parent.resolve("Cargo.toml")
+    if (manifest.isFile && hasWorkspaceTable(manifest.readText())) {
+      return parent.resolve("Cargo.lock").takeIf { it.isFile } ?: localLock
+    }
+    parent = parent.parentFile
+  }
+  return localLock
+}
+
+private fun hasWorkspaceTable(cargoToml: String): Boolean =
+  cargoToml.lineSequence().any { rawLine ->
+    val line = rawLine.substringBefore('#').trim()
+    line == "[workspace]" || line.startsWith("[workspace.")
+  }
+
 /**
  * The library name Cargo gives the crate with this `Cargo.toml`: the `name` of its `[lib]` table,
  * or else its package name with `-` replaced by `_`. Null when the manifest names neither.

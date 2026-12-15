@@ -1,5 +1,6 @@
 package org.maplibre.compose.gradle.internal
 
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -53,6 +54,32 @@ class CrateTest {
   fun property_name_is_pascal_case_and_ends_in_plugin() {
     assertEquals("ExampleLayersPlugin", defaultPropertyName("example_layers"))
     assertEquals("ExampleMapPlugin", defaultPropertyName("example_map_plugin"))
+  }
+
+  @Test
+  fun cargo_lock_lookup_prefers_enclosing_workspace_root_over_stale_member_lockfile() {
+    val root = Files.createTempDirectory("cargo-workspace-test").toFile()
+    try {
+      val member = root.resolve("crates/plugin").apply { mkdirs() }
+      member.resolve("Cargo.toml").writeText("[package]\nname = \"plugin\"\n")
+      root.resolve("Cargo.toml").writeText("[workspace]\nmembers = [\"crates/plugin\"]\n")
+      val workspaceLock = root.resolve("Cargo.lock").apply { writeText("version = 4\n") }
+
+      assertEquals(workspaceLock.canonicalFile, findCargoLockFile(member)?.canonicalFile)
+
+      // Even if a stale Cargo.lock exists in the member directory, Cargo uses the workspace root's.
+      member.resolve("Cargo.lock").writeText("version = 4\n")
+      assertEquals(workspaceLock.canonicalFile, findCargoLockFile(member)?.canonicalFile)
+
+      // A crate declaring its own [workspace] uses its own lockfile.
+      member.resolve("Cargo.toml").writeText("[package]\nname = \"plugin\"\n\n[workspace]\n")
+      assertEquals(
+        member.resolve("Cargo.lock").canonicalFile,
+        findCargoLockFile(member)?.canonicalFile,
+      )
+    } finally {
+      root.deleteRecursively()
+    }
   }
 
   @Test

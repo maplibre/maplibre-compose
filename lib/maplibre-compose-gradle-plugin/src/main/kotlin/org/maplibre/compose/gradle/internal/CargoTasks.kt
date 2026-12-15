@@ -106,6 +106,10 @@ internal abstract class CargoBuildTask : DefaultTask() {
 
   @get:Input abstract val locked: Property<Boolean>
 
+  @get:Input abstract val checkMlnRsRevision: Property<Boolean>
+
+  @get:Input abstract val expectedMlnRsRevision: Property<String>
+
   @get:Input abstract val cargoEnvironment: MapProperty<String, String>
 
   @get:Internal abstract val cargoBuildService: Property<CargoBuildService>
@@ -146,6 +150,13 @@ internal abstract class CargoBuildTask : DefaultTask() {
       environment("CARGO_PROFILE_RELEASE_PANIC", "abort")
       environment(cargoEnvironment.get())
       environment(environment)
+    }
+    if (!locked.get() && checkMlnRsRevision.get()) {
+      val lock = findCargoLockFile(crate)
+      if (lock != null) {
+        mlnRsRevisionProblem(lock.readText(), expectedMlnRsRevision.get(), lock.parentFile.path)
+          ?.let { throw GradleException(it) }
+      }
     }
     return targetDirectory.resolve("$rustTarget/release")
   }
@@ -399,13 +410,13 @@ internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
   @TaskAction
   fun dump() {
     val crate = crateDirectory.get().asFile
-    val lock = crate.resolve("Cargo.lock")
-    if (!lock.isFile) {
-      throw GradleException(
-        "'${crate.path}' has no Cargo.lock, which says where the layer composables' schema " +
-          "program gets mln-rs-plugin from. Run `cargo generate-lockfile` there.",
-      )
-    }
+    val lock =
+      findCargoLockFile(crate)
+        ?: throw GradleException(
+          "'${crate.path}' has no Cargo.lock (and no enclosing Cargo workspace lockfile), which " +
+            "says where the layer composables' schema program gets mln-rs-plugin from. Run " +
+            "`cargo generate-lockfile` there.",
+        )
     val program = programDirectory.get().asFile
     program.resolve("src").mkdirs()
     val cargoToml = crate.resolve("Cargo.toml").readText()

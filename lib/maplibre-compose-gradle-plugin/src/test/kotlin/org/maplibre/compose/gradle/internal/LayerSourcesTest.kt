@@ -18,7 +18,7 @@ class LayerSourcesTest {
       {"name":"heat-color","scope":"paint","dataDriven":false,"transitions":true,"type":"color","value":[1,0.5,0,0.25]},
       {"name":"heat-visible","scope":"layout","dataDriven":false,"transitions":false,"type":"bool","value":true},
       {"name":"heat-mode","scope":"layout","dataDriven":false,"transitions":false,"type":"enum","variants":["map","viewport-y"],"value":"viewport-y"},
-      {"name":"heat-label","scope":"layout","dataDriven":false,"transitions":false,"type":"string","value":"a \"b\" ${'$'}c"},
+      {"name":"heat-label","scope":"layout","dataDriven":false,"transitions":false,"type":"string","value":"a \"b\" ${'$'}c\nline2"},
       {"name":"heat-bearing","scope":"paint","dataDriven":false,"transitions":true,"type":"rotation","value":90},
       {"name":"heat-anchor","scope":"paint","dataDriven":false,"transitions":true,"type":"lat-lng","value":[48.5,-122.25]},
       {"name":"heat-model","scope":"layout","dataDriven":false,"transitions":false,"type":"resource","value":""}
@@ -66,7 +66,7 @@ class LayerSourcesTest {
     assertTrue("const(Color(red = 1f, green = 0.5f, blue = 0f, alpha = 0.25f))" in heat, heat)
     assertTrue("var heatVisible: Expression<BooleanValue> = const(true)" in heat, heat)
     assertTrue(
-      "var label: Expression<StringValue> = const(\"a \\\"b\\\" \\${'$'}c\")" in heat,
+      "var label: Expression<StringValue> = const(\"a \\\"b\\\" \\${'$'}c\\nline2\")" in heat,
       heat,
     )
     assertTrue("var bearing: Expression<FloatValue> = const(90f)" in heat, heat)
@@ -157,6 +157,25 @@ class LayerSourcesTest {
     assertTrue(
       "git = \"https://github.com/maplibre/mln-rs\", rev = \"$revision\"" in manifest,
       manifest,
+    )
+
+    val branchLock = lock.replace("?rev=$revision#$revision", "?branch=release%2Fstable#$revision")
+    assertTrue(
+      "git = \"https://github.com/maplibre/mln-rs\", branch = \"release/stable\"" in
+        schemaManifest("/app/plugin", cargoToml, branchLock),
+    )
+
+    val literalPercentLock =
+      lock.replace("?rev=$revision#$revision", "?branch=release%stable#$revision")
+    assertTrue(
+      "git = \"https://github.com/maplibre/mln-rs\", branch = \"release%stable\"" in
+        schemaManifest("/app/plugin", cargoToml, literalPercentLock),
+    )
+
+    val defaultBranchLock = lock.replace("?rev=$revision#$revision", "#$revision")
+    assertTrue(
+      "mln_plugin = { package = \"mln-rs-plugin\", git = \"https://github.com/maplibre/mln-rs\" }" in
+        schemaManifest("/app/plugin", cargoToml, defaultBranchLock),
     )
 
     val registry = lock.replace(Regex("source = \"git[^\n]+"), "source = \"registry+https://x\"")

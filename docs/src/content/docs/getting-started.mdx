@@ -42,6 +42,11 @@ release is **v{versions.release}**.
       }
     }
     ```
+
+    In a multi-module project, if you declare
+    `id("org.maplibre.compose") version "{{release}}" apply false` in the root
+    `build.gradle.kts`, declare the Kotlin, Compose, and Android plugins with
+    `apply false` there too so they share a Gradle classloader.
   </TabItem>
 
   <TabItem label="Kotlin Toolchain" icon="seti:kotlin">
@@ -84,7 +89,7 @@ Desktop apps run on Java 25 or later. These steps use a Compose Desktop window,
 which runs on AWT. [Platform setup](/maplibre-compose/platform-setup/#window-hosts)
 covers other windows, including Nucleus, which we recommend.
 
-Add the runtime for the operating system and CPU you ship, and
+Add the runtime for each operating system and CPU you ship, and
 `kotlinx-coroutines-swing`, which supplies the main thread that maps deliver
 their events on:
 
@@ -97,13 +102,17 @@ their events on:
     }
     ```
 
-    The `org.maplibre.compose` Gradle plugin passes
+    `currentOs` picks the runtime for the machine running Gradle, which fits
+    local development and per-OS installers. To bundle multiple platforms into
+    one JAR, add individual runtimes from
+    <Api of="DesktopRuntimeDependencies" /> (such as `linuxX64`, `macosArm64`,
+    and `windowsX64`). The `org.maplibre.compose` Gradle plugin passes
     `--enable-native-access=ALL-UNNAMED` to Gradle JVM runs, tests, Compose Hot
     Reload, and Compose Desktop packages automatically.
   </TabItem>
 
   <TabItem label="Kotlin Toolchain" icon="seti:kotlin">
-    Add the runtime for your platform (this example is for Linux on x64):
+    Add the runtime for each platform you ship (this example is for Linux on x64):
 
     ```yaml title="desktop-app/module.yaml"
     dependencies:

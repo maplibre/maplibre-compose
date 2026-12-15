@@ -1,6 +1,8 @@
 package org.maplibre.compose.gradle.internal
 
 import groovy.json.JsonSlurper
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 /** How a layer type reads its source, named as the schema program prints `LayerInput`. */
 internal enum class LayerInput(val id: String, val hasSource: Boolean) {
@@ -109,9 +111,15 @@ private fun pluginSdkSource(cargoLock: String, crateDirectory: String): String {
     if (line == "name = \"mln-rs-plugin\"") inSdk = true
     if (!inSdk) continue
     Regex("""version = "([^"]+)"""").matchEntire(line)?.let { version = it.groupValues[1] }
-    Regex("""source = "git\+([^?#"]+)[^#"]*#([0-9a-f]+)"""").matchEntire(line)?.let {
-      return "git = \"${it.groupValues[1]}\", rev = \"${it.groupValues[2]}\""
-    }
+    Regex("""source = "git\+([^?#"]+)(?:\?(branch|tag|rev)=([^#"]+))?#[0-9a-f]+"""")
+      .matchEntire(line)
+      ?.let { match ->
+        val url = tomlEscape(match.groupValues[1])
+        val selectorKey = match.groupValues[2]
+        val selectorValue = tomlEscape(percentDecode(match.groupValues[3]))
+        return if (selectorKey.isEmpty()) "git = \"$url\""
+        else "git = \"$url\", $selectorKey = \"$selectorValue\""
+      }
     if (line.startsWith("source = \"registry+")) return "version = \"=$version\""
   }
   error(
@@ -120,3 +128,14 @@ private fun pluginSdkSource(cargoLock: String, crateDirectory: String): String {
       "registry, or set layers.generate = false in mapPlugin { }.",
   )
 }
+
+private fun percentDecode(value: String): String {
+  if ('%' !in value) return value
+  return try {
+    URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8)
+  } catch (_: IllegalArgumentException) {
+    value
+  }
+}
+
+private fun tomlEscape(value: String): String = value.replace("\\", "\\\\").replace("\"", "\\\"")

@@ -64,8 +64,22 @@ internal fun propertyNames(properties: List<PropertySchema>): Map<String, String
   }
 }
 
-private fun stringLiteral(value: String): String =
-  "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
+private fun stringLiteral(value: String): String = buildString {
+  append('"')
+  for (c in value) {
+    when (c) {
+      '\\' -> append("\\\\")
+      '"' -> append("\\\"")
+      '$' -> append("\\$")
+      '\n' -> append("\\n")
+      '\r' -> append("\\r")
+      '\t' -> append("\\t")
+      '\b' -> append("\\b")
+      else -> if (c.code < 0x20) append("\\u%04x".format(c.code)) else append(c)
+    }
+  }
+  append('"')
+}
 
 /** `5.0` becomes `5`, and other numbers keep their digits. */
 private fun number(value: Any?): String {
@@ -272,9 +286,10 @@ internal fun layerSource(
 
     for (property in layer.properties.filter { it.type == PropertyType.Enum }) {
       val type = enumName(base, names.getValue(property.name))
-      val variants =
-        if (property.variants.isEmpty()) listOf(property.default as String) else property.variants
-      val constantNames = variants.map(::variantName)
+      require(property.variants.isNotEmpty()) {
+        "Enum property '${property.name}' of layer '${layer.type}' declares no variants."
+      }
+      val constantNames = property.variants.map(::variantName)
       appendLine()
       appendLine("/** The values of the `${property.name}` property of [$composable]. */")
       appendLine("@JvmInline")
@@ -282,7 +297,7 @@ internal fun layerSource(
         "internal value class $type private constructor(override val value: String) : EnumValue {",
       )
       appendLine("  companion object : EnumType<$type> {")
-      variants.zip(constantNames).forEach { (variant, constant) ->
+      property.variants.zip(constantNames).forEach { (variant, constant) ->
         appendLine("    val $constant: $type = $type(${stringLiteral(variant)})")
       }
       appendLine("    override val entries: List<$type> = listOf(${constantNames.joinToString()})")

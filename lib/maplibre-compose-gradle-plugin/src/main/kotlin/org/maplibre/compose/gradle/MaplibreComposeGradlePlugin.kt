@@ -18,6 +18,11 @@ import org.maplibre.compose.gradle.internal.defaultPropertyName
  * The `org.maplibre.compose` Gradle plugin, which provides version-matched dependency notations,
  * configures desktop JVM native access, and packages Rust MapLibre plugin crates when
  * [MaplibreComposeExtension.mapPlugin] is configured.
+ *
+ * In multi-module builds, declare `org.maplibre.compose` in the same `plugins` classpath scope as
+ * the Kotlin, Compose Multiplatform, and Android plugins (for example, declare all of them with
+ * `apply false` in the root `build.gradle.kts`, or declare them together in each subproject) so
+ * they share a classloader.
  */
 public class MaplibreComposeGradlePlugin : Plugin<Project> {
   override fun apply(project: Project) {
