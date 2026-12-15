@@ -1,6 +1,7 @@
 package org.maplibre.compose.camera
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
@@ -19,7 +20,11 @@ import org.maplibre.spatialk.geojson.Position
  *   within the pitch limits of its
  *   [CameraConstraints][org.maplibre.compose.camera.CameraConstraints].
  * @property focus Where [center] appears in the map's visible area, the map less its viewport
- *   insets.
+ *   insets, as fractions of the area's width and height: [TransformOrigin.Center] is its middle,
+ *   and `TransformOrigin(0.5f, 0.75f)` is three quarters of the way down, as a navigation app shows
+ *   the user's location. Both fractions are in `0..1`. Camera animations animate the focus like the
+ *   bearing.
+ * @throws IllegalArgumentException if a fraction of [focus] is outside `0..1`.
  */
 @Immutable
 @Serializable
@@ -29,8 +34,13 @@ public data class CameraPosition(
   public val zoom: Double = 1.0,
   public val bearing: Double = 0.0,
   public val pitch: Double = 0.0,
-  public val focus: CameraFocus = CameraFocus.Center,
+  @Serializable(with = CameraFocusSerializer::class)
+  public val focus: TransformOrigin = TransformOrigin.Center,
 ) {
+  init {
+    requireFocusInside(focus)
+  }
+
   /** Targets every property, including properties equal to the current camera value. */
   public fun toCameraUpdate(): CameraUpdate = CameraUpdate(center, zoom, bearing, pitch, focus)
 }

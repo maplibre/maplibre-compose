@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -25,7 +26,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
@@ -125,7 +125,7 @@ class MapViewportTest {
       val state = fixture.state
       fixture.bindState(state)
       fixture.loadStyle(BaseStyle.Empty)
-      val start = CameraPosition(zoom = 3.0, focus = CameraFocus(0.5, 0.6))
+      val start = CameraPosition(zoom = 3.0, focus = TransformOrigin(0.5f, 0.6f))
       state.moveCamera(start.toCameraUpdate())
       fixture.awaitUntil("the starting camera") {
         fixture.session.getCameraPosition().zoom == start.zoom
@@ -324,7 +324,7 @@ class MapViewportTest {
           center = Position(1.0, 2.0),
           zoom = 5.0,
           bearing = 30.0,
-          focus = CameraFocus(0.5, 0.4),
+          focus = TransformOrigin(0.5f, 0.4f),
         )
       val insets = EdgeInsets(top = 24.0, left = 40.0, bottom = 0.0, right = 0.0)
       state.moveCamera(start.toCameraUpdate())
@@ -334,7 +334,7 @@ class MapViewportTest {
           fixture.session.readMap { it.viewportPadding() } == insets
       }
 
-      val updatedFocus = CameraFocus(0.25, 0.75)
+      val updatedFocus = TransformOrigin(0.25f, 0.75f)
       state.moveCamera(CameraUpdate(focus = updatedFocus))
       fixture.awaitUntil("the focus move to apply") {
         state.cameraPosition.focus == updatedFocus &&
@@ -364,7 +364,7 @@ class MapViewportTest {
       fixture.session.setViewportInsets(PaddingValues(top = 24.dp))
 
       val targetCenter = Position(-74.006, 40.7128)
-      val targetFocus = CameraFocus(0.5, 0.75)
+      val targetFocus = TransformOrigin(0.5f, 0.75f)
       state.moveCamera(CameraUpdate(center = targetCenter))
       state.moveCamera(CameraUpdate(zoom = 8.0, focus = targetFocus))
       state.moveCamera(CameraUpdate(pitch = 30.0))
@@ -580,14 +580,14 @@ class MapViewportTest {
             zoom = 10.0,
             bearing = 35.0,
             pitch = 25.0,
-            focus = CameraFocus(0.6, 0.55),
+            focus = TransformOrigin(0.6f, 0.55f),
           ),
           CameraPosition(
             center = Position(139.6917, 35.6895),
             zoom = 12.5,
             bearing = 140.0,
             pitch = 45.0,
-            focus = CameraFocus(0.45, 0.4),
+            focus = TransformOrigin(0.45f, 0.4f),
           ),
           CameraPosition(center = Position(2.3522, 48.8566), zoom = 8.0),
         )
@@ -834,7 +834,7 @@ class MapViewportTest {
           center = Position(-74.006, 40.7128),
           zoom = 9.5,
           pitch = pitch,
-          focus = CameraFocus(0.5, 0.4),
+          focus = TransformOrigin(0.5f, 0.4f),
         )
       if (!cameraAfterInsets) fixture.session.setCameraPosition(camera, null)
       fixture.session.setViewportInsets(PaddingValues(start = 392.dp, top = 28.dp))

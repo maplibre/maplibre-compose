@@ -1,6 +1,7 @@
 package org.maplibre.compose.camera
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.TransformOrigin
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -15,8 +16,8 @@ import org.maplibre.spatialk.geojson.Position
  *
  * @property bearing Direction that the camera points in, in degrees clockwise from north.
  * @property pitch Camera angle in degrees from directly down.
- * @property focus Where the fitted camera's center appears in the visible area. Null keeps the
- *   current camera's focus.
+ * @property focus Where the fitted camera's center appears in the visible area, as in
+ *   [CameraPosition.focus]. Null keeps the current camera's focus.
  * @property margin Room to leave between the area and each edge of the visible area. It doesn't
  *   move the camera's center: to center the area in a frame off the middle of the visible area, set
  *   [focus] to the frame's middle.
@@ -28,7 +29,11 @@ import org.maplibre.spatialk.geojson.Position
 public data class CameraFit(
   public val bearing: Double = 0.0,
   public val pitch: Double = 0.0,
-  public val focus: CameraFocus? = null,
+  public val focus: TransformOrigin? = null,
   public val margin: DpPadding = DpPadding.Zero,
   public val center: Position? = null,
-)
+) {
+  init {
+    focus?.let(::requireFocusInside)
+  }
+}

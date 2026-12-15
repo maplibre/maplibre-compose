@@ -119,8 +119,8 @@ internal class MapViewport {
     val rendered = renderedGeometry
     return extent.presentationAnchor(
       rendered.insets,
-      rendered.camera.focus.x,
-      rendered.camera.focus.y,
+      rendered.camera.focus.pivotFractionX.toDouble(),
+      rendered.camera.focus.pivotFractionY.toDouble(),
     )
   }
 

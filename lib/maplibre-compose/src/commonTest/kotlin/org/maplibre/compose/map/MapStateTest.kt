@@ -1,5 +1,6 @@
 package org.maplibre.compose.map
 
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -8,7 +9,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.style.BaseStyle
@@ -61,7 +61,7 @@ class MapStateTest {
           zoom = 8.0,
           bearing = 45.0,
           pitch = 20.0,
-          focus = CameraFocus(0.5, 0.75),
+          focus = TransformOrigin(0.5f, 0.75f),
         )
       state.moveCamera(initial.toCameraUpdate())
 

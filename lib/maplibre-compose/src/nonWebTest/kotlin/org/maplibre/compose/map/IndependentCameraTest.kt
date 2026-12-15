@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
@@ -14,7 +15,6 @@ import kotlinx.coroutines.async
 import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
@@ -28,11 +28,11 @@ class IndependentCameraTest {
   fun a_queued_camera_assignment_applies_before_a_following_partial_animation() = runMapTest {
     fixture().use { fixture ->
       val state = fixture.state
-      val focus = CameraFocus(0.5, 0.75)
+      val focus = TransformOrigin(0.5f, 0.75f)
       state.moveCamera(CameraUpdate(focus = focus))
       fixture.awaitUntil("the initial focus") { state.cameraPosition.focus == focus }
 
-      state.moveCamera(CameraUpdate(center = Position(1.0, 1.0), focus = CameraFocus.Center))
+      state.moveCamera(CameraUpdate(center = Position(1.0, 1.0), focus = TransformOrigin.Center))
       val animation =
         async(start = CoroutineStart.UNDISPATCHED) {
           state.animateCamera(
@@ -45,7 +45,7 @@ class IndependentCameraTest {
       animation.await()
       assertEquals(2.0, state.cameraPosition.center.longitude, 0.001)
       assertEquals(2.0, state.cameraPosition.center.latitude, 0.001)
-      assertEquals(CameraFocus.Center, state.cameraPosition.focus)
+      assertEquals(TransformOrigin.Center, state.cameraPosition.focus)
     }
   }
 

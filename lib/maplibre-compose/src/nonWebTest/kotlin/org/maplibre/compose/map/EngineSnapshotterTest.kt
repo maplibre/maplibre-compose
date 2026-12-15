@@ -3,6 +3,7 @@ package org.maplibre.compose.map
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -20,7 +21,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
@@ -73,7 +73,7 @@ class EngineSnapshotterTest {
                 center = Position(longitude = 0.0, latitude = 0.0),
                 zoom = 2.0,
                 // The middle of the map less 24 dp on the left and 16 dp at the bottom.
-                focus = CameraFocus(x = 44.0 / Size, y = 24.0 / Size),
+                focus = TransformOrigin((44.0 / Size).toFloat(), (24.0 / Size).toFloat()),
               )
           }
         val densityTwo =
@@ -84,7 +84,7 @@ class EngineSnapshotterTest {
                 center = Position(longitude = 0.0, latitude = 0.0),
                 zoom = 2.0,
                 // The middle of the map less 24 dp on the left and 16 dp at the bottom.
-                focus = CameraFocus(x = 44.0 / Size, y = 24.0 / Size),
+                focus = TransformOrigin((44.0 / Size).toFloat(), (24.0 / Size).toFloat()),
               )
           }
 

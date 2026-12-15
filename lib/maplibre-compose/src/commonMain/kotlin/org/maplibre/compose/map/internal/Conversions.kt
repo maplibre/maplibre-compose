@@ -1,11 +1,11 @@
 package org.maplibre.compose.map.internal
 
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.BearingLimit
 import org.maplibre.compose.camera.CameraFit
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
@@ -76,7 +76,7 @@ internal fun CameraOptions.toCameraPosition(): CameraPosition =
     zoom = zoom ?: 0.0,
     bearing = bearing ?: 0.0,
     pitch = pitch ?: 0.0,
-    focus = focus?.toCameraFocus() ?: CameraFocus.Center,
+    focus = focus?.toTransformOrigin() ?: TransformOrigin.Center,
   )
 
 /** A published camera has every field; no defaults need to be supplied by Compose. */
@@ -86,7 +86,7 @@ internal fun Camera.toCameraPosition(): CameraPosition =
     zoom = zoom,
     bearing = bearing,
     pitch = pitch,
-    focus = focus.toCameraFocus(),
+    focus = focus.toTransformOrigin(),
   )
 
 internal fun CameraPosition.toCameraOptions(): CameraOptions =
@@ -107,11 +107,12 @@ internal fun CameraUpdate.toCameraOptions(): CameraOptions =
     focus = focus?.toFfi(),
   )
 
-internal fun CameraFocus.toFfi(): Focus = Focus(x, y)
+internal fun TransformOrigin.toFfi(): Focus =
+  Focus(pivotFractionX.toDouble(), pivotFractionY.toDouble())
 
 /** Rounding in the engine can leave a fraction just outside `0..1`. */
-internal fun Focus.toCameraFocus(): CameraFocus =
-  CameraFocus(x.coerceIn(0.0, 1.0), y.coerceIn(0.0, 1.0))
+internal fun Focus.toTransformOrigin(): TransformOrigin =
+  TransformOrigin(x.toFloat().coerceIn(0f, 1f), y.toFloat().coerceIn(0f, 1f))
 
 internal fun DpPadding.toEdgeInsets(): EdgeInsets =
   EdgeInsets(

@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.intl.Locale
@@ -28,7 +29,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.internal.formatToString
@@ -418,8 +418,8 @@ private fun mapStateSaver(
           center.latitude,
           pitch,
           zoom,
-          focus.x,
-          focus.y,
+          focus.pivotFractionX.toDouble(),
+          focus.pivotFractionY.toDouble(),
         )
       }
     },
@@ -435,7 +435,7 @@ private fun mapStateSaver(
               center = Position(longitude = values[1], latitude = values[2]),
               pitch = values[3],
               zoom = values[4],
-              focus = CameraFocus(values[5], values[6]),
+              focus = TransformOrigin(values[5].toFloat(), values[6].toFloat()),
             ),
           textLocale = textLocale,
           content = content,

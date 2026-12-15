@@ -1,5 +1,6 @@
 package org.maplibre.compose.map.internal
 
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -7,7 +8,6 @@ import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.nativeffi.Focus
 import org.maplibre.nativeffi.RenderedFeature
 import org.maplibre.spatialk.geojson.Feature as GeoJsonFeature
@@ -19,9 +19,12 @@ class ConversionsTest {
 
   @Test
   fun engine_focus_clamps_floating_point_residue_into_range() {
-    // The engine can report a focus a rounding error past an edge, which CameraFocus rejects.
-    assertEquals(CameraFocus(1.0, 0.0), Focus(x = 1.0000000000000002, y = -1e-17).toCameraFocus())
-    assertEquals(CameraFocus(0.5, 0.75), Focus(x = 0.5, y = 0.75).toCameraFocus())
+    // The engine can report a focus a rounding error past an edge, which CameraPosition rejects.
+    assertEquals(
+      TransformOrigin(1.0f, 0.0f),
+      Focus(x = 1.0000000000000002, y = -1e-17).toTransformOrigin(),
+    )
+    assertEquals(TransformOrigin(0.5f, 0.75f), Focus(x = 0.5, y = 0.75).toTransformOrigin())
   }
 
   @Test

@@ -1,6 +1,7 @@
 package org.maplibre.compose.camera
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
@@ -20,7 +21,7 @@ public data class CameraUpdate(
   public val zoom: Double? = null,
   public val bearing: Double? = null,
   public val pitch: Double? = null,
-  public val focus: CameraFocus? = null,
+  @Serializable(with = CameraFocusSerializer::class) public val focus: TransformOrigin? = null,
 ) {
   init {
     require(center != null || zoom != null || bearing != null || pitch != null || focus != null) {
@@ -32,6 +33,7 @@ public data class CameraUpdate(
     require(zoom == null || zoom.isFinite()) { "Zoom must be finite, was $zoom" }
     require(bearing == null || bearing.isFinite()) { "Bearing must be finite, was $bearing" }
     require(pitch == null || pitch.isFinite()) { "Pitch must be finite, was $pitch" }
+    focus?.let(::requireFocusInside)
   }
 
   internal fun applyTo(position: CameraPosition): CameraPosition =

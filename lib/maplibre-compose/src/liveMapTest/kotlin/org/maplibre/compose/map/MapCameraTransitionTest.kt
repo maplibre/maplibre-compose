@@ -1,6 +1,7 @@
 package org.maplibre.compose.map
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -23,7 +24,6 @@ import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraFit
-import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.map.internal.MapExtent
@@ -64,7 +64,7 @@ class MapCameraTransitionTest {
             east = bounds.east,
             north = bounds.north.coerceIn(-latitudeLimit, latitudeLimit),
           )
-        val focus = CameraFocus(0.4, 0.6)
+        val focus = TransformOrigin(0.4f, 0.6f)
         val expected = fixture.state.fittedCameraForBounds(clamped, fit = CameraFit(focus = focus))
         val actual = fixture.state.fittedCameraForBounds(bounds, fit = CameraFit(focus = focus))
         assertSameFit(expected, actual, "polar bounds $bounds")
@@ -76,7 +76,7 @@ class MapCameraTransitionTest {
   @Test
   fun camera_focus_and_viewport_insets_are_independent(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
-      val focus = CameraFocus(0.4, 0.6)
+      val focus = TransformOrigin(0.4f, 0.6f)
       val camera = Start.copy(focus = focus)
       fixture.session.setViewportInsets(ViewportInsets)
       fixture.startAt(camera)
@@ -99,10 +99,13 @@ class MapCameraTransitionTest {
       fixture.pump(frames = 3)
       fixture.assertBoundsInside(ReplacementViewportInsets + FitPadding)
       fixture.assertCameraTarget(fit, ReplacementViewportInsets)
-      fixture.state.moveCamera(fit.copy(focus = CameraFocus.Center).toCameraUpdate())
+      fixture.state.moveCamera(fit.copy(focus = TransformOrigin.Center).toCameraUpdate())
       fixture.pump(frames = 3)
-      fixture.assertCameraTarget(fit.copy(focus = CameraFocus.Center), ReplacementViewportInsets)
-      assertEquals(CameraFocus.Center, fixture.session.getCameraPosition().focus)
+      fixture.assertCameraTarget(
+        fit.copy(focus = TransformOrigin.Center),
+        ReplacementViewportInsets,
+      )
+      assertEquals(TransformOrigin.Center, fixture.session.getCameraPosition().focus)
     }
   }
 
@@ -111,7 +114,7 @@ class MapCameraTransitionTest {
     createMapFixture().use { fixture ->
       fixture.session.setViewportInsets(ViewportInsets)
       fixture.startAt(Start)
-      val target = Target.copy(focus = CameraFocus(0.5, 0.8))
+      val target = Target.copy(focus = TransformOrigin(0.5f, 0.8f))
       val animation = launch {
         fixture.state.animateCamera(
           target.toCameraUpdate(),
@@ -129,8 +132,8 @@ class MapCameraTransitionTest {
   fun fit_queries_use_the_destination_focus_without_moving_the_live_camera(): MapTestResult =
     runMapTest {
       createMapFixture().use { fixture ->
-        val initial = Start.copy(focus = CameraFocus(0.4, 0.5))
-        val destination = CameraFocus(0.6, 0.7)
+        val initial = Start.copy(focus = TransformOrigin(0.4f, 0.5f))
+        val destination = TransformOrigin(0.6f, 0.7f)
         val corners = listOf(BoundsNw, Bounds.northeast, BoundsSe, Bounds.southwest, BoundsNw)
         fixture.session.setViewportInsets(ViewportInsets)
         fixture.startAt(initial)
@@ -168,10 +171,10 @@ class MapCameraTransitionTest {
 
         fixture.state.fitCameraToBounds(
           boundingBox = Bounds,
-          fit = CameraFit(focus = CameraFocus.Center, margin = FitPadding),
+          fit = CameraFit(focus = TransformOrigin.Center, margin = FitPadding),
         )
         fixture.pump(frames = 3)
-        assertEquals(CameraFocus.Center, fixture.session.getCameraPosition().focus)
+        assertEquals(TransformOrigin.Center, fixture.session.getCameraPosition().focus)
         fixture.assertBoundsInside(ViewportInsets + FitPadding)
       }
     }
@@ -265,7 +268,7 @@ class MapCameraTransitionTest {
   fun a_pitched_bounds_query_uses_the_destination_focus(): MapTestResult = runMapTest {
     createMapFixture().use {
       it.startAtOrigin()
-      val destination = CameraFocus(0.4, 0.6)
+      val destination = TransformOrigin(0.4f, 0.6f)
       it.session.setViewportInsets(ViewportInsets)
       val before = it.session.getCameraPosition()
       val camera =
@@ -322,10 +325,10 @@ class MapCameraTransitionTest {
       it.state
         .fittedCameraForBounds(
           boundingBox = Bounds,
-          fit = CameraFit(bearing = 35.0, pitch = 20.0, focus = CameraFocus(0.5, 0.75)),
+          fit = CameraFit(bearing = 35.0, pitch = 20.0, focus = TransformOrigin(0.5f, 0.75f)),
         )
         .also { camera ->
-          assertEquals(CameraFocus(0.5, 0.75), camera.focus)
+          assertEquals(TransformOrigin(0.5f, 0.75f), camera.focus)
           assertNear(35.0, camera.bearing, "the query bearing")
           assertNear(20.0, camera.pitch, "the query pitch")
         }
@@ -468,7 +471,7 @@ class MapCameraTransitionTest {
             CameraFit(
               bearing = 0.0,
               pitch = 0.0,
-              focus = CameraFocus(0.5, 0.4),
+              focus = TransformOrigin(0.5f, 0.4f),
               margin = FitPadding,
             ),
           animation = CameraAnimation.Fly { duration = 200.milliseconds },
@@ -476,7 +479,7 @@ class MapCameraTransitionTest {
       }
 
       val firstFit = it.session.getCameraPosition()
-      assertEquals(CameraFocus(0.5, 0.4), firstFit.focus)
+      assertEquals(TransformOrigin(0.5f, 0.4f), firstFit.focus)
       it.assertCameraTarget(firstFit, ViewportInsets)
       it.assertBoundsInside(ViewportInsets + FitPadding)
 
@@ -1055,8 +1058,9 @@ class MapCameraTransitionTest {
       val width = viewport.size.width - insets.left() - insets.right()
       val height =
         viewport.size.height - insets.calculateTopPadding() - insets.calculateBottomPadding()
-      val expectedX = insets.left().value + position.focus.x * width.value
-      val expectedY = insets.calculateTopPadding().value + position.focus.y * height.value
+      val expectedX = insets.left().value + position.focus.pivotFractionX * width.value
+      val expectedY =
+        insets.calculateTopPadding().value + position.focus.pivotFractionY * height.value
       return abs(target.x.value - expectedX) < 0.01 && abs(target.y.value - expectedY) < 0.01
     }
 
