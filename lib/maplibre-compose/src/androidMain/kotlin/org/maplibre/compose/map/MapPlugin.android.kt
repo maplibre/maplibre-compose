@@ -13,11 +13,16 @@ import org.maplibre.nativeffi.RegistryBuilderHandle
  * The plugin is [reusable][MapPlugin.isReusable], and equals another plugin created with equal
  * arguments.
  *
- * @param libraryName The library's name without the `lib` prefix and `.so` extension.
- * @param entrySymbol The exported symbol of the plugin's entry function.
+ * @param libraryName The library's name without the `lib` prefix and `.so` extension. Must not be
+ *   blank.
+ * @param entrySymbol The exported symbol of the plugin's entry function. Must not be blank.
+ * @throws IllegalArgumentException if [libraryName] or [entrySymbol] is blank.
  */
-public fun MapPlugin(libraryName: String, entrySymbol: String): MapPlugin =
-  NativeLibraryMapPlugin(libraryName, entrySymbol)
+public fun MapPlugin(libraryName: String, entrySymbol: String): MapPlugin {
+  require(libraryName.isNotBlank()) { "libraryName must not be blank" }
+  require(entrySymbol.isNotBlank()) { "entrySymbol must not be blank" }
+  return NativeLibraryMapPlugin(libraryName, entrySymbol)
+}
 
 private data class NativeLibraryMapPlugin(val libraryName: String, val entrySymbol: String) :
   MapPlugin {

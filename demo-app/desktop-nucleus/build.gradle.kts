@@ -1,5 +1,4 @@
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
-import org.jetbrains.compose.reload.gradle.ComposeHotRun
 
 plugins {
   id("module-conventions")
@@ -7,6 +6,7 @@ plugins {
   id(libs.plugins.kotlin.composeCompiler.get().pluginId)
   id(libs.plugins.compose.get().pluginId)
   id(libs.plugins.nucleus.get().pluginId)
+  id("org.maplibre.compose")
 }
 
 val desktopHostPlatform = DesktopHostPlatform.current()
@@ -105,11 +105,6 @@ tasks.register("packageDemo") {
   dependsOn("packageDistributionForCurrentOS")
   if (desktopHostPlatform in setOf(DesktopHostPlatform.LinuxX64, DesktopHostPlatform.LinuxArm64))
     dependsOn(archiveAppImage)
-}
-
-tasks.withType<ComposeHotRun>().configureEach {
-  // Nucleus enables native access for ordinary launches; hot reload needs it explicitly.
-  jvmArgs(NATIVE_ACCESS_JVM_ARGS)
 }
 
 // The desktop benchmarks launch this host through its benchmarkLauncher task.

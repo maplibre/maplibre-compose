@@ -17,17 +17,26 @@ import org.maplibre.nativeffi.RegistryBuilderHandle
  * The plugin is [reusable][MapPlugin.isReusable], and equals another plugin created with equal
  * arguments.
  *
- * @param libraryName The library's name without its platform prefix and extension.
- * @param entrySymbol The exported symbol of the plugin's entry function.
- * @param resourceDirectory The resource directory that holds one directory for each platform.
+ * @param libraryName The library's name without its platform prefix and extension. Must not be
+ *   blank.
+ * @param entrySymbol The exported symbol of the plugin's entry function. Must not be blank.
+ * @param resourceDirectory The resource directory that holds one directory for each platform. Must
+ *   not be blank.
  * @param classLoader The class loader that reads the resource.
+ * @throws IllegalArgumentException if [libraryName], [entrySymbol], or [resourceDirectory] is
+ *   blank.
  */
 public fun MapPlugin(
   libraryName: String,
   entrySymbol: String,
   resourceDirectory: String,
   classLoader: ClassLoader,
-): MapPlugin = ResourceLibraryMapPlugin(libraryName, entrySymbol, resourceDirectory, classLoader)
+): MapPlugin {
+  require(libraryName.isNotBlank()) { "libraryName must not be blank" }
+  require(entrySymbol.isNotBlank()) { "entrySymbol must not be blank" }
+  require(resourceDirectory.isNotBlank()) { "resourceDirectory must not be blank" }
+  return ResourceLibraryMapPlugin(libraryName, entrySymbol, resourceDirectory, classLoader)
+}
 
 private data class ResourceLibraryMapPlugin(
   val libraryName: String,

@@ -78,8 +78,12 @@ public abstract class MapPluginOptions internal constructor() {
   /** Options for the composables generated for the crate's layer types. */
   @get:Nested public abstract val layers: LayerOptions
 
-  /** Configures [layers]. */
+  /**
+   * Configures [layers] and turns composable generation on unless [LayerOptions.generate] is set to
+   * false.
+   */
   public fun layers(action: Action<in LayerOptions>) {
+    layers.generate.convention(true)
     action.execute(layers)
   }
 
@@ -92,7 +96,10 @@ public abstract class MapPluginOptions internal constructor() {
    * machine and calls its [registerFunction].
    */
   public abstract class LayerOptions internal constructor() {
-    /** Whether to generate the composables. Defaults to false. */
+    /**
+     * Whether to generate the composables. Defaults to false, or true when configured through
+     * [MapPluginOptions.layers].
+     */
     public abstract val generate: Property<Boolean>
 
     /**
@@ -113,8 +120,9 @@ public abstract class MapPluginOptions internal constructor() {
   /** How the plugin is built for Android. */
   public abstract class AndroidOptions internal constructor() {
     /**
-     * The ABIs to build. Defaults to `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`. Each needs
-     * its Rust target installed.
+     * The ABIs to build. Defaults to `arm64-v8a`, `armeabi-v7a`, and `x86_64`, the ABIs that
+     * MapLibre Compose's Android runtime ships. `x86` is also accepted if listed explicitly. Each
+     * ABI needs its Rust target installed.
      */
     public abstract val abis: ListProperty<String>
 

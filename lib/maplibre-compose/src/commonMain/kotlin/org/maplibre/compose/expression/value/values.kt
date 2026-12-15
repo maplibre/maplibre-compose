@@ -6,6 +6,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.TextUnit
 import kotlin.time.Duration
+import kotlinx.library.watchdog.ExemptionReason
+import kotlinx.library.watchdog.IntentionallyOpen
 import org.maplibre.compose.camera.DpPadding
 
 /**
@@ -124,13 +126,21 @@ public sealed interface StringValue :
  * [cast][org.maplibre.compose.expression.Expression.cast] when the input is already known to belong
  * to the style type; a cast does not check the value at runtime.
  */
-public sealed interface EnumValue : StringValue {
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Plugin layers define their own typed style enum values.",
+)
+public interface EnumValue : StringValue {
   /** The string used in the MapLibre style specification. */
   public val value: String
 }
 
 /** Describes the named values of a style expression type. */
-public sealed interface EnumType<out T : EnumValue> {
+@IntentionallyOpen(
+  reason = ExemptionReason.API_DESIGN,
+  description = "Plugin layers define companions describing their style enum values.",
+)
+public interface EnumType<out T : EnumValue> {
   /** The named values supported by this version of the library. */
   public val entries: List<T>
 }

@@ -7,6 +7,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Internal
@@ -16,8 +17,10 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 
 /** The properties that describe the plugin to the tasks that generate sources for it. */
+@DisableCachingByDefault(because = "Abstract base task; concrete source generators are cacheable.")
 internal abstract class PluginSourceTask : DefaultTask() {
   @get:Input abstract val packageName: Property<String>
 
@@ -39,6 +42,7 @@ internal abstract class PluginSourceTask : DefaultTask() {
 }
 
 /** Generates the Kotlin source that declares the plugin property for one platform. */
+@CacheableTask
 internal abstract class GeneratePluginSourceTask : PluginSourceTask() {
   @get:Input abstract val kind: Property<SourceKind>
 
@@ -67,6 +71,7 @@ internal abstract class GeneratePluginSourceTask : PluginSourceTask() {
 }
 
 /** Generates the C interop definition and header that bind the plugin's entry function. */
+@CacheableTask
 internal abstract class GeneratePluginCinteropTask : PluginSourceTask() {
   @get:OutputFile abstract val definitionFile: RegularFileProperty
 
@@ -84,6 +89,7 @@ internal abstract class GeneratePluginCinteropTask : PluginSourceTask() {
 }
 
 /** Generates a composable and its builder for each layer type the plugin crate registers. */
+@CacheableTask
 internal abstract class GenerateLayerSourceTask : DefaultTask() {
   @get:InputFile
   @get:PathSensitive(PathSensitivity.NONE)

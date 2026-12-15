@@ -14,8 +14,7 @@ java {
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 } }
 
 // The org.maplibre.compose Gradle plugin is published from lib/maplibre-compose-gradle-plugin.
-// Compiling its sources
-// here too lets this build's own modules apply it.
+// Compiling its sources here too lets this build's own modules apply it.
 kotlin {
   sourceSets.main { kotlin.srcDir("../lib/maplibre-compose-gradle-plugin/src/main/kotlin") }
 }
@@ -29,21 +28,35 @@ gradlePlugin {
   }
 }
 
-val mlnRsRevisionResource =
-  tasks.register("mlnRsRevisionResource") {
+// The version that module-conventions gives every module: a -P flag, or else the placeholder.
+val pluginVersion =
+  providers
+    .gradleProperty("maplibreVersion")
+    .orElse(
+      providers.fileContents(layout.projectDirectory.file("../gradle.properties")).asText.map {
+        it.lineSequence().first { line -> line.startsWith("maplibreVersion=") }.substringAfter('=')
+      },
+    )
+    .get()
+
+// What the plugin reads about its own release (PluginInfo).
+val pluginInfoResources =
+  tasks.register("pluginInfoResources") {
     val revision = libs.versions.maplibre.mlnRs
-    val output = layout.buildDirectory.dir("generated/mlnRsRevision")
+    val output = layout.buildDirectory.dir("generated/pluginInfo")
     inputs.property("revision", revision)
+    inputs.property("version", pluginVersion)
     outputs.dir(output)
     doLast {
-      val file = output.get().file("org/maplibre/compose/gradle/mln-rs-revision.txt").asFile
-      file.parentFile.mkdirs()
-      file.writeText(revision.get() + "\n")
+      val directory = output.get().dir("org/maplibre/compose/gradle").asFile
+      directory.mkdirs()
+      directory.resolve("mln-rs-revision.txt").writeText(revision.get() + "\n")
+      directory.resolve("version.txt").writeText(pluginVersion + "\n")
     }
   }
 
 sourceSets.main {
-  resources.srcDir(mlnRsRevisionResource)
+  resources.srcDir(pluginInfoResources)
   resources.srcDir("../lib/maplibre-compose-gradle-plugin/src/main/resources")
 }
 

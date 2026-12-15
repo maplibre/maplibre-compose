@@ -29,6 +29,32 @@ private fun tableName(cargoToml: String, table: String): String? {
 
 private val NameAssignment = Regex("""name\s*=\s*["']([^"']+)["']""")
 
+private val CrateTypeAssignment = Regex("""crate-type\s*=\s*\[([^\]]*)]""")
+
+/**
+ * Describes why this `Cargo.toml` can't be linked as a Rust library dependency by the schema
+ * program, or null when `[lib]` either leaves `crate-type` unset or includes `"rlib"`.
+ */
+internal fun crateTypeForSchemaProblem(cargoToml: String, crateDirectory: String): String? {
+  var current = ""
+  for (rawLine in cargoToml.lineSequence()) {
+    val line = rawLine.substringBefore('#').trim()
+    if (line.startsWith("[")) {
+      current = line.trim('[', ']').trim()
+      continue
+    }
+    if (current != "lib") continue
+    val typesText = CrateTypeAssignment.matchEntire(line)?.groupValues?.get(1) ?: continue
+    val types = Regex("""["']([^"']+)["']""").findAll(typesText).map { it.groupValues[1] }.toSet()
+    if ("rlib" !in types && "lib" !in types) {
+      return "$crateDirectory/Cargo.toml sets [lib] crate-type without \"rlib\", so the layer " +
+        "schema program can't link against it. Remove crate-type from [lib] (the Gradle plugin " +
+        "passes --crate-type to Cargo per target), or add \"rlib\" to it."
+    }
+  }
+  return null
+}
+
 /** The default name of the generated property: `example_layers` becomes `ExampleLayersPlugin`. */
 internal fun defaultPropertyName(libraryName: String): String {
   val pascal =

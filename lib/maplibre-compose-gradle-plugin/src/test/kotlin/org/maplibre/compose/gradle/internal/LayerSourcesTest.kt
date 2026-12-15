@@ -85,10 +85,17 @@ class LayerSourcesTest {
   }
 
   @Test
-  fun enum_property_gets_an_object_with_a_constant_for_each_value() {
-    assertTrue("internal object HeatMapMode {" in heat, heat)
-    assertTrue("const val ViewportY: String = \"viewport-y\"" in heat, heat)
-    assertTrue("var mode: Expression<StringValue> = const(HeatMapMode.ViewportY)" in heat, heat)
+  fun enum_property_gets_a_typed_enum_value_class_and_companion() {
+    assertTrue("@JvmInline" in heat, heat)
+    assertTrue(
+      "internal value class HeatMapMode private constructor(override val value: String) : EnumValue {" in
+        heat,
+      heat,
+    )
+    assertTrue("companion object : EnumType<HeatMapMode> {" in heat, heat)
+    assertTrue("val ViewportY: HeatMapMode = HeatMapMode(\"viewport-y\")" in heat, heat)
+    assertTrue("override val entries: List<HeatMapMode> = listOf(Map, ViewportY)" in heat, heat)
+    assertTrue("var mode: Expression<HeatMapMode> = const(HeatMapMode.ViewportY)" in heat, heat)
   }
 
   @Test

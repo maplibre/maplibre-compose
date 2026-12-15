@@ -75,7 +75,6 @@ targets = [
   "aarch64-linux-android",
   "armv7-linux-androideabi",
   "x86_64-linux-android",
-  "i686-linux-android",
   "aarch64-apple-ios",
   "aarch64-apple-ios-sim",
   "aarch64-apple-darwin",
@@ -131,7 +130,6 @@ maplibreCompose {
   mapPlugin {
     packageName = "com.example.app.map"
     layers {
-      generate = true
       dpProperties.addAll("ngon-radius", "ngon-stroke-width", "ngon-translate")
     }
   }

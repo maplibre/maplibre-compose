@@ -14,6 +14,7 @@ import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
@@ -25,6 +26,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
+import org.gradle.work.DisableCachingByDefault
 
 /**
  * Lets one Cargo build run at a time. Builds of one crate share a target directory, which Cargo
@@ -60,6 +62,7 @@ internal fun cargoExecutable(): String {
 }
 
 /** Fails the build when `Cargo.lock` takes mln-rs from a revision this library doesn't run. */
+@CacheableTask
 internal abstract class CheckPluginCrateTask : DefaultTask() {
   @get:InputFile
   @get:PathSensitive(PathSensitivity.NONE)
@@ -89,6 +92,9 @@ internal abstract class CheckPluginCrateTask : DefaultTask() {
 }
 
 /** Compiles the plugin crate's library with Cargo. Subclasses choose targets and package them. */
+@DisableCachingByDefault(
+  because = "Abstract base task; subclasses invoke Cargo for incremental compilation.",
+)
 internal abstract class CargoBuildTask : DefaultTask() {
   @get:Inject protected abstract val execOperations: ExecOperations
 
@@ -157,6 +163,9 @@ internal abstract class CargoBuildTask : DefaultTask() {
 }
 
 /** Packages the plugin's shared library for each desktop platform as a classpath resource. */
+@DisableCachingByDefault(
+  because = "Cargo performs incremental builds and resolves dependencies outside Gradle inputs.",
+)
 internal abstract class BuildDesktopPluginTask : CargoBuildTask() {
   /** Platform ids, such as `macos-arm64`. */
   @get:Input abstract val platforms: ListProperty<String>
@@ -193,6 +202,9 @@ internal abstract class BuildDesktopPluginTask : CargoBuildTask() {
 }
 
 /** Packages the plugin's shared library for each Android ABI as `<abi>/lib<name>.so`. */
+@DisableCachingByDefault(
+  because = "Cargo performs incremental builds and resolves dependencies outside Gradle inputs.",
+)
 internal abstract class BuildAndroidPluginTask : CargoBuildTask() {
   /** ABI ids, such as `arm64-v8a`. */
   @get:Input abstract val abis: ListProperty<String>
@@ -277,6 +289,9 @@ internal abstract class BuildAndroidPluginTask : CargoBuildTask() {
  * exports only the entry function, so that its Rust runtime can't collide with the map engine's or
  * another plugin's when Kotlin/Native links them into one binary.
  */
+@DisableCachingByDefault(
+  because = "Cargo performs incremental builds and resolves dependencies outside Gradle inputs.",
+)
 internal abstract class BuildApplePluginTask : CargoBuildTask() {
   @get:Input abstract val target: Property<AppleTarget>
 
@@ -352,6 +367,9 @@ internal abstract class BuildApplePluginTask : CargoBuildTask() {
 }
 
 /** Builds the plugin as a standalone WebAssembly module. */
+@DisableCachingByDefault(
+  because = "Cargo performs incremental builds and resolves dependencies outside Gradle inputs.",
+)
 internal abstract class BuildWasmPluginTask : CargoBuildTask() {
   @get:OutputFile abstract val wasmFile: RegularFileProperty
 
@@ -366,6 +384,9 @@ internal abstract class BuildWasmPluginTask : CargoBuildTask() {
  * Builds and runs a program that prints the layer types the plugin crate registers, by calling the
  * crate's register function with a registrar that records them.
  */
+@DisableCachingByDefault(
+  because = "Cargo builds and runs the crate's schema program against local Rust sources.",
+)
 internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
   /** The crate's public function that registers its plugins with any `PluginRegistrar`. */
   @get:Input abstract val registerFunction: Property<String>
@@ -387,9 +408,12 @@ internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
     }
     val program = programDirectory.get().asFile
     program.resolve("src").mkdirs()
+    val cargoToml = crate.resolve("Cargo.toml").readText()
+    crateTypeForSchemaProblem(cargoToml, crate.path)?.let { throw GradleException(it) }
+    val lockText = lock.readText()
     val manifest =
       try {
-        schemaManifest(crate.absolutePath, crate.resolve("Cargo.toml").readText(), lock.readText())
+        schemaManifest(crate.absolutePath, cargoToml, lockText)
       } catch (error: IllegalStateException) {
         throw GradleException(error.message.orEmpty(), error)
       }
@@ -397,11 +421,21 @@ internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
     program
       .resolve("src/main.rs")
       .writeIfChanged(SchemaProgram.replace("REGISTER_FUNCTION", registerFunction.get()))
-    // The crate's lock file, so the program builds the dependency versions the plugin ships with,
-    // and its toolchain file, so the same compiler builds it.
-    lock.copyTo(program.resolve("Cargo.lock"), overwrite = true)
+    // Copy the crate's lock file only when it changed, so warm builds don't make Cargo re-resolve
+    // the schema program's lock file on every run.
+    val lockSourceCopy = program.resolve("source-Cargo.lock")
+    val programLock = program.resolve("Cargo.lock")
+    if (!programLock.isFile || !lockSourceCopy.isFile || lockSourceCopy.readText() != lockText) {
+      programLock.writeText(lockText)
+      lockSourceCopy.writeText(lockText)
+    }
     for (name in listOf("rust-toolchain.toml", "rust-toolchain")) {
-      crate.resolve(name).takeIf { it.isFile }?.copyTo(program.resolve(name), overwrite = true)
+      crate
+        .resolve(name)
+        .takeIf { it.isFile }
+        ?.let { source ->
+          program.resolve(name).writeIfChanged(source.readText())
+        }
     }
 
     val output = ByteArrayOutputStream()

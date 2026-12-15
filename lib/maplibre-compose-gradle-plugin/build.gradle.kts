@@ -13,7 +13,7 @@ mavenPublishing {
   pom {
     name = "MapLibre Compose Gradle Plugin"
     description =
-      "Gradle plugin for modules that use MapLibre Compose. It builds a MapLibre plugin crate written in Rust for each target of a Kotlin module and packages it."
+      "Gradle plugin for modules that use MapLibre Compose: version-matched library and runtime dependencies, desktop JVM setup, and packaging for Rust MapLibre plugins."
     url = "https://github.com/maplibre/maplibre-compose"
   }
 }
@@ -53,36 +53,40 @@ java {
   targetCompatibility = JavaVersion.VERSION_17
 }
 
-val mlnRsRevisionResource =
-  tasks.register("mlnRsRevisionResource") {
+val pluginVersion = project.version.toString()
+
+// What the plugin reads about its own release (PluginInfo).
+val pluginInfoResources =
+  tasks.register("pluginInfoResources") {
     val revision = libs.versions.maplibre.mlnRs
-    val output = layout.buildDirectory.dir("generated/mlnRsRevision")
+    val output = layout.buildDirectory.dir("generated/pluginInfo")
     inputs.property("revision", revision)
+    inputs.property("version", pluginVersion)
     outputs.dir(output)
     doLast {
-      val file = output.get().file("org/maplibre/compose/gradle/mln-rs-revision.txt").asFile
-      file.parentFile.mkdirs()
-      file.writeText(revision.get() + "\n")
+      val directory = output.get().dir("org/maplibre/compose/gradle").asFile
+      directory.mkdirs()
+      directory.resolve("mln-rs-revision.txt").writeText(revision.get() + "\n")
+      directory.resolve("version.txt").writeText(pluginVersion + "\n")
     }
   }
 
-sourceSets.main { resources.srcDir(mlnRsRevisionResource) }
+sourceSets.main { resources.srcDir(pluginInfoResources) }
+
+fun pluginArtifact(plugin: Provider<PluginDependency>) = plugin.map {
+  "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}"
+}
 
 dependencies {
   compileOnly(gradleKotlinDsl())
-  // An applying build brings its own Kotlin and Android Gradle plugins.
-  compileOnly(
-    libs.plugins.kotlin.multiplatform.map {
-      "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}"
-    },
-  )
-  compileOnly(
-    libs.plugins.android.application.map {
-      "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}"
-    },
-  )
+  // An applying build brings its own Kotlin, Android, and Compose Gradle plugins.
+  compileOnly(pluginArtifact(libs.plugins.kotlin.multiplatform))
+  compileOnly(pluginArtifact(libs.plugins.android.application))
+  compileOnly(pluginArtifact(libs.plugins.compose))
 
   testImplementation(kotlin("test"))
+  testImplementation(pluginArtifact(libs.plugins.kotlin.multiplatform))
+  testImplementation(pluginArtifact(libs.plugins.compose))
 }
 
 dokka {

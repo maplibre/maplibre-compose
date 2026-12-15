@@ -8,19 +8,22 @@ import org.gradle.kotlin.dsl.newInstance
 import org.maplibre.compose.gradle.internal.AndroidAbi
 import org.maplibre.compose.gradle.internal.AndroidIntegration
 import org.maplibre.compose.gradle.internal.DesktopPlatform
+import org.maplibre.compose.gradle.internal.DesktopSetup
 import org.maplibre.compose.gradle.internal.KotlinIntegration
 import org.maplibre.compose.gradle.internal.PluginTasks
 import org.maplibre.compose.gradle.internal.crateLibraryName
 import org.maplibre.compose.gradle.internal.defaultPropertyName
 
 /**
- * The `org.maplibre.compose` Gradle plugin, which helps a Kotlin module build with MapLibre
- * Compose. [MaplibreComposeExtension] configures it as `maplibreCompose { }`, and it changes
- * nothing in a module until that block turns a feature on.
+ * The `org.maplibre.compose` Gradle plugin, which provides version-matched dependency notations,
+ * configures desktop JVM native access, and packages Rust MapLibre plugin crates when
+ * [MaplibreComposeExtension.mapPlugin] is configured.
  */
 public class MaplibreComposeGradlePlugin : Plugin<Project> {
   override fun apply(project: Project) {
     val extension = project.extensions.create<MaplibreComposeExtension>("maplibreCompose")
+    extension.desktop.enableNativeAccess.convention(true)
+    DesktopSetup.configure(project, extension.desktop)
     extension.enableMapPlugin = {
       project.objects.newInstance<MapPluginOptions>().also { addMapPlugin(project, it) }
     }
@@ -63,7 +66,7 @@ public class MaplibreComposeGradlePlugin : Plugin<Project> {
     extension.checkMlnRsRevision.convention(true)
     extension.layers.generate.convention(false)
     extension.layers.registerFunction.convention("register")
-    extension.android.abis.convention(AndroidAbi.entries.map { it.id })
+    extension.android.abis.convention(AndroidAbi.Default.map { it.id })
     extension.desktop.targets.convention(project.provider { listOf(DesktopPlatform.current().id) })
 
     val tasks = PluginTasks(project, extension)

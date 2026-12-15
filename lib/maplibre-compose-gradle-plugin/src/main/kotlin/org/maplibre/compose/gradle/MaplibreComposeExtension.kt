@@ -1,21 +1,66 @@
 package org.maplibre.compose.gradle
 
 import org.gradle.api.Action
+import org.gradle.api.tasks.Nested
+import org.maplibre.compose.gradle.internal.PluginInfo
 
 /**
- * Configures the `org.maplibre.compose` Gradle plugin as `maplibreCompose { }`. The plugin changes
- * nothing in a module until one of these blocks turns a feature on.
+ * Configures the `org.maplibre.compose` Gradle plugin as `maplibreCompose { }`, and provides
+ * version-matched dependency notations for MapLibre Compose libraries and runtimes.
  *
  * ```kotlin
- * maplibreCompose {
- *   mapPlugin {
- *     packageName = "com.example.map"
+ * plugins {
+ *   id("org.maplibre.compose") version "<version>"
+ * }
+ *
+ * kotlin {
+ *   sourceSets {
+ *     commonMain.dependencies {
+ *       implementation(maplibreCompose.core)
+ *       implementation(maplibreCompose.location)
+ *     }
+ *     jvmMain.dependencies {
+ *       runtimeOnly(maplibreCompose.runtime.currentOs)
+ *       runtimeOnly(maplibreCompose.locationRuntime.currentOs)
+ *     }
  *   }
  * }
  * ```
+ *
+ * Applying the plugin configures desktop JVM native access lazily when a JVM target is present, and
+ * registers no build tasks until [mapPlugin] is called.
  */
 public abstract class MaplibreComposeExtension internal constructor() {
-  /** Creates the options and adds the feature to the module, on the first [mapPlugin] call. */
+  /** The MapLibre Compose release version that this Gradle plugin matches. */
+  public val version: String = PluginInfo.Version
+
+  /** The core MapLibre Compose library (`org.maplibre.compose:maplibre-compose`). */
+  public val core: String = "${PluginInfo.Group}:maplibre-compose:$version"
+
+  /** The Material 3 controls library (`org.maplibre.compose:maplibre-compose-material3`). */
+  public val material3: String = "${PluginInfo.Group}:maplibre-compose-material3:$version"
+
+  /** The Nucleus desktop integration (`org.maplibre.compose:maplibre-compose-nucleus`). */
+  public val nucleus: String = "${PluginInfo.Group}:maplibre-compose-nucleus:$version"
+
+  /** The location providers and puck layer (`org.maplibre.compose:location`). */
+  public val location: String = "${PluginInfo.Group}:location:$version"
+
+  /** Desktop JVM native runtime artifacts (`org.maplibre.compose:maplibre-compose-runtime-*`). */
+  public val runtime: DesktopRuntimeDependencies = DesktopRuntimeDependencies(version)
+
+  /** Platform location runtime artifacts (`org.maplibre.compose:location-runtime-*`). */
+  public val locationRuntime: LocationRuntimeDependencies = LocationRuntimeDependencies(version)
+
+  /** Desktop JVM configuration. */
+  @get:Nested public abstract val desktop: DesktopOptions
+
+  /** Configures [desktop]. */
+  public fun desktop(action: Action<in DesktopOptions>) {
+    action.execute(desktop)
+  }
+
+  /** Creates the options and adds crate packaging to the module, on the first [mapPlugin] call. */
   internal var enableMapPlugin: (() -> MapPluginOptions)? = null
 
   private var mapPluginOptions: MapPluginOptions? = null
@@ -31,11 +76,16 @@ public abstract class MaplibreComposeExtension internal constructor() {
   public fun mapPlugin(action: Action<in MapPluginOptions>) {
     val options =
       mapPluginOptions
-        ?: checkNotNull(enableMapPlugin) { "The org.maplibre.compose plugin is not applied." }()
-          .also { mapPluginOptions = it }
+        ?: checkNotNull(enableMapPlugin) { NotApplied }().also { mapPluginOptions = it }
     action.execute(options)
   }
 
-  override fun toString(): String =
-    "MaplibreComposeExtension(mapPlugin=${if (mapPluginOptions == null) "off" else "on"})"
+  override fun toString(): String {
+    val mapPlugin = if (mapPluginOptions == null) "off" else "on"
+    return "MaplibreComposeExtension(version=$version, mapPlugin=$mapPlugin)"
+  }
+
+  private companion object {
+    const val NotApplied = "The org.maplibre.compose plugin is not applied."
+  }
 }

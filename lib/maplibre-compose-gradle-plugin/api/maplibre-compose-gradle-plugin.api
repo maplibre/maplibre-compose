@@ -1,3 +1,27 @@
+public abstract class org/maplibre/compose/gradle/DesktopOptions {
+	public abstract fun getEnableNativeAccess ()Lorg/gradle/api/provider/Property;
+}
+
+public final class org/maplibre/compose/gradle/DesktopRuntimeDependencies {
+	public final fun getCurrentOs ()Ljava/lang/String;
+	public final fun getLinuxArm64 ()Ljava/lang/String;
+	public final fun getLinuxX64 ()Ljava/lang/String;
+	public final fun getMacosArm64 ()Ljava/lang/String;
+	public final fun getWindowsArm64 ()Ljava/lang/String;
+	public final fun getWindowsX64 ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/gradle/LocationRuntimeDependencies {
+	public final fun getCurrentOs ()Ljava/lang/String;
+	public final fun getGms ()Ljava/lang/String;
+	public final fun getHms ()Ljava/lang/String;
+	public final fun getLinux ()Ljava/lang/String;
+	public final fun getMacos ()Ljava/lang/String;
+	public final fun getWindows ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract class org/maplibre/compose/gradle/MapPluginOptions {
 	public final fun android (Lorg/gradle/api/Action;)V
 	public final fun desktop (Lorg/gradle/api/Action;)V
@@ -32,6 +56,15 @@ public abstract class org/maplibre/compose/gradle/MapPluginOptions$LayerOptions 
 }
 
 public abstract class org/maplibre/compose/gradle/MaplibreComposeExtension {
+	public final fun desktop (Lorg/gradle/api/Action;)V
+	public final fun getCore ()Ljava/lang/String;
+	public abstract fun getDesktop ()Lorg/maplibre/compose/gradle/DesktopOptions;
+	public final fun getLocation ()Ljava/lang/String;
+	public final fun getLocationRuntime ()Lorg/maplibre/compose/gradle/LocationRuntimeDependencies;
+	public final fun getMaterial3 ()Ljava/lang/String;
+	public final fun getNucleus ()Ljava/lang/String;
+	public final fun getRuntime ()Lorg/maplibre/compose/gradle/DesktopRuntimeDependencies;
+	public final fun getVersion ()Ljava/lang/String;
 	public final fun mapPlugin (Lorg/gradle/api/Action;)V
 	public fun toString ()Ljava/lang/String;
 }

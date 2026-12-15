@@ -32,6 +32,24 @@ class CrateTest {
   }
 
   @Test
+  fun crate_type_for_schema_requires_rlib_when_set_explicitly() {
+    assertNull(crateTypeForSchemaProblem("[lib]\nname = \"example\"\n", "plugin"))
+    assertNull(
+      crateTypeForSchemaProblem(
+        "[lib]\nname = \"example\"\ncrate-type = [\"cdylib\", \"rlib\"]\n",
+        "plugin",
+      ),
+    )
+    val problem =
+      crateTypeForSchemaProblem(
+        "[lib]\nname = \"example\"\ncrate-type = [\"cdylib\", \"staticlib\"]\n",
+        "plugin",
+      )
+    assertNotNull(problem)
+    assertTrue("rlib" in problem, problem)
+  }
+
+  @Test
   fun property_name_is_pascal_case_and_ends_in_plugin() {
     assertEquals("ExampleLayersPlugin", defaultPropertyName("example_layers"))
     assertEquals("ExampleMapPlugin", defaultPropertyName("example_map_plugin"))

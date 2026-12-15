@@ -16,9 +16,13 @@ import org.maplibre.nativeffi.WebObject
  * The plugin is [reusable][MapPlugin.isReusable], and equals another plugin created with an equal
  * [wasmBase64].
  *
- * @param wasmBase64 The bytes of the `.wasm` module in Base64.
+ * @param wasmBase64 The bytes of the `.wasm` module in Base64. Must not be blank.
+ * @throws IllegalArgumentException if [wasmBase64] is blank.
  */
-public fun MapPlugin(wasmBase64: String): MapPlugin = WasmMapPlugin(wasmBase64)
+public fun MapPlugin(wasmBase64: String): MapPlugin {
+  require(wasmBase64.isNotBlank()) { "wasmBase64 must not be blank" }
+  return WasmMapPlugin(wasmBase64)
+}
 
 private data class WasmMapPlugin(val wasmBase64: String) : MapPlugin {
   private var compiledModule: JsAny? = null

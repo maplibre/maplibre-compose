@@ -5,6 +5,7 @@ plugins {
   id(libs.plugins.kotlin.jvm.get().pluginId)
   id(libs.plugins.kotlin.composeCompiler.get().pluginId)
   id(libs.plugins.compose.get().pluginId)
+  id("org.maplibre.compose")
 }
 
 val desktopHostPlatform = DesktopHostPlatform.current()
@@ -26,13 +27,11 @@ dependencies {
 
 tasks.withType<ComposeHotRun>().configureEach {
   mainClass = "org.maplibre.compose.demoapp.MainKt"
-  jvmArgs(NATIVE_ACCESS_JVM_ARGS)
 }
 
 compose.desktop {
   application {
     mainClass = "org.maplibre.compose.demoapp.MainKt"
-    jvmArgs += NATIVE_ACCESS_JVM_ARGS
     nativeDistributions {
       // jpackage requires a numeric major version >= 1, so fall back from 0.0.0-SNAPSHOT.
       val numeric = project.version.toString().substringBefore('-')

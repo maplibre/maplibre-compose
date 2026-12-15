@@ -7,7 +7,6 @@ import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.registerIfAbsent
 import org.maplibre.compose.gradle.MapPluginOptions
-import org.maplibre.compose.gradle.MaplibreComposeGradlePlugin
 
 /** Registers the tasks that every kind of module shares, and configures the rest alike. */
 internal class PluginTasks(val project: Project, val extension: MapPluginOptions) {
@@ -27,7 +26,7 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
       lockFile.fileProvider(
         extension.crateDirectory.map { it.file("Cargo.lock").asFile }.filter { it.isFile },
       )
-      expectedRevision.set(ExpectedMlnRsRevision)
+      expectedRevision.set(PluginInfo.MlnRsRevision)
       checkRevision.set(extension.checkMlnRsRevision)
       resultFile.set(generated("checkCrate").map { it.file("result.txt") })
     }
@@ -143,15 +142,6 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
 
   companion object {
     const val TaskGroup: String = "map plugin"
-
-    /** The mln-rs Git revision inside the MapLibre Native FFI release this library runs. */
-    val ExpectedMlnRsRevision: String by lazy {
-      val resource = "/org/maplibre/compose/gradle/mln-rs-revision.txt"
-      checkNotNull(MaplibreComposeGradlePlugin::class.java.getResourceAsStream(resource)) {
-          "The org.maplibre.compose Gradle plugin is missing its resource $resource."
-        }
-        .use { it.readBytes().decodeToString().trim() }
-    }
   }
 }
 

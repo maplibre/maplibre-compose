@@ -183,13 +183,13 @@ private fun propertyCode(
         imports = listOf("$expression.StringValue"),
       )
     PropertyType.Enum -> {
-      val values = enumName(layerName, propertyName)
+      val type = enumName(layerName, propertyName)
       PropertyCode(
-        "Expression<StringValue>",
-        "const($values.${variantName(value as String)})",
+        "Expression<$type>",
+        "const($type.${variantName(value as String)})",
         SetExpression,
-        ", one of [$values]",
-        listOf("$expression.StringValue"),
+        ", one of [$type]",
+        listOf("kotlin.jvm.JvmInline", "$expression.EnumType", "$expression.EnumValue"),
       )
     }
     PropertyType.LatLng -> {
@@ -271,12 +271,22 @@ internal fun layerSource(
     imports.forEach { appendLine("import $it") }
 
     for (property in layer.properties.filter { it.type == PropertyType.Enum }) {
+      val type = enumName(base, names.getValue(property.name))
+      val variants =
+        if (property.variants.isEmpty()) listOf(property.default as String) else property.variants
+      val constantNames = variants.map(::variantName)
       appendLine()
       appendLine("/** The values of the `${property.name}` property of [$composable]. */")
-      appendLine("internal object ${enumName(base, names.getValue(property.name))} {")
-      property.variants.forEach {
-        appendLine("  const val ${variantName(it)}: String = ${stringLiteral(it)}")
+      appendLine("@JvmInline")
+      appendLine(
+        "internal value class $type private constructor(override val value: String) : EnumValue {",
+      )
+      appendLine("  companion object : EnumType<$type> {")
+      variants.zip(constantNames).forEach { (variant, constant) ->
+        appendLine("    val $constant: $type = $type(${stringLiteral(variant)})")
       }
+      appendLine("    override val entries: List<$type> = listOf(${constantNames.joinToString()})")
+      appendLine("  }")
       appendLine("}")
     }
 

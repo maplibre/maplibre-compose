@@ -18,26 +18,42 @@ You need a Compose Multiplatform project. To create one, follow
 
 ## Add the library
 
-The library is on [Maven Central][maven]. The latest release is
-**v{versions.release}**. Add it to your version catalog:
-
-```toml title="libs.versions.toml"
-[libraries]
-maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version = "{{release}}" }
-```
-
-Then add it to the shared source set:
+The library and its Gradle plugin are on [Maven Central][maven]. The latest
+release is **v{versions.release}**.
 
 <Tabs syncKey="build-system">
   <TabItem label="Gradle" icon="seti:gradle">
+    Make sure `mavenCentral()` is in `pluginManagement.repositories` in
+    `settings.gradle.kts`, then apply the `org.maplibre.compose` Gradle plugin
+    and add `maplibreCompose.core` to the shared source set. The plugin provides
+    version-matched dependency notations for every library and runtime artifact,
+    and configures desktop JVM flags automatically:
+
     ```kotlin title="build.gradle.kts"
-    commonMain.dependencies {
-      implementation(libs.maplibre.compose)
+    plugins {
+      id("org.maplibre.compose") version "{{release}}"
+    }
+
+    kotlin {
+      sourceSets {
+        commonMain.dependencies {
+          implementation(maplibreCompose.core)
+        }
+      }
     }
     ```
   </TabItem>
 
   <TabItem label="Kotlin Toolchain" icon="seti:kotlin">
+    Add the library to your version catalog:
+
+    ```toml title="libs.versions.toml"
+    [libraries]
+    maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version = "{{release}}" }
+    ```
+
+    Then add it to the shared module:
+
     ```yaml title="shared/module.yaml"
     dependencies:
       - $libs.maplibre.compose
@@ -68,22 +84,27 @@ Desktop apps run on Java 25 or later. These steps use a Compose Desktop window,
 which runs on AWT. [Platform setup](/maplibre-compose/platform-setup/#window-hosts)
 covers other windows, including Nucleus, which we recommend.
 
-Add the runtime for each operating system and CPU you ship, and
+Add the runtime for the operating system and CPU you ship, and
 `kotlinx-coroutines-swing`, which supplies the main thread that maps deliver
-their events on. In Gradle, leave the runtime's version out: the library sets it
-to its own. This example is for Linux on x64:
+their events on:
 
 <Tabs syncKey="build-system">
   <TabItem label="Gradle" icon="seti:gradle">
     ```kotlin title="build.gradle.kts"
     jvmMain.dependencies {
       implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:{{coroutines}}")
-      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-linux-x64")
+      runtimeOnly(maplibreCompose.runtime.currentOs)
     }
     ```
+
+    The `org.maplibre.compose` Gradle plugin passes
+    `--enable-native-access=ALL-UNNAMED` to Gradle JVM runs, tests, Compose Hot
+    Reload, and Compose Desktop packages automatically.
   </TabItem>
 
   <TabItem label="Kotlin Toolchain" icon="seti:kotlin">
+    Add the runtime for your platform (this example is for Linux on x64):
+
     ```yaml title="desktop-app/module.yaml"
     dependencies:
       - //shared
@@ -91,24 +112,10 @@ to its own. This example is for Linux on x64:
       - org.maplibre.compose:maplibre-compose-runtime-linux-x64:{{release}}:
           scope: runtime-only
     ```
-  </TabItem>
-</Tabs>
 
-The map engine calls native code through Java's foreign function API, so the
-JVM must start with `--enable-native-access=ALL-UNNAMED`:
+    The map engine calls native code through Java's foreign function API, so
+    pass `--enable-native-access=ALL-UNNAMED` when starting the JVM:
 
-<Tabs syncKey="build-system">
-  <TabItem label="Gradle" icon="seti:gradle">
-    ```kotlin title="build.gradle.kts"
-    compose.desktop {
-      application {
-        jvmArgs += "--enable-native-access=ALL-UNNAMED"
-      }
-    }
-    ```
-  </TabItem>
-
-  <TabItem label="Kotlin Toolchain" icon="seti:kotlin">
     ```shell
     kotlin run --module desktop-app --jvm-args="--enable-native-access=ALL-UNNAMED"
     ```
