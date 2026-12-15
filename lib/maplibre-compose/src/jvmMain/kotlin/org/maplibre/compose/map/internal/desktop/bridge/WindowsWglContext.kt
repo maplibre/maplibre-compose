@@ -43,7 +43,8 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
    * LUID mismatch alone does not prove the import will fail; both are reported once it has.
    *
    * [allocationSize] is the size in bytes of the memory behind a Direct3D 12 [sharedHandle]. Intel
-   * drivers need it; see [WindowsWglImportedTexture].
+   * drivers need it; see [WindowsWglImportedTexture]. It is used only when the LUIDs match, because
+   * an opaque import of another adapter's memory might not fail cleanly.
    */
   fun importTexture(
     sharedHandle: Long,
@@ -54,7 +55,8 @@ internal class WindowsWglContext private constructor() : AutoCloseable {
     allocationSize: Long = 0L,
   ): WindowsWglImportedTexture =
     try {
-      WindowsWglImportedTexture.create(this, sharedHandle, extent, d3d11, allocationSize)
+      val opaqueSize = if (adapterLuid() == consumerLuid) allocationSize else 0L
+      WindowsWglImportedTexture.create(this, sharedHandle, extent, d3d11, opaqueSize)
     } catch (error: RuntimeException) {
       throw MapHostException(
         "WGL could not import the $consumer texture " +
