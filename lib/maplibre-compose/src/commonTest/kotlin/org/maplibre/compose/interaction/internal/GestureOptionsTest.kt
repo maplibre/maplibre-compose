@@ -172,10 +172,10 @@ class GestureOptionsTest {
       GestureOptions { zoom { detent { spacing = 0.0 } } }
     }
     assertFailsWith<IllegalArgumentException> {
-      GestureOptions { zoom { detent { width = -1.0 } } }
+      GestureOptions { zoom { detent { resistance { width = -1.0 } } } }
     }
     assertFailsWith<IllegalArgumentException> {
-      GestureOptions { zoom { detent { strength = 1.5 } } }
+      GestureOptions { zoom { detent { resistance { strength = 1.5 } } } }
     }
   }
 
@@ -194,12 +194,14 @@ class GestureOptionsTest {
         detent {
           spacing = 2.0
           offset = 0.5
-          width = 0.2
-          strength = 0.75
+          resistance {
+            width = 0.2
+            strength = 0.75
+          }
         }
       }
       rotate {
-        detent { enabled = false }
+        detent { resistance { enabled = false } }
         haptics {
           notch(
             spacing = 90.0,

@@ -3,9 +3,10 @@ package org.maplibre.compose.interaction.internal
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CubicBezier
+import org.maplibre.compose.interaction.DetentResistance
+import org.maplibre.compose.interaction.DetentSnap
 import org.maplibre.compose.interaction.GestureDetent
 import org.maplibre.compose.interaction.GestureElasticity
-import org.maplibre.compose.interaction.GestureSnapping
 import org.maplibre.compose.interaction.MomentumDecay
 
 /**
@@ -36,13 +37,27 @@ internal object MomentumDefaults {
     MomentumDecay.Friction(HalfLife, 1.0, 5.0, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY)
 
   private val SnapDuration = 300.milliseconds
-  val ZoomSnapping = GestureSnapping(false, 0.5, SnapDuration)
-  val BearingSnapping = GestureSnapping(true, 7.0, SnapDuration)
-  val PitchSnapping = GestureSnapping(false, 7.0, SnapDuration)
-
-  val ZoomDetent = GestureDetent(false, 1.0, 0.0, 0.15, 0.5)
-  val BearingDetent = GestureDetent(true, 360.0, 0.0, 12.0, 0.5)
-  val PitchDetent = GestureDetent(false, 90.0, 0.0, 10.0, 0.5)
+  val ZoomDetent =
+    GestureDetent(
+      1.0,
+      0.0,
+      DetentResistance(false, 0.15, 0.5),
+      DetentSnap(false, 0.5, SnapDuration),
+    )
+  val BearingDetent =
+    GestureDetent(
+      360.0,
+      0.0,
+      DetentResistance(true, 12.0, 0.5),
+      DetentSnap(true, 7.0, SnapDuration),
+    )
+  val PitchDetent =
+    GestureDetent(
+      90.0,
+      0.0,
+      DetentResistance(false, 10.0, 0.5),
+      DetentSnap(false, 7.0, SnapDuration),
+    )
 
   private val ElasticityResponse = 320.milliseconds
   val PanElasticity = GestureElasticity(true, 120.0, 0.55, ElasticityResponse, 1.0)

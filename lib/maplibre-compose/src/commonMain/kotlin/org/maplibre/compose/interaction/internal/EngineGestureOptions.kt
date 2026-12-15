@@ -141,7 +141,7 @@ internal fun GestureOptions.cameraFeelOptions(previous: GestureOptions? = null):
         toFfiElasticity()
       else null,
     detents =
-      if (changed { listOf(zoom.detentParts, rotate.detentParts, pitch.detentParts) })
+      if (changed { listOf(zoom.detent, rotate.detent, pitch.detent) })
         CameraDetents(
           zoom = zoom.toFfiDetent(),
           bearing = rotate.toFfiDetent(),
@@ -168,9 +168,6 @@ internal fun GestureOptions.cameraFeelOptions(previous: GestureOptions? = null):
   )
 }
 
-private val AxisGestureOptions.detentParts: Any
-  get() = detent to snapping
-
 /** The notches' grids; a notch's index in the list is its kind. */
 private val AxisGestureOptions.notchGrid: List<Pair<Double, Double>>
   get() = haptics.map { it.spacing to it.offset }
@@ -180,10 +177,10 @@ private fun AxisGestureOptions.toFfiDetent(): AxisDetent =
   AxisDetent(
     spacing = detent.spacing,
     offset = detent.offset,
-    width = if (detent.enabled) detent.width else 0.0,
-    strength = if (detent.enabled) detent.strength else 0.0,
-    snapTolerance = if (snapping.enabled) snapping.tolerance else 0.0,
-    snapDurationMs = snapping.duration.inWholeMicroseconds / 1000.0,
+    width = if (detent.resistance.enabled) detent.resistance.width else 0.0,
+    strength = if (detent.resistance.enabled) detent.resistance.strength else 0.0,
+    snapTolerance = if (detent.snap.enabled) detent.snap.tolerance else 0.0,
+    snapDurationMs = detent.snap.duration.inWholeMicroseconds / 1000.0,
   )
 
 private fun AxisGestureOptions.toFfiNotches(): AxisNotches =

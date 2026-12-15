@@ -45,8 +45,8 @@ internal constructor(
 )
 
 /**
- * Haptic notches while a gesture moves an axis, independent of [GestureDetent] and
- * [GestureSnapping]. An axis has at most [MaxNotches] notches.
+ * Haptic notches while a gesture moves an axis, independent of [GestureDetent]. An axis has at most
+ * [MaxNotches] notches.
  *
  * Runs while a gesture moves the axis, according to each notch's [HapticNotch.trigger], but not for
  * programmatic camera changes. Uses [androidx.compose.ui.platform.LocalHapticFeedback], except
