@@ -1,30 +1,28 @@
 package org.maplibre.compose.gradle.internal
 
 import groovy.json.JsonSlurper
-import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
 
-/** How a layer type reads its source, named as the schema program prints `LayerInput`. */
+/** How a layer type reads its source, matching `LayerInputJson` in `mln-rs-plugin-abi`. */
 internal enum class LayerInput(val id: String, val hasSource: Boolean) {
   Frame("frame", hasSource = false),
-  ViewportTiles("viewport-tiles", hasSource = false),
-  GeometryTiles("geometry-tiles", hasSource = true),
-  RasterTiles("raster-tiles", hasSource = true),
-  RasterDemTiles("raster-dem-tiles", hasSource = true),
-  SourceTiles("source-tiles", hasSource = true),
+  ViewportTiles("viewport_tiles", hasSource = false),
+  GeometryTiles("geometry_tiles", hasSource = true),
+  RasterTiles("raster_tiles", hasSource = true),
+  RasterDemTiles("raster_dem_tiles", hasSource = true),
+  SourceTiles("source_tiles", hasSource = true),
 }
 
-/** The value type of a layer property, named as the schema program prints `PropertyDefault`. */
-internal enum class PropertyType(val id: String) {
-  Float("float"),
-  Bool("bool"),
-  Color("color"),
-  Vec2("vec2"),
-  LatLng("lat-lng"),
-  Rotation("rotation"),
-  String("string"),
-  Enum("enum"),
-  Resource("resource"),
+/** The value type of a layer property, matching `PropertyDefaultJson` in `mln-rs-plugin-abi`. */
+internal enum class PropertyType(val id: String, val transitionsByDefault: Boolean) {
+  Float("float", transitionsByDefault = true),
+  Bool("bool", transitionsByDefault = false),
+  Color("color", transitionsByDefault = true),
+  Vec2("vec2", transitionsByDefault = true),
+  LatLng("lat_lng", transitionsByDefault = true),
+  Rotation("rotation_degrees", transitionsByDefault = true),
+  String("string", transitionsByDefault = false),
+  Enum("enum", transitionsByDefault = false),
+  Resource("resource", transitionsByDefault = false),
 }
 
 /** A property that a layer type declares. */
@@ -47,95 +45,87 @@ internal data class LayerSchema(
   val properties: List<PropertySchema>,
 )
 
-/** Reads the layer types that the schema program printed. */
+/**
+ * Reads the `{"layers":[...]}` output of `schema-host`, where each element is an `mln-rs`
+ * `LayerDescJson` sent over `HOST_OP_REGISTER_LAYER`.
+ */
 internal fun parseLayerSchemas(json: String): List<LayerSchema> {
   val root = JsonSlurper().parseText(json) as Map<*, *>
   return (root["layers"] as List<*>).map { layer ->
     layer as Map<*, *>
+    val layerType = layer["name"] as String
+    val inputId = (layer["input"] as String?) ?: LayerInput.Frame.id
+    val input =
+      LayerInput.entries.firstOrNull { it.id == inputId }
+        ?: error("Unknown layer input '$inputId' in layer '$layerType'.")
     LayerSchema(
-      type = layer["type"] as String,
-      input = LayerInput.entries.first { it.id == layer["input"] },
+      type = layerType,
+      input = input,
       properties =
-        (layer["properties"] as List<*>).map { property ->
-          property as Map<*, *>
-          PropertySchema(
-            name = property["name"] as String,
-            paint = property["scope"] == "paint",
-            dataDriven = property["dataDriven"] as Boolean,
-            transitions = property["transitions"] as Boolean,
-            type = PropertyType.entries.first { it.id == property["type"] },
-            default = property["value"]!!,
-            variants = (property["variants"] as List<*>?).orEmpty().map { it as String },
-          )
+        (layer["properties"] as List<*>?).orEmpty().map { rawProperty ->
+          parseProperty(layerType, rawProperty as Map<*, *>)
         },
     )
   }
 }
 
-/**
- * The manifest of the schema program: a package that depends on the plugin crate and on the
- * `mln-rs-plugin` package the crate's `Cargo.lock` resolves, so that both use one copy of its
- * traits.
- *
- * @throws IllegalStateException if the lock file doesn't say where `mln-rs-plugin` comes from.
- */
-internal fun schemaManifest(crateDirectory: String, cargoToml: String, cargoLock: String): String {
-  val packageName =
-    checkNotNull(cratePackageName(cargoToml)) { "$crateDirectory/Cargo.toml names no package." }
-  return """
-    |[package]
-    |name = "map-plugin-schema"
-    |version = "0.0.0"
-    |edition = "2021"
-    |publish = false
-    |
-    |# Keeps Cargo from looking for a workspace in the directories above.
-    |[workspace]
-    |
-    |[dependencies]
-    |plugin = { package = "$packageName", path = "${crateDirectory.replace("\\", "\\\\")}" }
-    |mln_plugin = { package = "mln-rs-plugin", ${pluginSdkSource(cargoLock, crateDirectory)} }
-    |"""
-    .trimMargin()
-}
+private fun parseProperty(layerType: String, property: Map<*, *>): PropertySchema {
+  val name = property["name"] as String
+  val paint = property["scope"] == "paint"
+  val dataDriven = (property["data_driven"] as Boolean?) ?: false
+  val defaultObj = property["default"] as Map<*, *>
+  val typeId = defaultObj["type"] as String
+  val type =
+    PropertyType.entries.firstOrNull { it.id == typeId }
+      ?: error("Unknown property default type '$typeId' on property '$name' of layer '$layerType'.")
+  val transitions = (property["transitions"] as Boolean?) ?: (paint && type.transitionsByDefault)
 
-private fun pluginSdkSource(cargoLock: String, crateDirectory: String): String {
-  var inSdk = false
-  var version: String? = null
-  for (rawLine in cargoLock.lineSequence()) {
-    val line = rawLine.trim()
-    if (line == "[[package]]") {
-      if (inSdk) break
-      continue
-    }
-    if (line == "name = \"mln-rs-plugin\"") inSdk = true
-    if (!inSdk) continue
-    Regex("""version = "([^"]+)"""").matchEntire(line)?.let { version = it.groupValues[1] }
-    Regex("""source = "git\+([^?#"]+)(?:\?(branch|tag|rev)=([^#"]+))?#[0-9a-f]+"""")
-      .matchEntire(line)
-      ?.let { match ->
-        val url = tomlEscape(match.groupValues[1])
-        val selectorKey = match.groupValues[2]
-        val selectorValue = tomlEscape(percentDecode(match.groupValues[3]))
-        return if (selectorKey.isEmpty()) "git = \"$url\""
-        else "git = \"$url\", $selectorKey = \"$selectorValue\""
+  val (defaultValue, variants) =
+    when (type) {
+      PropertyType.Float,
+      PropertyType.Rotation -> ((defaultObj["value"] as Number?) ?: 0.0) to emptyList()
+      PropertyType.Bool -> ((defaultObj["value"] as Boolean?) ?: false) to emptyList()
+      PropertyType.Color ->
+        listOf(
+          (defaultObj["r"] as Number?) ?: 0.0,
+          (defaultObj["g"] as Number?) ?: 0.0,
+          (defaultObj["b"] as Number?) ?: 0.0,
+          (defaultObj["a"] as Number?) ?: 1.0,
+        ) to emptyList()
+      PropertyType.Vec2 ->
+        listOf((defaultObj["x"] as Number?) ?: 0.0, (defaultObj["y"] as Number?) ?: 0.0) to
+          emptyList()
+      PropertyType.LatLng ->
+        listOf(
+          (defaultObj["latitude"] as Number?) ?: 0.0,
+          (defaultObj["longitude"] as Number?) ?: 0.0,
+        ) to emptyList()
+      PropertyType.String -> ((defaultObj["value"] as String?) ?: "") to emptyList()
+      PropertyType.Enum -> {
+        val values = (defaultObj["variants"] as List<*>?).orEmpty().map { it as String }
+        val defaultIndex = ((defaultObj["default_index"] as Number?) ?: 0).toInt()
+        val chosen =
+          when {
+            values.isEmpty() -> ""
+            defaultIndex in values.indices -> values[defaultIndex]
+            else ->
+              error(
+                "Enum property '$name' of layer '$layerType' has out-of-range default_index " +
+                  "$defaultIndex for ${values.size} variants.",
+              )
+          }
+        chosen to values
       }
-    if (line.startsWith("source = \"registry+")) return "version = \"=$version\""
-  }
-  error(
-    "$crateDirectory/Cargo.lock doesn't say where the mln-rs-plugin package comes from, so " +
-      "the layer composables can't be generated. Depend on mln-rs-plugin from Git or a " +
-      "registry, or set layers.generate = false in mapPlugin { }.",
+      PropertyType.Resource -> ((defaultObj["default_url"] as String?) ?: "") to emptyList()
+    }
+
+  return PropertySchema(
+    name = name,
+    paint = paint,
+    dataDriven = dataDriven,
+    transitions = transitions,
+    type = type,
+    default = defaultValue,
+    variants = variants,
   )
 }
-
-private fun percentDecode(value: String): String {
-  if ('%' !in value) return value
-  return try {
-    URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8)
-  } catch (_: IllegalArgumentException) {
-    value
-  }
-}
-
-private fun tomlEscape(value: String): String = value.replace("\\", "\\\\").replace("\"", "\\\"")

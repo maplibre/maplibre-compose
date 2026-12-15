@@ -9,20 +9,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LayerSourcesTest {
-  /** What the schema program prints for a layer with one property of each type. */
+  /** What `schema-host` prints (wrapping `mln-rs` `LayerDescJson`) for each property type. */
   private val schemaJson =
     """
-    {"layers":[{"type":"com.example.heat-map","input":"geometry-tiles","properties":[
-      {"name":"heat-radius","scope":"paint","dataDriven":true,"transitions":true,"type":"float","value":5},
-      {"name":"heat-offset","scope":"paint","dataDriven":false,"transitions":true,"type":"vec2","value":[1.5,-2]},
-      {"name":"heat-color","scope":"paint","dataDriven":false,"transitions":true,"type":"color","value":[1,0.5,0,0.25]},
-      {"name":"heat-visible","scope":"layout","dataDriven":false,"transitions":false,"type":"bool","value":true},
-      {"name":"heat-mode","scope":"layout","dataDriven":false,"transitions":false,"type":"enum","variants":["map","viewport-y"],"value":"viewport-y"},
-      {"name":"heat-label","scope":"layout","dataDriven":false,"transitions":false,"type":"string","value":"a \"b\" ${'$'}c\nline2"},
-      {"name":"heat-bearing","scope":"paint","dataDriven":false,"transitions":true,"type":"rotation","value":90},
-      {"name":"heat-anchor","scope":"paint","dataDriven":false,"transitions":true,"type":"lat-lng","value":[48.5,-122.25]},
-      {"name":"heat-model","scope":"layout","dataDriven":false,"transitions":false,"type":"resource","value":""}
-    ]},{"type":"com.example.sky","input":"frame","properties":[]}]}
+    {"layers":[{"name":"com.example.heat-map","input":"geometry_tiles","properties":[
+      {"name":"heat-radius","scope":"paint","data_driven":true,"default":{"type":"float","value":5}},
+      {"name":"heat-offset","scope":"paint","data_driven":false,"transitions":true,"default":{"type":"vec2","x":1.5,"y":-2}},
+      {"name":"heat-color","scope":"paint","default":{"type":"color","r":1,"g":0.5,"b":0,"a":0.25}},
+      {"name":"heat-visible","scope":"layout","default":{"type":"bool","value":true}},
+      {"name":"heat-mode","scope":"layout","default":{"type":"enum","variants":["map","viewport-y"],"default_index":1}},
+      {"name":"heat-label","scope":"layout","default":{"type":"string","value":"a \"b\" ${'$'}c\nline2"}},
+      {"name":"heat-bearing","scope":"paint","default":{"type":"rotation_degrees","value":90}},
+      {"name":"heat-anchor","scope":"paint","default":{"type":"lat_lng","latitude":48.5,"longitude":-122.25}},
+      {"name":"heat-model","scope":"layout","default":{"type":"resource","default_url":""}}
+    ]},{"name":"com.example.sky"}]}
     """
       .trimIndent()
 
@@ -133,56 +133,23 @@ class LayerSourcesTest {
   }
 
   @Test
-  fun schema_program_depends_on_the_plugin_sdk_that_the_crate_locks() {
-    val cargoToml = "[package]\nname = \"example-map-plugin\"\n"
-    val revision = "ed7821d6aedd9a5d7c55effb317f0b1966f77991"
-    val lock =
-      """
-      [[package]]
-      name = "mln-rs-plugin"
-      version = "0.0.26"
-      source = "git+https://github.com/maplibre/mln-rs?rev=$revision#$revision"
-
-      [[package]]
-      name = "mln-rs-plugin-c"
-      version = "0.0.26"
-      source = "git+https://github.com/maplibre/mln-rs?rev=other#0000000000000000000000000000000000000000"
-      """
-        .trimIndent()
-    val manifest = schemaManifest("/app/plugin", cargoToml, lock)
-    assertTrue(
-      "plugin = { package = \"example-map-plugin\", path = \"/app/plugin\" }" in manifest,
-      manifest,
-    )
-    assertTrue(
-      "git = \"https://github.com/maplibre/mln-rs\", rev = \"$revision\"" in manifest,
-      manifest,
-    )
-
-    val branchLock = lock.replace("?rev=$revision#$revision", "?branch=release%2Fstable#$revision")
-    assertTrue(
-      "git = \"https://github.com/maplibre/mln-rs\", branch = \"release/stable\"" in
-        schemaManifest("/app/plugin", cargoToml, branchLock),
-    )
-
-    val literalPercentLock =
-      lock.replace("?rev=$revision#$revision", "?branch=release%stable#$revision")
-    assertTrue(
-      "git = \"https://github.com/maplibre/mln-rs\", branch = \"release%stable\"" in
-        schemaManifest("/app/plugin", cargoToml, literalPercentLock),
-    )
-
-    val defaultBranchLock = lock.replace("?rev=$revision#$revision", "#$revision")
-    assertTrue(
-      "mln_plugin = { package = \"mln-rs-plugin\", git = \"https://github.com/maplibre/mln-rs\" }" in
-        schemaManifest("/app/plugin", cargoToml, defaultBranchLock),
-    )
-
-    val registry = lock.replace(Regex("source = \"git[^\n]+"), "source = \"registry+https://x\"")
-    assertTrue("version = \"=0.0.26\"" in schemaManifest("/app/plugin", cargoToml, registry))
+  fun empty_enum_and_out_of_range_enum_default_fail_clearly() {
+    val emptyEnum =
+      parseLayerSchemas(
+        """{"layers":[{"name":"com.example.bad","properties":[
+          {"name":"bad-mode","scope":"layout","default":{"type":"enum","variants":[]}}
+        ]}]}""",
+      )
+    assertFailsWith<IllegalArgumentException> {
+      layerSource("com.example.map", emptyEnum[0], emptySet())
+    }
 
     assertFailsWith<IllegalStateException> {
-      schemaManifest("/app/plugin", cargoToml, "[[package]]\nname = \"mln-rs-plugin\"\n")
+      parseLayerSchemas(
+        """{"layers":[{"name":"com.example.bad","properties":[
+          {"name":"bad-mode","scope":"layout","default":{"type":"enum","variants":["a"],"default_index":2}}
+        ]}]}""",
+      )
     }
   }
 }

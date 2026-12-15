@@ -52,7 +52,6 @@ public abstract class org/maplibre/compose/gradle/MapPluginOptions$DesktopOption
 public abstract class org/maplibre/compose/gradle/MapPluginOptions$LayerOptions {
 	public abstract fun getDpProperties ()Lorg/gradle/api/provider/SetProperty;
 	public abstract fun getGenerate ()Lorg/gradle/api/provider/Property;
-	public abstract fun getRegisterFunction ()Lorg/gradle/api/provider/Property;
 }
 
 public abstract class org/maplibre/compose/gradle/MaplibreComposeExtension {

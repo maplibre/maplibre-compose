@@ -22,14 +22,13 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
     project.tasks.register<CheckPluginCrateTask>("checkMapPluginCrate") {
       group = TaskGroup
       description = "Checks that the map plugin crate builds the mln-rs revision in use."
-      manifestFile.set(extension.crateDirectory.file("Cargo.toml"))
-      lockFile.fileProvider(
-        extension.crateDirectory
-          .map { findCargoLockFile(it.asFile) ?: it.file("Cargo.lock").asFile }
-          .filter { it.isFile },
-      )
+      crateDirectory.set(extension.crateDirectory)
+      locked.set(extension.locked)
       expectedRevision.set(PluginInfo.MlnRsRevision)
       checkRevision.set(extension.checkMlnRsRevision)
+      cargoEnvironment.set(extension.cargoEnvironment)
+      cargoBuildService.set(this@PluginTasks.cargoBuildService)
+      usesService(this@PluginTasks.cargoBuildService)
       resultFile.set(generated("checkCrate").map { it.file("result.txt") })
     }
 
@@ -53,8 +52,8 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
       configureCargo(this)
       val generate = extension.layers.generate
       onlyIf("layers.generate is set in mapPlugin { }") { generate.get() }
-      registerFunction.set(extension.layers.registerFunction)
-      programDirectory.set(project.layout.buildDirectory.dir("mapPlugin/schema"))
+      entrySymbol.set(extension.entrySymbol)
+      hostDirectory.set(project.layout.buildDirectory.dir("mapPlugin/schema-host"))
       schemaFile.set(generated("schema").map { it.file("layers.json") })
     }
   }
@@ -90,18 +89,16 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
   fun generated(name: String): Provider<Directory> =
     project.layout.buildDirectory.dir("generated/mapPlugin/$name")
 
-  fun configureCargo(task: CargoBuildTask) {
+  fun configureCargo(task: CargoBuildTask, checkCrateDependency: Boolean = true) {
     task.group = TaskGroup
     task.crateDirectory.set(extension.crateDirectory)
     task.cargoTargetDirectory.set(project.layout.buildDirectory.dir("mapPlugin/cargo"))
     task.libraryName.set(extension.libraryName)
     task.locked.set(extension.locked)
-    task.checkMlnRsRevision.set(extension.checkMlnRsRevision)
-    task.expectedMlnRsRevision.set(PluginInfo.MlnRsRevision)
     task.cargoEnvironment.set(extension.cargoEnvironment)
     task.cargoBuildService.set(cargoBuildService)
     task.usesService(cargoBuildService)
-    task.dependsOn(checkCrate)
+    if (checkCrateDependency) task.dependsOn(checkCrate)
   }
 
   fun configureSource(task: PluginSourceTask) {
@@ -140,7 +137,13 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
   fun registerDesktopBuild(name: String): TaskProvider<BuildDesktopPluginTask> =
     project.tasks.register<BuildDesktopPluginTask>("buildMapPlugin${name.capitalized()}") {
       description = "Builds the map plugin crate for the desktop JVM."
-      configureCargo(this)
+      configureCargo(this, checkCrateDependency = false)
+      dependsOn(
+        project.provider {
+          if (extension.desktop.prebuiltDirectory.isPresent) emptyList<Any>()
+          else listOf(checkCrate)
+        },
+      )
       platforms.set(extension.desktop.targets)
       prebuiltDirectory.set(extension.desktop.prebuiltDirectory)
       resourceDirectory.set(extension.packageName.map { "${it.replace('.', '/')}/native" })

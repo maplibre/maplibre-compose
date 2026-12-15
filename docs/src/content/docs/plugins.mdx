@@ -82,8 +82,7 @@ targets = [
 ]
 ```
 
-The crate registers its plugins in one function and exports that function as
-the plugin's entry point:
+The crate exports a plugin entry point that registers its layers:
 
 <Code code={crate} lang="rust" title="plugin/src/lib.rs" />
 
@@ -144,11 +143,8 @@ library's own layers:
 
 A layer type declares a size as a plain number. `dpProperties` names the
 properties that hold a size on screen, so that they take `Dp` values like the
-sizes of other layers.
-
-The build reads the declarations by calling the crate's `register` function,
-which must be public and accept any registrar, as in the example crate.
-<Api of="MapPluginOptions.LayerOptions" /> describes the generated code.
+sizes of other layers. <Api of="MapPluginOptions.LayerOptions" /> describes the
+generated code.
 
 You can also declare the layer without generated code, with
 [the `Layer` composable](/maplibre-compose/layers/#use-another-layer-type).

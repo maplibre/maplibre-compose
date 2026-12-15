@@ -14,10 +14,8 @@ import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
-import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
-import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
@@ -35,6 +33,13 @@ import org.gradle.work.DisableCachingByDefault
 internal abstract class CargoBuildService : BuildService<BuildServiceParameters.None>
 
 private fun isWindows(): Boolean = System.getProperty("os.name").startsWith("Windows", true)
+
+private fun hostLibraryFileName(libraryName: String, rustTarget: String): String =
+  when {
+    "windows" in rustTarget -> "$libraryName.dll"
+    "apple" in rustTarget -> "lib$libraryName.dylib"
+    else -> "lib$libraryName.so"
+  }
 
 /**
  * The Cargo executable: `$CARGO`, the first `cargo` on the `PATH`, or else rustup's and Homebrew's
@@ -61,31 +66,71 @@ internal fun cargoExecutable(): String {
     )
 }
 
-/** Fails the build when `Cargo.lock` takes mln-rs from a revision this library doesn't run. */
-@CacheableTask
-internal abstract class CheckPluginCrateTask : DefaultTask() {
-  @get:InputFile
-  @get:PathSensitive(PathSensitivity.NONE)
-  abstract val manifestFile: RegularFileProperty
+/** The `rustc` executable alongside [cargoExecutable]. */
+internal fun rustcExecutable(): String {
+  val cargo = File(cargoExecutable())
+  val rustcName = if (isWindows()) "rustc.exe" else "rustc"
+  val sibling = cargo.resolveSibling(rustcName)
+  return if (sibling.isFile && sibling.canExecute()) sibling.absolutePath else rustcName
+}
 
-  @get:InputFile
-  @get:Optional
-  @get:PathSensitive(PathSensitivity.NONE)
-  abstract val lockFile: RegularFileProperty
+private fun sha256(bytes: ByteArray): String =
+  MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+/**
+ * Fails the build when Cargo resolves any mln-rs Git package at a revision other than
+ * [expectedRevision]. Delegates workspace and lockfile resolution to `cargo metadata`.
+ */
+@DisableCachingByDefault(
+  because = "Invokes cargo metadata, which reads workspace configuration outside Gradle inputs.",
+)
+internal abstract class CheckPluginCrateTask : DefaultTask() {
+  @get:Inject protected abstract val execOperations: ExecOperations
+
+  @get:Internal abstract val crateDirectory: DirectoryProperty
+
+  @get:Input abstract val locked: Property<Boolean>
 
   @get:Input abstract val expectedRevision: Property<String>
 
   @get:Input abstract val checkRevision: Property<Boolean>
 
+  @get:Input abstract val cargoEnvironment: MapProperty<String, String>
+
+  @get:Internal abstract val cargoBuildService: Property<CargoBuildService>
+
   @get:OutputFile abstract val resultFile: RegularFileProperty
+
+  init {
+    outputs.upToDateWhen { false }
+  }
 
   @TaskAction
   fun check() {
-    val lock = lockFile.orNull?.asFile
-    if (checkRevision.get() && lock != null) {
-      mlnRsRevisionProblem(lock.readText(), expectedRevision.get(), lock.parentFile.path)?.let {
-        throw GradleException(it)
+    if (checkRevision.get()) {
+      val crate = crateDirectory.get().asFile
+      val manifest = crate.resolve("Cargo.toml")
+      if (!manifest.isFile) {
+        throw GradleException(
+          "No map plugin crate at '${crate.path}': it has no Cargo.toml. Create the crate, or " +
+            "set crateDirectory in mapPlugin { }.",
+        )
       }
+      val output = ByteArrayOutputStream()
+      execOperations.exec {
+        workingDir(crate)
+        executable(cargoExecutable())
+        args("metadata", "--format-version", "1", "--manifest-path", manifest.absolutePath)
+        if (locked.get()) args("--locked")
+        environment(cargoEnvironment.get())
+        standardOutput = output
+      }
+      mlnRsRevisionProblem(
+          cargoMetadataJson = output.toString(Charsets.UTF_8),
+          expectedRevision = expectedRevision.get(),
+          crateDirectory = crate.path,
+        )
+        ?.let { throw GradleException(it) }
     }
     resultFile.get().asFile.writeText("ok\n")
   }
@@ -105,10 +150,6 @@ internal abstract class CargoBuildTask : DefaultTask() {
   @get:Input abstract val libraryName: Property<String>
 
   @get:Input abstract val locked: Property<Boolean>
-
-  @get:Input abstract val checkMlnRsRevision: Property<Boolean>
-
-  @get:Input abstract val expectedMlnRsRevision: Property<String>
 
   @get:Input abstract val cargoEnvironment: MapProperty<String, String>
 
@@ -150,13 +191,6 @@ internal abstract class CargoBuildTask : DefaultTask() {
       environment("CARGO_PROFILE_RELEASE_PANIC", "abort")
       environment(cargoEnvironment.get())
       environment(environment)
-    }
-    if (!locked.get() && checkMlnRsRevision.get()) {
-      val lock = findCargoLockFile(crate)
-      if (lock != null) {
-        mlnRsRevisionProblem(lock.readText(), expectedMlnRsRevision.get(), lock.parentFile.path)
-          ?.let { throw GradleException(it) }
-      }
     }
     return targetDirectory.resolve("$rustTarget/release")
   }
@@ -321,7 +355,7 @@ internal abstract class BuildApplePluginTask : CargoBuildTask() {
     val output = outputDirectory.get().asFile
     val packaged = output.resolve(fileName)
     val stampFile = temporaryDir.resolve("packaged.sha256")
-    val stamp = "${sha256(archive)} ${entrySymbol.get()}"
+    val stamp = "${sha256(archive.readBytes())} ${entrySymbol.get()}"
     if (packaged.isFile && stampFile.takeIf { it.isFile }?.readText() == stamp) return
 
     output.deleteRecursively()
@@ -348,12 +382,10 @@ internal abstract class BuildApplePluginTask : CargoBuildTask() {
 
   /** `llvm-objcopy` from the Rust toolchain that builds the crate. */
   private fun llvmObjcopy(): String {
-    val cargo = File(cargoExecutable())
-    val rustc = cargo.resolveSibling(cargo.name.replace("cargo", "rustc"))
     val sysrootOutput = ByteArrayOutputStream()
     execOperations.exec {
       workingDir(crateDirectory.get().asFile)
-      commandLine(rustc.absolutePath, "--print", "sysroot")
+      commandLine(rustcExecutable(), "--print", "sysroot")
       environment(cargoEnvironment.get())
       standardOutput = sysrootOutput
     }
@@ -370,11 +402,6 @@ internal abstract class BuildApplePluginTask : CargoBuildTask() {
           "rust-toolchain.toml, or run `rustup component add llvm-tools`.",
       )
   }
-
-  private fun sha256(file: File): String =
-    MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") {
-      "%02x".format(it)
-    }
 }
 
 /** Builds the plugin as a standalone WebAssembly module. */
@@ -392,77 +419,112 @@ internal abstract class BuildWasmPluginTask : CargoBuildTask() {
 }
 
 /**
- * Builds and runs a program that prints the layer types the plugin crate registers, by calling the
- * crate's register function with a registrar that records them.
+ * Compiles the plugin crate as a host shared library and invokes its C ABI entry symbol through a
+ * small recording host to print the layer descriptors it registers.
  */
 @DisableCachingByDefault(
-  because = "Cargo builds and runs the crate's schema program against local Rust sources.",
+  because = "Cargo builds the plugin shared library against local Rust sources before running it.",
 )
 internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
-  /** The crate's public function that registers its plugins with any `PluginRegistrar`. */
-  @get:Input abstract val registerFunction: Property<String>
+  @get:Input abstract val entrySymbol: Property<String>
 
-  /** Where the program's package is written. */
-  @get:Internal abstract val programDirectory: DirectoryProperty
+  /** Where the compiled schema-host binary is cached. */
+  @get:Internal abstract val hostDirectory: DirectoryProperty
 
   @get:OutputFile abstract val schemaFile: RegularFileProperty
 
   @TaskAction
   fun dump() {
-    val crate = crateDirectory.get().asFile
-    val lock =
-      findCargoLockFile(crate)
-        ?: throw GradleException(
-          "'${crate.path}' has no Cargo.lock (and no enclosing Cargo workspace lockfile), which " +
-            "says where the layer composables' schema program gets mln-rs-plugin from. Run " +
-            "`cargo generate-lockfile` there.",
-        )
-    val program = programDirectory.get().asFile
-    program.resolve("src").mkdirs()
-    val cargoToml = crate.resolve("Cargo.toml").readText()
-    crateTypeForSchemaProblem(cargoToml, crate.path)?.let { throw GradleException(it) }
-    val lockText = lock.readText()
-    val manifest =
-      try {
-        schemaManifest(crate.absolutePath, cargoToml, lockText)
-      } catch (error: IllegalStateException) {
-        throw GradleException(error.message.orEmpty(), error)
-      }
-    program.resolve("Cargo.toml").writeIfChanged(manifest)
-    program
-      .resolve("src/main.rs")
-      .writeIfChanged(SchemaProgram.replace("REGISTER_FUNCTION", registerFunction.get()))
-    // Copy the crate's lock file only when it changed, so warm builds don't make Cargo re-resolve
-    // the schema program's lock file on every run.
-    val lockSourceCopy = program.resolve("source-Cargo.lock")
-    val programLock = program.resolve("Cargo.lock")
-    if (!programLock.isFile || !lockSourceCopy.isFile || lockSourceCopy.readText() != lockText) {
-      programLock.writeText(lockText)
-      lockSourceCopy.writeText(lockText)
-    }
+    // Use the active Rust toolchain's host target for both the cdylib and schema-host so they
+    // always match ABIs (e.g. MSVC vs GNU on Windows), ignore any `.cargo/config.toml`
+    // `build.target`, and share Cargo's release cache with desktop builds on matching hosts.
+    val hostTarget = rustcHostTarget()
+    val library =
+      builtFile(
+        cargoBuild(hostTarget, "cdylib"),
+        hostLibraryFileName(libraryName.get(), hostTarget),
+      )
 
-    val output = ByteArrayOutputStream()
-    val cargo = cargoExecutable()
+    val hostBinary = ensureSchemaHostBinary(hostTarget)
+    val output = schemaFile.get().asFile
+    output.parentFile.mkdirs()
     execOperations.exec {
-      // Run from the crate directory so Cargo reads its .cargo/config.toml and rust-toolchain.toml.
-      workingDir(crate)
-      executable(cargo)
-      args("run", "--quiet", "--manifest-path", program.resolve("Cargo.toml").absolutePath)
-      args("--target-dir", cargoTargetDirectory.get().asFile.absolutePath)
+      workingDir(crateDirectory.get().asFile)
+      executable(hostBinary.absolutePath)
+      args(library.absolutePath, entrySymbol.get(), output.absolutePath)
+      environment(cargoEnvironment.get())
+    }
+  }
+
+  private fun rustcHostTarget(): String {
+    val output = ByteArrayOutputStream()
+    execOperations.exec {
+      workingDir(crateDirectory.get().asFile)
+      executable(rustcExecutable())
+      args("-vV")
       environment(cargoEnvironment.get())
       standardOutput = output
     }
-    schemaFile.get().asFile.writeText(output.toString(Charsets.UTF_8))
+    return output
+      .toString(Charsets.UTF_8)
+      .lineSequence()
+      .firstNotNullOfOrNull { line -> line.removePrefix("host:").takeIf { it != line }?.trim() }
+      ?.takeIf { it.isNotEmpty() }
+      ?: throw GradleException("Could not determine the Rust host target from `rustc -vV`.")
   }
 
-  /** Keeps the file's timestamp when nothing changed, so that Cargo doesn't rebuild the program. */
-  private fun File.writeIfChanged(text: String) {
-    if (!isFile || readText() != text) writeText(text)
+  private fun ensureSchemaHostBinary(hostTarget: String): File {
+    val dir = hostDirectory.get().asFile
+    dir.mkdirs()
+    val binaryName = if ("windows" in hostTarget) "schema-host.exe" else "schema-host"
+    val targetDir = dir.resolve("target")
+    val binary = targetDir.resolve("$hostTarget/release/$binaryName")
+    val source = dir.resolve("schema-host.rs")
+    if (!source.isFile || source.readText() != SchemaHostSource) source.writeText(SchemaHostSource)
+    val manifest = dir.resolve("Cargo.toml")
+    if (!manifest.isFile || manifest.readText() != SchemaHostManifest) {
+      manifest.writeText(SchemaHostManifest)
+    }
+    // Build via Cargo from the crate directory so `.cargo/config.toml`, `CARGO_TARGET_*_LINKER`,
+    // and incremental caching are all handled by Cargo; zero dependencies means `--offline` works.
+    execOperations.exec {
+      workingDir(crateDirectory.get().asFile)
+      executable(cargoExecutable())
+      args(
+        "build",
+        "--release",
+        "--offline",
+        "--target",
+        hostTarget,
+        "--manifest-path",
+        manifest.absolutePath,
+        "--target-dir",
+        targetDir.absolutePath,
+      )
+      environment(cargoEnvironment.get())
+    }
+    return binary
   }
 
   private companion object {
-    val SchemaProgram: String by lazy {
-      val resource = "/org/maplibre/compose/gradle/schema-main.rs"
+    val SchemaHostManifest: String =
+      """
+      |[package]
+      |name = "map-plugin-schema-host"
+      |version = "0.0.0"
+      |edition = "2021"
+      |publish = false
+      |
+      |[workspace]
+      |
+      |[[bin]]
+      |name = "schema-host"
+      |path = "schema-host.rs"
+      |"""
+        .trimMargin()
+
+    val SchemaHostSource: String by lazy {
+      val resource = "/org/maplibre/compose/gradle/schema-host.rs"
       checkNotNull(DumpPluginSchemaTask::class.java.getResourceAsStream(resource)) {
           "The org.maplibre.compose Gradle plugin is missing its resource $resource."
         }

@@ -92,8 +92,8 @@ public abstract class MapPluginOptions internal constructor() {
    *
    * For a layer type such as `com.example.heat`, the build generates an `internal` composable
    * `HeatLayer` and its builder `HeatLayerBuilder`, which has one property for each style property
-   * the layer type declares. To read the declarations, the build compiles the crate for the build
-   * machine and calls its [registerFunction].
+   * the layer type declares. To read the declarations, the build compiles the crate as a shared
+   * library for the build machine and invokes its [entrySymbol].
    */
   public abstract class LayerOptions internal constructor() {
     /**
@@ -101,13 +101,6 @@ public abstract class MapPluginOptions internal constructor() {
      * [MapPluginOptions.layers].
      */
     public abstract val generate: Property<Boolean>
-
-    /**
-     * The crate's public function that registers its plugins, which must accept any registrar: `pub
-     * fn register<R: mln_plugin::PluginRegistrar>(registrar: &mut R) -> mln_plugin::Result<()>`.
-     * Defaults to `register`.
-     */
-    public abstract val registerFunction: Property<String>
 
     /**
      * Style names of the number and vector properties that are measured in logical pixels, such as
