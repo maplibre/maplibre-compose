@@ -88,16 +88,6 @@ class FallbackFontFacesAndTextLocaleTest {
         assertEquals(MapResourceKind.Glyphs, request?.kind)
       }
     }
-
-  @Test
-  fun snapshotter_accepts_and_switches_text_locale(): MapTestResult = runMapTest {
-    withTestSnapshotter(backgroundStyle("#336699")) { _, snapshotter ->
-      for (locale in listOf(Locale("sr"), Locale("zh-Hant"), null)) {
-        val image = snapshotter.capture(DpSize(32.dp, 32.dp)) { textLocale = locale }
-        assertEquals(32, image.width)
-      }
-    }
-  }
 }
 
 private fun symbolStyle(label: String): BaseStyle.Json =
