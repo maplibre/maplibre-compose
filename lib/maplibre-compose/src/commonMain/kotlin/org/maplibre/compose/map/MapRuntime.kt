@@ -344,9 +344,9 @@ internal constructor(
  *   light, transition, and global state), updated on recomposition.
  * @param initialCameraPosition Only seeds the camera; use [MapState.moveCamera] to move it.
  * @param textLocale Locale used for language-specific glyph forms (such as Serbian Cyrillic or
- *   Traditional Chinese) when shaping text from font files. Defaults to [LocalLocale.current]; pass
- *   null to use each font's default forms. Applied when the map is created; changing it after
- *   creation has no effect on an existing map.
+ *   Traditional Chinese) when shaping text from font files. Defaults to [LocalLocale]; pass null to
+ *   use each font's default forms. Applied when the map is created; changing it after creation has
+ *   no effect on an existing map.
  * @param content Declares the map's sources, layers, and images. Changes to it update the declared
  *   resources. It reads the returned state through [LocalMapState] and its viewport through
  *   [LocalViewport]. It composes from the start for each style the map loads, so values it
