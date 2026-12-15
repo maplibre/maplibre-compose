@@ -26,7 +26,6 @@ dependencies {
 
   runtimeOnly(libs.jetbrains.compose.desktop)
   runtimeOnly(project(":lib:${desktopHostPlatform.runtimeArtifactId}"))
-  runtimeOnly(project(":lib:${desktopHostPlatform.locationRuntimeArtifactId}"))
 }
 
 nucleus.application {

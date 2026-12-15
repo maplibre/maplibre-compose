@@ -72,15 +72,8 @@ class MaplibreComposeGradlePluginTest {
       ext.runtime.currentOs,
     )
 
-    assertEquals("org.maplibre.compose:location-runtime-linux:$v", ext.locationRuntime.linux)
-    assertEquals("org.maplibre.compose:location-runtime-macos:$v", ext.locationRuntime.macos)
-    assertEquals("org.maplibre.compose:location-runtime-windows:$v", ext.locationRuntime.windows)
     assertEquals("org.maplibre.compose:location-runtime-gms:$v", ext.locationRuntime.gms)
     assertEquals("org.maplibre.compose:location-runtime-hms:$v", ext.locationRuntime.hms)
-    assertEquals(
-      "org.maplibre.compose:location-runtime-${DesktopPlatform.current().os}:$v",
-      ext.locationRuntime.currentOs,
-    )
   }
 
   @Test

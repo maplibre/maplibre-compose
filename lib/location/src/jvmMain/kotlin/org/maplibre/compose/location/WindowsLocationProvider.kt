@@ -9,20 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import org.maplibre.compose.location.internal.windows.*
-import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.spatialk.units.extensions.inMeters
-
-/** Windows desktop location backend backed by Windows Runtime geolocation. */
-public class WindowsLocationBackend : DesktopLocationBackend {
-  override val id: String = "windows-geolocation"
-
-  override fun isAvailable(): Boolean = isWindows(System.getProperty("os.name"))
-
-  override fun createProvider(window: XdgPortalWindow?): LocationProvider =
-    WindowsLocationProvider()
-
-  override fun toString(): String = "WindowsLocationBackend(id=$id)"
-}
 
 /**
  * Foreground location from Windows geolocation.

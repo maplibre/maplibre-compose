@@ -1,6 +1,5 @@
 package org.maplibre.compose.location
 
-import java.util.Locale
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -27,20 +26,7 @@ import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.location.internal.macos.*
-import org.maplibre.compose.map.XdgPortalWindow
 import org.maplibre.spatialk.units.extensions.inMeters
-
-/** macOS desktop location backend backed by Core Location. */
-public class MacosLocationBackend : DesktopLocationBackend {
-  override val id: String = "core-location"
-
-  override fun isAvailable(): Boolean =
-    System.getProperty("os.name").lowercase(Locale.ROOT).startsWith("mac")
-
-  override fun createProvider(window: XdgPortalWindow?): LocationProvider = MacosLocationProvider()
-
-  override fun toString(): String = "MacosLocationBackend(id=$id)"
-}
 
 /**
  * Foreground location from macOS Core Location.

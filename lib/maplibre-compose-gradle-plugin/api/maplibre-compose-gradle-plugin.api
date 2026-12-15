@@ -13,12 +13,8 @@ public final class org/maplibre/compose/gradle/DesktopRuntimeDependencies {
 }
 
 public final class org/maplibre/compose/gradle/LocationRuntimeDependencies {
-	public final fun getCurrentOs ()Ljava/lang/String;
 	public final fun getGms ()Ljava/lang/String;
 	public final fun getHms ()Ljava/lang/String;
-	public final fun getLinux ()Ljava/lang/String;
-	public final fun getMacos ()Ljava/lang/String;
-	public final fun getWindows ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
 

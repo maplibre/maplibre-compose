@@ -21,7 +21,6 @@ import org.maplibre.compose.gradle.internal.PluginInfo
  *     }
  *     jvmMain.dependencies {
  *       runtimeOnly(maplibreCompose.runtime.currentOs)
- *       runtimeOnly(maplibreCompose.locationRuntime.currentOs)
  *     }
  *   }
  * }
@@ -49,7 +48,7 @@ public abstract class MaplibreComposeExtension internal constructor() {
   /** Desktop JVM native runtime artifacts (`org.maplibre.compose:maplibre-compose-runtime-*`). */
   public val runtime: DesktopRuntimeDependencies = DesktopRuntimeDependencies(version)
 
-  /** Platform location runtime artifacts (`org.maplibre.compose:location-runtime-*`). */
+  /** Optional Android location runtime artifacts (`org.maplibre.compose:location-runtime-*`). */
   public val locationRuntime: LocationRuntimeDependencies = LocationRuntimeDependencies(version)
 
   /** Desktop JVM configuration. */
