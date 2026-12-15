@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -78,6 +79,9 @@ import org.maplibre.compose.style.internal.toBaseStyleContext
  * @property layoutDirection Layout direction used while evaluating the style composition.
  * @property transparent Whether to preserve framebuffer alpha. When false, transparent pixels
  *   composite onto white.
+ * @property textLocale Locale used for language-specific glyph forms (such as Serbian Cyrillic or
+ *   Traditional Chinese) when shaping text from font files. Null (the default) uses each font's
+ *   default forms.
  */
 @Immutable
 public data class MapSnapshotRequest
@@ -87,6 +91,7 @@ private constructor(
   public val density: Density,
   public val layoutDirection: LayoutDirection,
   public val transparent: Boolean,
+  public val textLocale: Locale?,
 ) {
   private constructor(
     size: DpSize,
@@ -97,6 +102,7 @@ private constructor(
     builder.density,
     builder.layoutDirection,
     builder.transparent,
+    builder.textLocale,
   )
 
   /** Creates a request for [size] with the settings in [block]. */
@@ -134,6 +140,8 @@ private constructor(
     public var layoutDirection: LayoutDirection = LayoutDirection.Ltr
     /** See [MapSnapshotRequest.transparent]. */
     public var transparent: Boolean = false
+    /** See [MapSnapshotRequest.textLocale]. */
+    public var textLocale: Locale? = null
   }
 }
 

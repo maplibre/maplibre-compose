@@ -1,6 +1,7 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
@@ -55,6 +56,7 @@ import org.maplibre.compose.style.internal.StylePresentation
 import org.maplibre.compose.style.internal.StyleReconciler
 import org.maplibre.compose.style.internal.StyleRequestId
 import org.maplibre.compose.style.internal.StyleSnapshot
+import org.maplibre.compose.style.toFallbackFontFacesJson
 import org.maplibre.nativeffi.AnimationOptions
 import org.maplibre.nativeffi.CameraChangePartFlag
 import org.maplibre.nativeffi.CameraChangeSource
@@ -117,6 +119,7 @@ internal class MapSession(
   scaleFactor: Double = 1.0,
   internal var layoutDirection: LayoutDirection,
   private val owner: EngineRuntime,
+  private val textLocale: Locale? = null,
 ) : MapRenderer, GestureInputTarget {
 
   internal var callbacks: MapSessionCallbacks = callbacks
@@ -426,6 +429,8 @@ internal class MapSession(
           // Bootstrap extent until a render target applies its own size and scale factor.
           initialExtent = LogicalExtent(1u, 1u, scaleFactor),
           eventMask = HandledMapEvents,
+          fallbackFontFaces = owner.options.fallbackFontFaces.toFallbackFontFacesJson(),
+          textLanguage = textLocale.toEngineTextLanguage(),
         ),
       )
     try {

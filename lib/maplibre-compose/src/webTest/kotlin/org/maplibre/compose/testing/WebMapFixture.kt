@@ -242,11 +242,13 @@ internal actual fun createMapFixture(extent: MapExtent): MapFixture = WebMapFixt
 internal actual suspend fun withTestMapRuntime(
   provider: MapResourceProvider?,
   plugins: List<org.maplibre.compose.map.MapPlugin>,
+  fallbackFontFaces: List<org.maplibre.compose.style.FontFace>,
   block: suspend (MapRuntime) -> Unit,
 ) {
   val runtime = createMapRuntime {
     resourceProvider = provider
     this.plugins = plugins
+    this.fallbackFontFaces = fallbackFontFaces
   }
   try {
     block(runtime)

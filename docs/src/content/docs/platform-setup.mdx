@@ -236,6 +236,11 @@ separate map package from npm.
 Compose provides the shared WebGL2 render target, as shown in
 [Getting started](/maplibre-compose/getting-started/#web).
 
+Because the browser cannot expose system font files to WebAssembly, configure
+<Api of="MapRuntimeOptions.fallbackFontFaces" /> if your maps display scripts
+that require shaping, such as Arabic, Devanagari, or Myanmar. See
+[Fallback fonts](/maplibre-compose/styling/#fallback-fonts).
+
 ## Use a development snapshot
 
 Builds of `main` are published to [Central Portal Snapshots][snapshots]. This

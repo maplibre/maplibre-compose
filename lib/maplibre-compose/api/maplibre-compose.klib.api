@@ -2847,7 +2847,7 @@ final class org.maplibre.compose.map/MapRuntime { // org.maplibre.compose.map/Ma
         final fun <get-isClosed>(): kotlin/Boolean // org.maplibre.compose.map/MapRuntime.isClosed.<get-isClosed>|<get-isClosed>(){}[0]
 
     final fun close() // org.maplibre.compose.map/MapRuntime.close|close(){}[0]
-    final fun createMapState(org.maplibre.compose.style/BaseStyle, org.maplibre.compose.style/StyleOptions = ..., org.maplibre.compose.camera/CameraPosition = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> = ...): org.maplibre.compose.map/MapState // org.maplibre.compose.map/MapRuntime.createMapState|createMapState(org.maplibre.compose.style.BaseStyle;org.maplibre.compose.style.StyleOptions;org.maplibre.compose.camera.CameraPosition;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+    final fun createMapState(org.maplibre.compose.style/BaseStyle, org.maplibre.compose.style/StyleOptions = ..., org.maplibre.compose.camera/CameraPosition = ..., androidx.compose.ui.text.intl/Locale? = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> = ...): org.maplibre.compose.map/MapState // org.maplibre.compose.map/MapRuntime.createMapState|createMapState(org.maplibre.compose.style.BaseStyle;org.maplibre.compose.style.StyleOptions;org.maplibre.compose.camera.CameraPosition;androidx.compose.ui.text.intl.Locale?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
     final fun createSnapshotter(org.maplibre.compose.style/BaseStyle, org.maplibre.compose.style/StyleOptions = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> = ...): org.maplibre.compose.map/MapSnapshotter // org.maplibre.compose.map/MapRuntime.createSnapshotter|createSnapshotter(org.maplibre.compose.style.BaseStyle;org.maplibre.compose.style.StyleOptions;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.map/MapRuntime.toString|toString(){}[0]
     final suspend fun awaitClosed() // org.maplibre.compose.map/MapRuntime.awaitClosed|awaitClosed(){}[0]
@@ -2856,6 +2856,8 @@ final class org.maplibre.compose.map/MapRuntime { // org.maplibre.compose.map/Ma
 final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose.map/MapRuntimeOptions|null[0]
     constructor <init>(org.maplibre.compose.map/MapRuntimeOptions = ..., kotlin/Function1<org.maplibre.compose.map/MapRuntimeOptions.Builder, kotlin/Unit>) // org.maplibre.compose.map/MapRuntimeOptions.<init>|<init>(org.maplibre.compose.map.MapRuntimeOptions;kotlin.Function1<org.maplibre.compose.map.MapRuntimeOptions.Builder,kotlin.Unit>){}[0]
 
+    final val fallbackFontFaces // org.maplibre.compose.map/MapRuntimeOptions.fallbackFontFaces|{}fallbackFontFaces[0]
+        final fun <get-fallbackFontFaces>(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.fallbackFontFaces.<get-fallbackFontFaces>|<get-fallbackFontFaces>(){}[0]
     final val mainDispatcher // org.maplibre.compose.map/MapRuntimeOptions.mainDispatcher|{}mainDispatcher[0]
         final fun <get-mainDispatcher>(): kotlinx.coroutines/CoroutineDispatcher // org.maplibre.compose.map/MapRuntimeOptions.mainDispatcher.<get-mainDispatcher>|<get-mainDispatcher>(){}[0]
     final val plugins // org.maplibre.compose.map/MapRuntimeOptions.plugins|{}plugins[0]
@@ -2870,6 +2872,9 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
     final fun toString(): kotlin/String // org.maplibre.compose.map/MapRuntimeOptions.toString|toString(){}[0]
 
     final class Builder { // org.maplibre.compose.map/MapRuntimeOptions.Builder|null[0]
+        final var fallbackFontFaces // org.maplibre.compose.map/MapRuntimeOptions.Builder.fallbackFontFaces|{}fallbackFontFaces[0]
+            final fun <get-fallbackFontFaces>(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.Builder.fallbackFontFaces.<get-fallbackFontFaces>|<get-fallbackFontFaces>(){}[0]
+            final fun <set-fallbackFontFaces>(kotlin.collections/List<org.maplibre.compose.style/FontFace>) // org.maplibre.compose.map/MapRuntimeOptions.Builder.fallbackFontFaces.<set-fallbackFontFaces>|<set-fallbackFontFaces>(kotlin.collections.List<org.maplibre.compose.style.FontFace>){}[0]
         final var mainDispatcher // org.maplibre.compose.map/MapRuntimeOptions.Builder.mainDispatcher|{}mainDispatcher[0]
             final fun <get-mainDispatcher>(): kotlinx.coroutines/CoroutineDispatcher // org.maplibre.compose.map/MapRuntimeOptions.Builder.mainDispatcher.<get-mainDispatcher>|<get-mainDispatcher>(){}[0]
             final fun <set-mainDispatcher>(kotlinx.coroutines/CoroutineDispatcher) // org.maplibre.compose.map/MapRuntimeOptions.Builder.mainDispatcher.<set-mainDispatcher>|<set-mainDispatcher>(kotlinx.coroutines.CoroutineDispatcher){}[0]
@@ -2937,6 +2942,9 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
     // Targets: [apple]
     final fun component7(): kotlin.collections/List<org.maplibre.compose.map/MapPlugin> // org.maplibre.compose.map/MapRuntimeOptions.component7|component7(){}[0]
 
+    // Targets: [apple]
+    final fun component8(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.component8|component8(){}[0]
+
     // Targets: [js, wasmJs]
     final fun component1(): org.maplibre.compose.network/MapRequestInterceptor? // org.maplibre.compose.map/MapRuntimeOptions.component1|component1(){}[0]
 
@@ -2948,6 +2956,9 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
 
     // Targets: [js, wasmJs]
     final fun component4(): kotlin.collections/List<org.maplibre.compose.map/MapPlugin> // org.maplibre.compose.map/MapRuntimeOptions.component4|component4(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun component5(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.component5|component5(){}[0]
 }
 
 final class org.maplibre.compose.map/MapSnapshotException : kotlin/RuntimeException // org.maplibre.compose.map/MapSnapshotException|null[0]
@@ -2963,6 +2974,8 @@ final class org.maplibre.compose.map/MapSnapshotRequest { // org.maplibre.compos
         final fun <get-layoutDirection>(): androidx.compose.ui.unit/LayoutDirection // org.maplibre.compose.map/MapSnapshotRequest.layoutDirection.<get-layoutDirection>|<get-layoutDirection>(){}[0]
     final val size // org.maplibre.compose.map/MapSnapshotRequest.size|{}size[0]
         final fun <get-size>(): androidx.compose.ui.unit/DpSize // org.maplibre.compose.map/MapSnapshotRequest.size.<get-size>|<get-size>(){}[0]
+    final val textLocale // org.maplibre.compose.map/MapSnapshotRequest.textLocale|{}textLocale[0]
+        final fun <get-textLocale>(): androidx.compose.ui.text.intl/Locale? // org.maplibre.compose.map/MapSnapshotRequest.textLocale.<get-textLocale>|<get-textLocale>(){}[0]
     final val transparent // org.maplibre.compose.map/MapSnapshotRequest.transparent|{}transparent[0]
         final fun <get-transparent>(): kotlin/Boolean // org.maplibre.compose.map/MapSnapshotRequest.transparent.<get-transparent>|<get-transparent>(){}[0]
 
@@ -2971,6 +2984,7 @@ final class org.maplibre.compose.map/MapSnapshotRequest { // org.maplibre.compos
     final fun component3(): androidx.compose.ui.unit/Density // org.maplibre.compose.map/MapSnapshotRequest.component3|component3(){}[0]
     final fun component4(): androidx.compose.ui.unit/LayoutDirection // org.maplibre.compose.map/MapSnapshotRequest.component4|component4(){}[0]
     final fun component5(): kotlin/Boolean // org.maplibre.compose.map/MapSnapshotRequest.component5|component5(){}[0]
+    final fun component6(): androidx.compose.ui.text.intl/Locale? // org.maplibre.compose.map/MapSnapshotRequest.component6|component6(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.map/MapSnapshotRequest.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.map/MapSnapshotRequest.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.map/MapSnapshotRequest.toString|toString(){}[0]
@@ -2985,6 +2999,9 @@ final class org.maplibre.compose.map/MapSnapshotRequest { // org.maplibre.compos
         final var layoutDirection // org.maplibre.compose.map/MapSnapshotRequest.Builder.layoutDirection|{}layoutDirection[0]
             final fun <get-layoutDirection>(): androidx.compose.ui.unit/LayoutDirection // org.maplibre.compose.map/MapSnapshotRequest.Builder.layoutDirection.<get-layoutDirection>|<get-layoutDirection>(){}[0]
             final fun <set-layoutDirection>(androidx.compose.ui.unit/LayoutDirection) // org.maplibre.compose.map/MapSnapshotRequest.Builder.layoutDirection.<set-layoutDirection>|<set-layoutDirection>(androidx.compose.ui.unit.LayoutDirection){}[0]
+        final var textLocale // org.maplibre.compose.map/MapSnapshotRequest.Builder.textLocale|{}textLocale[0]
+            final fun <get-textLocale>(): androidx.compose.ui.text.intl/Locale? // org.maplibre.compose.map/MapSnapshotRequest.Builder.textLocale.<get-textLocale>|<get-textLocale>(){}[0]
+            final fun <set-textLocale>(androidx.compose.ui.text.intl/Locale?) // org.maplibre.compose.map/MapSnapshotRequest.Builder.textLocale.<set-textLocale>|<set-textLocale>(androidx.compose.ui.text.intl.Locale?){}[0]
         final var transparent // org.maplibre.compose.map/MapSnapshotRequest.Builder.transparent|{}transparent[0]
             final fun <get-transparent>(): kotlin/Boolean // org.maplibre.compose.map/MapSnapshotRequest.Builder.transparent.<get-transparent>|<get-transparent>(){}[0]
             final fun <set-transparent>(kotlin/Boolean) // org.maplibre.compose.map/MapSnapshotRequest.Builder.transparent.<set-transparent>|<set-transparent>(kotlin.Boolean){}[0]
@@ -3006,6 +3023,8 @@ final class org.maplibre.compose.map/MapState { // org.maplibre.compose.map/MapS
         final fun <get-isEngaged>(): kotlin/Boolean // org.maplibre.compose.map/MapState.isEngaged.<get-isEngaged>|<get-isEngaged>(){}[0]
     final val style // org.maplibre.compose.map/MapState.style|{}style[0]
         final fun <get-style>(): org.maplibre.compose.style/MapStyleState // org.maplibre.compose.map/MapState.style.<get-style>|<get-style>(){}[0]
+    final val textLocale // org.maplibre.compose.map/MapState.textLocale|{}textLocale[0]
+        final fun <get-textLocale>(): androidx.compose.ui.text.intl/Locale? // org.maplibre.compose.map/MapState.textLocale.<get-textLocale>|<get-textLocale>(){}[0]
     final val viewport // org.maplibre.compose.map/MapState.viewport|{}viewport[0]
         final fun <get-viewport>(): org.maplibre.compose.camera/Viewport? // org.maplibre.compose.map/MapState.viewport.<get-viewport>|<get-viewport>(){}[0]
 
@@ -3791,6 +3810,19 @@ final class org.maplibre.compose.source/TileSetOptions { // org.maplibre.compose
 final class org.maplibre.compose.source/VectorTileSource : org.maplibre.compose.source/VectorSource { // org.maplibre.compose.source/VectorTileSource|null[0]
     constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>, org.maplibre.compose.source/VectorTileEncoding = ..., kotlin/Boolean = ..., org.maplibre.compose.source/PromoteId? = ..., org.maplibre.compose.source/TileSetOptions = ..., kotlin/Function1<org.maplibre.compose.source/TileSetOptions.Builder, kotlin/Unit> = ...) // org.maplibre.compose.source/VectorTileSource.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;org.maplibre.compose.source.VectorTileEncoding;kotlin.Boolean;org.maplibre.compose.source.PromoteId?;org.maplibre.compose.source.TileSetOptions;kotlin.Function1<org.maplibre.compose.source.TileSetOptions.Builder,kotlin.Unit>){}[0]
     constructor <init>(kotlin/String, kotlin/String, org.maplibre.compose.source/VectorTileEncoding? = ..., kotlin/Boolean? = ..., org.maplibre.compose.source/PromoteId? = ..., kotlin/Boolean = ...) // org.maplibre.compose.source/VectorTileSource.<init>|<init>(kotlin.String;kotlin.String;org.maplibre.compose.source.VectorTileEncoding?;kotlin.Boolean?;org.maplibre.compose.source.PromoteId?;kotlin.Boolean){}[0]
+}
+
+final class org.maplibre.compose.style/FontFace { // org.maplibre.compose.style/FontFace|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin.ranges/IntRange> = ...) // org.maplibre.compose.style/FontFace.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.ranges.IntRange>){}[0]
+
+    final val unicodeRange // org.maplibre.compose.style/FontFace.unicodeRange|{}unicodeRange[0]
+        final fun <get-unicodeRange>(): kotlin.collections/List<kotlin.ranges/IntRange> // org.maplibre.compose.style/FontFace.unicodeRange.<get-unicodeRange>|<get-unicodeRange>(){}[0]
+    final val url // org.maplibre.compose.style/FontFace.url|{}url[0]
+        final fun <get-url>(): kotlin/String // org.maplibre.compose.style/FontFace.url.<get-url>|<get-url>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.style/FontFace.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // org.maplibre.compose.style/FontFace.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.style/FontFace.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.style/Light { // org.maplibre.compose.style/Light|null[0]
@@ -5342,6 +5374,7 @@ final val org.maplibre.compose.style.internal/org_maplibre_compose_style_interna
 final val org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_StyleSnapshot_Layer$stableprop // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_StyleSnapshot_Layer$stableprop|#static{}org_maplibre_compose_style_internal_StyleSnapshot_Layer$stableprop[0]
 final val org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Json$stableprop // org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Json$stableprop|#static{}org_maplibre_compose_style_BaseStyle_Json$stableprop[0]
 final val org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Uri$stableprop // org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Uri$stableprop|#static{}org_maplibre_compose_style_BaseStyle_Uri$stableprop[0]
+final val org.maplibre.compose.style/org_maplibre_compose_style_FontFace$stableprop // org.maplibre.compose.style/org_maplibre_compose_style_FontFace$stableprop|#static{}org_maplibre_compose_style_FontFace$stableprop[0]
 final val org.maplibre.compose.style/org_maplibre_compose_style_ImageStretch$stableprop // org.maplibre.compose.style/org_maplibre_compose_style_ImageStretch$stableprop|#static{}org_maplibre_compose_style_ImageStretch$stableprop[0]
 final val org.maplibre.compose.style/org_maplibre_compose_style_Light$stableprop // org.maplibre.compose.style/org_maplibre_compose_style_Light$stableprop|#static{}org_maplibre_compose_style_Light$stableprop[0]
 final val org.maplibre.compose.style/org_maplibre_compose_style_Light_Builder$stableprop // org.maplibre.compose.style/org_maplibre_compose_style_Light_Builder$stableprop|#static{}org_maplibre_compose_style_Light_Builder$stableprop[0]
@@ -5721,7 +5754,7 @@ final fun org.maplibre.compose.map/org_maplibre_compose_map_RenderOptions_Builde
 final fun org.maplibre.compose.map/org_maplibre_compose_map_RenderStats$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_RenderStats$stableprop_getter|org_maplibre_compose_map_RenderStats$stableprop_getter(){}[0]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_TileLodOptions$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_TileLodOptions$stableprop_getter|org_maplibre_compose_map_TileLodOptions$stableprop_getter(){}[0]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_TileLodOptions_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_TileLodOptions_Builder$stableprop_getter|org_maplibre_compose_map_TileLodOptions_Builder$stableprop_getter(){}[0]
-final fun org.maplibre.compose.map/rememberMapState(org.maplibre.compose.map/MapRuntime?, org.maplibre.compose.style/BaseStyle?, org.maplibre.compose.style/StyleOptions?, org.maplibre.compose.camera/CameraPosition?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): org.maplibre.compose.map/MapState // org.maplibre.compose.map/rememberMapState|rememberMapState(org.maplibre.compose.map.MapRuntime?;org.maplibre.compose.style.BaseStyle?;org.maplibre.compose.style.StyleOptions?;org.maplibre.compose.camera.CameraPosition?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun org.maplibre.compose.map/rememberMapState(org.maplibre.compose.map/MapRuntime?, org.maplibre.compose.style/BaseStyle?, org.maplibre.compose.style/StyleOptions?, org.maplibre.compose.camera/CameraPosition?, androidx.compose.ui.text.intl/Locale?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): org.maplibre.compose.map/MapState // org.maplibre.compose.map/rememberMapState|rememberMapState(org.maplibre.compose.map.MapRuntime?;org.maplibre.compose.style.BaseStyle?;org.maplibre.compose.style.StyleOptions?;org.maplibre.compose.camera.CameraPosition?;androidx.compose.ui.text.intl.Locale?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop_getter(): kotlin/Int // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop_getter|org_maplibre_compose_network_internal_ResourceRoute_Fetch$stableprop_getter(){}[0]
 final fun org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop_getter(): kotlin/Int // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop_getter|org_maplibre_compose_network_internal_ResourceRoute_Load$stableprop_getter(){}[0]
 final fun org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop_getter(): kotlin/Int // org.maplibre.compose.network.internal/org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop_getter|org_maplibre_compose_network_internal_ResourceRoute_Read$stableprop_getter(){}[0]
@@ -5822,6 +5855,7 @@ final fun org.maplibre.compose.style.internal/org_maplibre_compose_style_interna
 final fun org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_StyleSnapshot_Layer$stableprop_getter(): kotlin/Int // org.maplibre.compose.style.internal/org_maplibre_compose_style_internal_StyleSnapshot_Layer$stableprop_getter|org_maplibre_compose_style_internal_StyleSnapshot_Layer$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Json$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Json$stableprop_getter|org_maplibre_compose_style_BaseStyle_Json$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Uri$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_BaseStyle_Uri$stableprop_getter|org_maplibre_compose_style_BaseStyle_Uri$stableprop_getter(){}[0]
+final fun org.maplibre.compose.style/org_maplibre_compose_style_FontFace$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_FontFace$stableprop_getter|org_maplibre_compose_style_FontFace$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style/org_maplibre_compose_style_ImageStretch$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_ImageStretch$stableprop_getter|org_maplibre_compose_style_ImageStretch$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style/org_maplibre_compose_style_Light$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_Light$stableprop_getter|org_maplibre_compose_style_Light$stableprop_getter(){}[0]
 final fun org.maplibre.compose.style/org_maplibre_compose_style_Light_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.style/org_maplibre_compose_style_Light_Builder$stableprop_getter|org_maplibre_compose_style_Light_Builder$stableprop_getter(){}[0]

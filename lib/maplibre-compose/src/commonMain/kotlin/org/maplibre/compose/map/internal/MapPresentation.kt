@@ -139,6 +139,7 @@ internal fun <T> mapPresentation(
             scaleFactor = scaleFactor,
             layoutDirection = layoutDirection,
             owner = state.runtime.engineRuntime,
+            textLocale = state.textLocale,
           )
         }
       session.layoutDirection = layoutDirection

@@ -133,6 +133,7 @@ internal expect fun createMapFixture(extent: MapExtent = MapFixture.DefaultExten
 internal expect suspend fun withTestMapRuntime(
   provider: MapResourceProvider? = null,
   plugins: List<org.maplibre.compose.map.MapPlugin> = emptyList(),
+  fallbackFontFaces: List<org.maplibre.compose.style.FontFace> = emptyList(),
   block: suspend (MapRuntime) -> Unit,
 )
 
