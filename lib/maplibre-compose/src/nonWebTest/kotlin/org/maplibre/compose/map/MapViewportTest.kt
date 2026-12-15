@@ -764,9 +764,12 @@ class MapViewportTest {
         assertEquals(boundsA.northeast.latitude, retained.northeast.latitude, 1e-9)
       }
 
+      assertNotNull(viewportA.metersPerDpAtCenter())
+
       fixture.session.close()
       fixture.session.awaitClosed()
       assertNull(viewportA.visibleBounds())
+      assertNull(viewportA.metersPerDpAtCenter())
     }
   }
 

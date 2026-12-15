@@ -131,6 +131,7 @@ internal class MapViewProjection(
   }
 
   override fun metersPerDpAtLatitude(latitude: Double): Double? {
+    if (map.isClosed) return null
     val isCenter = latitude == view.camera.center.latitude
     if (isCenter) {
       val cached = cachedCenterMetersPerDp

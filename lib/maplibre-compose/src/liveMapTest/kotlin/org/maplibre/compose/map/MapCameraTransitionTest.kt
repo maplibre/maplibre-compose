@@ -74,6 +74,28 @@ class MapCameraTransitionTest {
   }
 
   @Test
+  fun a_fit_around_a_center_keeps_it_at_the_focus_with_the_area_inside_the_margin(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.startAt(Start)
+        val center = Position(longitude = -2.0, latitude = -2.0)
+        val focus = TransformOrigin(0.5f, 0.75f)
+        val fit =
+          fixture.state.fittedCameraForBounds(
+            boundingBox = Bounds,
+            fit = CameraFit(focus = focus, margin = FitPadding, center = center),
+          )
+        assertNear(center.longitude, fit.center.longitude, "fitted center longitude")
+        assertNear(center.latitude, fit.center.latitude, "fitted center latitude")
+        assertEquals(focus, fit.focus)
+        fixture.state.moveCamera(fit.toCameraUpdate())
+        fixture.pump(frames = 3)
+        fixture.assertCameraTarget(fit, PaddingValues(0.dp))
+        fixture.assertBoundsInside(FitPadding.asPaddingValues())
+      }
+    }
+
+  @Test
   fun camera_focus_and_viewport_insets_are_independent(): MapTestResult = runMapTest {
     createMapFixture().use { fixture ->
       val focus = TransformOrigin(0.4f, 0.6f)
