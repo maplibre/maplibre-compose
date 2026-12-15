@@ -5,7 +5,7 @@ import org.maplibre.spatialk.geojson.Position
 
 /** The outcome of one [MapRenderer.render] call. */
 internal sealed interface FrameResult {
-  /** The caller owns the optional projection until it retires this completed image. */
+  /** The optional projection of this completed image. */
   data class Rendered(val projection: MapFrameProjection? = null) : FrameResult
 
   /** Retain the last image and wait for an engine update. */
@@ -52,7 +52,7 @@ internal interface MapRenderer : AutoCloseable {
     captureProjection: Boolean = false,
   ): FrameResult
 
-  /** Borrows the surface-owned projection until the surface replaces or clears the presentation. */
+  /** Publishes the projection of the presented frame, or null once nothing is presented. */
   fun presentFrame(
     projection: MapFrameProjection?,
     destination: MapDestination,
@@ -89,7 +89,7 @@ internal open class RecoverableFrameException(message: String, cause: Throwable?
   IllegalStateException(message, cause)
 
 /** A projection owned by a completed frame, published before overlay placement. */
-internal interface MapFrameProjection : AutoCloseable {
+internal interface MapFrameProjection {
   val extent: MapExtent
   val anchor: MapPresentationAnchor
 

@@ -37,8 +37,8 @@ import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
-import org.maplibre.compose.interaction.internal.toFfiCameraFeel
 import org.maplibre.compose.interaction.internal.toFfi
+import org.maplibre.compose.interaction.internal.toFfiCameraFeel
 import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapEvent

@@ -69,8 +69,6 @@ internal class MapViewport {
     private val view: MapView,
     private val globeRendering: Boolean,
   ) : MapFrameProjection {
-    @Volatile private var closed = false
-
     override val anchor: MapPresentationAnchor
       get() =
         extent.presentationAnchor(view.viewport.padding, view.camera.focus.x, view.camera.focus.y)
@@ -79,14 +77,9 @@ internal class MapViewport {
       positions: List<Position>,
       checkOcclusion: BooleanArray?,
     ): List<DpOffset?> {
-      check(!closed) { "Frame projection has been closed" }
       if (positions.isEmpty()) return emptyList()
       return map.convertOrNull { projectBatch(view, positions, checkOcclusion, globeRendering) }
         ?: List(positions.size) { null }
-    }
-
-    override fun close() {
-      closed = true
     }
   }
 

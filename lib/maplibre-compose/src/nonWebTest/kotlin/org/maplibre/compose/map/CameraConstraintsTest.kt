@@ -18,8 +18,8 @@ import org.maplibre.compose.interaction.GlobePanMode
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.BearingLimit as FfiBearingLimit
+import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GlobePanMode as FfiGlobePanMode
 import org.maplibre.nativeffi.PitchLimit as FfiPitchLimit
 
