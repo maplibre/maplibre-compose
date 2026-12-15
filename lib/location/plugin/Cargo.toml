@@ -9,9 +9,9 @@ name = "mln_location_puck"
 
 # The revision is the one gradle/libs.versions.toml pins as maplibre-mlnRs.
 [dependencies]
-mln_location_puck = { package = "mln-rs-location-puck", git = "https://github.com/maplibre/mln-rs", rev = "f48819d9173c7b14edb80451a38bd24486adb90b" }
-mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "f48819d9173c7b14edb80451a38bd24486adb90b" }
-mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "f48819d9173c7b14edb80451a38bd24486adb90b" }
+mln_location_puck = { package = "mln-rs-location-puck", git = "https://github.com/maplibre/mln-rs", rev = "1e081c634b4e9eaed000a13717943832b3bdbd99" }
+mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "1e081c634b4e9eaed000a13717943832b3bdbd99" }
+mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "1e081c634b4e9eaed000a13717943832b3bdbd99" }
 
 [profile.release]
 opt-level = "z"
