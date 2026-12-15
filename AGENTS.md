@@ -95,6 +95,9 @@ that desktop, Android, iOS, and macOS share and the browser doesn't.
 - `maplibre-mlnRs` in the catalog is the mln-rs commit inside the pinned
   `maplibre-native-ffi` release. The plugin crates' `Cargo.toml` files name the
   same commit, and the build fails when a crate's `Cargo.lock` differs.
+- `lib/maplibre-compose/src/androidMain/baselineProfiles/baseline-prof.txt` is
+  committed and packaged into the Android AAR; regenerate it before a release
+  with `mise run baseline-profile:generate` instead of editing it by hand.
 - CI jobs call mise tasks, so a job's command lives in its task. Workflows and
   composite actions pin each third-party action to a commit SHA with a
   `# version` comment, the same pin everywhere it is used;
