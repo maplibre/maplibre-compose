@@ -22,6 +22,7 @@ import org.maplibre.compose.style.internal.StyleReconciler
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.style.internal.toImageBitmap
 import org.maplibre.compose.style.internal.unpremultiplyChannel
+import org.maplibre.compose.style.toFallbackFontFacesJson
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.JsonDocument
@@ -62,6 +63,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
   private var map: MapHandle? = null
   private var targetAttached = false
   private var currentExtent: MapExtent? = null
+  private var currentTextLanguage: String? = null
   private var replaceEngine = false
   private var styleBinding: StyleBinding? = null
   private var loadedBaseStyleRevision: Long? = null
@@ -175,6 +177,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
     styleBinding = null
     loadedBaseStyleRevision = null
     currentExtent = null
+    currentTextLanguage = null
     replaceEngine = false
     val currentMap = map.also { map = null }
     val attached = targetAttached.also { targetAttached = false }
@@ -191,7 +194,8 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
   }
 
   private suspend fun ensureMap(request: MapSnapshotRequest): MapHandle {
-    map?.let { if (!replaceEngine) return it }
+    val requestedTextLanguage = request.textLocale.toEngineTextLanguage()
+    map?.let { if (!replaceEngine && currentTextLanguage == requestedTextLanguage) return it }
     if (map != null) releaseMap()
     val extent = request.extent()
     val runtime = owner.awaitRuntime()
@@ -201,10 +205,13 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
           initialExtent = extent.toLogicalExtent(),
           mapMode = MapMode.STATIC,
           eventMask = RuntimeEventFlag.NONE,
+          fallbackFontFaces = owner.options.fallbackFontFaces.toFallbackFontFacesJson(),
+          textLanguage = requestedTextLanguage,
         ),
       )
     map = created
     currentExtent = extent
+    currentTextLanguage = requestedTextLanguage
     try {
       check(owner.register(created, this)) { "The map runtime is closed" }
       targetAttached = true

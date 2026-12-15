@@ -3152,8 +3152,8 @@ public final class org/maplibre/compose/map/MapRuntime {
 	public static final field $stable I
 	public final fun awaitClosed (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun close ()V
-	public final fun createMapState (Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lorg/maplibre/compose/camera/CameraPosition;Lkotlin/jvm/functions/Function2;)Lorg/maplibre/compose/map/MapState;
-	public static synthetic fun createMapState$default (Lorg/maplibre/compose/map/MapRuntime;Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lorg/maplibre/compose/camera/CameraPosition;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lorg/maplibre/compose/map/MapState;
+	public final fun createMapState (Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lorg/maplibre/compose/camera/CameraPosition;Landroidx/compose/ui/text/intl/Locale;Lkotlin/jvm/functions/Function2;)Lorg/maplibre/compose/map/MapState;
+	public static synthetic fun createMapState$default (Lorg/maplibre/compose/map/MapRuntime;Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lorg/maplibre/compose/camera/CameraPosition;Landroidx/compose/ui/text/intl/Locale;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lorg/maplibre/compose/map/MapState;
 	public final fun createSnapshotter (Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lkotlin/jvm/functions/Function2;)Lorg/maplibre/compose/map/MapSnapshotter;
 	public static synthetic fun createSnapshotter$default (Lorg/maplibre/compose/map/MapRuntime;Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lorg/maplibre/compose/map/MapSnapshotter;
 	public final fun isClosed ()Z
@@ -3161,7 +3161,7 @@ public final class org/maplibre/compose/map/MapRuntime {
 }
 
 public final class org/maplibre/compose/map/MapRuntimeKt {
-	public static final fun rememberMapState (Lorg/maplibre/compose/map/MapRuntime;Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lorg/maplibre/compose/camera/CameraPosition;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/map/MapState;
+	public static final fun rememberMapState (Lorg/maplibre/compose/map/MapRuntime;Lorg/maplibre/compose/style/BaseStyle;Lorg/maplibre/compose/style/StyleOptions;Lorg/maplibre/compose/camera/CameraPosition;Landroidx/compose/ui/text/intl/Locale;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Lorg/maplibre/compose/map/MapState;
 }
 
 public final class org/maplibre/compose/map/MapRuntimeOptions {
@@ -3176,8 +3176,10 @@ public final class org/maplibre/compose/map/MapRuntimeOptions {
 	public final fun component5 ()Lorg/maplibre/compose/network/MapResourceProvider;
 	public final fun component6 ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
+	public final fun getFallbackFontFaces ()Ljava/util/List;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
 	public final fun getPlugins ()Ljava/util/List;
@@ -3191,6 +3193,7 @@ public final class org/maplibre/compose/map/MapRuntimeOptions {
 public final class org/maplibre/compose/map/MapRuntimeOptions$Builder {
 	public static final field $stable I
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
+	public final fun getFallbackFontFaces ()Ljava/util/List;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
 	public final fun getPlugins ()Ljava/util/List;
@@ -3198,6 +3201,7 @@ public final class org/maplibre/compose/map/MapRuntimeOptions$Builder {
 	public final fun getResourceProvider ()Lorg/maplibre/compose/network/MapResourceProvider;
 	public final fun getUserAgent ()Ljava/lang/String;
 	public final fun setCacheFile (Lkotlinx/io/files/Path;)V
+	public final fun setFallbackFontFaces (Ljava/util/List;)V
 	public final fun setMainDispatcher (Lkotlinx/coroutines/CoroutineDispatcher;)V
 	public final fun setMaximumCacheSizeBytes (Ljava/lang/Long;)V
 	public final fun setPlugins (Ljava/util/List;)V
@@ -3228,11 +3232,13 @@ public final class org/maplibre/compose/map/MapSnapshotRequest {
 	public final fun component3 ()Landroidx/compose/ui/unit/Density;
 	public final fun component4 ()Landroidx/compose/ui/unit/LayoutDirection;
 	public final fun component5 ()Z
+	public final fun component6 ()Landroidx/compose/ui/text/intl/Locale;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCameraPosition ()Lorg/maplibre/compose/camera/CameraPosition;
 	public final fun getDensity ()Landroidx/compose/ui/unit/Density;
 	public final fun getLayoutDirection ()Landroidx/compose/ui/unit/LayoutDirection;
 	public final fun getSize-MYxV2XQ ()J
+	public final fun getTextLocale ()Landroidx/compose/ui/text/intl/Locale;
 	public final fun getTransparent ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -3243,10 +3249,12 @@ public final class org/maplibre/compose/map/MapSnapshotRequest$Builder {
 	public final fun getCameraPosition ()Lorg/maplibre/compose/camera/CameraPosition;
 	public final fun getDensity ()Landroidx/compose/ui/unit/Density;
 	public final fun getLayoutDirection ()Landroidx/compose/ui/unit/LayoutDirection;
+	public final fun getTextLocale ()Landroidx/compose/ui/text/intl/Locale;
 	public final fun getTransparent ()Z
 	public final fun setCameraPosition (Lorg/maplibre/compose/camera/CameraPosition;)V
 	public final fun setDensity (Landroidx/compose/ui/unit/Density;)V
 	public final fun setLayoutDirection (Landroidx/compose/ui/unit/LayoutDirection;)V
+	public final fun setTextLocale (Landroidx/compose/ui/text/intl/Locale;)V
 	public final fun setTransparent (Z)V
 }
 
@@ -3288,6 +3296,7 @@ public final class org/maplibre/compose/map/MapState {
 	public final fun getEvents ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getMissingImageResolver ()Lorg/maplibre/compose/style/MissingImageResolver;
 	public final fun getStyle ()Lorg/maplibre/compose/style/MapStyleState;
+	public final fun getTextLocale ()Landroidx/compose/ui/text/intl/Locale;
 	public final fun getViewport ()Lorg/maplibre/compose/camera/Viewport;
 	public final fun isCameraMoving ()Z
 	public final fun isClosed ()Z
@@ -4807,6 +4816,17 @@ public final class org/maplibre/compose/style/BaseStyle$Uri : org/maplibre/compo
 	public static synthetic fun copy$default (Lorg/maplibre/compose/style/BaseStyle$Uri;Ljava/lang/String;ILjava/lang/Object;)Lorg/maplibre/compose/style/BaseStyle$Uri;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/style/FontFace {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUnicodeRange ()Ljava/util/List;
+	public final fun getUrl ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

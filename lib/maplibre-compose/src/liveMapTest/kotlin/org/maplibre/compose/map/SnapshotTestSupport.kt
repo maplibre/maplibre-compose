@@ -26,10 +26,11 @@ import org.maplibre.compose.testing.withTestMapRuntime
 internal suspend fun withTestSnapshotter(
   baseStyle: BaseStyle,
   provider: MapResourceProvider? = null,
+  fallbackFontFaces: List<org.maplibre.compose.style.FontFace> = emptyList(),
   content: @Composable @MaplibreComposable () -> Unit = {},
   block: suspend (runtime: MapRuntime, snapshotter: MapSnapshotter) -> Unit,
 ) {
-  withTestMapRuntime(provider) { runtime ->
+  withTestMapRuntime(provider, fallbackFontFaces = fallbackFontFaces) { runtime ->
     val snapshotter = runtime.createSnapshotter(baseStyle, content = content)
     try {
       block(runtime, snapshotter)

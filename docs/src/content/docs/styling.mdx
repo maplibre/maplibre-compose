@@ -61,6 +61,21 @@ show maps without a network connection, see
 
 To build a style in code instead, pass its JSON to <Api of="BaseStyle.Json" />.
 
+## Fallback fonts
+
+When a label uses characters or a script that the style's fonts cannot draw
+(such as Arabic, Devanagari, or Myanmar), maps on desktop and mobile fall back
+to the device's fonts. In the browser, the map cannot read system font files, so
+configure <Api of="MapRuntimeOptions.fallbackFontFaces" /> with
+<Api of="FontFace" /> entries pointing to packaged or hosted font files. Each
+file loads only when a label uses a code point in its `unicodeRange`:
+
+<Code code={region(styling, "fallback-fonts")} lang="kotlin" title="App.kt" />
+
+Maps created with <Api of="rememberMapState" /> shape font-file text using the
+current Compose locale (`LocalLocale.current`), so language-specific letter
+forms match your app's UI. Pass `textLocale` to override it.
+
 [maputnik]: https://maputnik.github.io/
 
 [awesome-maplibre]: https://github.com/maplibre/awesome-maplibre#maptile-providers

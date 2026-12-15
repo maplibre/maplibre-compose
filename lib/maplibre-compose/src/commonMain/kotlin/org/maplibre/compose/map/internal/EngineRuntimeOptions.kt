@@ -8,6 +8,7 @@ import org.maplibre.compose.network.MapRequestInterceptor
 import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.network.internal.EngineResourceProvider
 import org.maplibre.compose.network.internal.EngineResourceProviderFactory
+import org.maplibre.compose.style.FontFace
 
 /** Platform-resolved configuration for a MapLibre Native FFI runtime. */
 @Immutable
@@ -20,5 +21,6 @@ internal data class EngineRuntimeOptions(
   val resourceProvider: MapResourceProvider? = null,
   val mainDispatcher: CoroutineDispatcher? = null,
   val plugins: List<MapPlugin> = emptyList(),
+  val fallbackFontFaces: List<FontFace> = emptyList(),
   internal val resourceProviderFactory: EngineResourceProviderFactory = ::EngineResourceProvider,
 )

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.network.MapRequestInterceptor
 import org.maplibre.compose.network.MapResourceProvider
+import org.maplibre.compose.style.FontFace
 
 @Immutable
 public actual data class MapRuntimeOptions
@@ -14,6 +15,7 @@ internal constructor(
   public actual val resourceProvider: MapResourceProvider?,
   public actual val mainDispatcher: CoroutineDispatcher,
   public actual val plugins: List<MapPlugin>,
+  public actual val fallbackFontFaces: List<FontFace>,
 ) {
   public actual constructor(
     from: MapRuntimeOptions,
@@ -27,6 +29,7 @@ internal constructor(
     builder.resourceProvider,
     builder.mainDispatcher,
     builder.plugins.toList(),
+    builder.fallbackFontFaces.toList(),
   )
 
   @MapOptionsDsl
@@ -35,6 +38,7 @@ internal constructor(
     public actual var resourceProvider: MapResourceProvider? = from.resourceProvider
     public actual var mainDispatcher: CoroutineDispatcher = from.mainDispatcher
     public actual var plugins: List<MapPlugin> = from.plugins
+    public actual var fallbackFontFaces: List<FontFace> = from.fallbackFontFaces
   }
 
   public actual companion object {
@@ -44,6 +48,7 @@ internal constructor(
         resourceProvider = null,
         mainDispatcher = Dispatchers.Main,
         plugins = emptyList(),
+        fallbackFontFaces = emptyList(),
       )
   }
 }
@@ -59,6 +64,7 @@ public actual fun createMapRuntime(
       resourceProvider = options.resourceProvider,
       mainDispatcher = options.mainDispatcher.takeUnless { it === Dispatchers.Main },
       plugins = options.plugins,
+      fallbackFontFaces = options.fallbackFontFaces,
     ),
   )
 }

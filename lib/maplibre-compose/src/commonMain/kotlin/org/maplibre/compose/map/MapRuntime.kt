@@ -14,6 +14,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.atomicfu.locks.reentrantLock
@@ -40,6 +42,7 @@ import org.maplibre.compose.network.MapRequestInterceptor
 import org.maplibre.compose.network.MapResourceProvider
 import org.maplibre.compose.network.internal.MapResourceConfig
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.FontFace
 import org.maplibre.compose.style.MapStyleState
 import org.maplibre.compose.style.StyleOptions
 import org.maplibre.spatialk.geojson.Position
@@ -73,6 +76,16 @@ public expect class MapRuntimeOptions {
   /** Plugins loaded into this runtime's registry before it opens, in order. */
   public val plugins: List<MapPlugin>
 
+  /**
+   * Font files loaded on demand, in order before device fonts, to shape scripts a style's fonts
+   * cannot shape (such as Arabic, Devanagari, or Myanmar) and to draw missing glyphs.
+   *
+   * Empty by default. Desktop, iOS, macOS, and Android API 29+ fall back to device fonts; the
+   * browser and Android below API 29 have no device font files, so supply fallback font faces for
+   * complex scripts there.
+   */
+  public val fallbackFontFaces: List<FontFace>
+
   override fun equals(other: Any?): Boolean
 
   override fun hashCode(): Int
@@ -91,6 +104,9 @@ public expect class MapRuntimeOptions {
 
     /** See [MapRuntimeOptions.plugins]. */
     public var plugins: List<MapPlugin>
+
+    /** See [MapRuntimeOptions.fallbackFontFaces]. */
+    public var fallbackFontFaces: List<FontFace>
   }
 
   public companion object {
@@ -200,6 +216,10 @@ internal constructor(
    *
    * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
    *   light, transition, and global state).
+   * @param textLocale Locale used for language-specific glyph forms (such as Serbian Cyrillic or
+   *   Traditional Chinese) when shaping text from font files (a style's font faces,
+   *   [MapRuntimeOptions.fallbackFontFaces], and the device's system fonts). Null uses each font's
+   *   default forms. Fixed when the map is created.
    * @param content Declares the map's sources, layers, and images. It reads the returned state
    *   through [LocalMapState] and its viewport through [LocalViewport]. It composes from the start
    *   for each style the map loads, so values it remembers reset when the base style changes.
@@ -208,10 +228,11 @@ internal constructor(
     baseStyle: BaseStyle,
     styleOptions: StyleOptions = StyleOptions(),
     cameraPosition: CameraPosition = CameraPosition(),
+    textLocale: Locale? = null,
     content: @Composable @MaplibreComposable () -> Unit = {},
   ): MapState = lock.withLock {
     requireOpenLocked()
-    MapState(this, cameraPosition, baseStyle, styleOptions, content).also(children::add)
+    MapState(this, cameraPosition, baseStyle, styleOptions, textLocale, content).also(children::add)
   }
 
   /**
@@ -322,6 +343,10 @@ internal constructor(
  * @param styleOptions Declarative overrides for style-root properties (projection, terrain, sky,
  *   light, transition, and global state), updated on recomposition.
  * @param initialCameraPosition Only seeds the camera; use [MapState.moveCamera] to move it.
+ * @param textLocale Locale used for language-specific glyph forms (such as Serbian Cyrillic or
+ *   Traditional Chinese) when shaping text from font files. Defaults to [LocalLocale]; pass null to
+ *   use each font's default forms. Applied when the map is created; changing it after creation has
+ *   no effect on an existing map.
  * @param content Declares the map's sources, layers, and images. Changes to it update the declared
  *   resources. It reads the returned state through [LocalMapState] and its viewport through
  *   [LocalViewport]. It composes from the start for each style the map loads, so values it
@@ -333,6 +358,7 @@ public fun rememberMapState(
   baseStyle: BaseStyle = BaseStyle.Demo,
   styleOptions: StyleOptions = StyleOptions(),
   initialCameraPosition: CameraPosition = CameraPosition(),
+  textLocale: Locale? = LocalLocale.current,
   content: @Composable @MaplibreComposable () -> Unit = {},
 ): MapState {
   val currentContent by rememberUpdatedState(content)
@@ -340,13 +366,14 @@ public fun rememberMapState(
   val state =
     rememberSaveable(
       runtime,
-      saver = mapStateSaver(runtime, baseStyle, styleOptions, stableContent),
+      saver = mapStateSaver(runtime, baseStyle, styleOptions, textLocale, stableContent),
     ) {
       runtime
         .createMapState(
           baseStyle = baseStyle,
           styleOptions = styleOptions,
           cameraPosition = initialCameraPosition,
+          textLocale = textLocale,
           content = stableContent,
         )
         .also { it.style.styleDeclared = true }
@@ -380,6 +407,7 @@ private fun mapStateSaver(
   runtime: MapRuntime,
   baseStyle: BaseStyle,
   styleOptions: StyleOptions,
+  textLocale: Locale?,
   content: @Composable @MaplibreComposable () -> Unit,
 ): Saver<MapState, List<Double>> =
   Saver(
@@ -418,6 +446,7 @@ private fun mapStateSaver(
                   values[8].dp,
                 ),
             ),
+          textLocale = textLocale,
           content = content,
         )
         .also { it.style.styleDeclared = true }

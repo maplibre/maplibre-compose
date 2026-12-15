@@ -142,7 +142,10 @@ private var defaultRuntimeConfigured = false
 internal fun ensureDemoMapRuntimeConfigured() {
   if (defaultRuntimeConfigured) return
   defaultRuntimeConfigured = true
-  DefaultMapRuntime.configure { plugins += LocationPuckPlugin }
+  DefaultMapRuntime.configure {
+    plugins += LocationPuckPlugin
+    fallbackFontFaces = demoFallbackFontFaces()
+  }
 }
 
 internal fun demoMapRuntime(): MapRuntime {

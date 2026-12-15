@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import kotlin.concurrent.Volatile
@@ -158,6 +159,11 @@ internal constructor(
   cameraPosition: CameraPosition,
   baseStyle: BaseStyle,
   styleOptions: StyleOptions = StyleOptions(),
+  /**
+   * Locale used for language-specific glyph forms when shaping text from font files, or null to use
+   * each font's default forms. Fixed when this state is created.
+   */
+  public val textLocale: Locale? = null,
   content: @Composable @MaplibreComposable () -> Unit,
 ) {
   internal val styleContent: @Composable @MaplibreComposable () -> Unit = {

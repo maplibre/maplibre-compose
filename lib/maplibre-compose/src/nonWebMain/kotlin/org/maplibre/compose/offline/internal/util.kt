@@ -18,7 +18,9 @@ import org.maplibre.spatialk.geojson.toJson
 
 /**
  * Whether downloaded packs include CJK glyphs. The library's maps leave `localIdeographsEnabled`
- * off and draw ideographs from the style's glyphs, so the glyphs have to come down with the pack.
+ * unset, so the engine draws ideographs from the device's fonts first and from the style's glyphs
+ * for characters that no device font has. Android below API 29 gives the engine no device fonts, so
+ * the glyphs have to come down with the pack.
  */
 private const val IncludeIdeographs = true
 
