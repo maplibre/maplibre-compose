@@ -92,6 +92,16 @@ abstract fun interface org.maplibre.compose.style/MissingImageResolver { // org.
     abstract suspend fun resolve(org.maplibre.compose.style/MissingImageRequest): org.maplibre.compose.style/ResolvedStyleImage? // org.maplibre.compose.style/MissingImageResolver.resolve|resolve(org.maplibre.compose.style.MissingImageRequest){}[0]
 }
 
+abstract interface <#A: out org.maplibre.compose.expression.value/EnumValue> org.maplibre.compose.expression.value/EnumType { // org.maplibre.compose.expression.value/EnumType|null[0]
+    abstract val entries // org.maplibre.compose.expression.value/EnumType.entries|{}entries[0]
+        abstract fun <get-entries>(): kotlin.collections/List<#A> // org.maplibre.compose.expression.value/EnumType.entries.<get-entries>|<get-entries>(){}[0]
+}
+
+abstract interface org.maplibre.compose.expression.value/EnumValue : org.maplibre.compose.expression.value/StringValue { // org.maplibre.compose.expression.value/EnumValue|null[0]
+    abstract val value // org.maplibre.compose.expression.value/EnumValue.value|{}value[0]
+        abstract fun <get-value>(): kotlin/String // org.maplibre.compose.expression.value/EnumValue.value.<get-value>|<get-value>(){}[0]
+}
+
 abstract interface org.maplibre.compose.network/MapResourceProvider { // org.maplibre.compose.network/MapResourceProvider|null[0]
     abstract fun accepts(org.maplibre.compose.network/MapResourceRequest): kotlin/Boolean // org.maplibre.compose.network/MapResourceProvider.accepts|accepts(org.maplibre.compose.network.MapResourceRequest){}[0]
     abstract suspend fun load(org.maplibre.compose.network/MapResourceLoadRequest): org.maplibre.compose.network/MapResourceLoad // org.maplibre.compose.network/MapResourceProvider.load|load(org.maplibre.compose.network.MapResourceLoadRequest){}[0]
@@ -156,11 +166,6 @@ sealed interface <#A: kotlin/Any?> org.maplibre.compose.expression.value/OffsetV
 sealed interface <#A: kotlin/Any?> org.maplibre.compose.expression.value/VectorValue : org.maplibre.compose.expression.value/FloatOrVectorValue<#A>, org.maplibre.compose.expression.value/InterpolatableValue<org.maplibre.compose.expression.value/VectorValue<#A>>, org.maplibre.compose.expression.value/ListValue<org.maplibre.compose.expression.value/NumberValue<#A>> // org.maplibre.compose.expression.value/VectorValue|null[0]
 
 sealed interface <#A: out kotlin/Any?> org.maplibre.compose.expression.value/FloatOrVectorValue : org.maplibre.compose.expression.value/ExpressionValue // org.maplibre.compose.expression.value/FloatOrVectorValue|null[0]
-
-sealed interface <#A: out org.maplibre.compose.expression.value/EnumValue> org.maplibre.compose.expression.value/EnumType { // org.maplibre.compose.expression.value/EnumType|null[0]
-    abstract val entries // org.maplibre.compose.expression.value/EnumType.entries|{}entries[0]
-        abstract fun <get-entries>(): kotlin.collections/List<#A> // org.maplibre.compose.expression.value/EnumType.entries.<get-entries>|<get-entries>(){}[0]
-}
 
 sealed interface <#A: out org.maplibre.compose.expression.value/ExpressionValue, #B: out org.maplibre.compose.expression.value/ExpressionValue> org.maplibre.compose.expression.value/AlternatingListValue : org.maplibre.compose.expression.value/ListValue<org.maplibre.compose.expression.value/ExpressionValue> // org.maplibre.compose.expression.value/AlternatingListValue|null[0]
 
@@ -480,11 +485,6 @@ sealed interface org.maplibre.compose.expression.value/ColorOrListValue : org.ma
 sealed interface org.maplibre.compose.expression.value/ColorValue : org.maplibre.compose.expression.value/ColorOrListValue, org.maplibre.compose.expression.value/ExpressionValue, org.maplibre.compose.expression.value/InterpolatableValue<org.maplibre.compose.expression.value/ColorValue> // org.maplibre.compose.expression.value/ColorValue|null[0]
 
 sealed interface org.maplibre.compose.expression.value/DpPaddingValue : org.maplibre.compose.expression.value/VectorValue<androidx.compose.ui.unit/Dp> // org.maplibre.compose.expression.value/DpPaddingValue|null[0]
-
-sealed interface org.maplibre.compose.expression.value/EnumValue : org.maplibre.compose.expression.value/StringValue { // org.maplibre.compose.expression.value/EnumValue|null[0]
-    abstract val value // org.maplibre.compose.expression.value/EnumValue.value|{}value[0]
-        abstract fun <get-value>(): kotlin/String // org.maplibre.compose.expression.value/EnumValue.value.<get-value>|<get-value>(){}[0]
-}
 
 sealed interface org.maplibre.compose.expression.value/EquatableValue : org.maplibre.compose.expression.value/ExpressionValue // org.maplibre.compose.expression.value/EquatableValue|null[0]
 
@@ -6219,6 +6219,9 @@ final fun org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_Ex
 final fun org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter(): kotlin/Int // org.maplibre.compose.map.internal/org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter|org_maplibre_compose_map_internal_ExportedRingDevice_Wrapped$stableprop_getter(){}[0]
 
 // Targets: [apple]
+final fun org.maplibre.compose.map/MapPlugin(kotlinx.cinterop/CPointer<out kotlinx.cinterop/CPointed>): org.maplibre.compose.map/MapPlugin // org.maplibre.compose.map/MapPlugin|MapPlugin(kotlinx.cinterop.CPointer<out|kotlinx.cinterop.CPointed>){}[0]
+
+// Targets: [apple]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_AppleMapPresentation$stableprop_getter|org_maplibre_compose_map_AppleMapPresentation$stableprop_getter(){}[0]
 
 // Targets: [apple]
@@ -6346,6 +6349,9 @@ final val org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation$s
 
 // Targets: [js, wasmJs]
 final val org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation_ContainerBinding$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation_ContainerBinding$stableprop|#static{}org_maplibre_compose_map_WebMapPresentation_ContainerBinding$stableprop[0]
+
+// Targets: [js, wasmJs]
+final fun org.maplibre.compose.map/MapPlugin(kotlin/String): org.maplibre.compose.map/MapPlugin // org.maplibre.compose.map/MapPlugin|MapPlugin(kotlin.String){}[0]
 
 // Targets: [js, wasmJs]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_WebMapPresentation$stableprop_getter|org_maplibre_compose_map_WebMapPresentation$stableprop_getter(){}[0]

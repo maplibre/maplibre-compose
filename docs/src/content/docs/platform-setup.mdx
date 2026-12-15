@@ -90,32 +90,24 @@ Desktop apps package one runtime for each operating system and CPU they ship to.
 Intel Macs are not supported.
 
 For local development and Compose Desktop installers, select the runtime for the
-machine running Gradle. Build each installer on its target operating system. The
-library sets the runtime's version to its own:
+machine running Gradle with `maplibreCompose.runtime.currentOs` from the
+`org.maplibre.compose` Gradle plugin, and build each installer on its target
+operating system:
 
 ```kotlin title="build.gradle.kts"
-val osName = providers.systemProperty("os.name").get()
-val archName = providers.systemProperty("os.arch").get()
-val architecture = when (archName.lowercase()) {
-  "x86_64", "amd64" -> "x64"
-  "aarch64", "arm64" -> "arm64"
-  else -> error("Unsupported desktop architecture: $archName")
-}
-val runtime = when {
-  osName.startsWith("Mac", ignoreCase = true) && architecture == "arm64" -> "macos-arm64"
-  osName.startsWith("Linux", ignoreCase = true) -> "linux-$architecture"
-  osName.startsWith("Windows", ignoreCase = true) -> "windows-$architecture"
-  else -> error("Unsupported desktop platform: $osName $archName")
-}
-
 kotlin {
   sourceSets {
     jvmMain.dependencies {
-      runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-$runtime")
+      runtimeOnly(maplibreCompose.runtime.currentOs)
     }
   }
 }
 ```
+
+<Api of="DesktopRuntimeDependencies" /> also provides typed accessors for each
+platform (`linuxX64`, `linuxArm64`, `macosArm64`, `windowsX64`,
+`windowsArm64`). Without the Gradle plugin, add the matching artifact from the
+table above; the core library sets its version to its own.
 
 For zero-copy GPU sharing with the OpenGL backend:
 
@@ -136,8 +128,11 @@ Desktop apps run on Java 25 or later. The map engine calls native code through
 Java's foreign function API, so every way you start the app must pass
 `--enable-native-access=ALL-UNNAMED` to the JVM. Without it, Java prints a
 warning when the map engine loads, and a future Java release will refuse to load
-it. [Getting started](/maplibre-compose/getting-started/#desktop-jvm) shows
-how to add the flag.
+it. The `org.maplibre.compose` Gradle plugin adds this flag automatically to
+Gradle JVM tests, `JavaExec` tasks (including `run` and Compose Hot Reload), and
+Compose Desktop packages; set `desktop { enableNativeAccess = false }` in
+`maplibreCompose { }` to turn this off. Applications launched another way must
+pass the flag themselves.
 
 ### Window hosts
 
@@ -159,7 +154,7 @@ Nucleus application module and MapLibre Compose's Nucleus integration:
 ```kotlin title="build.gradle.kts"
 jvmMain.dependencies {
   implementation("dev.nucleusframework:nucleus.nucleus-application:{{nucleus}}")
-  implementation("org.maplibre.compose:maplibre-compose-nucleus:{{release}}")
+  implementation(maplibreCompose.nucleus)
 }
 ```
 
@@ -253,6 +248,19 @@ Add the snapshot repository:
 <Tabs syncKey="build-system">
   <TabItem label="Gradle" icon="seti:gradle">
     ```kotlin title="settings.gradle.kts"
+    pluginManagement {
+      repositories {
+        maven {
+          name = "Central Portal Snapshots"
+          url = uri("https://central.sonatype.com/repository/maven-snapshots/")
+          mavenContent { snapshotsOnly() }
+          content { includeGroup("org.maplibre.compose") }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+      }
+    }
+
     dependencyResolutionManagement {
       repositories {
         maven {

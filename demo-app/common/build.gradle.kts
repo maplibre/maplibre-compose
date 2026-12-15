@@ -8,6 +8,17 @@ plugins {
   id(libs.plugins.kotlin.composeCompiler.get().pluginId)
   id(libs.plugins.kotlin.serialization.get().pluginId)
   id(libs.plugins.compose.get().pluginId)
+  id("org.maplibre.compose")
+}
+
+maplibreCompose {
+  mapPlugin {
+    packageName = "org.maplibre.compose.demoapp.plugin"
+    // Mise's sccache shim rejects the tool configuration inside Cargo's Git checkouts.
+    cargoEnvironment.put("RUSTC_WRAPPER", "")
+    android { ndkVersion = libs.versions.android.ndk }
+    layers { dpProperties.addAll("ngon-radius", "ngon-stroke-width", "ngon-translate") }
+  }
 }
 
 kotlin {

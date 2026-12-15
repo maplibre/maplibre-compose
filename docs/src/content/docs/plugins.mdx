@@ -1,0 +1,157 @@
+---
+title: Add a layer type with a plugin
+description: Package a MapLibre plugin written in Rust with your app and draw its layers.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import Api from "../../components/Api.astro";
+import { region } from "../../snippets";
+
+import plugins from "../../../../demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Plugins.kt?raw";
+import crate from "../../../../demo-app/common/plugin/src/lib.rs?raw";
+
+A map plugin is compiled code that the map engine loads when it starts. A plugin
+can add a layer type that draws with its own shaders, a function for
+[expressions](/maplibre-compose/expressions/), or a map projection. Plugins are
+Rust crates written with the plugin SDK of
+[mln-rs](https://github.com/maplibre/mln-rs), the renderer inside MapLibre
+Compose.
+
+The `org.maplibre.compose` Gradle plugin builds a plugin crate for each
+platform of your module and packages it with your app. This guide packages
+the n-gon layer from mln-rs, which draws a regular polygon at each point of a
+source. A crate with your own layer type is packaged the same way.
+
+## Install the Rust toolchain
+
+Install Rust with [rustup](https://rustup.rs). The build runs Cargo for each
+platform that you build:
+
+- **Android** links with the Android NDK. Install one with the SDK Manager.
+- **iOS and macOS** need Xcode, and the `llvm-tools` component of the Rust
+  toolchain.
+- **Desktop** builds for the computer that runs the build.
+- **Browser** builds a WebAssembly module.
+
+## Create the crate
+
+Create the crate in a `plugin` directory inside the module that uses the map,
+next to its `build.gradle.kts`. The crate depends on the plugin SDK and on
+`mln-rs-plugin-c`, which connects a plugin to the map engine:
+
+```toml title="plugin/Cargo.toml"
+[package]
+name = "demo-map-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "demo_map"
+
+[dependencies]
+mln_ngon = { package = "mln-rs-ngon", git = "https://github.com/maplibre/mln-rs", rev = "{{mlnRs}}" }
+mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "{{mlnRs}}" }
+mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "{{mlnRs}}" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+```
+
+The `rev` is the mln-rs revision that this version of MapLibre Compose runs. A
+plugin built against another revision can fail to load, so the build checks it.
+
+A `rust-toolchain.toml` file tells rustup which Rust targets to install. List
+the targets of the platforms you build:
+
+```toml title="plugin/rust-toolchain.toml"
+[toolchain]
+channel = "stable"
+components = ["llvm-tools"]
+targets = [
+  "aarch64-linux-android",
+  "armv7-linux-androideabi",
+  "x86_64-linux-android",
+  "aarch64-apple-ios",
+  "aarch64-apple-ios-sim",
+  "aarch64-apple-darwin",
+  "wasm32-unknown-unknown",
+]
+```
+
+The crate exports a plugin entry point that registers its layers:
+
+<Code code={crate} lang="rust" title="plugin/src/lib.rs" />
+
+Run `cargo generate-lockfile` in the `plugin` directory, and commit the
+`Cargo.lock` file that it writes.
+
+## Build the crate with your module
+
+Apply the Gradle plugin to the module, with the same version as the library.
+Add a `mapPlugin` block, and name the Kotlin package for the code it generates:
+
+```kotlin title="build.gradle.kts"
+plugins {
+  id("org.maplibre.compose") version "{{release}}"
+}
+
+maplibreCompose {
+  mapPlugin {
+    packageName = "com.example.app.map"
+  }
+}
+```
+
+When the build compiles the module for a platform, it now also compiles the
+crate for that platform and packages the result. It generates a
+<Api of="MapPlugin" /> property in that package, named after the crate's
+library: `demo_map` becomes `DemoMapPlugin`.
+<Api of="MapPluginOptions" /> lists the other settings.
+
+## Load the plugin
+
+A <Api of="MapRuntime" /> loads its plugins when it starts. Add the generated
+property to the runtime's plugins before you create a map:
+
+<Code code={region(plugins, "load")} lang="kotlin" title="App.kt" />
+
+## Draw the layer
+
+A layer type from a plugin has no composable in this library. The build can
+generate one from the properties that the layer type declares in Rust:
+
+```kotlin title="build.gradle.kts"
+maplibreCompose {
+  mapPlugin {
+    packageName = "com.example.app.map"
+    layers {
+      dpProperties.addAll("ngon-radius", "ngon-stroke-width", "ngon-translate")
+    }
+  }
+}
+```
+
+For the `org.maplibre.ngon` layer type, the build generates an `NgonLayer`
+composable. Its properties have the same types as the properties of the
+library's own layers:
+
+<Code code={region(plugins, "layer")} lang="kotlin" title="App.kt" />
+
+A layer type declares a size as a plain number. `dpProperties` names the
+properties that hold a size on screen, so that they take `Dp` values like the
+sizes of other layers. <Api of="MapPluginOptions.LayerOptions" /> describes the
+generated code.
+
+You can also declare the layer without generated code, with
+[the `Layer` composable](/maplibre-compose/layers/#use-another-layer-type).
+
+## Upgrade MapLibre Compose
+
+A new version of MapLibre Compose can run a newer mln-rs revision. When it
+does, the build fails and prints the revision to use. Set that `rev` on each
+mln-rs dependency in `Cargo.toml`, then run `cargo update` in the `plugin`
+directory.

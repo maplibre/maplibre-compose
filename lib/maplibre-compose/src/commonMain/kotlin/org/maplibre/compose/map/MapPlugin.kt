@@ -11,6 +11,10 @@ import org.maplibre.nativeffi.RegistryBuilderHandle
  *
  * Plugins register custom layer types, expression functions, projections, or style extensions over
  * the MapLibre Plugin ABI. Supply plugins through [MapRuntimeOptions.Builder.plugins].
+ *
+ * Each platform has a `MapPlugin` function that creates a plugin from a compiled binary packaged
+ * with the application. The `org.maplibre.compose` Gradle plugin builds a Rust plugin crate for
+ * each of a module's targets and generates a property that calls them.
  */
 @Immutable
 @IntentionallyOpen(

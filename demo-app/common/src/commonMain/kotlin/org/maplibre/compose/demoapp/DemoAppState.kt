@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import org.maplibre.compose.benchmark.BenchmarkScenario
 import org.maplibre.compose.benchmark.allBenchmarkScenarios
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.demoapp.plugin.DemoMapPlugin
 import org.maplibre.compose.location.LocationPuckPlugin
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.DefaultMapRuntime
@@ -144,6 +145,7 @@ internal fun ensureDemoMapRuntimeConfigured() {
   defaultRuntimeConfigured = true
   DefaultMapRuntime.configure {
     plugins += LocationPuckPlugin
+    plugins += DemoMapPlugin
     fallbackFontFaces = demoFallbackFontFaces()
   }
 }

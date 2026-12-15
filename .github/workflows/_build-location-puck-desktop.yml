@@ -62,9 +62,13 @@ jobs:
           LINKER_ENV: ${{ matrix.linker_env }}
           PLATFORM: ${{ matrix.platform }}
           ARTIFACT: ${{ matrix.artifact }}
+          CARGO_PROFILE_RELEASE_PANIC: abort
         run: |
           set -euo pipefail
           rustup target add "$RUST_TARGET"
+          # The command the org.maplibre.compose Gradle plugin runs for a desktop target, which
+          # then packages these libraries (desktop.prebuiltDirectory in mapPlugin { }).
+          build=(cargo rustc --lib --crate-type cdylib --locked --release --target "$RUST_TARGET")
           if [[ -n "$ZIG_TARGET" ]]; then
             linker_wrapper="$(mktemp)"
             trap 'rm -f "$linker_wrapper"' EXIT
@@ -83,10 +87,9 @@ jobs:
           exec "$zig_bin" cc -target "$ZIG_TARGET" "\${args[@]}"
           EOF
             chmod +x "$linker_wrapper"
-            env "$LINKER_ENV=$linker_wrapper" \
-              cargo build --locked --release --target "$RUST_TARGET"
+            env "$LINKER_ENV=$linker_wrapper" "${build[@]}"
           else
-            cargo build --locked --release --target "$RUST_TARGET"
+            "${build[@]}"
           fi
 
           built="target/$RUST_TARGET/release/$ARTIFACT"

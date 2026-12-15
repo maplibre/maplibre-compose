@@ -14,7 +14,7 @@ creating a map:
 
 ```kotlin title="build.gradle.kts"
 commonMain.dependencies {
-  implementation("org.maplibre.compose:location:{{release}}")
+  implementation(maplibreCompose.location)
 }
 ```
 
@@ -112,10 +112,11 @@ it, so you can ask the user to calibrate:
 
 ## Platform requirements
 
-For OS location providers on JVM desktop, add the runtime for each desktop
-operating system you target (`location-runtime-macos`, `location-runtime-linux`,
-or `location-runtime-windows`). <Api of="LocationPuckPlugin" /> works on every
-supported platform without a separate location runtime.
+For OS location providers on JVM desktop, add `maplibreCompose.locationRuntime.currentOs`
+(or the runtime for each desktop operating system you target: `location-runtime-macos`,
+`location-runtime-linux`, or `location-runtime-windows`).
+<Api of="LocationPuckPlugin" /> works on every supported platform without a
+separate location runtime.
 
 ### Android
 
@@ -132,7 +133,7 @@ runtime. The location library sets its version to its own:
 
 ```kotlin title="build.gradle.kts"
 androidMain.dependencies {
-  implementation("org.maplibre.compose:location-runtime-gms")
+  implementation(maplibreCompose.locationRuntime.gms)
 }
 ```
 

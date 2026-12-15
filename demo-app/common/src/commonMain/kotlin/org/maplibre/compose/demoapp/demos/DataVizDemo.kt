@@ -30,7 +30,8 @@ import org.maplibre.spatialk.geojson.BoundingBox
 
 object DataVizDemo : Demo {
   override val name = "Data visualization"
-  override val description = "A month of earthquakes as points, a heatmap, or clusters."
+  override val description =
+    "A month of earthquakes as points, a heatmap, clusters, or hexagonal bins."
 
   override val preferredLightStyle = Protomaps.Light
   override val preferredDarkStyle = Protomaps.Dark
@@ -50,11 +51,6 @@ object DataVizDemo : Demo {
     Hexbins("Hexagonal bins"),
   }
 
-  // Hexagonal bins need the n-gon layer plugin, which only the desktop demo loads.
-  private val hexbins by lazy { earthquakeHexbins() }
-  private val modes: List<Mode>
-    get() = if (hexbins != null) Mode.entries else Mode.entries - Mode.Hexbins
-
   private var mode by mutableStateOf(Mode.Points)
 
   private val magnitude = feature["mag"].asNumber()
@@ -66,7 +62,7 @@ object DataVizDemo : Demo {
         Mode.Points -> Points()
         Mode.Heatmap -> Heatmap()
         Mode.Clusters -> Clusters(style)
-        Mode.Hexbins -> hexbins?.MapContent(FeedUri)
+        Mode.Hexbins -> EarthquakeHexbins.MapContent(FeedUri)
       }
     }
   }
@@ -143,7 +139,7 @@ object DataVizDemo : Demo {
   override fun PeekPanel(state: DemoAppState) {
     DropdownRow(
       label = "Visualization",
-      options = modes,
+      options = Mode.entries,
       selected = mode,
       optionLabel = { it.label },
       onSelect = { mode = it },

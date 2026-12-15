@@ -51,6 +51,7 @@ const versions = {
   snapshot: demand(properties, "maplibreSnapshotVersion", "version-args"),
   coroutines: demand(catalog, "kotlinx-coroutines", catalogPath),
   nucleus: demand(catalog, "nucleus", catalogPath),
+  mlnRs: demand(catalog, "maplibre-mlnRs", catalogPath),
 };
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });

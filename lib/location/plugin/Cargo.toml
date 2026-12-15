@@ -6,8 +6,8 @@ publish = false
 
 [lib]
 name = "mln_location_puck"
-crate-type = ["cdylib", "staticlib"]
 
+# The revision is the one gradle/libs.versions.toml pins as maplibre-mlnRs.
 [dependencies]
 mln_location_puck = { package = "mln-rs-location-puck", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
 mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "ed7821d6aedd9a5d7c55effb317f0b1966f77991" }
@@ -17,5 +17,4 @@ mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre
 opt-level = "z"
 lto = true
 codegen-units = 1
-panic = "abort"
 strip = "debuginfo"
