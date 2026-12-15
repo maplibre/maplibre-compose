@@ -105,6 +105,7 @@ internal fun MapRenderTarget.toRenderTarget(extent: MapExtent): RenderTarget =
           logicalSize = extent.toLogicalSize(),
           textureCount = textureCount,
           exportKinds = exportKinds,
+          androidHardwareBufferUsage = androidHardwareBufferUsage,
         ),
       )
     is ReadbackTarget -> RenderTarget.Offscreen(OffscreenTarget(extent.toLogicalSize()))

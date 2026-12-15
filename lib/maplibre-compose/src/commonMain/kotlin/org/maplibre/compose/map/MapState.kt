@@ -571,6 +571,16 @@ internal constructor(
     recognizedInput?.click(offset)
   }
 
+  @Volatile private var activeGeographicOverlayCount = 0
+
+  internal val hasActiveGeographicOverlays: Boolean
+    get() = activeGeographicOverlayCount > 0
+
+  internal fun registerGeographicOverlay(): GeographicOverlayRegistration =
+    GeographicOverlayRegistration { delta ->
+      activeGeographicOverlayCount += delta
+    }
+
   internal fun overlayScreenLocations(
     positions: List<Position>,
     checkOcclusion: BooleanArray? = null,
@@ -648,3 +658,23 @@ internal constructor(
 @JvmInline internal value class MapPresentationToken(val value: Long)
 
 internal class MapPresentationOwnerToken
+
+internal class GeographicOverlayRegistration(private val onActiveChanged: (Int) -> Unit) {
+  private var active = false
+  private var disposed = false
+
+  fun setActive(next: Boolean) {
+    if (disposed || active == next) return
+    active = next
+    onActiveChanged(if (next) 1 else -1)
+  }
+
+  fun dispose() {
+    if (disposed) return
+    disposed = true
+    if (active) {
+      active = false
+      onActiveChanged(-1)
+    }
+  }
+}

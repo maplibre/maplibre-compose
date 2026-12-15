@@ -3,6 +3,11 @@
   <!-- The offline tests' loopback server serves plain HTTP. -->
   <application android:usesCleartextTraffic="true">
     <activity
+      android:name="org.maplibre.compose.map.internal.CoordinatedMapActivity"
+      android:exported="false"
+      android:theme="@android:style/Theme.Material.Light.NoActionBar"
+    />
+    <activity
       android:name="org.maplibre.compose.map.SurfaceHandoffActivity"
       android:exported="false"
       android:theme="@android:style/Theme.Material.Light.NoActionBar"

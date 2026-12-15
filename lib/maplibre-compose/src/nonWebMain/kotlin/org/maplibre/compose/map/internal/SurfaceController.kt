@@ -8,8 +8,12 @@ import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import org.maplibre.compose.internal.rethrowIfFatal
 import org.maplibre.compose.logging.internal.MapLog
+import org.maplibre.nativeffi.AcquiredFrameHandle
 import org.maplibre.nativeffi.FramePacingOptions
+import org.maplibre.nativeffi.GpuSync
+import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.NativePointer
+import org.maplibre.nativeffi.RenderCapabilities
 import org.maplibre.nativeffi.Wake
 
 /**
@@ -95,6 +99,26 @@ internal abstract class SurfaceController<S : Any>(
 
   /** The platform view whose display frame pacing should follow, or null for the main display. */
   protected open fun framePacingView(): NativePointer? = null
+
+  /**
+   * Validates the attached session's [capabilities] before frames render. Throwing a
+   * non-recoverable exception ends the session immediately (for example, to fall back to direct
+   * window presentation).
+   */
+  internal open fun onTargetAttached(capabilities: RenderCapabilities) {}
+
+  /**
+   * Receives the newest acquired frame from a natively paced ring target, along with its rendered
+   * extent and matching projection. The controller takes ownership of [frame] and must release or
+   * discard it.
+   */
+  internal open fun onAcquiredFrame(
+    frame: AcquiredFrameHandle,
+    extent: MapExtent,
+    projection: MapFrameProjection,
+  ) {
+    frame.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
+  }
 
   internal val pacing: FramePacingOptions
     get() =

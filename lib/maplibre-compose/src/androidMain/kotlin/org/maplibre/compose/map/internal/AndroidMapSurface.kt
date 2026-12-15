@@ -9,14 +9,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.AndroidRenderMode
 import org.maplibre.compose.map.RenderBackend
+import org.maplibre.nativeffi.supportsAndroidSurfaceBuffer
 
 /** The bridges an Android surface can present, in the order the platform default prefers them. */
 internal val AndroidMapBridges: List<RenderBackendPair> =
@@ -55,7 +60,8 @@ private fun deviceHasVulkan11(): Boolean =
 private const val VulkanApiVersion11 = 0x401000
 
 /**
- * An Android surface that MapLibre presents to directly.
+ * An Android surface presented through a coordinated [android.view.SurfaceControl] (API 34+) or
+ * directly by MapLibre.
  *
  * @param unavailable why [backend] can't render, from [selectAndroidRenderBackend]; the surface
  *   logs it and presents nothing
@@ -69,6 +75,51 @@ internal fun AndroidMapSurface(
   modifier: Modifier = Modifier,
   maximumFps: Int? = null,
   presentWindow: Boolean = true,
+  hasActiveOverlays: () -> Boolean = { true },
+) {
+  var useFallback by remember(renderer, backend) { mutableStateOf(false) }
+  if (
+    unavailable == null &&
+      renderMode == AndroidRenderMode.Surface &&
+      Build.VERSION.SDK_INT >= 34 &&
+      !useFallback &&
+      LocalView.current.isHardwareAccelerated &&
+      supportsAndroidSurfaceBuffer()
+  ) {
+    AndroidSurfaceControlSurface(
+      renderer = renderer,
+      backend = backend,
+      maximumFps = maximumFps,
+      presentWindow = presentWindow,
+      hasActiveOverlays = hasActiveOverlays,
+      onFailure = { error ->
+        MapLog.w(error) { "Cannot coordinate Android map buffers, using the SurfaceView" }
+        useFallback = true
+      },
+      modifier = modifier,
+    )
+  } else {
+    AndroidDirectSurface(
+      renderer = renderer,
+      backend = backend,
+      unavailable = unavailable,
+      renderMode = renderMode,
+      maximumFps = maximumFps,
+      presentWindow = presentWindow,
+      modifier = modifier,
+    )
+  }
+}
+
+@Composable
+private fun AndroidDirectSurface(
+  renderer: MapRenderer,
+  backend: MapRenderBackend,
+  unavailable: String?,
+  renderMode: AndroidRenderMode,
+  maximumFps: Int?,
+  presentWindow: Boolean,
+  modifier: Modifier = Modifier,
 ) {
   val density = LocalDensity.current.density.toDouble()
   val controller =

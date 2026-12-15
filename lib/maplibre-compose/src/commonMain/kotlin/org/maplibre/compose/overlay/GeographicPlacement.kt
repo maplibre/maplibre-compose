@@ -2,6 +2,7 @@ package org.maplibre.compose.overlay
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -152,6 +153,8 @@ public fun GeographicLayout(
 ) {
   val mapState = checkNotNull(LocalMapState.current) { "GeographicLayout requires a map overlay" }
   val mapCoordinates = LocalMapCoordinates.current
+  val overlayRegistration = remember(mapState) { mapState.registerGeographicOverlay() }
+  DisposableEffect(overlayRegistration) { onDispose { overlayRegistration.dispose() } }
   Layout(modifier = modifier, content = { MapOverlayScopeInstance.content() }) {
     measurables,
     constraints ->
@@ -211,6 +214,7 @@ public fun GeographicLayout(
           null
         }
       var geographicIndex = 0
+      var anyPlaced = false
       for ((child, data) in children) {
         if (data.position == null) {
           val offset =
@@ -253,7 +257,9 @@ public fun GeographicLayout(
         }
         val isPlaced = place()
         data.state?.isPlaced = isPlaced
+        if (isPlaced) anyPlaced = true
       }
+      overlayRegistration.setActive(anyPlaced)
     }
   }
 }
