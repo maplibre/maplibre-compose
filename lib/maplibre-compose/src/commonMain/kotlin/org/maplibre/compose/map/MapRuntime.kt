@@ -13,10 +13,10 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.intl.Locale
-import androidx.compose.ui.unit.dp
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
@@ -30,7 +30,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.internal.EngineRuntime
@@ -419,15 +418,13 @@ private fun mapStateSaver(
           center.latitude,
           pitch,
           zoom,
-          padding.left.value.toDouble(),
-          padding.top.value.toDouble(),
-          padding.right.value.toDouble(),
-          padding.bottom.value.toDouble(),
+          focus.pivotFractionX.toDouble(),
+          focus.pivotFractionY.toDouble(),
         )
       }
     },
     restore = { values ->
-      require(values.size == 9) { "Invalid saved camera position" }
+      require(values.size == 7) { "Invalid saved camera position" }
       runtime
         .createMapState(
           baseStyle = baseStyle,
@@ -438,13 +435,7 @@ private fun mapStateSaver(
               center = Position(longitude = values[1], latitude = values[2]),
               pitch = values[3],
               zoom = values[4],
-              padding =
-                DpPadding(
-                  values[5].dp,
-                  values[6].dp,
-                  values[7].dp,
-                  values[8].dp,
-                ),
+              focus = TransformOrigin(values[5].toFloat(), values[6].toFloat()),
             ),
           textLocale = textLocale,
           content = content,

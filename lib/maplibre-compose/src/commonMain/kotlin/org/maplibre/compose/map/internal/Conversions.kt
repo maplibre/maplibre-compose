@@ -1,9 +1,11 @@
 package org.maplibre.compose.map.internal
 
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.BearingLimit
+import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
@@ -24,9 +26,11 @@ import org.maplibre.nativeffi.BearingLimit as FfiBearingLimit
 import org.maplibre.nativeffi.BearingLimitLockedBelow
 import org.maplibre.nativeffi.Camera
 import org.maplibre.nativeffi.CameraElasticity as FfiCameraElasticity
+import org.maplibre.nativeffi.CameraFitOptions
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
 import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.Focus
 import org.maplibre.nativeffi.GlobePanMode as FfiGlobePanMode
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.LatLngBounds
@@ -65,64 +69,50 @@ internal fun BoundingBox.toLatLngBounds(): LatLngBounds =
       ),
   )
 
-/** The camera position of these options, with padding inside [viewportInsets]. */
-internal fun CameraOptions.toCameraPosition(viewportInsets: EdgeInsets): CameraPosition =
+/** The camera position of these options. */
+internal fun CameraOptions.toCameraPosition(): CameraPosition =
   CameraPosition(
     center = center?.toPosition() ?: Position(0.0, 0.0),
     zoom = zoom ?: 0.0,
     bearing = bearing ?: 0.0,
     pitch = pitch ?: 0.0,
-    padding = (padding ?: EdgeInsets()).relativeTo(viewportInsets),
+    focus = focus?.toTransformOrigin() ?: TransformOrigin.Center,
   )
 
 /** A published camera has every field; no defaults need to be supplied by Compose. */
-internal fun Camera.toCameraPosition(viewportInsets: EdgeInsets): CameraPosition =
+internal fun Camera.toCameraPosition(): CameraPosition =
   CameraPosition(
     center = center.toPosition(),
     zoom = zoom,
     bearing = bearing,
     pitch = pitch,
-    padding = padding.relativeTo(viewportInsets),
+    focus = focus.toTransformOrigin(),
   )
 
-internal fun CameraPosition.toCameraOptions(viewportInsets: EdgeInsets): CameraOptions =
+internal fun CameraPosition.toCameraOptions(): CameraOptions =
   CameraOptions(
     center = center.toLatLng(),
     zoom = zoom,
     bearing = bearing,
     pitch = pitch,
-    padding = padding.inside(viewportInsets),
+    focus = focus.toFfi(),
   )
 
-internal fun CameraUpdate.toCameraOptions(viewportInsets: EdgeInsets): CameraOptions =
+internal fun CameraUpdate.toCameraOptions(): CameraOptions =
   CameraOptions(
     center = center?.toLatLng(),
     zoom = zoom,
     bearing = bearing,
     pitch = pitch,
-    padding = padding?.inside(viewportInsets),
+    focus = focus?.toFfi(),
   )
 
-/** This padding inside [viewportInsets], as native padding. */
-internal fun DpPadding.inside(viewportInsets: EdgeInsets): EdgeInsets =
-  if (this == DpPadding.Zero) viewportInsets
-  else
-    EdgeInsets(
-      top = viewportInsets.top + top.value,
-      left = viewportInsets.left + left.value,
-      bottom = viewportInsets.bottom + bottom.value,
-      right = viewportInsets.right + right.value,
-    )
+internal fun TransformOrigin.toFfi(): Focus =
+  Focus(pivotFractionX.toDouble(), pivotFractionY.toDouble())
 
-internal fun EdgeInsets.relativeTo(insets: EdgeInsets): DpPadding =
-  if (this == insets) DpPadding.Zero
-  else
-    DpPadding(
-      left = (left - insets.left).coerceAtLeast(0.0).dp,
-      top = (top - insets.top).coerceAtLeast(0.0).dp,
-      right = (right - insets.right).coerceAtLeast(0.0).dp,
-      bottom = (bottom - insets.bottom).coerceAtLeast(0.0).dp,
-    )
+/** Rounding in the engine can leave a fraction just outside `0..1`. */
+internal fun Focus.toTransformOrigin(): TransformOrigin =
+  TransformOrigin(x.toFloat().coerceIn(0f, 1f), y.toFloat().coerceIn(0f, 1f))
 
 internal fun DpPadding.toEdgeInsets(): EdgeInsets =
   EdgeInsets(
@@ -203,3 +193,12 @@ internal fun FfiNorthDirection.toNorthDirection(): NorthDirection =
     FfiNorthDirection.Unavailable,
     is FfiNorthDirection.Unknown -> NorthDirection.Unavailable
   }
+
+internal fun CameraFit.toFfi(): CameraFitOptions =
+  CameraFitOptions(
+    margin = margin.toEdgeInsets(),
+    focus = focus?.toFfi(),
+    center = center?.toLatLng(),
+    bearing = bearing,
+    pitch = pitch,
+  )

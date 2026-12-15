@@ -119,7 +119,6 @@ internal fun <T> mapPresentation(
       val applyOptions: (MapSession) -> Unit = { session ->
         session.setViewportInsets(options.viewportInsets)
         session.setCameraConstraints(options.cameraConstraints)
-        session.setGestureOptions(options.gestureOptions)
         session.setRenderSettings(options.renderOptions)
       }
       val publish: (MapSession) -> Unit = publish@{ session ->

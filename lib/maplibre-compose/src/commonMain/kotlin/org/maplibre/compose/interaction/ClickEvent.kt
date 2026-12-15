@@ -9,8 +9,8 @@ import org.maplibre.compose.internal.formatToString
 import org.maplibre.spatialk.geojson.Position
 
 /**
- * A map click in map-local dp, before camera padding. [position] is where the click landed on the
- * map when the map recognized it, and can be null when projection is unavailable. [buttons]
+ * A map click in map-local dp, from the map's top-left corner. [position] is where the click landed
+ * on the map when the map recognized it, and can be null when projection is unavailable. [buttons]
  * contains only physical buttons, including for touch and classified trackpad input.
  *
  * The map creates these for its click handlers. Create one yourself to call a [ClickHandler]

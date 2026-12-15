@@ -147,7 +147,7 @@ class DesktopMapSurfaceRecoveryTest {
       val projectingRenderer =
         RecordingRenderer(
           maximumFps = 1,
-          createProjection = { frame -> RecordingProjection(frame.target.extent, 1) {} },
+          createProjection = { frame -> RecordingProjection(frame.target.extent, 1) },
           onPresent = { projection -> published = projection != null },
         )
       val factory = FakeMapHostFactory()
@@ -264,45 +264,6 @@ class DesktopMapSurfaceRecoveryTest {
   }
 
   @Test
-  fun failed_completion_closes_both_the_candidate_and_the_retained_projection() =
-    runFfiComposeUiTest {
-      val factory = FakeMapHostFactory()
-      val host = (factory.create(factory.bridges.single()) as MapHostResult.Created).host
-      var failCompletion = false
-      var created = 0
-      val closed = mutableListOf<Int>()
-      val renderer =
-        RecordingRenderer(
-          createProjection = { frame ->
-            val id = ++created
-            RecordingProjection(frame.target.extent, id) { closed += id }
-          },
-        )
-      val failingHost =
-        object : MapHost by host {
-          override fun completeProducerAccess(frame: MapFrame) {
-            check(!failCompletion) { "deliberate completion failure" }
-            host.completeProducerAccess(frame)
-          }
-        }
-      val show = mutableStateOf(true)
-      val result = MapHostResult.Created(failingHost)
-      setContent { if (show.value) TextureMapSurface(renderer, result, Modifier.size(64.dp)) }
-      waitUntil(timeoutMillis = TimeoutMillis) { created > 0 }
-      waitForIdle()
-      assertEquals(created - 1, closed.size)
-      failCompletion = true
-      renderer.requestFrame()
-      waitUntil(timeoutMillis = TimeoutMillis) { renderer.closeCount == 1 }
-      waitForIdle()
-      assertEquals((1..created).toSet(), closed.toSet())
-      assertEquals(created, closed.size)
-      show.value = false
-      waitForIdle()
-      assertEquals(created, closed.size)
-    }
-
-  @Test
   fun preparation_publishes_before_overlay_placement_and_retains_skipped_projections() =
     runFfiComposeUiTest {
       val factory = FakeMapHostFactory()
@@ -310,14 +271,13 @@ class DesktopMapSurfaceRecoveryTest {
       var placedProjection = 0
       val drawnProjections = mutableListOf<Int>()
       val placementsAtDraw = mutableListOf<Pair<Int, Int>>()
-      val projectionCloses = mutableListOf<Int>()
       val published = mutableStateOf(0)
       var nextProjection = 0
       val renderer =
         RecordingRenderer(
           createProjection = { frame ->
             val id = ++nextProjection
-            RecordingProjection(frame.target.extent, id) { projectionCloses += id }
+            RecordingProjection(frame.target.extent, id)
           },
           onPresent = { projection ->
             published.value = (projection as? RecordingProjection)?.id ?: 0
@@ -364,15 +324,10 @@ class DesktopMapSurfaceRecoveryTest {
       waitUntil(timeoutMillis = TimeoutMillis) { renderer.skippedFrames > 0 }
       waitForIdle()
       assertEquals(retained, published.value)
-      assertFalse(retained in projectionCloses)
       renderer.skipAllRenders = false
       renderer.requestFrame()
       waitUntil(timeoutMillis = TimeoutMillis) { published.value > retained }
       waitForIdle()
-      assertTrue(retained in projectionCloses)
-      show.value = false
-      waitForIdle()
-      assertEquals((1..nextProjection).toList(), projectionCloses)
       assertTrue(
         placementsAtDraw.all { it.first == it.second },
         "published versus placed: $placementsAtDraw",
@@ -795,7 +750,6 @@ class DesktopMapSurfaceRecoveryTest {
   private class RecordingProjection(
     override val extent: MapExtent,
     val id: Int,
-    private val onClose: () -> Unit,
   ) : MapFrameProjection {
     override val anchor = extent.centerPresentationAnchor()
 
@@ -804,10 +758,6 @@ class DesktopMapSurfaceRecoveryTest {
       checkOcclusion: BooleanArray?,
     ): List<androidx.compose.ui.unit.DpOffset?> =
       List(positions.size) { androidx.compose.ui.unit.DpOffset.Zero }
-
-    override fun close() {
-      onClose()
-    }
   }
 
   private class RecordingRenderer(

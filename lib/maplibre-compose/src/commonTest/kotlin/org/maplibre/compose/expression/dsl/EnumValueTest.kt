@@ -92,6 +92,7 @@ class EnumValueTest {
   fun camera_inputs_and_oklab_oklch_ramps_compile_to_spec_expressions() {
     assertEquals("""["pitch"]""", styleJson(pitch()))
     assertEquals("""["bearing"]""", styleJson(bearing()))
+    assertEquals("""["distance-from-camera"]""", styleJson(distanceFromCamera()))
     assertEquals(
       """["interpolate-oklab",["linear"],["zoom"],0,"rgba(255, 0, 0, 1)",10,"rgba(0, 0, 255, 1)"]""",
       styleJson(

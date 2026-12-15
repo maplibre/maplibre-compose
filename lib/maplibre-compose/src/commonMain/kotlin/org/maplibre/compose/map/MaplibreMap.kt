@@ -30,9 +30,11 @@ import org.maplibre.compose.overlay.include
  *
  * @param modifier The [Modifier] to apply to the map.
  * @param state The map to display. The caller controls the lifetime of a supplied [state].
- * @param viewportInsets The edges of the map that the app's own UI covers. They add to
- *   [org.maplibre.compose.camera.CameraPosition.padding] for camera moves and fitting, so the
- *   camera center appears at the center of the area inside them. Overlay content reads them from
+ * @param viewportInsets The edges of the map that the app's own UI covers. The rest is the map's
+ *   visible area: the camera's center appears at its
+ *   [focus][org.maplibre.compose.camera.CameraPosition.focus] in that area, and fits and flights
+ *   size themselves to it. A change applies at once and keeps the camera's center, so the center
+ *   moves with the visible area. Overlay content reads the insets from
  *   [LocalViewportInsets][org.maplibre.compose.overlay.LocalViewportInsets].
  * @param cameraConstraints Limits on the zoom, pitch, and area that the camera can reach.
  * @param renderOptions How the map renders; see [RenderOptions].

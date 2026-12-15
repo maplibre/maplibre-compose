@@ -39,7 +39,7 @@ class ProjectionTest {
       }
       fixture.awaitUntil("the rotated camera to render") { fixture.renderedFrames > rendered }
       val oldSnapshot =
-        fixture.renderFrameProjection().use { projection ->
+        fixture.renderFrameProjection().let { projection ->
           fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
           val initial =
             assertNotNull(
@@ -205,7 +205,7 @@ class ProjectionTest {
           )
         }
 
-        fixture.renderFrameProjection().use { projection ->
+        fixture.renderFrameProjection().let { projection ->
           fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
           val flatFrameBatch =
             assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))
@@ -238,7 +238,7 @@ class ProjectionTest {
           fixture.session.overlayScreenLocations(listOf(far), booleanArrayOf(true)),
         )
 
-        fixture.renderFrameProjection().use { projection ->
+        fixture.renderFrameProjection().let { projection ->
           fixture.session.presentFrame(projection, MapDestination(0, 0, 200, 200), 1.0)
           val globeFrameBatch =
             assertNotNull(fixture.session.overlayScreenLocations(positions, checkOcclusion))

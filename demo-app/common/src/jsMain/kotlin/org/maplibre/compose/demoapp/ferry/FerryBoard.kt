@@ -108,7 +108,7 @@ internal fun FerryBoard() {
         boundingBox = it.bounds,
         fit =
           CameraFit(
-            fitPadding = DpPadding(left = 80.dp, top = 48.dp, right = 80.dp, bottom = 48.dp),
+            margin = DpPadding(left = 80.dp, top = 48.dp, right = 80.dp, bottom = 48.dp),
           ),
         animation = animation(),
       )

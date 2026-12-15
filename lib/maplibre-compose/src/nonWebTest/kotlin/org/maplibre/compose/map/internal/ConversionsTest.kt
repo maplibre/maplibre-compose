@@ -1,6 +1,6 @@
 package org.maplibre.compose.map.internal
 
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -8,8 +8,7 @@ import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.maplibre.compose.camera.DpPadding
-import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.Focus
 import org.maplibre.nativeffi.RenderedFeature
 import org.maplibre.spatialk.geojson.Feature as GeoJsonFeature
 import org.maplibre.spatialk.geojson.GeometryCollection
@@ -19,17 +18,13 @@ import org.maplibre.spatialk.geojson.Position
 class ConversionsTest {
 
   @Test
-  fun relative_padding_clamps_floating_point_residue_at_zero() {
-    // A sheet inset of 188.66666666666666 dp round-trips through the engine as a slightly smaller
-    // double; the difference must not become a negative padding that the engine rejects.
-    val engine = EdgeInsets(top = 0.0, left = 0.0, bottom = 188.66666666666663, right = 0.0)
-    val insets = EdgeInsets(top = 0.0, left = 0.0, bottom = 188.66666666666666, right = 0.0)
-    assertEquals(DpPadding.Zero, engine.relativeTo(insets))
+  fun engine_focus_clamps_floating_point_residue_into_range() {
+    // The engine can report a focus a rounding error past an edge, which CameraPosition rejects.
     assertEquals(
-      DpPadding(bottom = 20.dp),
-      EdgeInsets(top = 0.0, left = 0.0, bottom = 40.0, right = 0.0)
-        .relativeTo(EdgeInsets(top = 0.0, left = 0.0, bottom = 20.0, right = 0.0)),
+      TransformOrigin(1.0f, 0.0f),
+      Focus(x = 1.0000000000000002, y = -1e-17).toTransformOrigin(),
     )
+    assertEquals(TransformOrigin(0.5f, 0.75f), Focus(x = 0.5, y = 0.75).toTransformOrigin())
   }
 
   @Test

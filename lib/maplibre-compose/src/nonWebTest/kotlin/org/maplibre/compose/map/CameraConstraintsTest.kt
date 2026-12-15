@@ -19,6 +19,7 @@ import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.BearingLimit as FfiBearingLimit
+import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GlobePanMode as FfiGlobePanMode
 import org.maplibre.nativeffi.PitchLimit as FfiPitchLimit
 
@@ -41,7 +42,7 @@ class CameraConstraintsTest {
           bearingLimit = BearingLimit.LockedBelow(minZoom = 6.0, bearing = 15.0)
         },
       )
-      fixture.session.setGestureOptions(
+      fixture.applyGestureOptions(
         GestureOptions {
           pan {
             globeMode = GlobePanMode.Trackball
@@ -58,7 +59,7 @@ class CameraConstraintsTest {
         },
       )
 
-      val applied = assertNotNull(fixture.session.readMap { it.bounds() })
+      val applied = assertNotNull(fixture.session.readMap { it.cameraSettings() })
       val pitchCurve = assertIs<FfiPitchLimit.Curve>(applied.maxPitch)
       assertEquals(4.0, pitchCurve.value.lowZoom, 1e-6)
       assertEquals(14.0, pitchCurve.value.highZoom, 1e-6)
@@ -78,8 +79,8 @@ class CameraConstraintsTest {
       assertEquals(0.0, applied.elasticity.pan.maxOverscroll, 1e-6)
 
       fixture.session.setCameraConstraints(CameraConstraints.Fixed)
-      fixture.session.setGestureOptions(GestureOptions.Standard)
-      val fixed = assertNotNull(fixture.session.readMap { it.bounds() })
+      fixture.applyGestureOptions(GestureOptions.Standard)
+      val fixed = assertNotNull(fixture.session.readMap { it.cameraSettings() })
       assertEquals(60.0, assertIs<FfiPitchLimit.Fixed>(fixed.maxPitch).value, 1e-6)
       assertIs<FfiBearingLimit.Free>(fixed.bearing)
       assertEquals(FfiGlobePanMode.TURNTABLE, fixed.globePanMode)
@@ -175,4 +176,13 @@ class CameraConstraintsTest {
       }
     }
   }
+}
+
+/**
+ * Gives the map [options] as a presentation does. They reach the engine before the input they
+ * shape, so a tick sends them.
+ */
+private fun BridgeMapFixture.applyGestureOptions(options: GestureOptions) {
+  state.gestureAuthority.updateGestureOptions(options)
+  session.handleGesture(GestureInput.Tick, session.gestureTime())
 }

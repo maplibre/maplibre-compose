@@ -6,9 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
-import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertNotSame
@@ -86,7 +86,7 @@ class AndroidMapStateRecreationTest {
         center = Position(longitude = 11.5761, latitude = 48.1371),
         pitch = 42.0,
         zoom = 8.5,
-        padding = DpPadding(left = 12.dp, top = 24.dp, right = 36.dp, bottom = 48.dp),
+        focus = TransformOrigin(pivotFractionX = 0.25f, pivotFractionY = 0.75f),
       )
 
     fun MapSession.hasCamera(expected: CameraPosition): Boolean =
@@ -105,7 +105,7 @@ class AndroidMapStateRecreationTest {
         near(expected.center.latitude, actual.center.latitude) &&
         near(expected.pitch, actual.pitch) &&
         near(expected.zoom, actual.zoom) &&
-        expected.padding == actual.padding
+        expected.focus == actual.focus
 
     fun near(expected: Number, actual: Number): Boolean =
       abs(expected.toDouble() - actual.toDouble()) < Tolerance

@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.DpSize
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureResult
+import org.maplibre.nativeffi.RuntimeEventCameraNotch
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.spatialk.geojson.Position
 
@@ -29,6 +30,9 @@ internal interface GestureInputTarget {
 
   /** Called when a camera command or newer input takes the camera from the current gesture. */
   var onGestureCancelled: (() -> Unit)?
+
+  /** Called when a gesture or its glide reaches a notch of the map's camera. */
+  var onCameraNotch: ((RuntimeEventCameraNotch) -> Unit)?
 
   /** The map's size, in logical pixels. */
   val viewportSize: DpSize

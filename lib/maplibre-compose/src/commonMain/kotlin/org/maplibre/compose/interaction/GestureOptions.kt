@@ -13,12 +13,11 @@ import org.maplibre.compose.interaction.internal.PlatformPanDecay
  * [GestureOptions] cancel input currently held by the presentation.
  *
  * @property pan Pan permission, release momentum, limit elasticity, and globe panning mode.
- * @property zoom Zoom permission, release momentum, settling, detents, limit elasticity, and haptic
+ * @property zoom Zoom permission, release momentum, detents, limit elasticity, and haptic notches.
+ * @property rotate Bearing permission, release momentum, detents, limit elasticity, and haptic
  *   notches.
- * @property rotate Bearing permission, release momentum, settling, detents, limit elasticity, and
- *   haptic notches.
- * @property pitch Pitch permission, release momentum, settling, detents, limit elasticity, and
- *   haptic notches.
+ * @property pitch Pitch permission, release momentum, detents, limit elasticity, and haptic
+ *   notches.
  * @property drag Single-pointer pan and rotate/pitch drag behavior.
  * @property pinch Two-pointer pinch, twist, and tilt behavior and thresholds.
  * @property quickZoom Double-tap drag (quick zoom) behavior.
@@ -87,27 +86,27 @@ private constructor(
     }
 
     /**
-     * Configures zoom permission, release momentum, settling, detents, and haptic notches. Release
-     * momentum applies to touch pinches, quick zoom, and platform scale gestures. Scroll input uses
-     * the inertia that the host supplies.
+     * Configures zoom permission, release momentum, detents, and haptic notches. Release momentum
+     * applies to touch pinches, quick zoom, and platform scale gestures. Scroll input uses the
+     * inertia that the host supplies.
      *
      * By default, zoom slows by friction with a half-life of 140 ms, stops at 0.01 levels per
-     * second, and moves at most 2.5 levels. Snapping is off by default; a block starts from whole
-     * levels, within half a level, over 300 ms. Detents are off by default; a block starts from
-     * whole levels with a ±0.15 level well at 0.5 strength.
+     * second, and moves at most 2.5 levels. The detent's targets are whole levels. Its resistance
+     * is off by default; a block starts from a ±0.15 level well at 0.5 strength. Its snap is off by
+     * default; a block starts from within half a level, over 300 ms.
      */
     public fun zoom(block: AxisGestureOptions.Builder.() -> Unit) {
       zoomBuilder.apply(block)
     }
 
     /**
-     * Configures bearing permission, release momentum, settling, detents, and haptic notches.
-     * Release momentum applies to recognized two-pointer rotation; single-pointer rotate/pitch
-     * drags and keys add no rotation momentum.
+     * Configures bearing permission, release momentum, detents, and haptic notches. Release
+     * momentum applies to recognized two-pointer rotation; single-pointer rotate/pitch drags and
+     * keys add no rotation momentum.
      *
      * By default, rotation slows by friction with a half-life of 140 ms, stops at 1 degree per
-     * second, and needs a release of at least 60. Snapping is on by default (north within 7° over
-     * 300 ms), detents are on by default (±12° around north at 0.5 strength), and haptics tick at
+     * second, and needs a release of at least 60. The detent's target is north, with resistance
+     * (±12° at 0.5 strength) and snap (within 7° over 300 ms) on by default, and haptics tick at
      * north with [HapticFeedbackType.SegmentTick].
      */
     public fun rotate(block: AxisGestureOptions.Builder.() -> Unit) {
@@ -115,13 +114,13 @@ private constructor(
     }
 
     /**
-     * Configures pitch permission, release momentum, settling, detents, and haptic notches. Release
-     * momentum applies to pointer pitch drags and two-finger tilts.
+     * Configures pitch permission, release momentum, detents, and haptic notches. Release momentum
+     * applies to pointer pitch drags and two-finger tilts.
      *
      * By default, pitch slows by friction with a half-life of 140 ms, stops at 1 degree per second,
-     * and needs a release of at least 5. Snapping is off by default; a block starts from flat,
-     * within 7°, over 300 ms. Detents are off by default; a block starts from flat with a ±10° well
-     * at 0.5 strength.
+     * and needs a release of at least 5. The detent's targets are flat and every 90° from it. Its
+     * resistance is off by default; a block starts from a ±10° well at 0.5 strength. Its snap is
+     * off by default; a block starts from within 7°, over 300 ms.
      */
     public fun pitch(block: AxisGestureOptions.Builder.() -> Unit) {
       pitchBuilder.apply(block)
@@ -173,7 +172,6 @@ private constructor(
           AxisGestureOptions(
             enabled = true,
             momentum = GestureMomentum(enabled = true, decay = MomentumDefaults.ZoomFriction),
-            snapping = MomentumDefaults.ZoomSnapping,
             haptics = emptyList(),
             detent = MomentumDefaults.ZoomDetent,
             elasticity = MomentumDefaults.ZoomElasticity,
@@ -182,7 +180,6 @@ private constructor(
           AxisGestureOptions(
             enabled = true,
             momentum = GestureMomentum(enabled = true, decay = MomentumDefaults.BearingFriction),
-            snapping = MomentumDefaults.BearingSnapping,
             haptics = listOf(HapticNotch(360.0, 0.0, HapticFeedbackType.SegmentTick)),
             detent = MomentumDefaults.BearingDetent,
             elasticity = MomentumDefaults.BearingElasticity,
@@ -191,7 +188,6 @@ private constructor(
           AxisGestureOptions(
             enabled = true,
             momentum = GestureMomentum(enabled = true, decay = MomentumDefaults.PitchFriction),
-            snapping = MomentumDefaults.PitchSnapping,
             haptics = emptyList(),
             detent = MomentumDefaults.PitchDetent,
             elasticity = MomentumDefaults.PitchElasticity,

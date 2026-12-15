@@ -540,6 +540,7 @@ public class BrowserMapPresentation
 | Insets passed in composition          | Compose `PaddingValues`, resolved with `LocalLayoutDirection` |
 | Insets in stored data or image pixels | `DpPadding`                                                   |
 | Screen density                        | Compose `Density`                                             |
+| Point in a box, as fractions of size  | Compose `TransformOrigin`                                     |
 | Color                                 | Compose `Color`                                               |
 
 ```kotlin

@@ -13,7 +13,7 @@ import org.maplibre.nativeffi.MapHandle
 
 /**
  * Starts camera transitions that resume their caller when native reports their end, and keeps the
- * anchor policy: a viewport resize or padding change cancels the anchored transition. Cancelling a
+ * anchor policy: a viewport resize or inset change cancels the anchored transition. Cancelling a
  * caller only withdraws it; the camera keeps moving, as on every platform.
  *
  * Native callbacks post to main after the final camera events, so camera state shows where the
@@ -32,7 +32,7 @@ internal class CameraTransitions(
     Zoom,
     Bearing,
     Pitch,
-    Padding,
+    Focus,
   }
 
   private class Anchor(val transition: Transition, val size: DpSize, val fields: Set<Field>)

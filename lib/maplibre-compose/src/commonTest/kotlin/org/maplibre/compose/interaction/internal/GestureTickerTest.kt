@@ -13,6 +13,7 @@ import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureNextTick
 import org.maplibre.nativeffi.GestureResult
+import org.maplibre.nativeffi.RuntimeEventCameraNotch
 import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.spatialk.geojson.Position
 
@@ -123,6 +124,8 @@ class GestureTickerTest {
     override fun acquireGesture(): CameraInputToken = error("Not used by the ticker")
 
     override var onGestureCancelled: (() -> Unit)? = null
+
+    override var onCameraNotch: ((RuntimeEventCameraNotch) -> Unit)? = null
 
     override val viewportSize: DpSize = DpSize.Zero
 

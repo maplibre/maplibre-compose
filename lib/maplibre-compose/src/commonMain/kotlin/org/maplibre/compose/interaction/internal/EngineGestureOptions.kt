@@ -2,47 +2,50 @@ package org.maplibre.compose.interaction.internal
 
 import org.maplibre.compose.interaction.AxisGestureOptions
 import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.GestureMomentum
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MomentumDecay
 import org.maplibre.compose.interaction.UnspecifiedGestureAnchor
 import org.maplibre.compose.interaction.UnspecifiedMomentumDecay
+import org.maplibre.compose.map.internal.toFfi
+import org.maplibre.compose.map.internal.toFfiElasticity
+import org.maplibre.nativeffi.AxisDetent
+import org.maplibre.nativeffi.AxisMomentum
+import org.maplibre.nativeffi.AxisMomentumData
+import org.maplibre.nativeffi.AxisNotch
+import org.maplibre.nativeffi.AxisNotches
+import org.maplibre.nativeffi.CameraDetents
+import org.maplibre.nativeffi.CameraMomentum
+import org.maplibre.nativeffi.CameraNotches
 import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
 import org.maplibre.nativeffi.GestureAxes
-import org.maplibre.nativeffi.GestureAxisOptions
 import org.maplibre.nativeffi.GestureBehaviorOptions
 import org.maplibre.nativeffi.GestureBoxZoomOptions
-import org.maplibre.nativeffi.GestureDetent as FfiGestureDetent
 import org.maplibre.nativeffi.GestureDragOptions
 import org.maplibre.nativeffi.GestureMetrics
-import org.maplibre.nativeffi.GestureNotch
 import org.maplibre.nativeffi.GestureOptions as FfiGestureOptions
-import org.maplibre.nativeffi.GesturePanOptions
 import org.maplibre.nativeffi.GesturePinchOptions
 import org.maplibre.nativeffi.GestureTapDragOptions
 import org.maplibre.nativeffi.GestureTapZoomOptions
-import org.maplibre.nativeffi.MomentumDecay as FfiMomentumDecay
-import org.maplibre.nativeffi.MomentumDecayModel
-import org.maplibre.nativeffi.MomentumSnap
+import org.maplibre.nativeffi.MapOptions
+import org.maplibre.nativeffi.MomentumCurve
+import org.maplibre.nativeffi.MomentumFriction
 import org.maplibre.nativeffi.UnitBezier
 
 /**
  * The recognizer options for these [GestureOptions], with Compose's [slops] when a Compose input
  * node feeds the recognizer. Unset metrics and delta timing otherwise use the recognizer's
- * defaults.
+ * defaults. How the camera glides, settles, and reports notches is the map's; see
+ * [toFfiCameraFeel].
  */
 internal fun GestureOptions.toFfi(slops: GestureSlops?): FfiGestureOptions =
   FfiGestureOptions(
     axes =
       GestureAxes(
-        pan =
-          GesturePanOptions(
-            enabled = pan.enabled,
-            glides = pan.momentum.enabled,
-            momentum = pan.momentum.decay.toFfi(),
-          ),
-        zoom = zoom.toFfi(),
-        bearing = rotate.toFfi(),
-        pitch = pitch.toFfi(),
+        pan = pan.enabled,
+        zoom = zoom.enabled,
+        bearing = rotate.enabled,
+        pitch = pitch.enabled,
       ),
     gestures =
       GestureBehaviorOptions(
@@ -108,31 +111,50 @@ internal data class GestureSlops(val touch: Double)
 /** The ratio of Compose's mouse slop to its touch slop. */
 private const val MouseToTouchSlopRatio = 0.125
 
-private fun AxisGestureOptions.toFfi(): GestureAxisOptions =
-  GestureAxisOptions(
-    enabled = enabled,
-    glides = momentum.enabled,
-    momentum = momentum.decay.toFfi(),
-    snaps = snapping.enabled,
-    snap =
-      MomentumSnap(
-        spacing = snapping.spacing,
-        offset = snapping.offset,
-        tolerance = snapping.tolerance,
-        durationMs = snapping.duration.inWholeMicroseconds / 1000.0,
+/**
+ * The map options for how the camera moves under these [GestureOptions]: globe panning, elasticity,
+ * detents, haptic notches, and momentum. A notch's index in its axis's [AxisGestureOptions.haptics]
+ * is its kind.
+ */
+internal fun GestureOptions.toFfiCameraFeel(): MapOptions =
+  MapOptions(
+    globePanMode = pan.globeMode.toFfi(),
+    elasticity = toFfiElasticity(),
+    detents =
+      CameraDetents(
+        zoom = zoom.toFfiDetent(),
+        bearing = rotate.toFfiDetent(),
+        pitch = pitch.toFfiDetent(),
       ),
     notches =
-      haptics.mapIndexed { kind, notch ->
-        GestureNotch(notch.spacing, notch.offset, kind.toUInt())
-      },
-    detents = detent.enabled,
-    detent =
-      FfiGestureDetent(
-        spacing = detent.spacing,
-        offset = detent.offset,
-        width = detent.width,
-        strength = detent.strength,
+      CameraNotches(
+        zoom = zoom.toFfiNotches(),
+        bearing = rotate.toFfiNotches(),
+        pitch = pitch.toFfiNotches(),
       ),
+    momentum =
+      CameraMomentum(
+        pan = pan.momentum.toFfi(),
+        zoom = zoom.momentum.toFfi(),
+        bearing = rotate.momentum.toFfi(),
+        pitch = pitch.momentum.toFfi(),
+      ),
+  )
+
+/** Zero width and strength turn resistance off, and zero tolerance turns snapping off. */
+private fun AxisGestureOptions.toFfiDetent(): AxisDetent =
+  AxisDetent(
+    spacing = detent.spacing,
+    offset = detent.offset,
+    width = if (detent.resistance.enabled) detent.resistance.width else 0.0,
+    strength = if (detent.resistance.enabled) detent.resistance.strength else 0.0,
+    snapTolerance = if (detent.snap.enabled) detent.snap.tolerance else 0.0,
+    snapDurationMs = detent.snap.duration.inWholeMicroseconds / 1000.0,
+  )
+
+private fun AxisGestureOptions.toFfiNotches(): AxisNotches =
+  AxisNotches(
+    haptics.mapIndexed { kind, notch -> AxisNotch(notch.spacing, notch.offset, kind.toUInt()) },
   )
 
 private fun GestureAnchor.toFfi(): FfiGestureAnchor =
@@ -142,28 +164,39 @@ private fun GestureAnchor.toFfi(): FfiGestureAnchor =
     UnspecifiedGestureAnchor -> error("UnspecifiedGestureAnchor is not valid")
   }
 
-/** Infinite limits are the recognizer's own "none". */
-private fun MomentumDecay.toFfi(): FfiMomentumDecay =
-  when (this) {
+/** Infinite limits are the engine's own "none". */
+private fun GestureMomentum.toFfi(): AxisMomentum {
+  if (!enabled) return AxisMomentum(data = AxisMomentumData.None)
+  return when (val decay = decay) {
     is MomentumDecay.Friction ->
-      FfiMomentumDecay(
-        model = MomentumDecayModel.FRICTION,
-        halfLifeMs = halfLife.inWholeMicroseconds / 1000.0,
-        stopSpeed = stopSpeed,
-        minSpeed = minSpeed,
-        maxSpeed = maxSpeed,
-        maxDistance = maxDistance,
+      AxisMomentum(
+        data =
+          AxisMomentumData.Friction(
+            MomentumFriction(
+              halfLifeMs = decay.halfLife.inWholeMicroseconds / 1000.0,
+              stopSpeed = decay.stopSpeed,
+            ),
+          ),
+        minSpeed = decay.minSpeed,
+        maxSpeed = decay.maxSpeed,
+        maxDistance = decay.maxDistance,
       )
     is MomentumDecay.Curve ->
-      FfiMomentumDecay(
-        model = MomentumDecayModel.CURVE,
-        referenceSpeed = referenceSpeed,
-        durationMs = duration.inWholeMicroseconds / 1000.0,
-        durationExponent = durationExponent,
-        easing = UnitBezier(easing.x1, easing.y1, easing.x2, easing.y2),
-        minSpeed = minSpeed,
-        maxSpeed = maxSpeed,
-        maxDistance = maxDistance,
+      AxisMomentum(
+        data =
+          AxisMomentumData.Curve(
+            MomentumCurve(
+              referenceSpeed = decay.referenceSpeed,
+              durationMs = decay.duration.inWholeMicroseconds / 1000.0,
+              durationExponent = decay.durationExponent,
+              easing =
+                UnitBezier(decay.easing.x1, decay.easing.y1, decay.easing.x2, decay.easing.y2),
+            ),
+          ),
+        minSpeed = decay.minSpeed,
+        maxSpeed = decay.maxSpeed,
+        maxDistance = decay.maxDistance,
       )
     UnspecifiedMomentumDecay -> error("UnspecifiedMomentumDecay is not valid")
   }
+}
