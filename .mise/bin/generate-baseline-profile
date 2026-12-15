@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Generate, filter, and commit the Android baseline profile for :lib:maplibre-compose.
+set -euo pipefail
+
+api_level=${1:-36}
+
+project_root="${MISE_PROJECT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+export ANDROID_HOME
+ANDROID_HOME="$("$project_root/.mise/bin/android-sdk-root")"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export ANDROID_SERIAL
+ANDROID_SERIAL="$("$project_root/.mise/bin/boot-android-emulator" "$api_level")"
+
+adb="$ANDROID_HOME/platform-tools/adb"
+actual_api=$("$adb" -s "$ANDROID_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')
+if ((actual_api < 33)); then
+  echo "Android device $ANDROID_SERIAL runs API $actual_api; baseline profile generation requires API 33+." >&2
+  exit 1
+fi
+
+output_dir="$project_root/benchmarks/baseline-profile/build/outputs/connected_android_test_additional_output"
+rm -rf -- "$output_dir"
+
+echo "Generating Android baseline profile on $ANDROID_SERIAL (API $actual_api)."
+"$project_root/gradlew" --no-daemon --no-parallel \
+  :benchmarks:baseline-profile:connectedBenchmarkAndroidTest
+
+profiles=()
+while IFS= read -r -d '' file; do
+  profiles+=("$file")
+done < <(find "$output_dir" -type f -name '*-baseline-prof.txt' -print0 | sort -z)
+
+if ((${#profiles[@]} == 0)); then
+  echo "No generated *-baseline-prof.txt files found under $output_dir." >&2
+  exit 1
+fi
+
+python "$project_root/benchmarks/filter_baseline_profile.py" \
+  --output "$project_root/lib/maplibre-compose/src/androidMain/baselineProfiles/baseline-prof.txt" \
+  "${profiles[@]}"

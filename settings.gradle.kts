@@ -45,6 +45,7 @@ include(
   ":",
   ":benchmarks:core",
   ":benchmarks:android",
+  ":benchmarks:baseline-profile",
   ":benchmarks:ios",
   ":demo-app",
   ":demo-app:common",
