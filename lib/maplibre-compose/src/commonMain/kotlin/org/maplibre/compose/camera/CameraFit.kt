@@ -10,8 +10,8 @@ import org.maplibre.spatialk.geojson.Position
  * The area fits inside a frame: the map's visible area, the map less its viewport insets, less
  * [margin]. The fitted camera's center appears at its [focus] in the visible area. On a flat map,
  * the area's picture is centered on that point, so with the focus in the middle of the frame the
- * area fills the frame, and with the focus elsewhere the area reaches the frame's edge on the nearer
- * side.
+ * area fills the frame, and with the focus elsewhere the area reaches the frame's edge on the
+ * nearer side.
  *
  * @property bearing Direction that the camera points in, in degrees clockwise from north.
  * @property pitch Camera angle in degrees from directly down.

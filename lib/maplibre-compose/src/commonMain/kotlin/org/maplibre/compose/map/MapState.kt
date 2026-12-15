@@ -345,7 +345,7 @@ internal constructor(
     boundingBox: BoundingBox,
     fit: CameraFit = CameraFit(),
   ): CameraPosition? = withViewport {
-    it.cameraForBounds(boundingBox, fit,)
+    it.cameraForBounds(boundingBox, fit)
   }
 
   /**
@@ -371,7 +371,7 @@ internal constructor(
   ): CameraPosition? {
     require(geometry.positions().any()) { "The geometry contains no positions" }
     return withViewport {
-      it.cameraForGeometry(geometry, fit,)
+      it.cameraForGeometry(geometry, fit)
     }
   }
 

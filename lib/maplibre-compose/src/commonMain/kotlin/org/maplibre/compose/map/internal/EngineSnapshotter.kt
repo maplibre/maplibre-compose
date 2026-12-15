@@ -240,9 +240,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
       currentExtent = extent
       currentMap.discarding.resize(extent.toLogicalExtent())
     }
-    currentMap
-      .updateCamera(CameraUpdate(camera = request.cameraPosition.toCameraOptions()))
-      .await()
+    currentMap.updateCamera(CameraUpdate(camera = request.cameraPosition.toCameraOptions())).await()
   }
 
   /** The load completes once the style document parses, and fails when it doesn't. */

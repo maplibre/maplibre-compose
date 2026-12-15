@@ -5,8 +5,8 @@ import kotlin.time.Duration
 import org.maplibre.compose.interaction.internal.requireNonnegativeFinite
 
 /**
- * Whether the zoom, rotation, or pitch settles on a target of the axis's [GestureDetent] after input
- * that changed it.
+ * Whether the zoom, rotation, or pitch settles on a target of the axis's [GestureDetent] after
+ * input that changed it.
  *
  * Once the axis's momentum ends, or right away when the release starts none, the axis eases to the
  * nearest target over [duration] if it is within [tolerance] of it, and otherwise stays where it

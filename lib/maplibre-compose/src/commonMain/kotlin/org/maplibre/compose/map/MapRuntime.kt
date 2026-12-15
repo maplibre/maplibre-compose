@@ -28,8 +28,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraFocus
+import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.internal.formatToString
 import org.maplibre.compose.map.internal.EngineRuntime

@@ -10,8 +10,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.nativeffi.Camera
-import org.maplibre.nativeffi.CameraSettings
 import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
+import org.maplibre.nativeffi.CameraSettings
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle

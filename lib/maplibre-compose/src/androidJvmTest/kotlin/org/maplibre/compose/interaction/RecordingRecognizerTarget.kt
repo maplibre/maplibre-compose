@@ -12,8 +12,8 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureNextTick
 import org.maplibre.nativeffi.GestureResult
-import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.nativeffi.RuntimeEventCameraNotch
+import org.maplibre.nativeffi.ScreenBox
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -76,7 +76,6 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
     }
 
   override var onGestureCancelled: (() -> Unit)? = null
-
 
   override var onCameraNotch: ((RuntimeEventCameraNotch) -> Unit)? = null
 

@@ -9,8 +9,8 @@ import org.maplibre.compose.interaction.GestureSnapping
 import org.maplibre.compose.interaction.MomentumDecay
 
 /**
- * The defaults that `mln_map_options` documents for the camera's momentum, detents, and
- * elasticity. Android pans ease along Android's own fling instead; see [PlatformPanDecay].
+ * The defaults that `mln_map_options` documents for the camera's momentum, detents, and elasticity.
+ * Android pans ease along Android's own fling instead; see [PlatformPanDecay].
  */
 internal object MomentumDefaults {
   private val HalfLife = 140.milliseconds

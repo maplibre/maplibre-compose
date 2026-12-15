@@ -622,9 +622,7 @@ class MapViewportTest {
           assertEquals(expectedExtents.bounds, bounds)
           assertEquals(expectedExtents.region, region)
           assertEquals(
-            map
-              .getLocationInfo(view, null, ViewLocationInfoField.METERS_PER_PIXEL)
-              .metersPerPixel,
+            map.getLocationInfo(view, null, ViewLocationInfoField.METERS_PER_PIXEL).metersPerPixel,
             metersPerDp,
           )
           assertEquals(
@@ -665,7 +663,9 @@ class MapViewportTest {
       val antimeridianBounds = assertNotNull(antimeridianViewport.visibleBounds())
       fixture.session.readMap { map ->
         assertEquals(
-          MapViewportExtents(map.unprojectedCorners(map.getSnapshot().view, antimeridianViewport.size))
+          MapViewportExtents(
+              map.unprojectedCorners(map.getSnapshot().view, antimeridianViewport.size),
+            )
             .bounds,
           antimeridianBounds,
         )

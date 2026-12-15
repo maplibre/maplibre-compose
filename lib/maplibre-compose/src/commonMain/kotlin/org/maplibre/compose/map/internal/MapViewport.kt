@@ -24,7 +24,6 @@ internal class MapViewport {
   /** The viewport insets that the map has. A new map starts without any. */
   private var appliedInsets = EdgeInsets()
 
-
   var hasViewport = false
     private set
 
@@ -80,7 +79,8 @@ internal class MapViewport {
     @Volatile private var closed = false
 
     override val anchor: MapPresentationAnchor
-      get() = extent.presentationAnchor(view.viewport.padding, view.camera.focus.x, view.camera.focus.y)
+      get() =
+        extent.presentationAnchor(view.viewport.padding, view.camera.focus.x, view.camera.focus.y)
 
     override fun screenLocations(
       positions: List<Position>,
@@ -117,7 +117,11 @@ internal class MapViewport {
 
   fun presentationAnchor(extent: MapExtent): MapPresentationAnchor {
     val rendered = renderedGeometry
-    return extent.presentationAnchor(rendered.insets, rendered.camera.focus.x, rendered.camera.focus.y)
+    return extent.presentationAnchor(
+      rendered.insets,
+      rendered.camera.focus.x,
+      rendered.camera.focus.y,
+    )
   }
 
   /** Read once on attachment, then whenever a camera event reports a newer generation. */

@@ -86,8 +86,7 @@ suspend fun zoomInOn(mapState: MapState, place: Position) {
 suspend fun showRoute(mapState: MapState, routeBounds: BoundingBox) {
   mapState.animateCameraToBounds(
     boundingBox = routeBounds,
-    fit =
-      CameraFit(margin = DpPadding(left = 32.dp, top = 32.dp, right = 32.dp, bottom = 32.dp)),
+    fit = CameraFit(margin = DpPadding(left = 32.dp, top = 32.dp, right = 32.dp, bottom = 32.dp)),
   )
 }
 

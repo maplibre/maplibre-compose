@@ -119,9 +119,9 @@ private constructor(
      * momentum applies to pointer pitch drags and two-finger tilts.
      *
      * By default, pitch slows by friction with a half-life of 140 ms, stops at 1 degree per second,
-     * and needs a release of at least 5. The detent's targets are flat and every 90° from it. Detent
-     * resistance is off by default; a block starts from a ±10° well at 0.5 strength. Snapping is
-     * off by default; a block starts from within 7°, over 300 ms.
+     * and needs a release of at least 5. The detent's targets are flat and every 90° from it.
+     * Detent resistance is off by default; a block starts from a ±10° well at 0.5 strength.
+     * Snapping is off by default; a block starts from within 7°, over 300 ms.
      */
     public fun pitch(block: AxisGestureOptions.Builder.() -> Unit) {
       pitchBuilder.apply(block)

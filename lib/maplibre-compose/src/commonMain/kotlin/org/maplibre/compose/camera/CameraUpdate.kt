@@ -8,8 +8,7 @@ import org.maplibre.spatialk.geojson.Position
 
 /**
  * Camera properties to change. Null properties are omitted. At least one property must be
- * specified. See
- * [org.maplibre.compose.map.MapState.moveCamera] for immediate updates and
+ * specified. See [org.maplibre.compose.map.MapState.moveCamera] for immediate updates and
  * [org.maplibre.compose.map.MapState.animateCamera] for animated updates, replacement, and platform
  * behavior.
  */

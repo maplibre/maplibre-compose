@@ -20,8 +20,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.MaplibreComposable
-import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraFocus
+import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.expression.dsl.const

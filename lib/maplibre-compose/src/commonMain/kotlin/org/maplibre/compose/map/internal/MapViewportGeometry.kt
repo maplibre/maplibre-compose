@@ -82,7 +82,9 @@ internal class MapViewportExtents(corners: List<Position>) {
     )
 }
 
-/** The map's corners in [view] as positions, ordered top-left, top-right, bottom-left, bottom-right. */
+/**
+ * The map's corners in [view] as positions, ordered top-left, top-right, bottom-left, bottom-right.
+ */
 internal fun MapHandle.unprojectedCorners(view: MapView, size: DpSize): List<Position> {
   val width = size.width.value.toDouble()
   val height = size.height.value.toDouble()
@@ -175,8 +177,8 @@ internal class MapViewProjection(
 }
 
 /**
- * Runs [block] on this map, or returns null once the map is released, including when it is
- * released while [block] runs.
+ * Runs [block] on this map, or returns null once the map is released, including when it is released
+ * while [block] runs.
  */
 internal inline fun <T> MapHandle.convertOrNull(block: MapHandle.() -> T): T? {
   if (isClosed) return null

@@ -63,8 +63,8 @@ internal constructor(
  *
  * @property enabled Whether gestures may move this axis.
  * @property momentum How this axis keeps moving after release.
- * @property snapping Whether this axis settles on a target of [detent] after input and its
- *   momentum end.
+ * @property snapping Whether this axis settles on a target of [detent] after input and its momentum
+ *   end.
  * @property haptics Haptic notches triggered while gestures move this axis.
  * @property detent Target values of this axis, and the magnetic resistance felt around them during
  *   active continuous gestures.
@@ -110,8 +110,8 @@ internal constructor(
     /**
      * Configures this axis's target values, where [snapping] settles, and the magnetic resistance
      * around them while a continuous gesture actively moves this axis. Entering this block enables
-     * the resistance unless the block sets `enabled = false`.
-     * Programmatic camera movement is unaffected.
+     * the resistance unless the block sets `enabled = false`. Programmatic camera movement is
+     * unaffected.
      */
     public fun detent(block: GestureDetent.Builder.() -> Unit = {}) {
       detent = GestureDetent.Builder(detent).apply(block).build()

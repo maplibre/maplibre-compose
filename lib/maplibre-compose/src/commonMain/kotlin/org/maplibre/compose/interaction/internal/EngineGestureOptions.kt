@@ -223,7 +223,8 @@ private fun GestureMomentum.toFfi(): AxisMomentum {
               referenceSpeed = decay.referenceSpeed,
               durationMs = decay.duration.inWholeMicroseconds / 1000.0,
               durationExponent = decay.durationExponent,
-              easing = UnitBezier(decay.easing.x1, decay.easing.y1, decay.easing.x2, decay.easing.y2),
+              easing =
+                UnitBezier(decay.easing.x1, decay.easing.y1, decay.easing.x2, decay.easing.y2),
             ),
           ),
         minSpeed = decay.minSpeed,

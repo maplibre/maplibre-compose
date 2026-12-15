@@ -25,8 +25,8 @@ import org.maplibre.nativeffi.AxisElasticity as FfiAxisElasticity
 import org.maplibre.nativeffi.BearingLimit as FfiBearingLimit
 import org.maplibre.nativeffi.BearingLimitLockedBelow
 import org.maplibre.nativeffi.Camera
-import org.maplibre.nativeffi.CameraFitOptions
 import org.maplibre.nativeffi.CameraElasticity as FfiCameraElasticity
+import org.maplibre.nativeffi.CameraFitOptions
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
 import org.maplibre.nativeffi.EdgeInsets

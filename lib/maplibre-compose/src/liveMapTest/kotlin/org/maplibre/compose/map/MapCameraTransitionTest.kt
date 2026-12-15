@@ -90,7 +90,10 @@ class MapCameraTransitionTest {
       }
       assertEquals(focus, fixture.session.getCameraPosition().focus)
       val fit =
-        fixture.state.fittedCameraForBounds(boundingBox = Bounds, fit = CameraFit(margin = FitPadding))
+        fixture.state.fittedCameraForBounds(
+          boundingBox = Bounds,
+          fit = CameraFit(margin = FitPadding),
+        )
       assertEquals(focus, fit.focus)
       fixture.state.moveCamera(fit.toCameraUpdate())
       fixture.pump(frames = 3)
@@ -202,34 +205,33 @@ class MapCameraTransitionTest {
 
   /** Perspective widens the near edge of the box, so a pitched fit differs from the flat one. */
   @Test
-  fun a_pitched_bounds_fit_keeps_the_bounds_inside_the_margin(): MapTestResult =
-    runMapTest {
-      createMapFixture().use {
-        it.startAtOrigin()
-        val flat =
-          it.state.fittedCameraForBounds(
-            boundingBox = Bounds,
-            fit = CameraFit(margin = FitPadding),
-          )
-        val camera =
-          it.state.fittedCameraForBounds(
-            boundingBox = Bounds,
-            fit = CameraFit(bearing = 35.0, pitch = 50.0, margin = FitPadding),
-          )
-        assertNear(50.0, camera.pitch, "the query pitch")
-        assertTrue(
-          abs(camera.zoom - flat.zoom) > 0.05,
-          "the pitched fit should differ from the flat fit (${camera.zoom} vs ${flat.zoom})",
+  fun a_pitched_bounds_fit_keeps_the_bounds_inside_the_margin(): MapTestResult = runMapTest {
+    createMapFixture().use {
+      it.startAtOrigin()
+      val flat =
+        it.state.fittedCameraForBounds(
+          boundingBox = Bounds,
+          fit = CameraFit(margin = FitPadding),
         )
+      val camera =
+        it.state.fittedCameraForBounds(
+          boundingBox = Bounds,
+          fit = CameraFit(bearing = 35.0, pitch = 50.0, margin = FitPadding),
+        )
+      assertNear(50.0, camera.pitch, "the query pitch")
+      assertTrue(
+        abs(camera.zoom - flat.zoom) > 0.05,
+        "the pitched fit should differ from the flat fit (${camera.zoom} vs ${flat.zoom})",
+      )
 
-        it.state.moveCamera(camera.toCameraUpdate())
-        it.pumpUntil("the calculated camera to be applied") {
-          abs(it.session.getCameraPosition().pitch - 50.0) < 0.01
-        }
-        val corners = listOf(BoundsNw, Bounds.northeast, BoundsSe, Bounds.southwest)
-        it.assertPositionsInside(corners, FitPadding.asPaddingValues())
+      it.state.moveCamera(camera.toCameraUpdate())
+      it.pumpUntil("the calculated camera to be applied") {
+        abs(it.session.getCameraPosition().pitch - 50.0) < 0.01
       }
+      val corners = listOf(BoundsNw, Bounds.northeast, BoundsSe, Bounds.southwest)
+      it.assertPositionsInside(corners, FitPadding.asPaddingValues())
     }
+  }
 
   @Test
   fun a_margin_that_leaves_no_room_finds_no_camera_and_fits_leave_it_in_place(): MapTestResult =
