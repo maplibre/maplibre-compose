@@ -315,11 +315,7 @@ class GestureTest {
   }
 }
 
-/**
- * Gives the recognizer and the map [options], as a presentation does: the map glides, settles, and
- * reports notches by its own options.
- */
+/** Gives the map [options], as a presentation does; they reach the engine with the next input. */
 private fun BridgeMapFixture.useGestureOptions(options: GestureOptions) {
   state.gestureAuthority.updateGestureOptions(options)
-  session.setGestureOptions(options)
 }

@@ -15,7 +15,6 @@ import org.maplibre.nativeffi.AxisMomentumData
 import org.maplibre.nativeffi.AxisNotch
 import org.maplibre.nativeffi.AxisNotches
 import org.maplibre.nativeffi.CameraDetents
-import org.maplibre.nativeffi.CameraElasticity
 import org.maplibre.nativeffi.CameraMomentum
 import org.maplibre.nativeffi.CameraNotches
 import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
@@ -28,7 +27,7 @@ import org.maplibre.nativeffi.GestureOptions as FfiGestureOptions
 import org.maplibre.nativeffi.GesturePinchOptions
 import org.maplibre.nativeffi.GestureTapDragOptions
 import org.maplibre.nativeffi.GestureTapZoomOptions
-import org.maplibre.nativeffi.GlobePanMode as FfiGlobePanMode
+import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MomentumCurve
 import org.maplibre.nativeffi.MomentumFriction
 import org.maplibre.nativeffi.UnitBezier
@@ -37,7 +36,7 @@ import org.maplibre.nativeffi.UnitBezier
  * The recognizer options for these [GestureOptions], with Compose's [slops] when a Compose input
  * node feeds the recognizer. Unset metrics and delta timing otherwise use the recognizer's
  * defaults. How the camera glides, settles, and reports notches is the map's; see
- * [cameraFeelOptions].
+ * [toFfiCameraFeel].
  */
 internal fun GestureOptions.toFfi(slops: GestureSlops?): FfiGestureOptions =
   FfiGestureOptions(
@@ -113,64 +112,34 @@ internal data class GestureSlops(val touch: Double)
 private const val MouseToTouchSlopRatio = 0.125
 
 /**
- * The map options for how the camera moves under gestures. Each field is null when it is the same
- * as in the options of [previous]; without [previous], every field is set.
+ * The map options for how the camera moves under these [GestureOptions]: globe panning, elasticity,
+ * detents, haptic notches, and momentum. A notch's index in its axis's [AxisGestureOptions.haptics]
+ * is its kind.
  */
-internal class CameraFeelOptions(
-  val globePanMode: FfiGlobePanMode?,
-  val elasticity: CameraElasticity?,
-  val detents: CameraDetents?,
-  val notches: CameraNotches?,
-  val momentum: CameraMomentum?,
-) {
-  val isEmpty: Boolean
-    get() =
-      globePanMode == null &&
-        elasticity == null &&
-        detents == null &&
-        notches == null &&
-        momentum == null
-}
-
-internal fun GestureOptions.cameraFeelOptions(previous: GestureOptions? = null): CameraFeelOptions {
-  fun changed(part: GestureOptions.() -> Any?) = previous == null || part() != previous.part()
-  return CameraFeelOptions(
-    globePanMode = if (changed { pan.globeMode }) pan.globeMode.toFfi() else null,
-    elasticity =
-      if (changed { listOf(pan.elasticity, zoom.elasticity, rotate.elasticity, pitch.elasticity) })
-        toFfiElasticity()
-      else null,
+internal fun GestureOptions.toFfiCameraFeel(): MapOptions =
+  MapOptions(
+    globePanMode = pan.globeMode.toFfi(),
+    elasticity = toFfiElasticity(),
     detents =
-      if (changed { listOf(zoom.detent, rotate.detent, pitch.detent) })
-        CameraDetents(
-          zoom = zoom.toFfiDetent(),
-          bearing = rotate.toFfiDetent(),
-          pitch = pitch.toFfiDetent(),
-        )
-      else null,
+      CameraDetents(
+        zoom = zoom.toFfiDetent(),
+        bearing = rotate.toFfiDetent(),
+        pitch = pitch.toFfiDetent(),
+      ),
     notches =
-      if (changed { listOf(zoom.notchGrid, rotate.notchGrid, pitch.notchGrid) })
-        CameraNotches(
-          zoom = zoom.toFfiNotches(),
-          bearing = rotate.toFfiNotches(),
-          pitch = pitch.toFfiNotches(),
-        )
-      else null,
+      CameraNotches(
+        zoom = zoom.toFfiNotches(),
+        bearing = rotate.toFfiNotches(),
+        pitch = pitch.toFfiNotches(),
+      ),
     momentum =
-      if (changed { listOf(pan.momentum, zoom.momentum, rotate.momentum, pitch.momentum) })
-        CameraMomentum(
-          pan = pan.momentum.toFfi(),
-          zoom = zoom.momentum.toFfi(),
-          bearing = rotate.momentum.toFfi(),
-          pitch = pitch.momentum.toFfi(),
-        )
-      else null,
+      CameraMomentum(
+        pan = pan.momentum.toFfi(),
+        zoom = zoom.momentum.toFfi(),
+        bearing = rotate.momentum.toFfi(),
+        pitch = pitch.momentum.toFfi(),
+      ),
   )
-}
-
-/** The notches' grids; a notch's index in the list is its kind. */
-private val AxisGestureOptions.notchGrid: List<Pair<Double, Double>>
-  get() = haptics.map { it.spacing to it.offset }
 
 /** Zero width and strength turn resistance off, and zero tolerance turns snapping off. */
 private fun AxisGestureOptions.toFfiDetent(): AxisDetent =

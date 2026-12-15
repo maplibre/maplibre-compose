@@ -69,7 +69,7 @@ class GestureOptionsTest {
     }
 
     val ffi = options.toFfi(GestureSlops(touch = 12.0))
-    val feel = options.cameraFeelOptions()
+    val feel = options.toFfiCameraFeel()
     assertEquals(1, feel.notches?.zoom?.notches?.size)
     assertEquals(1, feel.notches?.bearing?.notches?.size)
     assertEquals(1, feel.notches?.pitch?.notches?.size)
@@ -181,7 +181,7 @@ class GestureOptionsTest {
 
   @Test
   fun detents_and_haptic_triggers_map_to_ffi_and_preserve_defaults() {
-    val standard = GestureOptions.Standard.cameraFeelOptions()
+    val standard = GestureOptions.Standard.toFfiCameraFeel()
     assertEquals(0.0, standard.detents?.zoom?.width)
     assertEquals(0.0, standard.detents?.zoom?.snapTolerance)
     assertEquals(AxisDetent(360.0, 0.0, 12.0, 0.5, 7.0, 300.0), standard.detents?.bearing)
@@ -211,19 +211,10 @@ class GestureOptionsTest {
         }
       }
     }
-    val ffi = custom.cameraFeelOptions()
+    val ffi = custom.toFfiCameraFeel()
     assertEquals(AxisDetent(2.0, 0.5, 0.2, 0.75, 0.0, 300.0), ffi.detents?.zoom)
     // Without resistance, rotation still snaps to north.
     assertEquals(AxisDetent(360.0, 0.0, 0.0, 0.0, 7.0, 300.0), ffi.detents?.bearing)
-
-    // An update sends only the parts that changed.
-    assertTrue(custom.cameraFeelOptions(custom).isEmpty)
-    val changed = custom.cameraFeelOptions(GestureOptions.Standard)
-    assertNotNull(changed.detents)
-    assertNotNull(changed.notches)
-    assertNull(changed.momentum)
-    assertNull(changed.elasticity)
-    assertNull(changed.globePanMode)
     assertEquals(HapticNotchTrigger.ActiveAndMomentum, custom.rotate.haptics.single().trigger)
   }
 }

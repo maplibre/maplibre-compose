@@ -6,7 +6,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.LatLng
@@ -18,12 +17,6 @@ import org.maplibre.spatialk.geojson.Position
 
 /** Main-thread snapshot cache, with the projection of the frame that the surface presents. */
 internal class MapViewport {
-  /** The viewport insets that the presentation asks for. */
-  private var requestedInsets = EdgeInsets()
-
-  /** The viewport insets that the map has. A new map starts without any. */
-  private var appliedInsets = EdgeInsets()
-
   var hasViewport = false
     private set
 
@@ -150,32 +143,8 @@ internal class MapViewport {
     cachedViewport = null
   }
 
-  /** Main only. Forgets the previous map's snapshot and insets before a new map starts. */
-  fun reset() {
-    retire()
-    appliedInsets = EdgeInsets()
-  }
-
   fun captureRenderAnchor() {
     renderedGeometry = geometry
-  }
-
-  /** Records the insets the presentation asks for. Returns whether they changed. */
-  fun setInsets(padding: DpPadding): Boolean {
-    val next = padding.toEdgeInsets()
-    if (requestedInsets == next) return false
-    requestedInsets = next
-    return true
-  }
-
-  /**
-   * The insets to give the map, or null when it already has them. Main only, with a usable
-   * viewport: a map without one can't fit its camera into the insets.
-   */
-  fun takeInsetsToApply(): EdgeInsets? {
-    if (requestedInsets == appliedInsets) return null
-    appliedInsets = requestedInsets
-    return requestedInsets
   }
 
   fun getViewport(): Viewport? {

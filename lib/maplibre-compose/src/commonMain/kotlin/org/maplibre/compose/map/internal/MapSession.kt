@@ -35,10 +35,9 @@ import org.maplibre.compose.camera.resolveScreenPoint
 import org.maplibre.compose.camera.toDpPadding
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.internal.CameraComponent
-import org.maplibre.compose.interaction.internal.CameraFeelOptions
 import org.maplibre.compose.interaction.internal.GestureInputTarget
 import org.maplibre.compose.interaction.internal.GestureSlops
-import org.maplibre.compose.interaction.internal.cameraFeelOptions
+import org.maplibre.compose.interaction.internal.toFfiCameraFeel
 import org.maplibre.compose.interaction.internal.toFfi
 import org.maplibre.compose.internal.withRedactedUrls
 import org.maplibre.compose.logging.internal.MapLog
@@ -73,6 +72,7 @@ import org.maplibre.nativeffi.CameraUpdate as FfiCameraUpdate
 import org.maplibre.nativeffi.CameraUpdateMode
 import org.maplibre.nativeffi.Completion
 import org.maplibre.nativeffi.ConstrainMode
+import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureRecognizerHandle
 import org.maplibre.nativeffi.GestureResult
@@ -169,7 +169,6 @@ internal class MapSession(
           if (isClosing || !presentationActive) return@postToMain
           viewport.attach(map)
           cameraTransitions.viewportChanged(viewport.size)
-          applyViewportInsets(map)
           lifecycleAuthority.attachments.synchronizeCamera(this)
         }
       },
@@ -201,6 +200,9 @@ internal class MapSession(
 
   /** What the recognizer's options were last made from. */
   private var gestureOptionsSource: Pair<GestureOptions, GestureSlops?>? = null
+
+  /** What the map's camera feel options were last made from. */
+  private var cameraFeelSource: GestureOptions? = null
   private val gestureClock = TimeSource.Monotonic.markNow()
   private var lastGestureTime = 0.0
 
@@ -244,7 +246,6 @@ internal class MapSession(
     private set
 
   private var cameraConstraints: CameraConstraints? = null
-  private var gestureSettings: GestureOptions = GestureOptions.Standard
   private var renderSettings: RenderOptions = RenderOptions.Standard
 
   // region host surface lifecycle
@@ -422,6 +423,7 @@ internal class MapSession(
       this@MapSession.map = created
       recognizer = created.gestureRecognizerCreate(null)
       gestureOptionsSource = null
+      cameraFeelSource = null
     } catch (error: Throwable) {
       this@MapSession.map = null
       owner.unregister(created)
@@ -430,22 +432,30 @@ internal class MapSession(
       }
       throw error
     }
-    viewport.reset()
+    viewport.retire()
     val initialTileLod = renderSettings.tileLod.takeIf { it != TileLodOptions.Standard }
     val initialProjection =
       renderSettings.cameraProjection.takeIf { it != CameraProjection.Perspective }
     val initialPlacementTransitions = renderSettings.placementTransitions.takeIf { !it }
-    // The camera feel always applies: Android's pans glide unlike the engine's default.
-    created.applyMapOptions(
-      mapOptions(
-        constraints = cameraConstraints,
-        cameraFeel = gestureSettings.cameraFeelOptions(),
-        tileLod = initialTileLod,
-        cameraProjection = initialProjection,
-        placementTransitions = initialPlacementTransitions,
-      ),
-      projectionChanged = initialProjection != null,
-    )
+    val initialInsets = viewportInsets.takeIf { it != EdgeInsets() }
+    if (
+      cameraConstraints != null ||
+        initialInsets != null ||
+        initialTileLod != null ||
+        initialProjection != null ||
+        initialPlacementTransitions != null
+    ) {
+      created.applyMapOptions(
+        mapOptions(
+          constraints = cameraConstraints,
+          padding = initialInsets,
+          tileLod = initialTileLod,
+          cameraProjection = initialProjection,
+          placementTransitions = initialPlacementTransitions,
+        ),
+        projectionChanged = initialProjection != null,
+      )
+    }
     requestedCamera?.let {
       created.discarding.updateCamera(FfiCameraUpdate(camera = it.toCameraOptions()))
     }
@@ -585,12 +595,6 @@ internal class MapSession(
       // seen. Types this session does not select are never queued.
       else -> MapLog.d { "Unrecognized MapLibre event type ${event.type}" }
     }
-  }
-
-  private fun applyViewportInsets(map: MapHandle) {
-    val insets = viewport.takeInsetsToApply() ?: return
-    cameraTransitions.cancelAnchor()
-    map.discarding.setOptions(MapOptions(padding = insets))
   }
 
   private fun refreshViewport(map: MapHandle) {
@@ -775,13 +779,17 @@ internal class MapSession(
     )
   }
 
-  fun setViewportInsets(insets: PaddingValues) {
-    val resolved = insets.toDpPadding(layoutDirection)
-    if (!viewport.setInsets(resolved)) return
+  /** The viewport insets that the presentation asks for, which a new map starts with. */
+  private var viewportInsets = EdgeInsets()
 
+  /** The map applies insets at once, as it does a resize, keeping the camera's center. */
+  fun setViewportInsets(insets: PaddingValues) {
+    val next = insets.toDpPadding(layoutDirection).toEdgeInsets()
+    if (next == viewportInsets) return
+    viewportInsets = next
     val map = map ?: return
-    if (!viewport.hasViewport) return
-    applyViewportInsets(map)
+    cameraTransitions.cancelAnchor()
+    map.discarding.setOptions(MapOptions(padding = next))
   }
 
   suspend fun cameraForBounds(boundingBox: BoundingBox, fit: CameraFit): CameraPosition? {
@@ -1031,14 +1039,6 @@ internal class MapSession(
     map?.discarding?.setOptions(mapOptions(constraints = value))
   }
 
-  fun setGestureOptions(value: GestureOptions) {
-    val previous = gestureSettings
-    gestureSettings = value
-
-    val cameraFeel = value.cameraFeelOptions(previous)
-    if (!cameraFeel.isEmpty) map?.discarding?.setOptions(mapOptions(cameraFeel = cameraFeel))
-  }
-
   fun setRenderSettings(value: RenderOptions) {
     val previous = renderSettings
     if (maximumFps != value.maximumFps) {
@@ -1245,17 +1245,27 @@ internal class MapSession(
     gestureSlops = slops
   }
 
-  /** Brings the recognizer's options up to date with the map's gesture options before input. */
-  private fun GestureRecognizerHandle.syncOptions() {
-    val source = lifecycleAuthority.gestureCamera.gestureOptions to gestureSlops
+  /**
+   * Brings the recognizer's options and the map's camera feel up to date with the presentation's
+   * gesture options before input. Camera feel only shapes gestures, so the map takes it no later
+   * than the input it shapes.
+   */
+  private fun syncGestureOptions(map: MapHandle, recognizer: GestureRecognizerHandle) {
+    val options = lifecycleAuthority.gestureCamera.gestureOptions
+    if (options != cameraFeelSource) {
+      cameraFeelSource = options
+      map.discarding.setOptions(options.toFfiCameraFeel())
+    }
+    val source = options to gestureSlops
     if (source == gestureOptionsSource) return
     gestureOptionsSource = source
-    setOptions(source.first.toFfi(source.second))
+    recognizer.setOptions(options.toFfi(gestureSlops))
   }
 
   override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult? {
+    val map = map ?: return null
     val recognizer = recognizer ?: return null
-    recognizer.syncOptions()
+    syncGestureOptions(map, recognizer)
     lastGestureTime = maxOf(lastGestureTime, timeMs)
     return recognizer.handle(input, lastGestureTime)
   }
@@ -1289,13 +1299,14 @@ private fun CameraUpdate.fields(): Set<TransitionField> = buildSet {
 
 private fun mapOptions(
   constraints: CameraConstraints? = null,
-  cameraFeel: CameraFeelOptions? = null,
+  padding: EdgeInsets? = null,
   tileLod: TileLodOptions? = null,
   cameraProjection: CameraProjection? = null,
   placementTransitions: Boolean? = null,
 ): MapOptions {
   val lod = tileLod?.toFfi()
   return MapOptions(
+    padding = padding,
     // Screen mode keeps the whole view inside the bounds, but without bounds it allows panning
     // past the poles, which HeightOnly prevents.
     constrainMode =
@@ -1311,11 +1322,6 @@ private fun mapOptions(
     minPitch = constraints?.minPitch,
     maxPitch = constraints?.maxPitch?.toFfi(),
     bearingLimit = constraints?.bearingLimit?.toFfi(),
-    globePanMode = cameraFeel?.globePanMode,
-    elasticity = cameraFeel?.elasticity,
-    detents = cameraFeel?.detents,
-    notches = cameraFeel?.notches,
-    momentum = cameraFeel?.momentum,
     lodZoomTolerance = lod?.lodZoomTolerance,
     lodZoomShift = lod?.lodZoomShift,
     cameraProjection = cameraProjection?.toFfi(),
