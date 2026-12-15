@@ -51,10 +51,8 @@ fun Interaction() {
     gestureOptions =
       GestureOptions {
         rotate {
-          snapping {
-            spacing = 90.0
-            tolerance = 7.0
-          }
+          detent { spacing = 90.0 }
+          snapping { tolerance = 7.0 }
         }
       },
   )

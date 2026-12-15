@@ -24,7 +24,6 @@ import org.maplibre.compose.style.internal.toImageBitmap
 import org.maplibre.compose.style.internal.unpremultiplyChannel
 import org.maplibre.compose.style.toFallbackFontFacesJson
 import org.maplibre.nativeffi.CameraUpdate
-import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
@@ -242,7 +241,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
       currentMap.discarding.resize(extent.toLogicalExtent())
     }
     currentMap
-      .updateCamera(CameraUpdate(camera = request.cameraPosition.toCameraOptions(EdgeInsets())))
+      .updateCamera(CameraUpdate(camera = request.cameraPosition.toCameraOptions()))
       .await()
   }
 
@@ -284,7 +283,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
   ): Viewport {
     val extent = request.extent()
     val snapshot = currentMap.getSnapshot()
-    val geometry = snapshot.viewportGeometry(EdgeInsets())
+    val geometry = snapshot.viewportGeometry()
     check(
       geometry.size.width.value.toInt() == extent.width &&
         geometry.size.height.value.toInt() == extent.height,

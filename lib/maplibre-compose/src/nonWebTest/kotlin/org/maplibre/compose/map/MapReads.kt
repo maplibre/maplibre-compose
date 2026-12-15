@@ -10,8 +10,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.nativeffi.Camera
-import org.maplibre.nativeffi.CameraBounds
+import org.maplibre.nativeffi.CameraSettings
 import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
+import org.maplibre.nativeffi.EdgeInsets
 import org.maplibre.nativeffi.LogicalExtent
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
@@ -34,12 +35,17 @@ internal suspend fun MapHandle.snapshotAfterCommands(): MapSnapshot {
 /** The logical size after every command submitted before this read. */
 internal suspend fun MapHandle.size(): LogicalExtent = snapshotAfterCommands().view.extent
 
+/** The map's viewport insets after every command submitted before this read. */
+internal suspend fun MapHandle.viewportPadding(): EdgeInsets =
+  snapshotAfterCommands().view.viewport.padding
+
 internal suspend fun MapHandle.tileOptions(): MapTileSettings = snapshotAfterCommands().tile
 
 internal suspend fun MapHandle.cameraProjection(): FfiCameraProjection =
   snapshotAfterCommands().view.viewport.cameraProjection
 
-internal suspend fun MapHandle.bounds(): CameraBounds = snapshotAfterCommands().bounds
+internal suspend fun MapHandle.cameraSettings(): CameraSettings =
+  snapshotAfterCommands().cameraSettings
 
 internal val MapHandle.isFullyLoaded: Boolean
   get() = getSnapshot().fullyLoaded

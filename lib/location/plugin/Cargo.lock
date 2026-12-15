@@ -80,7 +80,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-location-puck"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=ed7821d6aedd9a5d7c55effb317f0b1966f77991#ed7821d6aedd9a5d7c55effb317f0b1966f77991"
+source = "git+https://github.com/maplibre/mln-rs?rev=f48819d9173c7b14edb80451a38bd24486adb90b#f48819d9173c7b14edb80451a38bd24486adb90b"
 dependencies = [
  "bytemuck",
  "glam",
@@ -90,12 +90,12 @@ dependencies = [
 [[package]]
 name = "mln-rs-plugin"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=ed7821d6aedd9a5d7c55effb317f0b1966f77991#ed7821d6aedd9a5d7c55effb317f0b1966f77991"
+source = "git+https://github.com/maplibre/mln-rs?rev=f48819d9173c7b14edb80451a38bd24486adb90b#f48819d9173c7b14edb80451a38bd24486adb90b"
 
 [[package]]
 name = "mln-rs-plugin-abi"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=ed7821d6aedd9a5d7c55effb317f0b1966f77991#ed7821d6aedd9a5d7c55effb317f0b1966f77991"
+source = "git+https://github.com/maplibre/mln-rs?rev=f48819d9173c7b14edb80451a38bd24486adb90b#f48819d9173c7b14edb80451a38bd24486adb90b"
 dependencies = [
  "mln-rs-wire",
  "serde",
@@ -105,7 +105,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-plugin-c"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=ed7821d6aedd9a5d7c55effb317f0b1966f77991#ed7821d6aedd9a5d7c55effb317f0b1966f77991"
+source = "git+https://github.com/maplibre/mln-rs?rev=f48819d9173c7b14edb80451a38bd24486adb90b#f48819d9173c7b14edb80451a38bd24486adb90b"
 dependencies = [
  "mln-rs-plugin",
  "mln-rs-plugin-abi",
@@ -116,7 +116,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-wire"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=ed7821d6aedd9a5d7c55effb317f0b1966f77991#ed7821d6aedd9a5d7c55effb317f0b1966f77991"
+source = "git+https://github.com/maplibre/mln-rs?rev=f48819d9173c7b14edb80451a38bd24486adb90b#f48819d9173c7b14edb80451a38bd24486adb90b"
 dependencies = [
  "bytemuck",
  "foldhash",
@@ -126,7 +126,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-wire-derive"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=ed7821d6aedd9a5d7c55effb317f0b1966f77991#ed7821d6aedd9a5d7c55effb317f0b1966f77991"
+source = "git+https://github.com/maplibre/mln-rs?rev=f48819d9173c7b14edb80451a38bd24486adb90b#f48819d9173c7b14edb80451a38bd24486adb90b"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",

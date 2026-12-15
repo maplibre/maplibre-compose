@@ -51,8 +51,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.map.LocalMapState
@@ -172,7 +172,7 @@ class MapOverlayTest {
       val map =
         runtime.createMapState(
           BaseStyle.Empty,
-          cameraPosition = CameraPosition(padding = DpPadding(left = 90.dp, top = 60.dp)),
+          cameraPosition = CameraPosition(focus = CameraFocus(0.8, 0.2)),
         )
       var padding by
         mutableStateOf(PaddingValues(start = 40.dp, top = 20.dp, end = 60.dp, bottom = 30.dp))

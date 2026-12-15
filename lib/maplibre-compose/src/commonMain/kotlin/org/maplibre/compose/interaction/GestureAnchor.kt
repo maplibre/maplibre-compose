@@ -12,7 +12,7 @@ public sealed interface GestureAnchor {
   /** The gesture's focal point: pointer position, pinch midpoint, or tap position. */
   public data object FocalPoint : GestureAnchor
 
-  /** The camera's center, offset by viewport insets and camera padding. */
+  /** The camera's center, where its focus places it in the visible area. */
   public data object CameraCenter : GestureAnchor
 }
 

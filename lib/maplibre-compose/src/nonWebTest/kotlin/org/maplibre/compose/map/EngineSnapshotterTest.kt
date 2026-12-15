@@ -21,7 +21,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.LocalViewport
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.expression.dsl.const
@@ -72,7 +72,8 @@ class EngineSnapshotterTest {
               CameraPosition(
                 center = Position(longitude = 0.0, latitude = 0.0),
                 zoom = 2.0,
-                padding = DpPadding(left = 24.dp, bottom = 16.dp),
+                // The middle of the map less 24 dp on the left and 16 dp at the bottom.
+                focus = CameraFocus(x = 44.0 / Size, y = 24.0 / Size),
               )
           }
         val densityTwo =
@@ -82,7 +83,8 @@ class EngineSnapshotterTest {
               CameraPosition(
                 center = Position(longitude = 0.0, latitude = 0.0),
                 zoom = 2.0,
-                padding = DpPadding(left = 24.dp, bottom = 16.dp),
+                // The middle of the map less 24 dp on the left and 16 dp at the bottom.
+                focus = CameraFocus(x = 44.0 / Size, y = 24.0 / Size),
               )
           }
 

@@ -297,7 +297,7 @@ internal class WebPresentationController(
 
     current.onGlStateMutated = (renderTarget as? WebGlBorrowedRenderTarget)?.onGlStateMutated ?: {}
 
-    viewport.captureRenderPadding()
+    viewport.captureRenderAnchor()
 
     when (current.phase) {
       Phase.Attaching,

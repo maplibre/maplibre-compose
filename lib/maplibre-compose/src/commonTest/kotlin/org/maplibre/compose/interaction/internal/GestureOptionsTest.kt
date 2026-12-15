@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -13,6 +14,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.HapticNotchTrigger
+import org.maplibre.nativeffi.AxisDetent
+import org.maplibre.nativeffi.AxisMomentumData
+import org.maplibre.nativeffi.AxisNotch
 import org.maplibre.nativeffi.GestureAnchor as FfiGestureAnchor
 
 class GestureOptionsTest {
@@ -65,10 +69,11 @@ class GestureOptionsTest {
     }
 
     val ffi = options.toFfi(GestureSlops(touch = 12.0))
-    assertEquals(1, ffi.axes.zoom.notches?.size)
-    assertEquals(1, ffi.axes.bearing.notches?.size)
-    assertEquals(1, ffi.axes.pitch.notches?.size)
-    assertEquals(false, ffi.axes.pitch.glides)
+    val feel = options.cameraFeelOptions()
+    assertEquals(1, feel.notches?.zoom?.notches?.size)
+    assertEquals(1, feel.notches?.bearing?.notches?.size)
+    assertEquals(1, feel.notches?.pitch?.notches?.size)
+    assertEquals(AxisMomentumData.None, feel.momentum?.pitch?.data)
 
     assertEquals(false, ffi.gestures.drag.pan)
     assertEquals(0.25, ffi.gestures.drag.rotateBearingPerPx)
@@ -176,12 +181,12 @@ class GestureOptionsTest {
 
   @Test
   fun detents_and_haptic_triggers_map_to_ffi_and_preserve_defaults() {
-    val standard = GestureOptions.Standard.toFfi(null)
-    assertEquals(false, standard.axes.zoom.detents)
-    assertEquals(true, standard.axes.bearing.detents)
-    assertEquals(12.0, standard.axes.bearing.detent?.width)
-    assertEquals(0.5, standard.axes.bearing.detent?.strength)
-    assertEquals(false, standard.axes.pitch.detents)
+    val standard = GestureOptions.Standard.cameraFeelOptions()
+    assertEquals(0.0, standard.detents?.zoom?.width)
+    assertEquals(0.0, standard.detents?.zoom?.snapTolerance)
+    assertEquals(AxisDetent(360.0, 0.0, 12.0, 0.5, 7.0, 300.0), standard.detents?.bearing)
+    assertEquals(0.0, standard.detents?.pitch?.width)
+    assertEquals(listOf(AxisNotch(360.0, 0.0, 0u)), standard.notches?.bearing?.notches)
     assertEquals(HapticNotchTrigger.Active, GestureOptions.Standard.rotate.haptics.single().trigger)
 
     val custom = GestureOptions {
@@ -204,13 +209,19 @@ class GestureOptionsTest {
         }
       }
     }
-    val ffi = custom.toFfi(null)
-    assertEquals(true, ffi.axes.zoom.detents)
-    assertEquals(2.0, ffi.axes.zoom.detent?.spacing)
-    assertEquals(0.5, ffi.axes.zoom.detent?.offset)
-    assertEquals(0.2, ffi.axes.zoom.detent?.width)
-    assertEquals(0.75, ffi.axes.zoom.detent?.strength)
-    assertEquals(false, ffi.axes.bearing.detents)
+    val ffi = custom.cameraFeelOptions()
+    assertEquals(AxisDetent(2.0, 0.5, 0.2, 0.75, 0.0, 300.0), ffi.detents?.zoom)
+    // Without resistance, rotation still snaps to north.
+    assertEquals(AxisDetent(360.0, 0.0, 0.0, 0.0, 7.0, 300.0), ffi.detents?.bearing)
+
+    // An update sends only the parts that changed.
+    assertTrue(custom.cameraFeelOptions(custom).isEmpty)
+    val changed = custom.cameraFeelOptions(GestureOptions.Standard)
+    assertNotNull(changed.detents)
+    assertNotNull(changed.notches)
+    assertNull(changed.momentum)
+    assertNull(changed.elasticity)
+    assertNull(changed.globePanMode)
     assertEquals(HapticNotchTrigger.ActiveAndMomentum, custom.rotate.haptics.single().trigger)
   }
 }

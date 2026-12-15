@@ -1,6 +1,5 @@
 package org.maplibre.compose.camera
 
-import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -11,13 +10,15 @@ import org.maplibre.spatialk.geojson.Position
 class CameraPositionTest {
   @Test
   fun partial_updates_preserve_omitted_fields_through_serialization() {
-    val update = CameraUpdate(zoom = 0.0, padding = DpPadding.Zero)
+    val update = CameraUpdate(zoom = 0.0, focus = CameraFocus.Center)
     val restored = Json.decodeFromString<CameraUpdate>(Json.encodeToString(update))
-    val initial = CameraPosition(bearing = 90.0, zoom = 5.0, padding = DpPadding(top = 10.dp))
-    assertEquals(initial.copy(zoom = 0.0, padding = DpPadding.Zero), restored.applyTo(initial))
+    val initial = CameraPosition(bearing = 90.0, zoom = 5.0, focus = CameraFocus(0.5, 0.75))
+    assertEquals(initial.copy(zoom = 0.0, focus = CameraFocus.Center), restored.applyTo(initial))
     assertEquals(initial, initial.toCameraUpdate().applyTo(CameraPosition()))
     assertFailsWith<IllegalArgumentException> { CameraUpdate() }
     assertFailsWith<IllegalArgumentException> { CameraUpdate(zoom = Double.NaN) }
+    assertFailsWith<IllegalArgumentException> { CameraFocus(1.5, 0.5) }
+    assertFailsWith<IllegalArgumentException> { CameraFocus(0.5, Double.NaN) }
   }
 
   @Test
@@ -28,7 +29,7 @@ class CameraPositionTest {
         center = Position(longitude = -122.675, latitude = 45.521, altitude = 12.0),
         pitch = 30.0,
         zoom = 13.0,
-        padding = DpPadding(left = 12.dp, top = 24.dp, right = 36.dp, bottom = 48.dp),
+        focus = CameraFocus(0.25, 0.75),
       )
 
     val encoded = Json.encodeToString(expected)

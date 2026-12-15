@@ -23,14 +23,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
+import org.maplibre.compose.camera.CameraFocus
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
-import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.VisibleRegion
 import org.maplibre.compose.expression.value.ProjectionType
@@ -52,6 +50,7 @@ import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.skipMapTest
 import org.maplibre.nativeffi.CameraProjection as FfiCameraProjection
 import org.maplibre.nativeffi.EdgeInsets
+import org.maplibre.nativeffi.Focus
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapOptions
@@ -98,15 +97,14 @@ class MapViewportTest {
       val expected =
         assertNotNull(
           session.readMap { map ->
-            map.viewConverterCreate(map.getSnapshot().view).use { converter ->
-              val lon = viewport.cameraPosition.center.longitude
-              listOf(viewport.cameraPosition.center.latitude, -90.0, 90.0).map { lat ->
-                assertNotNull(
-                  converter
-                    .getLocationInfo(LatLng(lat, lon), ViewLocationInfoField.METERS_PER_PIXEL)
-                    .metersPerPixel,
-                )
-              }
+            val view = map.getSnapshot().view
+            val lon = viewport.cameraPosition.center.longitude
+            listOf(viewport.cameraPosition.center.latitude, -90.0, 90.0).map { lat ->
+              assertNotNull(
+                map
+                  .getLocationInfo(view, LatLng(lat, lon), ViewLocationInfoField.METERS_PER_PIXEL)
+                  .metersPerPixel,
+              )
             }
           },
         )
@@ -127,7 +125,7 @@ class MapViewportTest {
       val state = fixture.state
       fixture.bindState(state)
       fixture.loadStyle(BaseStyle.Empty)
-      val start = CameraPosition(zoom = 3.0, padding = DpPadding(top = 12.dp))
+      val start = CameraPosition(zoom = 3.0, focus = CameraFocus(0.5, 0.6))
       state.moveCamera(start.toCameraUpdate())
       fixture.awaitUntil("the starting camera") {
         fixture.session.getCameraPosition().zoom == start.zoom
@@ -155,8 +153,8 @@ class MapViewportTest {
       assertTrue(after.bearing > before.bearing, "bearing stopped at the inset update")
       assertEquals(target.zoom, after.zoom, 0.0001)
       assertEquals(target.bearing, after.bearing, 0.0001)
-      assertEquals(start.padding, after.padding)
-      assertEquals(36.0, fixture.session.readMap { it.camera().padding.top })
+      assertEquals(start.focus, after.focus)
+      assertEquals(24.0, fixture.session.readMap { it.viewportPadding().top })
     }
   }
 
@@ -314,7 +312,7 @@ class MapViewportTest {
   }
 
   @Test
-  fun move_camera_with_padding_respects_viewport_insets_and_preserves_other_fields() = runMapTest {
+  fun move_camera_with_focus_keeps_viewport_insets_and_preserves_other_fields() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       val state = fixture.state
       fixture.bindState(state)
@@ -326,33 +324,33 @@ class MapViewportTest {
           center = Position(1.0, 2.0),
           zoom = 5.0,
           bearing = 30.0,
-          padding = DpPadding(top = 10.dp),
+          focus = CameraFocus(0.5, 0.4),
         )
+      val insets = EdgeInsets(top = 24.0, left = 40.0, bottom = 0.0, right = 0.0)
       state.moveCamera(start.toCameraUpdate())
       fixture.awaitUntil("the starting camera") {
         state.cameraPosition.zoom == start.zoom &&
-          state.cameraPosition.padding == start.padding &&
-          fixture.session.readMap { it.camera().padding } ==
-            EdgeInsets(top = 34.0, left = 40.0, bottom = 0.0, right = 0.0)
+          state.cameraPosition.focus == start.focus &&
+          fixture.session.readMap { it.viewportPadding() } == insets
       }
 
-      val updatedPadding = DpPadding(top = 16.dp, bottom = 12.dp)
-      state.moveCamera(CameraUpdate(padding = updatedPadding))
-      val expectedEnginePadding = EdgeInsets(top = 40.0, left = 40.0, bottom = 12.0, right = 0.0)
-      fixture.awaitUntil("the padding move to apply") {
-        state.cameraPosition.padding == updatedPadding &&
-          fixture.session.readMap { it.camera().padding } == expectedEnginePadding
+      val updatedFocus = CameraFocus(0.25, 0.75)
+      state.moveCamera(CameraUpdate(focus = updatedFocus))
+      fixture.awaitUntil("the focus move to apply") {
+        state.cameraPosition.focus == updatedFocus &&
+          fixture.session.readMap { it.camera().focus } == Focus(0.25, 0.75)
       }
+      assertEquals(insets, fixture.session.readMap { it.viewportPadding() })
       assertEquals(start.center.longitude, state.cameraPosition.center.longitude, 0.001)
       assertEquals(start.center.latitude, state.cameraPosition.center.latitude, 0.001)
       assertEquals(start.zoom, state.cameraPosition.zoom, 0.001)
       assertEquals(start.bearing, state.cameraPosition.bearing, 0.001)
 
-      // A follow-up move without padding keeps both camera padding and viewport insets.
+      // A follow-up move without a focus keeps both the focus and the viewport insets.
       state.moveCamera(CameraUpdate(zoom = 7.0))
       fixture.awaitUntil("the zoom move to apply") { abs(state.cameraPosition.zoom - 7.0) < 0.001 }
-      assertEquals(updatedPadding, state.cameraPosition.padding)
-      assertEquals(expectedEnginePadding, fixture.session.readMap { it.camera().padding })
+      assertEquals(updatedFocus, state.cameraPosition.focus)
+      assertEquals(insets, fixture.session.readMap { it.viewportPadding() })
     }
   }
 
@@ -366,28 +364,28 @@ class MapViewportTest {
       fixture.session.setViewportInsets(PaddingValues(top = 24.dp))
 
       val targetCenter = Position(-74.006, 40.7128)
-      val targetPadding = DpPadding(top = 20.dp)
+      val targetFocus = CameraFocus(0.5, 0.75)
       state.moveCamera(CameraUpdate(center = targetCenter))
-      state.moveCamera(CameraUpdate(zoom = 8.0, padding = targetPadding))
+      state.moveCamera(CameraUpdate(zoom = 8.0, focus = targetFocus))
       state.moveCamera(CameraUpdate(pitch = 30.0))
 
       assertEquals(targetCenter, state.cameraPosition.center)
       assertEquals(8.0, state.cameraPosition.zoom, 0.0001)
       assertEquals(30.0, state.cameraPosition.pitch, 0.0001)
-      assertEquals(targetPadding, state.cameraPosition.padding)
+      assertEquals(targetFocus, state.cameraPosition.focus)
 
       fixture.renderingPaused = false
-      val expectedEnginePadding = EdgeInsets(top = 44.0, left = 0.0, bottom = 0.0, right = 0.0)
       fixture.awaitUntil("the merged pre-viewport camera to apply on attach") {
         fixture.hasRendered &&
           state.viewport != null &&
-          fixture.session.readMap { it.camera().padding } == expectedEnginePadding
+          fixture.session.readMap { it.viewportPadding() } ==
+            EdgeInsets(top = 24.0, left = 0.0, bottom = 0.0, right = 0.0)
       }
       assertEquals(targetCenter.longitude, state.cameraPosition.center.longitude, 0.001)
       assertEquals(targetCenter.latitude, state.cameraPosition.center.latitude, 0.001)
       assertEquals(8.0, state.cameraPosition.zoom, 0.001)
       assertEquals(30.0, state.cameraPosition.pitch, 0.001)
-      assertEquals(targetPadding, state.cameraPosition.padding)
+      assertEquals(targetFocus, state.cameraPosition.focus)
     }
   }
 
@@ -466,14 +464,14 @@ class MapViewportTest {
   }
 
   @Test
-  fun padding_changes_before_the_first_frame_preserve_the_requested_camera() = runMapTest {
-    checkInitialPadding(pitch = 0.0, cameraAfterPadding = false)
+  fun inset_changes_before_the_first_frame_preserve_the_requested_camera() = runMapTest {
+    checkInitialInsets(pitch = 0.0, cameraAfterInsets = false)
   }
 
   @Test
-  fun a_camera_set_before_the_first_frame_does_not_apply_pending_padding_to_the_bootstrap_size() =
+  fun a_camera_set_before_the_first_frame_does_not_apply_pending_insets_to_the_bootstrap_size() =
     runMapTest {
-      checkInitialPadding(pitch = 30.0, cameraAfterPadding = true)
+      checkInitialInsets(pitch = 30.0, cameraAfterInsets = true)
     }
 
   @Test
@@ -570,24 +568,10 @@ class MapViewportTest {
   }
 
   @Test
-  fun live_converter_is_lazy_and_reused_across_camera_only_updates() = runMapTest {
+  fun viewport_projections_match_the_engine_for_each_camera() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.session.setCameraConstraints(CameraConstraints.Fixed)
       fixture.loadStyle(BaseStyle.Empty)
-      val converterStats = fixture.session.viewportForTest.liveConverter
-
-      // Camera-only moves without any projection query must not create a converter.
-      val firstCamera = CameraPosition(center = Position(11.0, 47.0), zoom = 5.0)
-      fixture.session.setCameraPosition(firstCamera)
-      fixture.awaitUntil("the first camera to apply") {
-        val current = fixture.session.getViewport()?.cameraPosition ?: return@awaitUntil false
-        abs(current.zoom - firstCamera.zoom) < 1e-4 &&
-          abs(current.center.longitude - firstCamera.center.longitude) < 1e-4 &&
-          abs(current.center.latitude - firstCamera.center.latitude) < 1e-4
-      }
-      assertEquals(0, converterStats.createCountForTest)
-      assertEquals(0, converterStats.setCameraCountForTest)
-      assertEquals(0, converterStats.fallbackCountForTest)
 
       val moves =
         listOf(
@@ -596,14 +580,14 @@ class MapViewportTest {
             zoom = 10.0,
             bearing = 35.0,
             pitch = 25.0,
-            padding = DpPadding(top = 16.dp, left = 24.dp),
+            focus = CameraFocus(0.6, 0.55),
           ),
           CameraPosition(
             center = Position(139.6917, 35.6895),
             zoom = 12.5,
             bearing = 140.0,
             pitch = 45.0,
-            padding = DpPadding(bottom = 32.dp, right = 12.dp),
+            focus = CameraFocus(0.45, 0.4),
           ),
           CameraPosition(center = Position(2.3522, 48.8566), zoom = 8.0),
         )
@@ -617,7 +601,7 @@ class MapViewportTest {
             abs(current.center.latitude - target.center.latitude) < 1e-4 &&
             abs(current.bearing - target.bearing) < 1e-4 &&
             abs(current.pitch - target.pitch) < 1e-4 &&
-            current.padding == target.padding
+            current.focus == target.focus
         }
 
         val viewport = assertNotNull(fixture.session.getViewport())
@@ -627,43 +611,37 @@ class MapViewportTest {
         val metersPerDp = assertNotNull(viewport.metersPerDpAtCenter())
         val projectedCenter = assertNotNull(viewport.screenLocationFromPosition(target.center))
         val unprojectedPoint = assertNotNull(viewport.positionFromScreenLocation(samplePoint))
-        // Direct MapViewport queries share the exact same live converter.
+        // Direct MapViewport queries convert in the same view.
         assertEquals(projectedCenter, fixture.session.screenLocationFromPosition(target.center))
         assertEquals(unprojectedPoint, fixture.session.positionFromScreenLocation(samplePoint))
 
-        // Every result must match a freshly created converter for the same snapshot.
+        // Every result must match the engine's conversions in the same snapshot's view.
         fixture.session.readMap { map ->
-          val freshView = map.getSnapshot().view
-          map.viewConverterCreate(freshView).use { fresh ->
-            val expectedExtents = MapViewportExtents(unprojectedCorners(fresh, viewport.size))
-            assertEquals(expectedExtents.bounds, bounds)
-            assertEquals(expectedExtents.region, region)
-            assertEquals(
-              fresh
-                .getLocationInfo(coordinate = null, fields = ViewLocationInfoField.METERS_PER_PIXEL)
-                .metersPerPixel,
-              metersPerDp,
-            )
-            assertEquals(
-              fresh.pixelsForLatLngs(listOf(target.center.toLatLng())).single().toDpOffset(),
-              projectedCenter,
-            )
-            assertEquals(
-              fresh
-                .latLngsForPixels(listOf(samplePoint.toScreenPoint()), wrapped = false)
-                .single()
-                .toPosition(),
-              unprojectedPoint,
-            )
-          }
+          val view = map.getSnapshot().view
+          val expectedExtents = MapViewportExtents(map.unprojectedCorners(view, viewport.size))
+          assertEquals(expectedExtents.bounds, bounds)
+          assertEquals(expectedExtents.region, region)
+          assertEquals(
+            map
+              .getLocationInfo(view, null, ViewLocationInfoField.METERS_PER_PIXEL)
+              .metersPerPixel,
+            metersPerDp,
+          )
+          assertEquals(
+            map.pixelsForLatLngs(view, listOf(target.center.toLatLng())).single().toDpOffset(),
+            projectedCenter,
+          )
+          assertEquals(
+            map
+              .latLngsForPixels(view, listOf(samplePoint.toScreenPoint()), wrapped = false)
+              .single()
+              .toPosition(),
+            unprojectedPoint,
+          )
         }
       }
 
-      assertEquals(1, converterStats.createCountForTest)
-      assertEquals(moves.size - 1, converterStats.setCameraCountForTest)
-      assertEquals(0, converterStats.fallbackCountForTest)
-
-      // Antimeridian unwrapped longitude (> 180°) must recreate rather than wrap via setCamera.
+      // A camera across the antimeridian converts in its own copy of the world.
       fixture.session.setCameraConstraints(
         CameraConstraints {
           boundingBox =
@@ -686,14 +664,12 @@ class MapViewportTest {
       )
       val antimeridianBounds = assertNotNull(antimeridianViewport.visibleBounds())
       fixture.session.readMap { map ->
-        map.viewConverterCreate(map.getSnapshot().view).use { fresh ->
-          assertEquals(
-            MapViewportExtents(unprojectedCorners(fresh, antimeridianViewport.size)).bounds,
-            antimeridianBounds,
-          )
-        }
+        assertEquals(
+          MapViewportExtents(map.unprojectedCorners(map.getSnapshot().view, antimeridianViewport.size))
+            .bounds,
+          antimeridianBounds,
+        )
       }
-      assertEquals(2, converterStats.createCountForTest)
     }
   }
 
@@ -755,49 +731,6 @@ class MapViewportTest {
   }
 
   @Test
-  fun rejected_terrain_enable_resumes_converter_reuse_on_flat_map() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      fixture.session.setCameraConstraints(CameraConstraints.Fixed)
-      fixture.loadStyle(
-        BaseStyle.Json(
-          """
-          {
-            "version": 8,
-            "sources": {
-              "points": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } }
-            },
-            "layers": []
-          }
-          """
-            .trimIndent(),
-        ),
-      )
-      val converterStats = fixture.session.viewportForTest.liveConverter
-      assertEquals(0, converterStats.createCountForTest)
-      fixture.style?.setTerrain(buildJsonObject { put("source", "points") })
-
-      // Wait for the rejected terrain write and ordered terrain readback to resume converter reuse.
-      fixture.awaitUntil("the rejected terrain enable to resume converter reuse") {
-        val vp = fixture.session.getViewport() ?: return@awaitUntil false
-        assertNotNull(vp.visibleBounds())
-        converterStats.createCountForTest > 0
-      }
-      val createsBeforeMove = converterStats.createCountForTest
-      val setCamerasBeforeMove = converterStats.setCameraCountForTest
-
-      fixture.session.setCameraPosition(CameraPosition(center = Position(10.0, 20.0), zoom = 6.0))
-      fixture.awaitUntil("post-rejection camera") {
-        val vp = fixture.session.getViewport() ?: return@awaitUntil false
-        abs(vp.cameraPosition.zoom - 6.0) < 1e-4 &&
-          abs(vp.cameraPosition.center.longitude - 10.0) < 1e-4
-      }
-      assertNotNull(fixture.session.getViewport()?.visibleBounds())
-      assertEquals(createsBeforeMove, converterStats.createCountForTest)
-      assertEquals(setCamerasBeforeMove + 1, converterStats.setCameraCountForTest)
-    }
-  }
-
-  @Test
   fun retained_viewport_stays_isolated_across_moves_threads_and_close() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.session.setCameraConstraints(CameraConstraints.Fixed)
@@ -822,7 +755,14 @@ class MapViewportTest {
       val viewportB = assertNotNull(fixture.session.getViewport())
       assertNotEquals(boundsA, viewportB.visibleBounds())
 
-      withContext(Dispatchers.Default) { assertEquals(boundsA, viewportA.visibleBounds()) }
+      // Converting in a view that is no longer current can differ in the last bits.
+      withContext(Dispatchers.Default) {
+        val retained = assertNotNull(viewportA.visibleBounds())
+        assertEquals(boundsA.southwest.longitude, retained.southwest.longitude, 1e-9)
+        assertEquals(boundsA.southwest.latitude, retained.southwest.latitude, 1e-9)
+        assertEquals(boundsA.northeast.longitude, retained.northeast.longitude, 1e-9)
+        assertEquals(boundsA.northeast.latitude, retained.northeast.latitude, 1e-9)
+      }
 
       fixture.session.close()
       fixture.session.awaitClosed()
@@ -831,12 +771,10 @@ class MapViewportTest {
   }
 
   @Test
-  fun projection_extent_and_style_changes_invalidate_the_live_converter() = runMapTest {
+  fun projection_extent_and_style_changes_reach_the_viewport() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.session.setCameraConstraints(CameraConstraints.Fixed)
       fixture.loadStyle(BaseStyle.Empty)
-      val converterStats = fixture.session.viewportForTest.liveConverter
-
       val startCamera = CameraPosition(center = Position(0.0, 0.0), zoom = 8.0, pitch = 45.0)
       fixture.session.setCameraPosition(startCamera)
       fixture.awaitUntil("the starting camera") {
@@ -845,10 +783,8 @@ class MapViewportTest {
           abs(vp.cameraPosition.pitch - startCamera.pitch) < 1e-4
       }
       val perspectiveRegion = assertNotNull(fixture.session.getViewport()?.visibleRegion())
-      val createsAfterStart = converterStats.createCountForTest
-      assertEquals(1, createsAfterStart)
 
-      // Changing camera projection invalidates and recreates the converter.
+      // A camera projection change reaches the viewport.
       fixture.session.setRenderSettings(
         RenderOptions { cameraProjection = CameraProjection.Oblique(0.5, -0.5) },
       )
@@ -857,10 +793,8 @@ class MapViewportTest {
       }
       val obliqueRegion = assertNotNull(fixture.session.getViewport()?.visibleRegion())
       assertEquals(fixture.session.readMap { it.visibleRegion() }, obliqueRegion)
-      val createsAfterProjection = converterStats.createCountForTest
-      assertTrue(createsAfterProjection > createsAfterStart)
 
-      // Resizing the extent invalidates and recreates the converter.
+      // So does a resize.
       fixture.extent = MapExtent.fromLogical(width = 640, height = 360, scaleFactor = 1.0)
       fixture.awaitUntil("resized extent to apply") {
         fixture.session.getViewport()?.size == DpSize(640.dp, 360.dp)
@@ -868,49 +802,31 @@ class MapViewportTest {
       val resizedRegion = assertNotNull(fixture.session.getViewport()?.visibleRegion())
       assertNotEquals(obliqueRegion, resizedRegion)
       assertEquals(fixture.session.readMap { it.visibleRegion() }, resizedRegion)
-      val createsAfterResize = converterStats.createCountForTest
-      assertTrue(createsAfterResize > createsAfterProjection)
 
-      // Switching style projection to globe invalidates and recreates the converter.
+      // So does a switch of the style's projection to the globe.
       fixture.style?.setProjection(Projection(ProjectionType.VerticalPerspective).toJson())
       fixture.session.setCameraPosition(CameraPosition(center = Position(0.0, 0.0), zoom = 1.0))
       fixture.awaitUntil("globe projection to apply") {
         val vp = fixture.session.getViewport() ?: return@awaitUntil false
         abs(vp.cameraPosition.zoom - 1.0) < 1e-4 && vp.isPositionOccluded(Position(180.0, 0.0))
       }
-      val createsAfterGlobe = converterStats.createCountForTest
-      assertTrue(createsAfterGlobe > createsAfterResize)
 
-      // Reloading a style invalidates the cached converter so fresh style/terrain state is
-      // captured.
+      // And the viewport keeps converting after a style reload.
       fixture.loadStyle(BaseStyle.Json("""{"version":8,"sources":{},"layers":[]}"""))
       assertNotNull(fixture.session.getViewport()?.visibleBounds())
-      assertTrue(converterStats.createCountForTest > createsAfterGlobe)
     }
   }
 
   private suspend fun MapHandle.visibleRegion(): VisibleRegion {
     val extent = size()
-    val width = extent.width.toDouble()
-    val height = extent.height.toDouble()
-    val corners =
-      viewConverterCreate(getSnapshot().view).use { converter ->
-        converter
-          .latLngsForPixels(
-            listOf(
-              ScreenPoint(0.0, 0.0),
-              ScreenPoint(width, 0.0),
-              ScreenPoint(0.0, height),
-              ScreenPoint(width, height),
-            ),
-            wrapped = false,
-          )
-          .map { it.toPosition() }
-      }
-    return VisibleRegion(corners[0], corners[1], corners[2], corners[3])
+    val view = getSnapshot().view
+    return MapViewportExtents(
+        unprojectedCorners(view, DpSize(extent.width.toInt().dp, extent.height.toInt().dp)),
+      )
+      .region
   }
 
-  private suspend fun checkInitialPadding(pitch: Double, cameraAfterPadding: Boolean) {
+  private suspend fun checkInitialInsets(pitch: Double, cameraAfterInsets: Boolean) {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyleBeforeRendering(BaseStyle.Empty)
       val camera =
@@ -918,22 +834,22 @@ class MapViewportTest {
           center = Position(-74.006, 40.7128),
           zoom = 9.5,
           pitch = pitch,
-          padding = DpPadding(top = 20.dp),
+          focus = CameraFocus(0.5, 0.4),
         )
-      if (!cameraAfterPadding) fixture.session.setCameraPosition(camera, null)
+      if (!cameraAfterInsets) fixture.session.setCameraPosition(camera, null)
       fixture.session.setViewportInsets(PaddingValues(start = 392.dp, top = 28.dp))
       fixture.session.setCameraConstraints(CameraConstraints.Standard)
       fixture.session.setViewportInsets(PaddingValues(start = 392.dp, top = 24.dp))
-      if (cameraAfterPadding) fixture.session.setCameraPosition(camera, null)
+      if (cameraAfterInsets) fixture.session.setCameraPosition(camera, null)
       // Let the map run the configuration while it still has its bootstrap size, without drawing.
       fixture.session.readMap { it.camera() }
       fixture.renderingPaused = false
-      val padding = EdgeInsets(top = 44.0, left = 392.0, bottom = 0.0, right = 0.0)
-      fixture.awaitUntil("the initial padding to reach the real viewport") {
-        fixture.hasRendered && fixture.session.readMap { it.camera().padding } == padding
+      val insets = EdgeInsets(top = 24.0, left = 392.0, bottom = 0.0, right = 0.0)
+      fixture.awaitUntil("the initial insets to reach the real viewport") {
+        fixture.hasRendered && fixture.session.readMap { it.viewportPadding() } == insets
       }
       assertEquals(pitch, fixture.session.getCameraPosition().pitch, 0.0001)
-      assertEquals(camera.padding, fixture.session.getCameraPosition().padding)
+      assertEquals(camera.focus, fixture.session.getCameraPosition().focus)
     }
   }
 }

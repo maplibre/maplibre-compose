@@ -4,17 +4,17 @@ import androidx.compose.runtime.Immutable
 import org.maplibre.compose.interaction.internal.requireNonnegativeFinite
 
 /**
- * Magnetic resistance around periodic camera values while a continuous gesture actively moves an
- * axis.
+ * Target values of an axis, with magnetic resistance around them while a continuous gesture
+ * actively moves the axis. [GestureSnapping] settles on the same targets.
  *
  * Targets lie every [spacing] from [offset], in the axis's unit: zoom levels for zoom, and degrees
- * for rotation and pitch. Rotation targets lie within one 360° turn from [offset], matching
- * [GestureSnapping] and [HapticNotch].
+ * for rotation and pitch. Rotation targets lie within one 360° turn from [offset].
  *
  * Inside `±width` of each target, movement slows smoothly down to `1 - strength` at the target (`0`
  * is pass-through, `1` reaches zero slope at the target) with no jump on entry or exit.
  *
- * @property enabled Whether magnetic resistance is active.
+ * @property enabled Whether magnetic resistance is active. The targets stay in use for
+ *   [GestureSnapping] either way.
  * @property spacing Positive distance between neighboring detent targets.
  * @property offset One target; the others lie every [spacing] from it.
  * @property width Nonnegative half-width of the magnetic well on each side of a target.

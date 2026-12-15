@@ -45,8 +45,8 @@ internal constructor(
 )
 
 /**
- * Haptic notches while a gesture moves an axis, independent of [GestureSnapping] and
- * [GestureDetent].
+ * Haptic notches while a gesture moves an axis, independent of [GestureDetent] and
+ * [GestureSnapping]. An axis has at most [MaxNotches] notches.
  *
  * Runs while a gesture moves the axis, according to each notch's [HapticNotch.trigger], but not for
  * programmatic camera changes. Uses [androidx.compose.ui.platform.LocalHapticFeedback], except
@@ -78,5 +78,15 @@ public class HapticsBuilder internal constructor() {
     notches += HapticNotch(spacing, offset, type, trigger)
   }
 
-  internal fun build(): List<HapticNotch> = notches.toList()
+  internal fun build(): List<HapticNotch> {
+    require(notches.size <= MaxNotches) {
+      "An axis has at most $MaxNotches haptic notches, was ${notches.size}"
+    }
+    return notches.toList()
+  }
+
+  public companion object {
+    /** The most notches that one axis can have. */
+    public const val MaxNotches: Int = 8
+  }
 }

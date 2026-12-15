@@ -15,7 +15,7 @@ class SnappingTest {
   fun only_rotation_snaps_by_default_and_a_block_turns_snapping_on() {
     val defaults = GestureOptions.Standard
     assertTrue(defaults.rotate.snapping.enabled)
-    assertEquals(360.0, defaults.rotate.snapping.spacing)
+    assertEquals(360.0, defaults.rotate.detent.spacing)
     assertEquals(7.0, defaults.rotate.snapping.tolerance)
     assertEquals(300.milliseconds, defaults.rotate.snapping.duration)
     assertFalse(defaults.zoom.snapping.enabled)
@@ -23,26 +23,23 @@ class SnappingTest {
 
     val configured = GestureOptions {
       zoom { snapping() }
-      rotate { snapping { offset = 32.0 } }
+      rotate { snapping { tolerance = 10.0 } }
     }
     assertTrue(configured.zoom.snapping.enabled)
     assertEquals(0.5, configured.zoom.snapping.tolerance)
-    assertEquals(32.0, configured.rotate.snapping.offset)
+    assertEquals(10.0, configured.rotate.snapping.tolerance)
 
     val disabled = GestureOptions(configured) { rotate { snapping { enabled = false } } }
     assertFalse(disabled.rotate.snapping.enabled)
     val restored = GestureOptions(disabled) { rotate { snapping() } }
     assertTrue(restored.rotate.snapping.enabled)
-    assertEquals(32.0, restored.rotate.snapping.offset)
+    assertEquals(10.0, restored.rotate.snapping.tolerance)
   }
 
   @Test
   fun invalid_snapping_is_rejected() {
     val invalid: List<GestureSnapping.Builder.() -> Unit> =
       listOf(
-        { spacing = 0.0 },
-        { spacing = Double.POSITIVE_INFINITY },
-        { offset = Double.NaN },
         { tolerance = -1.0 },
         { tolerance = Double.NaN },
         { duration = (-1).milliseconds },

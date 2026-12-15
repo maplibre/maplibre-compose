@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import org.maplibre.compose.camera.DpPadding
+import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.CameraOptions
@@ -21,7 +21,7 @@ class CameraFitTest {
       val fitted = CompletableDeferred<CameraOptions>()
       val query =
         async(start = CoroutineStart.UNDISPATCHED) {
-          fixture.session.fitCamera(map, 0.0, 0.0, null, DpPadding.Zero) { fitted.await() }
+          fixture.session.fitCamera(map, CameraFit()) { fitted.await() }
         }
       assertFalse(query.isCompleted)
 

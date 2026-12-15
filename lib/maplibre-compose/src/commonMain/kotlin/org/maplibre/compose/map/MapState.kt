@@ -192,8 +192,7 @@ internal constructor(
 
   /**
    * The current camera: the one in [viewport], which the map draws in its next frame. Before the
-   * map has a viewport, or while detached, this is the requested or last applied camera. Padding
-   * excludes the presentation's viewport insets.
+   * map has a viewport, or while detached, this is the requested or last applied camera.
    */
   public val cameraPosition: CameraPosition
     get() = attachmentAuthority.cameraPosition
@@ -338,15 +337,15 @@ internal constructor(
    * The result uses the current viewport size, insets, and camera constraints. Recalculate it if
    * those change before applying it.
    *
-   * @param fit Sets the camera orientation and padding used for the fit.
-   * @return The camera, or null when no camera fits: when the padding and the viewport insets
-   *   together are as wide or as tall as the viewport.
+   * @param fit Sets the camera's orientation, focus, and center, and the margin around the area.
+   * @return The camera, or null when no camera fits: when the viewport insets and the fit's margin
+   *   together are as wide or as tall as the viewport, or leave the focus outside the frame.
    */
   public suspend fun cameraForBounds(
     boundingBox: BoundingBox,
     fit: CameraFit = CameraFit(),
   ): CameraPosition? = withViewport {
-    it.cameraForBounds(boundingBox, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
+    it.cameraForBounds(boundingBox, fit,)
   }
 
   /**
@@ -361,7 +360,7 @@ internal constructor(
    * Positions are used as given. Express a route that crosses the antimeridian with continuous
    * longitudes, such as 179 followed by 181; the query does not unwrap longitudes itself.
    *
-   * See [cameraForBounds] for padding and viewport semantics.
+   * See [cameraForBounds] for the fit and viewport semantics.
    *
    * @return The camera, or null when no camera fits, as for [cameraForBounds].
    * @throws IllegalArgumentException if [geometry] contains no positions.
@@ -372,13 +371,13 @@ internal constructor(
   ): CameraPosition? {
     require(geometry.positions().any()) { "The geometry contains no positions" }
     return withViewport {
-      it.cameraForGeometry(geometry, fit.bearing, fit.pitch, fit.cameraPadding, fit.fitPadding)
+      it.cameraForGeometry(geometry, fit,)
     }
   }
 
   /**
    * Waits for a viewport, then calculates a camera that fits every position in [coordinates]. See
-   * [cameraForGeometry] for the fit, padding, and antimeridian semantics.
+   * [cameraForGeometry] for the fit and antimeridian semantics.
    *
    * @return The camera, or null when no camera fits, as for [cameraForBounds].
    * @throws IllegalArgumentException if [coordinates] is empty.
@@ -391,10 +390,7 @@ internal constructor(
     return withViewport {
       it.cameraForCoordinates(
         coordinates,
-        fit.bearing,
-        fit.pitch,
-        fit.cameraPadding,
-        fit.fitPadding,
+        fit,
       )
     }
   }
@@ -416,10 +412,7 @@ internal constructor(
     withViewport {
       it.fitCameraToBounds(
         boundingBox,
-        fit.bearing,
-        fit.pitch,
-        fit.cameraPadding,
-        fit.fitPadding,
+        fit,
         guard,
       )
     }
@@ -455,9 +448,8 @@ internal constructor(
    * moves to preserve the anchor; this operation does not accept a destination center or a flight
    * animation.
    *
-   * Waits for an attached viewport. Camera padding and viewport insets both affect the anchor's
-   * screen location. This command leaves padding unspecified, so padding animations can continue.
-   * Screen coordinates are relative to the full map, not its padded area.
+   * Waits for an attached viewport. Screen coordinates are relative to the full map, not its
+   * visible area. This command leaves the focus unspecified, so focus animations can continue.
    *
    * An overlapping camera command supersedes this move. Accepted input, a logical viewport resize,
    * changed viewport insets, or attachment loss cancels this call. Coroutine cancellation stops
@@ -522,10 +514,7 @@ internal constructor(
     withViewport {
       it.animateCameraToBounds(
         boundingBox,
-        fit.bearing,
-        fit.pitch,
-        fit.cameraPadding,
-        fit.fitPadding,
+        fit,
         animation.scaledBy(systemAnimatorDurationScale()),
         guard,
       )

@@ -92,9 +92,9 @@ private constructor(
      * the inertia that the host supplies.
      *
      * By default, zoom slows by friction with a half-life of 140 ms, stops at 0.01 levels per
-     * second, and moves at most 2.5 levels. Snapping is off by default; a block starts from whole
-     * levels, within half a level, over 300 ms. Detents are off by default; a block starts from
-     * whole levels with a ±0.15 level well at 0.5 strength.
+     * second, and moves at most 2.5 levels. The detent's targets are whole levels. Detent
+     * resistance is off by default; a block starts from a ±0.15 level well at 0.5 strength.
+     * Snapping is off by default; a block starts from within half a level, over 300 ms.
      */
     public fun zoom(block: AxisGestureOptions.Builder.() -> Unit) {
       zoomBuilder.apply(block)
@@ -106,9 +106,9 @@ private constructor(
      * drags and keys add no rotation momentum.
      *
      * By default, rotation slows by friction with a half-life of 140 ms, stops at 1 degree per
-     * second, and needs a release of at least 60. Snapping is on by default (north within 7° over
-     * 300 ms), detents are on by default (±12° around north at 0.5 strength), and haptics tick at
-     * north with [HapticFeedbackType.SegmentTick].
+     * second, and needs a release of at least 60. The detent's target is north. Detent resistance
+     * is on by default (±12° at 0.5 strength), snapping is on by default (within 7° over 300 ms),
+     * and haptics tick at north with [HapticFeedbackType.SegmentTick].
      */
     public fun rotate(block: AxisGestureOptions.Builder.() -> Unit) {
       rotateBuilder.apply(block)
@@ -119,9 +119,9 @@ private constructor(
      * momentum applies to pointer pitch drags and two-finger tilts.
      *
      * By default, pitch slows by friction with a half-life of 140 ms, stops at 1 degree per second,
-     * and needs a release of at least 5. Snapping is off by default; a block starts from flat,
-     * within 7°, over 300 ms. Detents are off by default; a block starts from flat with a ±10° well
-     * at 0.5 strength.
+     * and needs a release of at least 5. The detent's targets are flat and every 90° from it. Detent
+     * resistance is off by default; a block starts from a ±10° well at 0.5 strength. Snapping is
+     * off by default; a block starts from within 7°, over 300 ms.
      */
     public fun pitch(block: AxisGestureOptions.Builder.() -> Unit) {
       pitchBuilder.apply(block)

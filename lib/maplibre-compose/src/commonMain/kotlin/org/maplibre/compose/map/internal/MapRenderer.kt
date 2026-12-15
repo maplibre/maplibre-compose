@@ -12,10 +12,10 @@ internal sealed interface FrameResult {
   data object AwaitUpdate : FrameResult
 }
 
-/** The physical pixel in a render target that contains the padded camera center. */
+/** The physical pixel in a render target that contains the camera center. */
 internal data class MapPresentationAnchor(val x: Int, val y: Int)
 
-/** Returns the unpadded center of this extent in physical pixels. */
+/** Returns the middle of this extent in physical pixels. */
 internal fun MapExtent.centerPresentationAnchor(): MapPresentationAnchor =
   MapPresentationAnchor(x = physicalWidth / 2, y = physicalHeight / 2)
 

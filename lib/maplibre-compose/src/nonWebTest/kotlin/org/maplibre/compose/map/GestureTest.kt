@@ -94,7 +94,7 @@ class GestureTest {
 
       // Drags 64 dp up or down at 2 dp per ms and returns where the start's center ends up.
       suspend fun drag(direction: Double, glides: Boolean): Double {
-        fixture.state.gestureAuthority.updateGestureOptions(
+        fixture.useGestureOptions(
           GestureOptions {
             pan {
               momentum {
@@ -254,7 +254,7 @@ class GestureTest {
       fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
 
       // Invert two-finger pitch (positive rate tilts up when dragging down).
-      fixture.state.gestureAuthority.updateGestureOptions(
+      fixture.useGestureOptions(
         GestureOptions {
           pitch { momentum { enabled = false } }
           pinch {
@@ -313,4 +313,13 @@ class GestureTest {
       }
     }
   }
+}
+
+/**
+ * Gives the recognizer and the map [options], as a presentation does: the map glides, settles, and
+ * reports notches by its own options.
+ */
+private fun BridgeMapFixture.useGestureOptions(options: GestureOptions) {
+  state.gestureAuthority.updateGestureOptions(options)
+  session.setGestureOptions(options)
 }

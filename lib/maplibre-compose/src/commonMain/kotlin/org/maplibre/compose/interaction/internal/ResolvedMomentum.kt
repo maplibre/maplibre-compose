@@ -9,13 +9,13 @@ import org.maplibre.compose.interaction.GestureSnapping
 import org.maplibre.compose.interaction.MomentumDecay
 
 /**
- * The defaults that `mln_gesture_options` documents. Android pans ease along Android's own fling
- * instead; see [PlatformPanDecay].
+ * The defaults that `mln_map_options` documents for the camera's momentum, detents, and
+ * elasticity. Android pans ease along Android's own fling instead; see [PlatformPanDecay].
  */
 internal object MomentumDefaults {
   private val HalfLife = 140.milliseconds
 
-  /** Android's fling, as `mln_momentum_decay` documents its curve model's defaults. */
+  /** Android's fling, as `mln_momentum_curve` describes it. */
   val AndroidFling =
     MomentumDecay.Curve(
       referenceSpeed = 1000.0,
@@ -36,9 +36,9 @@ internal object MomentumDefaults {
     MomentumDecay.Friction(HalfLife, 1.0, 5.0, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY)
 
   private val SnapDuration = 300.milliseconds
-  val ZoomSnapping = GestureSnapping(false, 1.0, 0.0, 0.5, SnapDuration)
-  val BearingSnapping = GestureSnapping(true, 360.0, 0.0, 7.0, SnapDuration)
-  val PitchSnapping = GestureSnapping(false, 90.0, 0.0, 7.0, SnapDuration)
+  val ZoomSnapping = GestureSnapping(false, 0.5, SnapDuration)
+  val BearingSnapping = GestureSnapping(true, 7.0, SnapDuration)
+  val PitchSnapping = GestureSnapping(false, 7.0, SnapDuration)
 
   val ZoomDetent = GestureDetent(false, 1.0, 0.0, 0.15, 0.5)
   val BearingDetent = GestureDetent(true, 360.0, 0.0, 12.0, 0.5)

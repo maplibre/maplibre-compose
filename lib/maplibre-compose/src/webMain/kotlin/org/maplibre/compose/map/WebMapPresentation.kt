@@ -97,7 +97,7 @@ public class WebMapPresentation(
       surface?.isActive = value
     }
 
-  /** Layout direction for standalone style content and start/end camera padding. */
+  /** Layout direction for standalone style content and start/end viewport insets. */
   public var layoutDirection: LayoutDirection
     get() = direction
     set(value) {
@@ -105,7 +105,7 @@ public class WebMapPresentation(
       direction = value
     }
 
-  /** Insets added to camera padding for camera moves and fitting. See [MaplibreMap]. */
+  /** The edges of the map that the app's own UI covers. See [MaplibreMap]. */
   public var viewportInsets: PaddingValues
     get() = options.viewportInsets
     set(value) = update { copy(viewportInsets = value) }

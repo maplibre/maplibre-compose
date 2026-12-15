@@ -103,7 +103,7 @@ object TransitNetworkDemo : Demo {
       val route = network.routes.find { it.id == selected } ?: return@LaunchedEffect
       mapState.animateCameraToBounds(
         boundingBox = route.bounds,
-        fit = CameraFit(fitPadding = RouteFitPadding),
+        fit = CameraFit(margin = RouteFitPadding),
         animation = CameraAnimation.Fly { duration = 1.seconds },
       )
     }

@@ -87,7 +87,7 @@ suspend fun showRoute(mapState: MapState, routeBounds: BoundingBox) {
   mapState.animateCameraToBounds(
     boundingBox = routeBounds,
     fit =
-      CameraFit(fitPadding = DpPadding(left = 32.dp, top = 32.dp, right = 32.dp, bottom = 32.dp)),
+      CameraFit(margin = DpPadding(left = 32.dp, top = 32.dp, right = 32.dp, bottom = 32.dp)),
   )
 }
 
@@ -95,7 +95,7 @@ suspend fun showRoute(mapState: MapState, routeBounds: BoundingBox) {
 
 // #region camera-for-bounds
 suspend fun showResults(mapState: MapState, resultBounds: BoundingBox) {
-  // Null when the padding leaves no room on the map, such as on a very small map.
+  // Null when the viewport insets leave no room on the map, such as on a very small map.
   val camera = mapState.cameraForBounds(resultBounds) ?: return
   mapState.animateCamera(
     update = camera.copy(zoom = minOf(camera.zoom, 15.0)).toCameraUpdate(),

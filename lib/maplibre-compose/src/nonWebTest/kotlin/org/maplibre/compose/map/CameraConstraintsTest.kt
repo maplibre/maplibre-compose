@@ -58,7 +58,7 @@ class CameraConstraintsTest {
         },
       )
 
-      val applied = assertNotNull(fixture.session.readMap { it.bounds() })
+      val applied = assertNotNull(fixture.session.readMap { it.cameraSettings() })
       val pitchCurve = assertIs<FfiPitchLimit.Curve>(applied.maxPitch)
       assertEquals(4.0, pitchCurve.value.lowZoom, 1e-6)
       assertEquals(14.0, pitchCurve.value.highZoom, 1e-6)
@@ -79,7 +79,7 @@ class CameraConstraintsTest {
 
       fixture.session.setCameraConstraints(CameraConstraints.Fixed)
       fixture.session.setGestureOptions(GestureOptions.Standard)
-      val fixed = assertNotNull(fixture.session.readMap { it.bounds() })
+      val fixed = assertNotNull(fixture.session.readMap { it.cameraSettings() })
       assertEquals(60.0, assertIs<FfiPitchLimit.Fixed>(fixed.maxPitch).value, 1e-6)
       assertIs<FfiBearingLimit.Free>(fixed.bearing)
       assertEquals(FfiGlobePanMode.TURNTABLE, fixed.globePanMode)

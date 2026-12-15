@@ -63,9 +63,11 @@ internal constructor(
  *
  * @property enabled Whether gestures may move this axis.
  * @property momentum How this axis keeps moving after release.
- * @property snapping Where this axis settles after input and its momentum end.
+ * @property snapping Whether this axis settles on a target of [detent] after input and its
+ *   momentum end.
  * @property haptics Haptic notches triggered while gestures move this axis.
- * @property detent Magnetic resistance felt around target values during active continuous gestures.
+ * @property detent Target values of this axis, and the magnetic resistance felt around them during
+ *   active continuous gestures.
  * @property elasticity Rubber-band and spring-back behavior when gestures push past resting limits.
  */
 @Immutable
@@ -97,17 +99,18 @@ internal constructor(
     }
 
     /**
-     * Configures where this axis settles after gesture input and its momentum end. Entering this
-     * block enables snapping unless the block sets `enabled = false`. Programmatic camera movement
-     * is unaffected.
+     * Configures whether this axis settles on a target of its [detent] after gesture input and its
+     * momentum end. Entering this block enables snapping unless the block sets `enabled = false`.
+     * Programmatic camera movement is unaffected.
      */
     public fun snapping(block: GestureSnapping.Builder.() -> Unit = {}) {
       snapping = GestureSnapping.Builder(snapping).apply(block).build()
     }
 
     /**
-     * Configures magnetic resistance around target values while a continuous gesture actively moves
-     * this axis. Entering this block enables detents unless the block sets `enabled = false`.
+     * Configures this axis's target values, where [snapping] settles, and the magnetic resistance
+     * around them while a continuous gesture actively moves this axis. Entering this block enables
+     * the resistance unless the block sets `enabled = false`.
      * Programmatic camera movement is unaffected.
      */
     public fun detent(block: GestureDetent.Builder.() -> Unit = {}) {
@@ -126,6 +129,9 @@ internal constructor(
      * Replaces the axis's haptic notches; an empty block disables feedback. Runs while a gesture
      * moves this axis, according to each notch's [HapticNotch.trigger], but not for programmatic
      * camera changes.
+     *
+     * @throws IllegalArgumentException if the block adds more than [HapticsBuilder.MaxNotches]
+     *   notches.
      */
     public fun haptics(block: HapticsBuilder.() -> Unit) {
       haptics = HapticsBuilder().apply(block).build()
