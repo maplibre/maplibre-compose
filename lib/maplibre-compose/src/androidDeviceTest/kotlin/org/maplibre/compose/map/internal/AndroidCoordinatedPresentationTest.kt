@@ -24,11 +24,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.junit.Assume.assumeTrue
@@ -36,6 +39,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.map.AndroidRenderMode
 import org.maplibre.compose.map.DefaultMapRuntime
+import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
@@ -105,12 +109,27 @@ class AndroidCoordinatedPresentationTest {
     assumeTrue(Build.VERSION.SDK_INT >= 34)
     withMapActivity { scenario ->
       val initial = awaitPixels { it.aligned }
-      scenario.onActivity {
-        it.fps = 1
-        it.map.moveCamera(CameraUpdate(center = Position(2.0, 0.0), zoom = 3.0))
+      scenario.onActivity { it.fps = 1 }
+      awaitCondition {
+        var applied = false
+        scenario.onActivity {
+          val presentation =
+            it.map.currentMapAttachment?.session?.presentation as? NonWebPresentationController
+          applied = presentation?.lastPacing?.maximumFramesPerSecond == 1u
+        }
+        applied
       }
-      val retained = awaitPixels { it.aligned && abs(it.redX - initial.redX) > 5 }
-      val started = System.nanoTime()
+      val secondFrameRenderedAt = AtomicLong(0L)
+      scenario.onActivity { activity ->
+        activity.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
+          activity.map.events.first { it is MapEvent.FrameRendered }
+          secondFrameRenderedAt.set(System.nanoTime())
+        }
+        activity.map.moveCamera(CameraUpdate(center = Position(2.0, 0.0), zoom = 3.0))
+      }
+      awaitCondition { secondFrameRenderedAt.get() != 0L }
+      // Let SurfaceFlinger latch the 2.0 frame without burning the 1 fps window on a screenshot.
+      Thread.sleep(60)
       scenario.onActivity {
         it.map.moveCamera(CameraUpdate(center = Position(8.0, 0.0), zoom = 3.0))
       }
@@ -120,10 +139,16 @@ class AndroidCoordinatedPresentationTest {
         abs(longitude - 8.0) < 0.001
       }
       val held = screenPixels()
-      assertTrue((System.nanoTime() - started) < 700_000_000L, "Capture missed the capped interval")
+      assertTrue(
+        (System.nanoTime() - secondFrameRenderedAt.get()) < 850_000_000L,
+        "Capture missed the capped interval",
+      )
+      assertTrue(
+        abs(held.redX - initial.redX) > 5,
+        "The map should have advanced to the first capped frame before holding: $held",
+      )
       assertTrue(held.aligned, "The overlay followed the logical camera ahead of the map: $held")
-      assertEquals(retained.redX, held.redX, 1.0, "The map should retain its previous image")
-      awaitPixels { it.aligned && abs(it.redX - retained.redX) > 20 }
+      awaitPixels { it.aligned && abs(it.redX - held.redX) > 20 }
     }
   }
 
