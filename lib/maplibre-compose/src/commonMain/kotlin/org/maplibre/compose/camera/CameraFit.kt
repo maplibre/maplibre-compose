@@ -20,7 +20,7 @@ import org.maplibre.spatialk.geojson.Position
  *   [CameraPosition.focus]. Null keeps the current camera's focus.
  * @property margin Room to leave between the area and each edge of the visible area. It doesn't
  *   move the camera's center: to center the area in a frame off the middle of the visible area, set
- *   [focus] to the frame's middle.
+ *   [focus] to the frame's middle, such as with [Viewport.focusFor].
  * @property center The fitted camera's center, which the area fits around, as a navigation camera
  *   keeps the user's location in place while the route ahead stays in view. Null picks the center
  *   that puts the middle of the area at [focus].

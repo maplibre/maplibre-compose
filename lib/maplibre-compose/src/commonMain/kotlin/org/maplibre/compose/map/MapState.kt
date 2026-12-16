@@ -179,8 +179,9 @@ internal constructor(
 
   /**
    * The map's current transform, or null until the map is presented at a nonzero size. The map
-   * replaces it when it applies a new camera or size, and draws it in its next frame. Read its
-   * camera, size, and visible area, and convert between positions and screen offsets through it.
+   * replaces it when it applies a new camera, size, or insets, and draws it in its next frame. Read
+   * its camera, size, insets, and visible area, and convert between positions and screen offsets
+   * through it.
    */
   public val viewport: Viewport?
     get() = currentMapAttachment?.viewport ?: viewportForTest

@@ -495,14 +495,18 @@ public final class org/maplibre/compose/camera/Pole : java/lang/Enum {
 
 public final class org/maplibre/compose/camera/Viewport {
 	public static final field $stable I
-	public synthetic fun <init> (Lorg/maplibre/compose/camera/CameraPosition;JLorg/maplibre/compose/camera/NorthDirection;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lorg/maplibre/compose/camera/CameraPosition;JLorg/maplibre/compose/camera/NorthDirection;Lorg/maplibre/compose/camera/DpPadding;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun bearingForHeading (DLorg/maplibre/spatialk/geojson/Position;)Ljava/lang/Double;
 	public static synthetic fun bearingForHeading$default (Lorg/maplibre/compose/camera/Viewport;DLorg/maplibre/spatialk/geojson/Position;ILjava/lang/Object;)Ljava/lang/Double;
 	public final fun component1 ()Lorg/maplibre/compose/camera/CameraPosition;
 	public final fun component2-MYxV2XQ ()J
 	public final fun component3 ()Lorg/maplibre/compose/camera/NorthDirection;
+	public final fun component4 ()Lorg/maplibre/compose/camera/DpPadding;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun focusFor-3sseXBg (J)Landroidx/compose/ui/graphics/TransformOrigin;
+	public final fun focusFor-BqtokUE (Lorg/maplibre/compose/camera/DpPadding;)Landroidx/compose/ui/graphics/TransformOrigin;
 	public final fun getCameraPosition ()Lorg/maplibre/compose/camera/CameraPosition;
+	public final fun getInsets ()Lorg/maplibre/compose/camera/DpPadding;
 	public final fun getNorthDirection ()Lorg/maplibre/compose/camera/NorthDirection;
 	public final fun getSize-MYxV2XQ ()J
 	public fun hashCode ()I

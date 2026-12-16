@@ -145,6 +145,7 @@ internal class MapViewport {
         cameraPosition = camera,
         size = size,
         northDirection = geometry.northDirection,
+        insets = geometry.insets.toDpPadding(),
         transformKey = currentSnapshot?.view,
       )
       .withProjection(projection)

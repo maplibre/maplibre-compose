@@ -29,6 +29,7 @@ import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.VisibleRegion
 import org.maplibre.compose.expression.value.ProjectionType
@@ -820,6 +821,52 @@ class MapViewportTest {
       // And the viewport keeps converting after a style reload.
       fixture.loadStyle(BaseStyle.Json("""{"version":8,"sources":{},"layers":[]}"""))
       assertNotNull(fixture.session.getViewport()?.visibleBounds())
+    }
+  }
+
+  @Test
+  fun viewport_exposes_applied_insets_and_focusFor_places_center_in_inset_frame() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      fixture.awaitRendered()
+
+      val appliedInsets = DpPadding(left = 40.dp, top = 60.dp, right = 20.dp, bottom = 10.dp)
+      fixture.session.setViewportInsets(appliedInsets)
+      fixture.awaitUntil("applied viewport insets") {
+        fixture.session.getViewport()?.insets == appliedInsets
+      }
+
+      val viewport = assertNotNull(fixture.session.getViewport())
+      assertEquals(appliedInsets, viewport.insets)
+
+      val sheetMargin = DpPadding(bottom = 180.dp, right = 30.dp)
+      val focus = assertNotNull(viewport.focusFor(sheetMargin))
+      val center = Position(10.0, 50.0)
+      fixture.session.setCameraPosition(CameraPosition(center = center, zoom = 12.0, focus = focus))
+      fixture.awaitUntil("camera with focusFor margin") {
+        fixture.session.getViewport()?.cameraPosition?.focus == focus
+      }
+
+      val updated = assertNotNull(fixture.session.getViewport())
+      val projected = assertNotNull(updated.screenLocationFromPosition(center))
+      val expectedX =
+        appliedInsets.left.value +
+          sheetMargin.left.value +
+          (updated.size.width.value -
+            appliedInsets.left.value -
+            appliedInsets.right.value -
+            sheetMargin.left.value -
+            sheetMargin.right.value) / 2f
+      val expectedY =
+        appliedInsets.top.value +
+          sheetMargin.top.value +
+          (updated.size.height.value -
+            appliedInsets.top.value -
+            appliedInsets.bottom.value -
+            sheetMargin.top.value -
+            sheetMargin.bottom.value) / 2f
+      assertEquals(expectedX, projected.x.value, 0.5f)
+      assertEquals(expectedY, projected.y.value, 0.5f)
     }
   }
 

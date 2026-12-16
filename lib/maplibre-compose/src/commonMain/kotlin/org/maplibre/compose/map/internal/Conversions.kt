@@ -122,6 +122,9 @@ internal fun DpPadding.toEdgeInsets(): EdgeInsets =
     right = right.value.toDouble(),
   )
 
+internal fun EdgeInsets.toDpPadding(): DpPadding =
+  DpPadding(left = left.dp, top = top.dp, right = right.dp, bottom = bottom.dp)
+
 internal fun CubicBezier.toUnitBezier(): UnitBezier = UnitBezier(x1, y1, x2, y2)
 
 @OptIn(ExperimentalMaplibreComposeApi::class)
