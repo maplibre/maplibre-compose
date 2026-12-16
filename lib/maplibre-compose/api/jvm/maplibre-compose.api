@@ -1270,6 +1270,7 @@ public final class org/maplibre/compose/expression/value/ProjectionType : org/ma
 }
 
 public final class org/maplibre/compose/expression/value/ProjectionType$Companion : org/maplibre/compose/expression/value/EnumType {
+	public final fun custom-aZP56Q0 (Ljava/lang/String;)Ljava/lang/String;
 	public fun getEntries ()Ljava/util/List;
 	public final fun getGlobe-52MmLQM ()Ljava/lang/String;
 	public final fun getIdentity-52MmLQM ()Ljava/lang/String;

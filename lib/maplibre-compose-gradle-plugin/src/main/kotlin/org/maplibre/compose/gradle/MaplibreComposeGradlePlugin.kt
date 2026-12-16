@@ -70,6 +70,8 @@ public class MaplibreComposeGradlePlugin : Plugin<Project> {
     extension.locked.convention(true)
     extension.checkMlnRsRevision.convention(true)
     extension.layers.generate.convention(false)
+    extension.layers.packageName.convention(extension.packageName)
+    extension.layers.publicApi.convention(false)
     extension.android.abis.convention(AndroidAbi.Default.map { it.id })
     extension.desktop.targets.convention(project.provider { listOf(DesktopPlatform.current().id) })
 

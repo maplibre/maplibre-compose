@@ -23,17 +23,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "demo-map-plugin"
-version = "0.1.0"
-dependencies = [
- "mln-rs-clip",
- "mln-rs-gltf",
- "mln-rs-particles",
- "mln-rs-plugin",
- "mln-rs-plugin-c",
-]
-
-[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -128,6 +117,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "mln-extra-plugins"
+version = "0.1.0"
+dependencies = [
+ "mln-rs-camera-scale",
+ "mln-rs-clip",
+ "mln-rs-color-expressions",
+ "mln-rs-debug-overlays",
+ "mln-rs-gltf",
+ "mln-rs-image-process",
+ "mln-rs-ngon",
+ "mln-rs-particles",
+ "mln-rs-plugin",
+ "mln-rs-plugin-c",
+ "mln-rs-projections",
+ "mln-rs-space",
+]
+
+[[package]]
+name = "mln-rs-camera-scale"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
+dependencies = [
+ "mln-rs-plugin",
+]
+
+[[package]]
 name = "mln-rs-clip"
 version = "0.0.26"
 source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
@@ -135,6 +150,23 @@ dependencies = [
  "i_overlay",
  "mln-rs-plugin",
  "serde_json",
+]
+
+[[package]]
+name = "mln-rs-color-expressions"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
+dependencies = [
+ "mln-rs-plugin",
+]
+
+[[package]]
+name = "mln-rs-debug-overlays"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
+dependencies = [
+ "bytemuck",
+ "mln-rs-plugin",
 ]
 
 [[package]]
@@ -146,6 +178,26 @@ dependencies = [
  "glam",
  "mln-rs-plugin",
  "serde_json",
+]
+
+[[package]]
+name = "mln-rs-image-process"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
+dependencies = [
+ "bytemuck",
+ "mln-rs-plugin",
+ "serde_json",
+]
+
+[[package]]
+name = "mln-rs-ngon"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
+dependencies = [
+ "bytemuck",
+ "glam",
+ "mln-rs-plugin",
 ]
 
 [[package]]
@@ -181,6 +233,24 @@ dependencies = [
  "mln-rs-plugin-abi",
  "mln-rs-wire",
  "serde_json",
+]
+
+[[package]]
+name = "mln-rs-projections"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
+dependencies = [
+ "mln-rs-plugin",
+]
+
+[[package]]
+name = "mln-rs-space"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
+dependencies = [
+ "bytemuck",
+ "glam",
+ "mln-rs-plugin",
 ]
 
 [[package]]

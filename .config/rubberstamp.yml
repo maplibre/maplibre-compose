@@ -169,9 +169,10 @@ ci:
     its runtime modules, or its packaging.
 
     The Gradle plugin in `lib/maplibre-compose-gradle-plugin` compiles the Rust
-    plugin crates in `lib/location/plugin` and `demo-app/common/plugin` and
-    packages them differently for each platform. A change to the plugin, to a
-    crate, or to the plugin loaders in `MapPlugin.*.kt` puts every unit at risk.
+    plugin crates in `lib/location/plugin` and
+    `lib/maplibre-compose-extra-plugins/plugin` and packages them differently
+    for each platform. A change to the plugin, to a crate, or to the plugin
+    loaders in `MapPlugin.*.kt` puts every unit at risk.
 
     Upgrading maplibre-native-ffi, Kotlin, Compose Multiplatform, the Android
     Gradle plugin, or the Gradle wrapper changes how every platform builds and

@@ -48,12 +48,16 @@ public abstract class org/maplibre/compose/gradle/MapPluginOptions$DesktopOption
 public abstract class org/maplibre/compose/gradle/MapPluginOptions$LayerOptions {
 	public abstract fun getDpProperties ()Lorg/gradle/api/provider/SetProperty;
 	public abstract fun getGenerate ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOptInAnnotations ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getPackageName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getPublicApi ()Lorg/gradle/api/provider/Property;
 }
 
 public abstract class org/maplibre/compose/gradle/MaplibreComposeExtension {
 	public final fun desktop (Lorg/gradle/api/Action;)V
 	public final fun getCore ()Ljava/lang/String;
 	public abstract fun getDesktop ()Lorg/maplibre/compose/gradle/DesktopOptions;
+	public final fun getExtraPlugins ()Ljava/lang/String;
 	public final fun getLocation ()Ljava/lang/String;
 	public final fun getLocationRuntime ()Lorg/maplibre/compose/gradle/LocationRuntimeDependencies;
 	public final fun getMaterial3 ()Ljava/lang/String;

@@ -11,10 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.UiComposable
 import kotlinx.coroutines.flow.first
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.benchmark.BenchmarkScenario
 import org.maplibre.compose.benchmark.allBenchmarkScenarios
 import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.demoapp.plugin.DemoMapPlugin
+import org.maplibre.compose.extraplugins.ExtraPlugins
 import org.maplibre.compose.location.LocationPuckPlugin
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.DefaultMapRuntime
@@ -140,12 +141,13 @@ private var defaultRuntimeConfigured = false
  * Configures [DefaultMapRuntime] once before any demo entry point (phone UI, CarPlay, benchmarks)
  * reads [DefaultMapRuntime.instance].
  */
+@OptIn(ExperimentalMaplibreComposeApi::class)
 internal fun ensureDemoMapRuntimeConfigured() {
   if (defaultRuntimeConfigured) return
   defaultRuntimeConfigured = true
   DefaultMapRuntime.configure {
     plugins += LocationPuckPlugin
-    plugins += DemoMapPlugin
+    plugins += ExtraPlugins
     fallbackFontFaces = demoFallbackFontFaces()
   }
 }

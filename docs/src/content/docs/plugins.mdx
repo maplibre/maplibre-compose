@@ -8,7 +8,6 @@ import Api from "../../components/Api.astro";
 import { region } from "../../snippets";
 
 import plugins from "../../../../demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Plugins.kt?raw";
-import crate from "../../../../demo-app/common/plugin/src/lib.rs?raw";
 
 A map plugin is compiled code that the map engine loads when it starts. A plugin
 can add a layer type that draws with its own shaders, a function for
@@ -93,7 +92,14 @@ targets = [
 
 The crate exports a plugin entry point that registers its layers:
 
-<Code code={crate} lang="rust" title="plugin/src/lib.rs" />
+```rust title="plugin/src/lib.rs"
+mln_plugin_c::export_plugin!(|registrar| {
+    mln_gltf::register(registrar)?;
+    mln_clip::register(registrar)?;
+    mln_particles::register(registrar)?;
+    Ok(())
+});
+```
 
 Run `cargo generate-lockfile` in the `plugin` directory, and commit the
 `Cargo.lock` file that it writes.

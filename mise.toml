@@ -579,12 +579,12 @@ task=run
 [tasks."publish:snapshot"]
 description = "Publish a snapshot build to Maven Central."
 depends = ["android-sdk-packages"]
-run = ".mise/bin/gradle-with-version snapshot publishToMavenCentral -Pmaplibre.locationPuck.requireAllDesktopTargets=true"
+run = ".mise/bin/gradle-with-version snapshot publishToMavenCentral -Pmaplibre.locationPuck.requireAllDesktopTargets=true -Pmaplibre.extraPlugins.requireAllDesktopTargets=true"
 
 [tasks."publish:release"]
 description = "Publish and release the current tag to Maven Central."
 depends = ["android-sdk-packages"]
-run = ".mise/bin/gradle-with-version release publishAndReleaseToMavenCentral -Pmaplibre.locationPuck.requireAllDesktopTargets=true --no-configuration-cache"
+run = ".mise/bin/gradle-with-version release publishAndReleaseToMavenCentral -Pmaplibre.locationPuck.requireAllDesktopTargets=true -Pmaplibre.extraPlugins.requireAllDesktopTargets=true --no-configuration-cache"
 
 [tasks.version]
 description = "Print the version properties this checkout builds with."

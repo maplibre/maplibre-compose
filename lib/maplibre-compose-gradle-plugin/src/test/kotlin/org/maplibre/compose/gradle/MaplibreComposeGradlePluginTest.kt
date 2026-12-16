@@ -49,6 +49,7 @@ class MaplibreComposeGradlePluginTest {
     assertEquals("org.maplibre.compose:maplibre-compose-material3:$v", ext.material3)
     assertEquals("org.maplibre.compose:maplibre-compose-nucleus:$v", ext.nucleus)
     assertEquals("org.maplibre.compose:location:$v", ext.location)
+    assertEquals("org.maplibre.compose:maplibre-compose-extra-plugins:$v", ext.extraPlugins)
 
     assertEquals("org.maplibre.compose:maplibre-compose-runtime-linux-x64:$v", ext.runtime.linuxX64)
     assertEquals(

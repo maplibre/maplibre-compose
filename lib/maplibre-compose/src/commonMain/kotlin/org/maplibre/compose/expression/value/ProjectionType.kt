@@ -27,6 +27,17 @@ public value class ProjectionType internal constructor(override val value: Strin
     /** The built-in identity projection, passing longitude and latitude through unchanged. */
     @ExperimentalMaplibreComposeApi public val Identity: ProjectionType = ProjectionType("identity")
 
+    /**
+     * A custom projection registered by a map plugin, such as `"EPSG:3413"` or `"EPSG:4326"`.
+     *
+     * @throws IllegalArgumentException if [name] is blank.
+     */
+    @ExperimentalMaplibreComposeApi
+    public fun custom(name: String): ProjectionType {
+      require(name.isNotBlank()) { "Projection name must not be blank" }
+      return ProjectionType(name)
+    }
+
     @OptIn(ExperimentalMaplibreComposeApi::class)
     public override val entries: List<ProjectionType> =
       listOf(Mercator, VerticalPerspective, Globe, Identity)

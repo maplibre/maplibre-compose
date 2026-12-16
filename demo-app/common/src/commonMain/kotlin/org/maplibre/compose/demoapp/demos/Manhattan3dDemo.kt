@@ -1,3 +1,5 @@
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.demoapp.demos
 
 import androidx.compose.runtime.Composable
@@ -15,6 +17,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import org.maplibre.compose.camera.CameraPosition
@@ -29,9 +32,9 @@ import org.maplibre.compose.demoapp.design.DropdownRow
 import org.maplibre.compose.demoapp.design.SectionHeader
 import org.maplibre.compose.demoapp.design.SliderRow
 import org.maplibre.compose.demoapp.design.SwitchRow
-import org.maplibre.compose.demoapp.plugin.ParticleOverlayLayer
-import org.maplibre.compose.demoapp.plugin.ParticleOverlayLayerBlend
 import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.extraplugins.ParticleOverlayLayer
+import org.maplibre.compose.extraplugins.ParticleOverlayLayerBlend
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.style.PreparedImage
 import org.maplibre.compose.style.ResolvedStyleImage
@@ -237,7 +240,7 @@ object Manhattan3dDemo : Demo {
           opacity = const(targetOpacity)
           opacityTransition = CrossfadeTransition
           layerBlend = const(pass.blend)
-          size = const(pass.size)
+          size = const(pass.size.dp)
           blur = const(pass.blur)
           image = const(preset.image)
           direction = const(activeWindDirection)

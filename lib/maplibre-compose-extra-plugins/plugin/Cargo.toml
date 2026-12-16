@@ -1,0 +1,29 @@
+[package]
+name = "mln-extra-plugins"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "mln_extra_plugins"
+
+# The revision is the one gradle/libs.versions.toml pins as maplibre-mlnRs.
+[dependencies]
+mln_camera_scale = { package = "mln-rs-camera-scale", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_clip = { package = "mln-rs-clip", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_color_expressions = { package = "mln-rs-color-expressions", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_debug_overlays = { package = "mln-rs-debug-overlays", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_gltf = { package = "mln-rs-gltf", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_image_process = { package = "mln-rs-image-process", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_ngon = { package = "mln-rs-ngon", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_particles = { package = "mln-rs-particles", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_projections = { package = "mln-rs-projections", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_space = { package = "mln-rs-space", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "debuginfo"

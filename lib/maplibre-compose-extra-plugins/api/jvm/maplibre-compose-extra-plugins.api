@@ -1,0 +1,521 @@
+public final class org/maplibre/compose/extraplugins/BackdropGradient : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/extraplugins/BackdropGradient$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/extraplugins/BackdropGradient;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/BackdropGradient$Companion : org/maplibre/compose/expression/value/EnumType {
+	public fun getEntries ()Ljava/util/List;
+	public final fun getLinear-MKcRl1c ()Ljava/lang/String;
+	public final fun getNone-MKcRl1c ()Ljava/lang/String;
+	public final fun getRadial-MKcRl1c ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/BackdropLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getCenter ()Lorg/maplibre/spatialk/geojson/Position;
+	public final fun getCenterTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getGradient ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getGradientAngle ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getGradientAngleTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getGradientColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getGradientColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getGradientStops ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getGradientStopsTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getImage ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getImageOpacity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getImageOpacityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getRoll ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getRollTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setCenter (Lorg/maplibre/spatialk/geojson/Position;)V
+	public final fun setCenterTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setGradient (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setGradientAngle (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setGradientAngleTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setGradientColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setGradientColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setGradientStops (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setGradientStopsTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setImage (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setImageOpacity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setImageOpacityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setRoll (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setRollTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+}
+
+public final class org/maplibre/compose/extraplugins/BackdropLayerKt {
+	public static final fun BackdropLayer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/ClipLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getFilter ()Lorg/maplibre/compose/expression/Expression;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setFilter (Lorg/maplibre/compose/expression/Expression;)V
+}
+
+public final class org/maplibre/compose/extraplugins/ClipLayerKt {
+	public static final fun ClipLayer (Ljava/lang/String;Lorg/maplibre/compose/source/Source;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/CollisionBoxesLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getBoxesCollidedColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBoxesCollidedColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBoxesPlacedColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBoxesPlacedColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBoxesWidth ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBoxesWidthTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setBoxesCollidedColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBoxesCollidedColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBoxesPlacedColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBoxesPlacedColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBoxesWidth (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBoxesWidthTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+}
+
+public final class org/maplibre/compose/extraplugins/CollisionBoxesLayerKt {
+	public static final fun CollisionBoxesLayer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/ExtraExpressionsKt {
+	public static final fun cameraScale ()Lorg/maplibre/compose/expression/Expression;
+	public static final fun contrastColor (Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun contrastColor (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+	public static final fun mixColor (Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/expression/Expression;)Lorg/maplibre/compose/expression/Expression;
+}
+
+public final class org/maplibre/compose/extraplugins/ExtraPlugins : org/maplibre/compose/map/MapPlugin {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/extraplugins/ExtraPlugins;
+	public fun install (Lorg/maplibre/nativeffi/RegistryBuilderHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun isReusable ()Z
+}
+
+public final class org/maplibre/compose/extraplugins/ExtraProjectionsKt {
+	public static final fun getEpsg3413 (Lorg/maplibre/compose/expression/value/ProjectionType$Companion;)Ljava/lang/String;
+	public static final fun getEpsg4326 (Lorg/maplibre/compose/expression/value/ProjectionType$Companion;)Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/GltfLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getAltitude ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getAltitudeTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getFilter ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getHeading ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getHeadingTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getOcclusion ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getPitch ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getPitchTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getRoll ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getRollTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getScale ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getScaleMode ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getScaleTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getUrl ()Lorg/maplibre/compose/expression/Expression;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setAltitude (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setAltitudeTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setFilter (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setHeading (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setHeadingTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setOcclusion (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setPitch (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setPitchTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setRoll (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setRollTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setScale (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setScaleMode (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setScaleTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setUrl (Lorg/maplibre/compose/expression/Expression;)V
+}
+
+public final class org/maplibre/compose/extraplugins/GltfLayerKt {
+	public static final fun GltfLayer (Ljava/lang/String;Lorg/maplibre/compose/source/Source;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/GltfScaleMode : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/extraplugins/GltfScaleMode$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/extraplugins/GltfScaleMode;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/GltfScaleMode$Companion : org/maplibre/compose/expression/value/EnumType {
+	public fun getEntries ()Ljava/util/List;
+	public final fun getMeters-vXfeS0U ()Ljava/lang/String;
+	public final fun getViewport-vXfeS0U ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/ImageProcessLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class org/maplibre/compose/extraplugins/ImageProcessLayerKt {
+	public static final fun ImageProcessLayer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/NgonLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getBlur ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBlurTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getCorners ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getCornersTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getFilter ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getPitchAlignment ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getPitchScale ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getRadius ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getRadiusTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getRotate ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getRotateTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getStrokeColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getStrokeColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getStrokeOpacity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getStrokeOpacityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getStrokeWidth ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getStrokeWidthTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getTranslate ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getTranslateAnchor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getTranslateTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setBlur (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBlurTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setCorners (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setCornersTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setFilter (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setPitchAlignment (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setPitchScale (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setRadius (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setRadiusTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setRotate (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setRotateTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setStrokeColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setStrokeColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setStrokeOpacity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setStrokeOpacityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setStrokeWidth (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setStrokeWidthTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setTranslate (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setTranslateAnchor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setTranslateTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+}
+
+public final class org/maplibre/compose/extraplugins/NgonLayerKt {
+	public static final fun NgonLayer (Ljava/lang/String;Lorg/maplibre/compose/source/Source;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/NgonPitchAlignment : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/extraplugins/NgonPitchAlignment$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/extraplugins/NgonPitchAlignment;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/NgonPitchAlignment$Companion : org/maplibre/compose/expression/value/EnumType {
+	public final fun getAuto-sDC8YwA ()Ljava/lang/String;
+	public fun getEntries ()Ljava/util/List;
+	public final fun getMap-sDC8YwA ()Ljava/lang/String;
+	public final fun getViewport-sDC8YwA ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/NgonPitchScale : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/extraplugins/NgonPitchScale$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/extraplugins/NgonPitchScale;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/NgonPitchScale$Companion : org/maplibre/compose/expression/value/EnumType {
+	public fun getEntries ()Ljava/util/List;
+	public final fun getMap-aeUX7ic ()Ljava/lang/String;
+	public final fun getViewport-aeUX7ic ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/NgonTranslateAnchor : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/extraplugins/NgonTranslateAnchor$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/extraplugins/NgonTranslateAnchor;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/NgonTranslateAnchor$Companion : org/maplibre/compose/expression/value/EnumType {
+	public fun getEntries ()Ljava/util/List;
+	public final fun getMap-k6Cv5is ()Ljava/lang/String;
+	public final fun getViewport-k6Cv5is ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/ParticleOverlayLayerBlend : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/extraplugins/ParticleOverlayLayerBlend$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/extraplugins/ParticleOverlayLayerBlend;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/ParticleOverlayLayerBlend$Companion : org/maplibre/compose/expression/value/EnumType {
+	public final fun getColor-zZ3RezY ()Ljava/lang/String;
+	public final fun getColorBurn-zZ3RezY ()Ljava/lang/String;
+	public final fun getColorDodge-zZ3RezY ()Ljava/lang/String;
+	public final fun getDarken-zZ3RezY ()Ljava/lang/String;
+	public final fun getDifference-zZ3RezY ()Ljava/lang/String;
+	public fun getEntries ()Ljava/util/List;
+	public final fun getExclusion-zZ3RezY ()Ljava/lang/String;
+	public final fun getHardLight-zZ3RezY ()Ljava/lang/String;
+	public final fun getHue-zZ3RezY ()Ljava/lang/String;
+	public final fun getLighten-zZ3RezY ()Ljava/lang/String;
+	public final fun getLuminosity-zZ3RezY ()Ljava/lang/String;
+	public final fun getMultiply-zZ3RezY ()Ljava/lang/String;
+	public final fun getNormal-zZ3RezY ()Ljava/lang/String;
+	public final fun getOverlay-zZ3RezY ()Ljava/lang/String;
+	public final fun getPlusLighter-zZ3RezY ()Ljava/lang/String;
+	public final fun getSaturation-zZ3RezY ()Ljava/lang/String;
+	public final fun getScreen-zZ3RezY ()Ljava/lang/String;
+	public final fun getSoftLight-zZ3RezY ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/ParticleOverlayLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getBlur ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBlurTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getDensity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getDensityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getDirection ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getDirectionTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getElevation ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getElevationTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getImage ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getLayerBlend ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getSeed ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSize ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSizeTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getSpeed ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSpeedTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getSpin ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSpinTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getSpread ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSpreadTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getStretch ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getStretchTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getTime ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getTurbulence ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getTurbulenceTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setBlur (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBlurTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setDensity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setDensityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setDirection (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setDirectionTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setElevation (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setElevationTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setImage (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setLayerBlend (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setSeed (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSize (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSizeTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setSpeed (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSpeedTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setSpin (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSpinTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setSpread (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSpreadTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setStretch (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setStretchTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setTime (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setTurbulence (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setTurbulenceTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+}
+
+public final class org/maplibre/compose/extraplugins/ParticleOverlayLayerKt {
+	public static final fun ParticleOverlayLayer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/StarfieldDistribution : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/extraplugins/StarfieldDistribution$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/extraplugins/StarfieldDistribution;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/StarfieldDistribution$Companion : org/maplibre/compose/expression/value/EnumType {
+	public final fun getBand-DIn7uFQ ()Ljava/lang/String;
+	public fun getEntries ()Ljava/util/List;
+	public final fun getUniform-DIn7uFQ ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/extraplugins/StarfieldLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getBandPole ()Lorg/maplibre/spatialk/geojson/Position;
+	public final fun getBandPoleTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBandWidth ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBandWidthTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBlur ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBlurTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBrightnessVariation ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBrightnessVariationTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getCenter ()Lorg/maplibre/spatialk/geojson/Position;
+	public final fun getCenterTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getDensity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getDensityImage ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getDensityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getDistribution ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getImage ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getOpacityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getRoll ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getRollTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getSeed ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSize ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSizeTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getSizeVariation ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getSizeVariationTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getTime ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getTwinkle ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getTwinkleSpeed ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getTwinkleSpeedTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getTwinkleTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setBandPole (Lorg/maplibre/spatialk/geojson/Position;)V
+	public final fun setBandPoleTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBandWidth (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBandWidthTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBlur (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBlurTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBrightnessVariation (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBrightnessVariationTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setCenter (Lorg/maplibre/spatialk/geojson/Position;)V
+	public final fun setCenterTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setDensity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setDensityImage (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setDensityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setDistribution (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setImage (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setOpacityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setRoll (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setRollTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setSeed (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSize (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSizeTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setSizeVariation (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setSizeVariationTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setTime (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setTwinkle (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setTwinkleSpeed (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setTwinkleSpeedTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setTwinkleTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+}
+
+public final class org/maplibre/compose/extraplugins/StarfieldLayerKt {
+	public static final fun StarfieldLayer (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class org/maplibre/compose/extraplugins/TileBoundariesLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
+	public static final field $stable I
+	public final fun getBoundariesColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBoundariesColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBoundariesLabelBackgroundColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBoundariesLabelBackgroundColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBoundariesLabelColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBoundariesLabelColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getBoundariesWidth ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getBoundariesWidthTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun setBoundariesColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBoundariesColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBoundariesLabelBackgroundColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBoundariesLabelBackgroundColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBoundariesLabelColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBoundariesLabelColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setBoundariesWidth (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setBoundariesWidthTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+}
+
+public final class org/maplibre/compose/extraplugins/TileBoundariesLayerKt {
+	public static final fun TileBoundariesLayer (Ljava/lang/String;Lorg/maplibre/compose/source/Source;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+

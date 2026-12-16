@@ -79,7 +79,9 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
           if (enabled) schema.flatMap { it.schemaFile } else project.objects.fileProperty()
         },
       )
-      packageName.set(extension.packageName)
+      packageName.set(extension.layers.packageName)
+      publicApi.set(extension.layers.publicApi)
+      optInAnnotations.set(extension.layers.optInAnnotations)
       dpProperties.set(extension.layers.dpProperties)
       outputDirectory.set(generated("layers/${name.ifEmpty { "main" }}"))
     }

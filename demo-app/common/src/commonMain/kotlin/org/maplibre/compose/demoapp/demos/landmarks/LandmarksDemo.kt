@@ -1,3 +1,5 @@
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.demoapp.demos.landmarks
 
 import androidx.compose.foundation.layout.Arrangement
@@ -48,12 +50,12 @@ import org.maplibre.compose.demoapp.design.SwitchRow
 import org.maplibre.compose.demoapp.flyTo
 import org.maplibre.compose.demoapp.generated.Res
 import org.maplibre.compose.demoapp.generated.close_24px
-import org.maplibre.compose.demoapp.plugin.GltfLayer
 import org.maplibre.compose.expression.dsl.asString
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.eq
 import org.maplibre.compose.expression.dsl.feature
 import org.maplibre.compose.expression.value.IlluminationAnchor
+import org.maplibre.compose.extraplugins.GltfLayer
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.FeatureClickEvent
 import org.maplibre.compose.interaction.MapInteractions
