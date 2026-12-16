@@ -69,5 +69,6 @@ include(
   ":lib:maplibre-compose-runtime-macos-arm64",
   ":lib:maplibre-compose-runtime-windows-x64",
   ":lib:maplibre-compose-runtime-windows-arm64",
+  ":tools:capture",
   ":tools:code-metrics",
 )

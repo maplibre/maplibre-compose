@@ -665,6 +665,14 @@ run = "./gradlew :benchmarks:core:jvmTest"
 [tasks."benchmark:test"]
 run = "python -m unittest discover -s benchmarks"
 
+[tasks."capture:build"]
+description = "Build the offline map capture tool and write its classpath launcher."
+run = "./gradlew -q :tools:capture:writeLauncher"
+
+[tasks."capture:test"]
+description = "Run the offline map capture tool's unit tests."
+run = "./gradlew :tools:capture:test"
+
 [tasks."metrics:build"]
 description = "Install the code metrics tool into tools/code-metrics/build/install."
 run = "./gradlew -q :tools:code-metrics:installDist"
