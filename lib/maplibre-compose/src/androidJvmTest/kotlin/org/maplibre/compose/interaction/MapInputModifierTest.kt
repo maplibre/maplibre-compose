@@ -196,6 +196,27 @@ class MapInputModifierTest {
   }
 
   @Test
+  fun a_wheel_zooms_around_the_pointer_or_the_camera_center() = runPlainComposeUiTest {
+    setContent { Box(Modifier.fillMaxSize().testTag(RecognitionMapTag).mapInput(state)) }
+    waitForIdle()
+    fun scrollAnchored(): Boolean {
+      target.inputs.clear()
+      mapNode().performMouseInput {
+        moveTo(Offset(10f, 10f))
+        scroll(-1f)
+      }
+      waitForIdle()
+      val delta = target.inputs.filterIsInstance<GestureInput.Delta>().single()
+      assertTrue(delta.value.zoom > 0.0, "delta: ${delta.value}")
+      return delta.value.hasAnchor
+    }
+
+    assertTrue(scrollAnchored(), "the wheel didn't zoom around the pointer")
+    target.gestureOptions = GestureOptions { scroll { anchor = GestureAnchor.CameraCenter } }
+    assertTrue(!scrollAnchored(), "the wheel didn't zoom around the camera center")
+  }
+
+  @Test
   fun a_camera_key_the_recognizer_does_not_use_reaches_the_parent() = runPlainComposeUiTest {
     val parentKeys = mutableListOf<Key>()
     setContent {

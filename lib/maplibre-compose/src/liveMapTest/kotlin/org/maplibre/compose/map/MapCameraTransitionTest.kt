@@ -851,22 +851,6 @@ class MapCameraTransitionTest {
   }
 
   @Test
-  fun changing_viewport_insets_cancels_an_anchored_animation(): MapTestResult = runMapTest {
-    createMapFixture().use { fixture ->
-      fixture.assertAnchoredCancellation { fixture.session.setViewportInsets(ViewportInsets) }
-    }
-  }
-
-  @Test
-  fun resizing_cancels_an_anchored_animation(): MapTestResult = runMapTest {
-    createMapFixture().use { fixture ->
-      fixture.assertAnchoredCancellation {
-        fixture.resize(MapExtent.fromLogical(width = 600, height = 400, scaleFactor = 1.0))
-      }
-    }
-  }
-
-  @Test
   fun changing_only_pixel_density_keeps_the_anchor_animation_running(): MapTestResult = runMapTest {
     if (systemAnimatorDurationScale() == 0f) skipMapTest("System animations are disabled")
     createMapFixture().use { fixture ->

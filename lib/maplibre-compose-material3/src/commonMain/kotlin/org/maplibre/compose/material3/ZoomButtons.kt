@@ -13,8 +13,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.maplibre.compose.camera.CameraPosition
-import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.overlay.BasicZoomButtons
 import org.maplibre.compose.overlay.ZoomButtonsDefaults
 import org.maplibre.compose.overlay.ZoomButtonsStyle
@@ -24,8 +22,8 @@ import org.maplibre.compose.overlay.ZoomButtonsStyle
  *
  * This is [BasicZoomButtons] with the colors, shape, and elevation of an [ElevatedButton].
  *
- * @param onZoomIn Called when the zoom-in button is clicked, once its animation is requested.
- * @param onZoomOut Called when the zoom-out button is clicked, once its animation is requested.
+ * @param onZoomIn Called when the zoom-in button is clicked, after it starts zooming.
+ * @param onZoomOut Called when the zoom-out button is clicked, after it starts zooming.
  * @param colors Container and content colors, defaulting to those of an [ElevatedButton].
  * @param dividerColor Color of the divider between the buttons.
  * @param contentDescriptionZoomIn Accessibility label for the zoom-in button.
@@ -35,8 +33,8 @@ import org.maplibre.compose.overlay.ZoomButtonsStyle
  * @param shape Shape of the container.
  * @param zoomInPainter The plus artwork, tinted with the content color.
  * @param zoomOutPainter The minus artwork, tinted with the content color.
- * @param getZoomInUpdate The properties that the zoom-in button animates.
- * @param getZoomOutUpdate The properties that the zoom-out button animates.
+ * @param zoomLevels Zoom levels that each click of the zoom-in button adds and of the zoom-out
+ *   button removes.
  */
 @Composable
 public fun ZoomButtons(
@@ -52,8 +50,7 @@ public fun ZoomButtons(
   shape: Shape = RoundedCornerShape(percent = 50),
   zoomInPainter: Painter = ZoomButtonsDefaults.zoomInPainter(),
   zoomOutPainter: Painter = ZoomButtonsDefaults.zoomOutPainter(),
-  getZoomInUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(zoom = it.zoom + 1) },
-  getZoomOutUpdate: (CameraPosition) -> CameraUpdate = { CameraUpdate(zoom = it.zoom - 1) },
+  zoomLevels: Double = 1.0,
 ) {
   BasicZoomButtons(
     modifier = modifier,
@@ -66,8 +63,7 @@ public fun ZoomButtons(
     contentPadding = contentPadding,
     zoomInPainter = zoomInPainter,
     zoomOutPainter = zoomOutPainter,
-    getZoomInUpdate = getZoomInUpdate,
-    getZoomOutUpdate = getZoomOutUpdate,
+    zoomLevels = zoomLevels,
   )
 }
 

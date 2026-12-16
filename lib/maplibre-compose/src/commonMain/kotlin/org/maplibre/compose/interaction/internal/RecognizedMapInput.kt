@@ -24,7 +24,7 @@ internal class RecognizedMapInput(
   currentInteractions: () -> MapInteractions,
   scope: CoroutineScope,
 ) {
-  // A host's gestures report no taps, box zooms, or notches; ticks only end idle deltas.
+  // A host's gestures make no taps or box zooms, so ticks only end idle deltas.
   private val ticker = GestureTicker(target, scope) {}
   private var clickGeneration = 0L
   private val taps =
@@ -44,8 +44,6 @@ internal class RecognizedMapInput(
     if (delta == DpOffset.Zero) return
     send(
       GestureDelta(
-        hasAnchor = true,
-        anchor = this.target.viewportCenter(),
         pan = ScreenPoint(delta.x.value.toDouble(), delta.y.value.toDouble()),
       ),
     )
@@ -57,11 +55,18 @@ internal class RecognizedMapInput(
     if (factor == 1.0) return
     send(
       GestureDelta(
-        hasAnchor = true,
-        anchor = anchor?.toScreenPoint() ?: this.target.viewportCenter(),
+        hasAnchor = anchor != null,
+        anchor = anchor?.toScreenPoint() ?: ScreenPoint(0.0, 0.0),
         zoom = log2(factor),
       ),
     )
+  }
+
+  /** A discrete step, which the recognizer eases and merges with the steps still easing. */
+  fun zoomStep(levels: Double) {
+    require(levels.isFinite()) { "Zoom levels must be finite" }
+    if (levels == 0.0) return
+    send(GestureDelta(discrete = true, zoom = levels))
   }
 
   /** Ends the host's deltas at [velocity], or glides on its own if none are under way. */
@@ -70,8 +75,6 @@ internal class RecognizedMapInput(
     if (velocity == DpOffset.Zero) return
     val fling =
       GestureFling(
-        hasAnchor = true,
-        anchor = target.viewportCenter(),
         pan = ScreenPoint(velocity.x.value.toDouble(), velocity.y.value.toDouble()),
       )
     send(GestureInput.DeltaEnd(GestureDeltaEnd(hasFling = true, fling = fling)))

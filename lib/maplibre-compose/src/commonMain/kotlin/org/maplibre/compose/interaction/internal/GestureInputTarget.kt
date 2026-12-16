@@ -1,12 +1,10 @@
 package org.maplibre.compose.interaction.internal
 
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.DpSize
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.nativeffi.GestureInput
 import org.maplibre.nativeffi.GestureResult
 import org.maplibre.nativeffi.RuntimeEventCameraNotch
-import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -28,20 +26,20 @@ internal interface GestureInputTarget {
    */
   fun acquireGesture(): CameraInputToken
 
-  /** Called when a camera command or newer input takes the camera from the current gesture. */
+  /**
+   * Called when a camera animation, a stop, an option that turns the gesture off, or newer input
+   * takes the camera from the current gesture.
+   */
   var onGestureCancelled: (() -> Unit)?
 
   /** Called when a gesture or its glide reaches a notch of the map's camera. */
   var onCameraNotch: ((RuntimeEventCameraNotch) -> Unit)?
 
-  /** The map's size, in logical pixels. */
-  val viewportSize: DpSize
-
   /**
-   * The time, in milliseconds, of a sample [ageMillis] older than now, on the recognizer's clock,
-   * which only goes forward: a sample older than the last one counts as the same time.
+   * The time now, in milliseconds, on the recognizer's clock, which only goes forward: it is never
+   * earlier than a time already given to the recognizer.
    */
-  fun gestureTime(ageMillis: Double = 0.0): Double
+  fun gestureTime(): Double
 
   /** The recognizer's clock now, without moving it forward. */
   fun gestureNow(): Double
@@ -55,7 +53,3 @@ internal interface GestureInputTarget {
   /** The recognizer's result for [input], or null while the map has none. */
   fun handleGesture(input: GestureInput, timeMs: Double): GestureResult?
 }
-
-/** The middle of the map, around which input without a position zooms and turns. */
-internal fun GestureInputTarget.viewportCenter(): ScreenPoint =
-  ScreenPoint(viewportSize.width.value / 2.0, viewportSize.height.value / 2.0)

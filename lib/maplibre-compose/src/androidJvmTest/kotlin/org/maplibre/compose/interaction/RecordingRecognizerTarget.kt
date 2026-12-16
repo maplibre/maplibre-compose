@@ -1,8 +1,6 @@
 package org.maplibre.compose.interaction
 
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.internal.CameraInputToken
 import org.maplibre.compose.interaction.internal.ClickPath
 import org.maplibre.compose.interaction.internal.GestureInputTarget
@@ -28,6 +26,8 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
 
   var result: (GestureInput) -> GestureResult = { NoResult }
 
+  var gestureOptions = GestureOptions.Standard
+
   var isInstantClick: suspend (ClickEvent) -> Boolean = { false }
   var instantDeliveries = 0
   var fallbackCaptures = 0
@@ -50,7 +50,7 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
             null
           }
         },
-        gestureOptions = { GestureOptions.Standard },
+        gestureOptions = { gestureOptions },
         interactions = { MapInteractions.None },
         setEngaged = {},
       )
@@ -79,11 +79,9 @@ internal class RecordingRecognizerTarget(private val state: MapState) : GestureI
 
   override var onCameraNotch: ((RuntimeEventCameraNotch) -> Unit)? = null
 
-  override val viewportSize: DpSize = DpSize(100.dp, 100.dp)
-
   private var time = 0.0
 
-  override fun gestureTime(ageMillis: Double): Double = time.also { time += 1.0 }
+  override fun gestureTime(): Double = time.also { time += 1.0 }
 
   override fun gestureNow(): Double = time
 

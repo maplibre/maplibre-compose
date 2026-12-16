@@ -2,7 +2,6 @@ package org.maplibre.compose.interaction.internal
 
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.DpSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
@@ -107,7 +106,7 @@ class GestureTickerTest {
 
     override fun gestureNow(): Double = test.testScheduler.currentTime.toDouble()
 
-    override fun gestureTime(ageMillis: Double): Double = gestureNow() - ageMillis
+    override fun gestureTime(): Double = gestureNow()
 
     override fun handleGesture(input: GestureInput, timeMs: Double): GestureResult? {
       if (input != GestureInput.Tick) return null
@@ -126,8 +125,6 @@ class GestureTickerTest {
     override var onGestureCancelled: (() -> Unit)? = null
 
     override var onCameraNotch: ((RuntimeEventCameraNotch) -> Unit)? = null
-
-    override val viewportSize: DpSize = DpSize.Zero
 
     override fun setGestureSlops(slops: GestureSlops?) = Unit
   }

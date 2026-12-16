@@ -168,7 +168,6 @@ internal class MapSession(
           val map = map ?: return@postToMain
           if (isClosing || !presentationActive) return@postToMain
           viewport.attach(map)
-          cameraTransitions.viewportChanged(viewport.size)
           lifecycleAuthority.attachments.synchronizeCamera(this)
         }
       },
@@ -598,9 +597,7 @@ internal class MapSession(
   }
 
   private fun refreshViewport(map: MapHandle) {
-    val previousSize = viewport.size
     if (!viewport.refresh(map)) return
-    if (viewport.size != previousSize) cameraTransitions.viewportChanged(viewport.size)
     if (presentationActive && viewport.hasViewport)
       lifecycleAuthority.attachments.synchronizeCamera(this)
   }
@@ -764,13 +761,11 @@ internal class MapSession(
     requestedCamera = cameraPosition
 
     val map = map ?: return
-    cameraTransitions.clearAnchor()
     map.discarding.updateCamera(FfiCameraUpdate(camera = cameraPosition.toCameraOptions()))
   }
 
   fun moveCamera(update: CameraUpdate) {
     val map = map ?: return
-    if (cameraTransitions.hasAnchor) cameraTransitions.fieldsReplaced(update.fields())
     map.discarding.updateCamera(
       FfiCameraUpdate(
         mode = CameraUpdateMode.JUMP,
@@ -788,7 +783,6 @@ internal class MapSession(
     if (next == viewportInsets) return
     viewportInsets = next
     val map = map ?: return
-    cameraTransitions.cancelAnchor()
     map.discarding.setOptions(MapOptions(padding = next))
   }
 
@@ -878,7 +872,6 @@ internal class MapSession(
     startTransitionAwaitingRelease(
       animation.toAnimationOptions(),
       guard = guard,
-      fields = update.fields(),
     ) { map, options ->
       map.discarding.updateCamera(
         FfiCameraUpdate(
@@ -901,13 +894,6 @@ internal class MapSession(
     startTransitionAwaitingRelease(
       animation.toAnimationOptions(),
       guard = guard,
-      anchored = true,
-      fields =
-        buildSet {
-          if (zoom != null) add(TransitionField.Zoom)
-          if (bearing != null) add(TransitionField.Bearing)
-          if (pitch != null) add(TransitionField.Pitch)
-        },
     ) { map, options ->
       val view = map.getSnapshot().view
       val size = view.extent
@@ -1008,8 +994,6 @@ internal class MapSession(
   private suspend fun startTransitionAwaitingRelease(
     animation: AnimationOptions,
     guard: CameraCommandGuard? = null,
-    anchored: Boolean = false,
-    fields: Set<TransitionField> = TransitionField.entries.toSet(),
     start: (MapHandle, AnimationOptions) -> Unit,
   ) {
     var transition: CameraTransitions.Transition? = null
@@ -1020,8 +1004,7 @@ internal class MapSession(
         if (isClosing || map == null) {
           release()
         } else if (continuation.isActive && guard?.isValid() != false) {
-          transition =
-            cameraTransitions.start(map, animation, continuation, anchored, fields, start)
+          transition = cameraTransitions.start(map, animation, continuation, start)
         } else {
           release()
         }
@@ -1221,7 +1204,7 @@ internal class MapSession(
   override val isGestureReady: Boolean
     get() = canPresentFrames && owner.failure == null && viewport.hasViewport && recognizer != null
 
-  override val viewportSize: DpSize
+  val viewportSize: DpSize
     get() = viewport.size
 
   override fun acquireGesture(): CameraInputToken = lifecycleAuthority.gestureCamera.acquire(this)
@@ -1234,8 +1217,8 @@ internal class MapSession(
 
   override fun gestureNow(): Double = gestureClock.elapsedNow().inWholeMicroseconds / 1000.0
 
-  override fun gestureTime(ageMillis: Double): Double {
-    lastGestureTime = maxOf(lastGestureTime, gestureNow() - ageMillis)
+  override fun gestureTime(): Double {
+    lastGestureTime = maxOf(lastGestureTime, gestureNow())
     return lastGestureTime
   }
 
@@ -1284,17 +1267,6 @@ internal class MapSession(
   }
 
   // endregion
-}
-
-private typealias TransitionField = CameraTransitions.Field
-
-/** The camera fields an absolute update animates. */
-private fun CameraUpdate.fields(): Set<TransitionField> = buildSet {
-  if (center != null) add(TransitionField.Center)
-  if (zoom != null) add(TransitionField.Zoom)
-  if (bearing != null) add(TransitionField.Bearing)
-  if (pitch != null) add(TransitionField.Pitch)
-  if (focus != null) add(TransitionField.Focus)
 }
 
 private fun mapOptions(

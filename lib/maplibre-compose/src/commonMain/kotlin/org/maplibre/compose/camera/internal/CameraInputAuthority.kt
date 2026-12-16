@@ -35,15 +35,37 @@ internal class CameraInputAuthority(private val owner: MapState) {
   private var options = GestureOptions.Standard
   private var callbacks = GestureCallbacks()
 
-  /** Gesture option changes revoke input in progress. */
+  /**
+   * Input in progress keeps the options it started with, because the recognizer applies options
+   * from the next gesture. A change that turns a gesture or axis off revokes the input instead, so
+   * it stops moving the camera in a way the new options forbid.
+   */
   fun updateGestureOptions(value: GestureOptions) {
     owner.lifecycle.requireMain()
-    val changed = options != value
+    val previous = options
     options = value
-    if (changed) {
+    if (previous.allowsMoreThan(value)) {
       revokeActive()?.cancelWork()
     }
   }
+
+  private fun GestureOptions.allowsMoreThan(next: GestureOptions): Boolean =
+    listOf(
+        pan.enabled to next.pan.enabled,
+        zoom.enabled to next.zoom.enabled,
+        rotate.enabled to next.rotate.enabled,
+        pitch.enabled to next.pitch.enabled,
+        drag.panEnabled to next.drag.panEnabled,
+        pinch.panEnabled to next.pinch.panEnabled,
+        pinch.zoomEnabled to next.pinch.zoomEnabled,
+        pinch.rotateEnabled to next.pinch.rotateEnabled,
+        pinch.pitchEnabled to next.pinch.pitchEnabled,
+        quickZoom.enabled to next.quickZoom.enabled,
+        doubleTap.enabled to next.doubleTap.enabled,
+        twoFingerTap.enabled to next.twoFingerTap.enabled,
+        boxZoom.enabled to next.boxZoom.enabled,
+      )
+      .any { (allowed, stillAllowed) -> allowed && !stillAllowed }
 
   /** Callback replacements do not revoke input. */
   fun updateGestureCallbacks(value: GestureCallbacks) {
@@ -95,13 +117,13 @@ internal class CameraInputAuthority(private val owner: MapState) {
   /**
    * Claims camera ownership for a synchronous programmatic command, returning the claimed immediate
    * revision or null if a cancelled gesture or job superseded it during revocation. When
-   * [concurrent] is true, running programmatic animations remain active so only the updated fields
-   * are superseded in the engine.
+   * [concurrent] is true, held input and running programmatic animations remain active, so the
+   * engine supersedes only the updated fields and the input continues from the moved camera.
    */
   fun beginImmediateProgrammatic(concurrent: Boolean = false): Long? {
     owner.lifecycle.requireMain()
     check(!owner.lifecycle.isClosed) { "The map state is closed" }
-    val previous = revokeActive()
+    val previous = if (concurrent) null else revokeActive()
     val revision = ++immediateRevision
     if (!concurrent) {
       cameraGeneration++

@@ -1,19 +1,14 @@
 package org.maplibre.compose.map.internal
 
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellableContinuation
-import kotlinx.coroutines.CancellationException
-import org.maplibre.compose.map.extent
 import org.maplibre.nativeffi.AnimationOptions
 import org.maplibre.nativeffi.CameraTransitionHandler
 import org.maplibre.nativeffi.MapHandle
 
 /**
- * Starts camera transitions that resume their caller when native reports their end, and keeps the
- * anchor policy: a viewport resize or inset change cancels the anchored transition. Cancelling a
+ * Starts camera transitions that resume their caller when native reports their end. Cancelling a
  * caller only withdraws it; the camera keeps moving, as on every platform.
  *
  * Native callbacks post to main after the final camera events, so camera state shows where the
@@ -26,29 +21,13 @@ internal class CameraTransitions(
   /** Runs on main when [isMoving] turns false. */
   private val onRest: () -> Unit,
 ) {
-  /** A camera field that a transition animates. */
-  enum class Field {
-    Center,
-    Zoom,
-    Bearing,
-    Pitch,
-    Focus,
-  }
-
-  private class Anchor(val transition: Transition, val size: DpSize, val fields: Set<Field>)
-
   /** A started transition, which its caller [leaves][callerLeft] once it stops waiting. */
-  inner class Transition(
-    val id: ULong,
-    val map: MapHandle,
-    val continuation: CancellableContinuation<Unit>,
-  ) {
+  inner class Transition(val id: ULong, val continuation: CancellableContinuation<Unit>) {
     private var ended = false
     private var left = false
 
     fun transitionEnded() {
       if (ended) return
-      if (anchor?.transition === this) anchor = null
       ended = true
       if (left) settle() else if (continuation.isActive) continuation.resume(Unit)
     }
@@ -65,37 +44,22 @@ internal class CameraTransitions(
   }
 
   private var nextId = 0uL
-  private var anchor: Anchor? = null
   private var moving = 0
 
   /** Whether a transition started here hasn't settled, even if the camera already shows its end. */
   val isMoving: Boolean
     get() = moving > 0
 
-  /** Whether an anchored transition is currently tracked. */
-  val hasAnchor: Boolean
-    get() = anchor != null
-
   /** Returns the started transition, or null if it didn't start. */
   fun start(
     map: MapHandle,
     animation: AnimationOptions,
     continuation: CancellableContinuation<Unit>,
-    anchored: Boolean,
-    /**
-     * The fields the transition animates. An anchor couples center with every field of its update,
-     * so a later transition of any of them stops the anchored one.
-     */
-    fields: Set<Field> = Field.entries.toSet(),
     start: (MapHandle, AnimationOptions) -> Unit,
   ): Transition? {
     // Cancellation while this waits for the map must not start a native transition.
     if (!continuation.isActive) return null
-    val size =
-      if (anchored)
-        map.getSnapshot().view.extent.let { DpSize(it.width.toInt().dp, it.height.toInt().dp) }
-      else null
-    val transition = Transition(++nextId, map, continuation)
+    val transition = Transition(++nextId, continuation)
     try {
       start(
         map,
@@ -113,33 +77,6 @@ internal class CameraTransitions(
       return null
     }
     moving++
-    // Native stops a replaced anchor. Geometry changes from here on no longer belong to it, so
-    // they must not cancel the replacement.
-    fieldsReplaced(fields)
-    if (size != null) anchor = Anchor(transition, size, fields + Field.Center)
     return transition
-  }
-
-  /**
-   * Clears anchor tracking when another command replaces any of the anchored transition's fields.
-   */
-  fun fieldsReplaced(fields: Set<Field>) {
-    if (anchor?.fields?.any { it in fields } == true) anchor = null
-  }
-
-  /** Clears anchor tracking when a full camera assignment replaces all fields. */
-  fun clearAnchor() {
-    anchor = null
-  }
-
-  fun viewportChanged(size: DpSize) {
-    if (anchor?.let { it.size != size } == true) cancelAnchor()
-  }
-
-  /** Geometry invalidates the anchor, so its transition stops where it stands. */
-  fun cancelAnchor() {
-    val current = anchor.also { anchor = null } ?: return
-    current.transition.continuation.cancel(CancellationException("The anchor viewport changed"))
-    current.transition.map.discarding.cancelCameraTransitions(current.transition.id)
   }
 }

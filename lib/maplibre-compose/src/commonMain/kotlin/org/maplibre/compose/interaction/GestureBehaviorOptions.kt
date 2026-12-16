@@ -232,6 +232,24 @@ internal constructor(
 }
 
 /**
+ * How a mouse wheel zooms the camera.
+ *
+ * @property anchor Point held fixed while zooming: the pointer for [GestureAnchor.FocalPoint].
+ */
+@Immutable
+public data class ScrollGestureOptions
+internal constructor(public val anchor: GestureAnchor = GestureAnchor.FocalPoint) {
+  /** Mutable builder for [ScrollGestureOptions]. */
+  @MapInteractionDsl
+  public class Builder internal constructor(from: ScrollGestureOptions) {
+    /** Point held fixed while zooming: the pointer for [GestureAnchor.FocalPoint]. */
+    public var anchor: GestureAnchor = from.anchor
+
+    internal fun build(): ScrollGestureOptions = ScrollGestureOptions(anchor)
+  }
+}
+
+/**
  * How a box-zoom drag zooms the camera.
  *
  * @property enabled Whether box-zoom drags draw a box and zoom to it on release.

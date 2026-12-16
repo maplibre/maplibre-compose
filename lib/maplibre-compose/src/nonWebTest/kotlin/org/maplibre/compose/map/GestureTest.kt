@@ -1,5 +1,6 @@
 package org.maplibre.compose.map
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -8,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -16,10 +18,12 @@ import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.internal.RecognizedMapInput
 import org.maplibre.compose.map.internal.BridgeMapFixture
+import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.internal.StyleSnapshot
 import org.maplibre.compose.testing.InputFrameClock
@@ -35,10 +39,7 @@ import org.maplibre.spatialk.geojson.Position
 class GestureTest {
   @Test
   fun a_drag_pans_the_camera_and_reports_one_gesture_through_its_glide() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      fixture.loadStyle(BaseStyle.Empty)
-      fixture.awaitRendered()
-      fixture.bindState(fixture.state)
+    withGestureMap { fixture ->
       val starts = mutableListOf<String>()
       fixture.state.gestureAuthority.updateGestureCallbacks(
         MapInteractions {
@@ -49,9 +50,6 @@ class GestureTest {
           .gestureCallbacks,
       )
       val session = fixture.session
-      session.setCameraConstraints(CameraConstraints.Fixed)
-      session.reconcileStyleRevision(StyleSnapshot.Empty)
-      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       val before = session.getCameraPosition().center
       val y = session.viewportSize.height.value / 2.0
 
@@ -80,14 +78,8 @@ class GestureTest {
 
   @Test
   fun a_pitched_pan_glides_on_in_its_release_direction_without_changing_the_pose() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      fixture.loadStyle(BaseStyle.Empty)
-      fixture.awaitRendered()
-      fixture.bindState(fixture.state)
+    withGestureMap { fixture ->
       val session = fixture.session
-      session.setCameraConstraints(CameraConstraints.Fixed)
-      session.reconcileStyleRevision(StyleSnapshot.Empty)
-      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       val start = CameraPosition(center = Position(0.0, 0.0), zoom = 12.0, pitch = 60.0)
       val x = session.viewportSize.width.value / 2.0
       val y = session.viewportSize.height.value / 2.0
@@ -143,56 +135,61 @@ class GestureTest {
 
   @Test
   fun a_host_fling_glides_as_a_gesture() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      fixture.loadStyle(BaseStyle.Empty)
-      fixture.awaitRendered()
-      fixture.bindState(fixture.state)
+    withGestureMap { fixture ->
       val session = fixture.session
-      session.setCameraConstraints(CameraConstraints.Fixed)
-      session.reconcileStyleRevision(StyleSnapshot.Empty)
-      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       val before = session.getCameraPosition().center
-      // The input's click queue and glide ticks run until their scope ends, as a presentation's do.
-      val inputJob = Job(coroutineContext[Job])
-      val input =
-        RecognizedMapInput(
-          session,
-          { null },
-          { MapInteractions.None },
-          this + inputJob + InputFrameClock,
-        )
-      try {
+      withHostInput(session) { input ->
         // Fast enough to glide, short of half the world at zoom 0.
         input.fling(DpOffset(400.dp, 0.dp))
 
         fixture.awaitUntil("the glide to end") { "gesture(false)" in fixture.events }
         val after = session.getCameraPosition().center
         assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
-      } finally {
-        inputJob.cancel()
+      }
+    }
+  }
+
+  @Test
+  fun a_host_zoom_without_an_anchor_holds_the_camera_center_inside_insets() = runMapTest {
+    withGestureMap { fixture ->
+      val session = fixture.session
+      // The camera center sits right of the surface's middle, in the visible area.
+      session.setViewportInsets(PaddingValues(start = 200.dp))
+      val center = Position(0.0, 0.0)
+      fixture.state.moveCamera(CameraPosition(center = center, zoom = 4.0).toCameraUpdate())
+      fixture.awaitUntil("the camera to settle") { session.getCameraPosition().zoom == 4.0 }
+      withHostInput(session) { input ->
+        input.scale(2.0, anchor = null)
+        fixture.awaitUntil("the zoom to land") { session.getCameraPosition().zoom > 4.99 }
+        val after = session.getCameraPosition().center
+        assertEquals(center.longitude, after.longitude, 1e-6)
+        assertEquals(center.latitude, after.latitude, 1e-6)
+      }
+    }
+  }
+
+  @Test
+  fun quick_zoom_steps_add_up_into_one_ease() = runMapTest {
+    withGestureMap { fixture ->
+      val session = fixture.session
+      fixture.state.moveCamera(CameraUpdate(zoom = 4.0))
+      fixture.awaitUntil("the camera to settle") { session.getCameraPosition().zoom == 4.0 }
+      withHostInput(session) { input ->
+        input.zoomStep(1.0)
+        input.zoomStep(1.0)
+        fixture.awaitUntil("both steps to land") {
+          session.getCameraPosition().zoom > 5.0 && !fixture.state.isCameraMoving
+        }
+        assertEquals(6.0, session.getCameraPosition().zoom, 1e-6)
       }
     }
   }
 
   @Test
   fun host_gestures_follow_the_maps_camera_settings() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      fixture.loadStyle(BaseStyle.Empty)
-      fixture.awaitRendered()
-      fixture.bindState(fixture.state)
+    withGestureMap { fixture ->
       val session = fixture.session
-      session.setCameraConstraints(CameraConstraints.Fixed)
-      session.reconcileStyleRevision(StyleSnapshot.Empty)
-      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
-      val inputJob = Job(coroutineContext[Job])
-      val input =
-        RecognizedMapInput(
-          session,
-          { null },
-          { MapInteractions.None },
-          this + inputJob + InputFrameClock,
-        )
-      try {
+      withHostInput(session) { input ->
         val before = session.getCameraPosition().center
         fixture.state.gestureAuthority.updateGestureOptions(
           GestureOptions { pan { enabled = false } },
@@ -206,22 +203,14 @@ class GestureTest {
         fixture.awaitUntil("the pan to move the camera") {
           session.getCameraPosition().center != before
         }
-      } finally {
-        inputJob.cancel()
       }
     }
   }
 
   @Test
-  fun a_camera_command_takes_the_camera_from_a_held_pointer() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      fixture.loadStyle(BaseStyle.Empty)
-      fixture.awaitRendered()
-      fixture.bindState(fixture.state)
+  fun an_animation_takes_the_camera_from_a_held_pointer() = runMapTest {
+    withGestureMap { fixture ->
       val session = fixture.session
-      session.setCameraConstraints(CameraConstraints.Fixed)
-      session.reconcileStyleRevision(StyleSnapshot.Empty)
-      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
       var cancelled = 0
       session.onGestureCancelled = { cancelled++ }
       val token = session.acquireGesture()
@@ -233,25 +222,75 @@ class GestureTest {
         }
       fixture.awaitUntil("the held pointer to be cancelled") { cancelled == 1 }
       animation.cancel()
+    }
+  }
 
-      val token2 = session.acquireGesture()
-      assertTrue(token2.acceptsCommands, "the fixture's map took no second gesture")
-      fixture.state.moveCamera(CameraUpdate(zoom = 4.0))
-      assertTrue(!token2.acceptsCommands, "moveCamera must revoke the active gesture token")
-      fixture.awaitUntil("the second held pointer to be cancelled") { cancelled == 2 }
+  @Test
+  fun a_jump_leaves_a_held_drag_moving_the_camera() = runMapTest {
+    withGestureMap { fixture ->
+      val session = fixture.session
+      fixture.state.moveCamera(
+        CameraPosition(center = Position(0.0, 0.0), zoom = 4.0).toCameraUpdate(),
+      )
+      var cancelled = 0
+      session.onGestureCancelled = { cancelled++ }
+      val token = session.acquireGesture()
+      assertTrue(token.acceptsCommands, "the fixture's map took no gesture")
+      val y = session.viewportSize.height.value / 2.0
+      val t = session.gestureTime()
+      val down = GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(20.0, y))
+      session.handleGesture(GestureInput.PointerDown(down), t)
+      session.handleGesture(
+        GestureInput.PointerMove(GesturePointer(1u, ScreenPoint(60.0, y))),
+        t + 50,
+      )
+
+      val jumped = Position(10.0, 0.0)
+      fixture.state.moveCamera(CameraUpdate(center = jumped))
+      assertTrue(token.acceptsCommands, "the jump revoked the held gesture")
+      // The content follows the pointer right, so the camera moves west of where it jumped.
+      session.handleGesture(
+        GestureInput.PointerMove(GesturePointer(1u, ScreenPoint(100.0, y))),
+        t + 100,
+      )
+      fixture.awaitUntil("the drag to move the camera on from the jump") {
+        session.getCameraPosition().center.longitude < jumped.longitude - 0.1
+      }
+      assertEquals(0, cancelled, "the jump cancelled the held pointer")
+      session.handleGesture(
+        GestureInput.PointerUp(GesturePointer(1u, ScreenPoint(100.0, y))),
+        t + 400,
+      )
+      token.complete()
+    }
+  }
+
+  @Test
+  fun only_options_that_turn_a_gesture_off_cancel_a_held_pointer() = runMapTest {
+    withGestureMap { fixture ->
+      val session = fixture.session
+      var cancelled = 0
+      session.onGestureCancelled = { cancelled++ }
+      val authority = fixture.state.gestureAuthority
+      val token = session.acquireGesture()
+      assertTrue(token.acceptsCommands, "the fixture's map took no gesture")
+
+      authority.updateGestureOptions(
+        GestureOptions { pinch { zoomAnchor = GestureAnchor.CameraCenter } },
+      )
+      authority.updateGestureOptions(GestureOptions.Standard)
+      assertTrue(token.acceptsCommands, "an anchor change revoked the held gesture")
+
+      authority.updateGestureOptions(GestureOptions { pan { enabled = false } })
+      assertTrue(!token.acceptsCommands, "turning panning off kept the held gesture")
+      fixture.awaitUntil("the held pointer to be cancelled") { cancelled == 1 }
     }
   }
 
   @Test
   fun pinch_pitch_rate_takes_effect_in_the_recognizer() = runMapTest {
-    BridgeMapFixture.create().use { fixture ->
-      fixture.loadStyle(BaseStyle.Empty)
-      fixture.awaitRendered()
-      fixture.bindState(fixture.state)
+    withGestureMap { fixture ->
       val session = fixture.session
-      session.setCameraConstraints(CameraConstraints.Fixed)
-      session.reconcileStyleRevision(StyleSnapshot.Empty)
-      fixture.awaitUntil("the map to take gestures") { session.isGestureReady }
 
       // Invert two-finger pitch (positive rate tilts up when dragging down).
       fixture.useGestureOptions(
@@ -312,6 +351,39 @@ class GestureTest {
         session.getCameraPosition().pitch > 5.0
       }
     }
+  }
+}
+
+/**
+ * Runs [block] on a new map with an empty style and fixed camera constraints, once it takes
+ * gestures.
+ */
+private suspend fun withGestureMap(block: suspend (BridgeMapFixture) -> Unit) =
+  BridgeMapFixture.create().use { fixture ->
+    fixture.loadStyle(BaseStyle.Empty)
+    fixture.awaitRendered()
+    fixture.bindState(fixture.state)
+    fixture.session.setCameraConstraints(CameraConstraints.Fixed)
+    fixture.session.reconcileStyleRevision(StyleSnapshot.Empty)
+    fixture.awaitUntil("the map to take gestures") { fixture.session.isGestureReady }
+    block(fixture)
+  }
+
+/**
+ * Runs [block] with host input on [session]. Its click queue and glide ticks run until [block]
+ * returns, as a presentation's do.
+ */
+private suspend fun CoroutineScope.withHostInput(
+  session: MapSession,
+  block: suspend (RecognizedMapInput) -> Unit,
+) {
+  val job = Job(coroutineContext[Job])
+  try {
+    block(
+      RecognizedMapInput(session, { null }, { MapInteractions.None }, this + job + InputFrameClock),
+    )
+  } finally {
+    job.cancel()
   }
 }
 

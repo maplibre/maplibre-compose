@@ -1,8 +1,6 @@
 package org.maplibre.compose.map
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,34 +44,6 @@ class IndependentCameraTest {
       assertEquals(2.0, state.cameraPosition.center.longitude, 0.001)
       assertEquals(2.0, state.cameraPosition.center.latitude, 0.001)
       assertEquals(TransformOrigin.Center, state.cameraPosition.focus)
-    }
-  }
-
-  @Test
-  fun an_inset_change_queued_after_replacing_an_anchor_preserves_the_replacement() = runMapTest {
-    fixture().use { fixture ->
-      val state = fixture.state
-      val anchored = async {
-        state.animateCameraAround(
-          CameraAnchor.Geographic(Position(0.0, 0.0)),
-          zoom = 8.0,
-          animation = CameraAnimation.Ease { duration = 3.seconds },
-        )
-      }
-      fixture.awaitUntil("the anchor to start") { state.cameraPosition.zoom > 3.1 }
-      // Both commands are submitted before main handles another map event.
-      val replacement =
-        async(start = CoroutineStart.UNDISPATCHED) {
-          state.animateCamera(
-            CameraUpdate(center = Position(1.0, 1.0), zoom = 6.0),
-            CameraAnimation.Ease { duration = 1.seconds },
-          )
-        }
-      fixture.session.setViewportInsets(PaddingValues(top = 24.dp))
-      fixture.awaitUntil("the replacement to finish") { replacement.isCompleted }
-      replacement.await()
-      anchored.await()
-      assertEquals(6.0, state.cameraPosition.zoom, 0.001)
     }
   }
 
@@ -293,7 +263,6 @@ class IndependentCameraTest {
           fixture.awaitUntil("independent bearing to start") { state.cameraPosition.bearing > 1.0 }
 
           state.moveCamera(CameraUpdate(center = Position(1.0, 1.0)))
-          if (anchored) fixture.session.setViewportInsets(PaddingValues(top = 24.dp))
           fixture.awaitUntil("the coupled command to be superseded") { coupled.isCompleted }
           coupled.await()
           assertFalse(bearing.isCompleted)
