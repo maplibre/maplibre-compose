@@ -78,6 +78,7 @@ targets = [
   "aarch64-linux-android",
   "armv7-linux-androideabi",
   "x86_64-linux-android",
+  "i686-linux-android",
   "aarch64-apple-ios",
   "aarch64-apple-ios-sim",
   "aarch64-apple-darwin",
@@ -109,7 +110,7 @@ maplibreCompose {
 }
 ```
 
-When the build compiles the module for a platform, it now also compiles the
+When the build compiles the module for a platform, it also compiles the
 crate for that platform and packages the result. It generates a
 <Api of="MapPlugin" /> property in that package, named after the crate's
 library: `demo_map` becomes `DemoMapPlugin`.
@@ -118,7 +119,8 @@ library: `demo_map` becomes `DemoMapPlugin`.
 ## Load the plugin
 
 A <Api of="MapRuntime" /> loads its plugins when it starts. Add the generated
-property to the runtime's plugins before you create a map:
+property to the runtime's plugins when you
+[configure the runtime](/maplibre-compose/requests/#configure-the-runtime):
 
 <Code code={region(plugins, "load")} lang="kotlin" title="App.kt" />
 

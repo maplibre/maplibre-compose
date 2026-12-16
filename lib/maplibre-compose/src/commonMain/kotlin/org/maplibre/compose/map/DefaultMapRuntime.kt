@@ -16,7 +16,8 @@ public object DefaultMapRuntime {
   private var current: MapRuntime? = null
 
   /**
-   * Configures [instance] by editing [from] with [block].
+   * Configures [instance] by editing [from] with [block]. Each call replaces the options of an
+   * earlier call.
    *
    * Call this before the first map, snapshotter, or offline storage, such as from `Application`
    * creation or `main`.

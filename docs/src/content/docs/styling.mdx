@@ -64,10 +64,12 @@ To build a style in code instead, pass its JSON to <Api of="BaseStyle.Json" />.
 ## Fallback fonts
 
 When a label uses characters or a script that the style's fonts cannot draw
-(such as Arabic, Devanagari, or Myanmar), maps on desktop and mobile fall back
-to the device's fonts. In the browser, the map cannot read system font files, so
-configure <Api of="MapRuntimeOptions.fallbackFontFaces" /> with
-<Api of="FontFace" /> entries pointing to packaged or hosted font files. Each
+(such as Arabic, Devanagari, or Myanmar), the map falls back to the device's
+fonts on desktop, iOS, macOS, and Android 10 and later. The browser and older
+Android versions give the map no font files, so set
+<Api of="MapRuntimeOptions.fallbackFontFaces" /> to <Api of="FontFace" />
+entries pointing to packaged or hosted font files when you
+[configure the runtime](/maplibre-compose/requests/#configure-the-runtime). Each
 file loads only when a label uses a code point in its `unicodeRange`:
 
 <Code code={region(styling, "fallback-fonts")} lang="kotlin" title="App.kt" />

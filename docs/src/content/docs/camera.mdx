@@ -19,7 +19,8 @@ the scale. Bearing is the compass direction at the top of the screen, in
 degrees clockwise from north. Pitch tilts the map, in degrees away from looking
 straight down. The focus is where the center appears in the part of the map the
 user can see: in the middle by default, or lower down for a navigation view that
-shows more of the road ahead.
+shows more of the road ahead. Set it like the other properties, for example
+`CameraUpdate(focus = TransformOrigin(0.5f, 0.75f))`.
 
 ## Set the starting position
 
@@ -51,8 +52,8 @@ The `animation` parameter chooses how the camera travels.
 
 <Api of="CameraAnimation.Ease" /> is the default. It moves straight to the
 target in 300 ms. Zoom changes directly from the current level to the target
-level. Use it for short moves, such as zooming in place or following a moving
-point. Over long distances the map moves too fast to follow.
+level. Use it for short moves, such as zooming in place. Over long distances the
+map moves too fast to follow.
 
 <Api of="CameraAnimation.Fly" /> zooms out, travels, and zooms back in, so the
 user can see where the camera is going. Use it to move between places that are
@@ -77,6 +78,12 @@ engine keeps independent of the updated properties continue running:
 To replace every camera property at once, pass `position.toCameraUpdate()`. You
 can call <Api of="MapState.moveCamera" /> before the map is on screen; the map
 then starts at the resulting position.
+
+To follow something that moves, such as a vehicle, call `moveCamera` with its
+position on every frame. A zoom or rotation that the user is making keeps going
+around it, while a user gesture cancels an animation. To stop following when the
+user drags the map away, use
+[`onPanStart`](/maplibre-compose/interaction/#detect-when-the-user-moves-the-camera).
 
 ## Zoom around a point
 

@@ -67,7 +67,7 @@ internal enum class AndroidAbi(val id: String, val rustTarget: String, val clang
 
   companion object {
     /** The ABIs that MapLibre Compose's Android runtime ships native libraries for. */
-    val Default: List<AndroidAbi> = listOf(Arm64, Arm, X64)
+    val Default: List<AndroidAbi> = entries
 
     fun of(id: String): AndroidAbi =
       entries.firstOrNull { it.id == id }

@@ -15,13 +15,14 @@ zoom level. MapLibre describes these properties with expressions: small
 formulas inside the style that the map evaluates while it draws. The
 [MapLibre Style Specification][spec-expressions] writes expressions as JSON
 arrays. MapLibre Compose builds them with typed Kotlin functions from
-<Api of="org.maplibre.compose.expression.dsl" />, so a layer parameter has a
+<Api of="org.maplibre.compose.expression.dsl" />, so a layer property has a
 type such as `Expression<ColorValue>`.
 
 ## Constants
 
 For a fixed value, wrap the value in <Api of="const" />. Sizes take a Compose
-`Dp`, colors take a Compose `Color`, and offsets take a `DpOffset`.
+`Dp`, text sizes take a `TextUnit` such as `14.sp`, colors take a Compose
+`Color`, and offsets take a `DpOffset`.
 
 <Code code={rememberedMapStyle(region(expressions, "constants"))} lang="kotlin" title="App.kt" />
 
@@ -58,7 +59,7 @@ top of a property's expression.
 
 ## Filter features
 
-The `filter` parameter of a layer takes a true-or-false expression. The layer
+The `filter` property of a layer takes a true-or-false expression. The layer
 draws only the features for which it is true. The source keeps every feature,
 so another layer on the same source can draw the rest.
 

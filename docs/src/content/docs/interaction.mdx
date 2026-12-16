@@ -55,7 +55,9 @@ and the map calls it each time a gesture starts to move the camera:
 
 To react to one part of the camera, pass a function to `onPanStart`,
 `onZoomStart`, `onRotateStart`, or `onPitchStart` instead. The map calls it each
-time a gesture starts to move that part.
+time a gesture starts to move that part. For example, to keep following a
+position while the user zooms or rotates around it, stop following in
+`onPanStart`.
 
 ## Respond to map clicks
 
@@ -84,9 +86,9 @@ layer's features at the click, topmost first, and it also has the click's
 that counts as a hit, which makes small circles and thin lines easier to tap.
 `onLongClick` and `onDoubleClick` work the same way.
 
-The handler runs as soon as the finger lifts, so a double tap on a feature is
-two clicks and does not zoom the map. On a layer that covers much of the map,
-pass `secondTapGestures = true` to
+Unless a double-click handler is set, the handler runs as soon as the finger
+lifts, so a double tap on a feature is two clicks and does not zoom the map. On
+a layer that covers much of the map, pass `secondTapGestures = true` to
 <Api of="FeatureInteractionsBuilder.onClick" display="onClick" /> to keep
 double-tap zoom and quick zoom there. Its clicks then run about 300 ms later.
 
@@ -141,7 +143,7 @@ one added wins.
 
 If your app recognizes gestures itself, for example in a host that is not
 Compose UI, pass them to the map with <Api of="MapState.panBy" />,
-<Api of="MapState.scaleBy" />, <Api of="MapState.fling" />, and
-<Api of="MapState.click" />. They follow the same `GestureOptions` and
-`MapInteractions` as the built-in gestures. See
+<Api of="MapState.scaleBy" />, <Api of="MapState.zoomBy" />,
+<Api of="MapState.fling" />, and <Api of="MapState.click" />. They follow the
+same `GestureOptions` and `MapInteractions` as the built-in gestures. See
 [Present outside Compose UI](/maplibre-compose/presentation/) for hosts.

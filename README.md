@@ -28,9 +28,10 @@
 
 ## Introduction
 
-MapLibre Compose is a [Compose Multiplatform][compose] wrapper around the
-[MapLibre][maplibre] SDKs for rendering interactive maps. You can use it to add
-maps to your Compose UIs across Android, iOS, Desktop, and Web.
+MapLibre Compose shows interactive [MapLibre][maplibre] maps in [Compose
+Multiplatform][compose] apps on Android, iOS, macOS, desktop, and the web. Every
+platform renders with [MapLibre Native][mln], which runs as WebAssembly in the
+browser.
 
 <p float="left">
   <img
@@ -83,4 +84,5 @@ program.
 
 [compose]: https://www.jetbrains.com/compose-multiplatform/
 [maplibre]: https://maplibre.org/
+[mln]: https://github.com/maplibre/maplibre-native
 [stability]: https://kotlinlang.org/docs/components-stability.html

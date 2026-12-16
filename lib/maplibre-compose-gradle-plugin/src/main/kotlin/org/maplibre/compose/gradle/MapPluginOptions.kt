@@ -113,9 +113,8 @@ public abstract class MapPluginOptions internal constructor() {
   /** How the plugin is built for Android. */
   public abstract class AndroidOptions internal constructor() {
     /**
-     * The ABIs to build. Defaults to `arm64-v8a`, `armeabi-v7a`, and `x86_64`, the ABIs that
-     * MapLibre Compose's Android runtime ships. `x86` is also accepted if listed explicitly. Each
-     * ABI needs its Rust target installed.
+     * The ABIs to build. Defaults to `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`, the ABIs that
+     * MapLibre Compose's Android runtime ships. Each ABI needs its Rust target installed.
      */
     public abstract val abis: ListProperty<String>
 
