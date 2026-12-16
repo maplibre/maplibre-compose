@@ -79,11 +79,19 @@ To replace every camera property at once, pass `position.toCameraUpdate()`. You
 can call <Api of="MapState.moveCamera" /> before the map is on screen; the map
 then starts at the resulting position.
 
-To follow something that moves, such as a vehicle, call `moveCamera` with its
-position on every frame. A zoom or rotation that the user is making keeps going
-around it, while a user gesture cancels an animation. To stop following when the
-user drags the map away, use
-[`onPanStart`](/maplibre-compose/interaction/#detect-when-the-user-moves-the-camera).
+### Follow a moving position
+
+To keep something that moves, such as a vehicle, in the middle of the map, call
+`moveCamera` with its position on every frame. An animation would stop at the
+user's first gesture, but a gesture continues from a camera that `moveCamera`
+moved. So that the user can still zoom and rotate while the map follows, anchor
+those gestures on the camera center, and stop following when a drag starts to
+pan the map:
+
+<Code code={region(camera, "follow")} lang="kotlin" title="App.kt" />
+
+With the standard <Api of="GestureOptions" />, a pinch pans and zooms around
+the fingers, so it would move the vehicle away from the center.
 
 ## Zoom around a point
 

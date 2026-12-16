@@ -156,8 +156,8 @@ private constructor(
     /**
      * Runs as a gesture starts moving the camera: a drag, a pinch, a scroll, a key, or a gesture
      * passed to [org.maplibre.compose.map.MapState.panBy] and the like. Use it, for example, to
-     * stop an app behavior when the user moves the map. To stop following a position but keep
-     * following while the user zooms or rotates around it, use [onPanStart] instead. A tap that
+     * stop an app behavior when the user moves the map. To keep following a position while the user
+     * zooms or rotates around the camera center, stop following in [onPanStart] instead. A tap that
      * moves nothing doesn't run it. Null removes the handler.
      */
     public fun onGestureStart(block: (() -> Unit)?) {

@@ -55,9 +55,9 @@ and the map calls it each time a gesture starts to move the camera:
 
 To react to one part of the camera, pass a function to `onPanStart`,
 `onZoomStart`, `onRotateStart`, or `onPitchStart` instead. The map calls it each
-time a gesture starts to move that part. For example, to keep following a
-position while the user zooms or rotates around it, stop following in
-`onPanStart`.
+time a gesture starts to move that part.
+[Follow a moving position](/maplibre-compose/camera/#follow-a-moving-position)
+uses `onPanStart` to stop following only when the user drags the map away.
 
 ## Respond to map clicks
 
