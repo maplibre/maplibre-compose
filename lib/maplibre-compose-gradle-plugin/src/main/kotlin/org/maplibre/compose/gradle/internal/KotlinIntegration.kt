@@ -66,11 +66,15 @@ internal object KotlinIntegration {
           val source = tasks.registerSource(target.name, SourceKind.Apple, actual = true)
           mainSourceSet { this.kotlin.srcDir(source.flatMap { it.outputDirectory }) }
           val libraryDirectory = tasks.generated("apple/${target.name}")
+          val macosHost = System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
           val build =
             project.tasks.register<BuildApplePluginTask>(
               "buildMapPlugin${target.name.capitalized()}",
             ) {
               description = "Builds the map plugin crate for ${target.name}."
+              // Kotlin/Native skips Apple cinterop elsewhere, but a task that packs every target,
+              // such as an incomplete Kotlin Archive on Linux, still schedules this build.
+              onlyIf("Apple targets build only on macOS") { macosHost }
               tasks.configureCargo(this)
               this.target.set(apple)
               entrySymbol.set(tasks.extension.entrySymbol)
