@@ -107,7 +107,8 @@ public class MaplibreComposeGradlePlugin : Plugin<Project> {
           project.provider {
             throw GradleException(
               "No map plugin crate at '${cargo.crateDirectory.get().asFile.path}': it has " +
-                "no Cargo.toml. Create the crate, or set cargo.crateDirectory in mapPlugin { }.",
+                "no Cargo.toml. Create the crate, or set cargo { crateDirectory = ... } in " +
+                "mapPlugin { }.",
             )
           },
         ),

@@ -28,6 +28,8 @@ internal class PluginTasks(
       description = "Checks that the map plugin crate builds the mln-rs revision in use."
       crateDirectory.set(cargo.crateDirectory)
       locked.set(cargo.locked)
+      features.set(cargo.features)
+      noDefaultFeatures.set(cargo.noDefaultFeatures)
       expectedRevision.set(PluginInfo.MlnRsRevision)
       checkRevision.set(cargo.checkMlnRsRevision)
       cargoEnvironment.set(cargo.environment)

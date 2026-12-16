@@ -447,7 +447,7 @@ internal fun dpPropertiesProblem(layers: List<LayerSchema>, dpProperties: Set<St
       .toSet()
   val unknown = dpProperties - measurable
   if (unknown.isEmpty()) return null
-  return "generateLayers.dpProperties in mapPlugin { } names ${unknown.sorted()}, but the crate's layers have " +
+  return "dpProperties in generateLayers { } names ${unknown.sorted()}, but the crate's layers have " +
     "no float or vector property with those names. Their float and vector properties are " +
     "${measurable.sorted()}."
 }

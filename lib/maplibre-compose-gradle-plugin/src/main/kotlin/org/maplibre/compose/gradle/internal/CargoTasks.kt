@@ -136,6 +136,10 @@ internal abstract class CheckPluginCrateTask : DefaultTask() {
 
   @get:Input abstract val locked: Property<Boolean>
 
+  @get:Input abstract val features: SetProperty<String>
+
+  @get:Input abstract val noDefaultFeatures: Property<Boolean>
+
   @get:Input abstract val expectedRevision: Property<String>
 
   @get:Input abstract val checkRevision: Property<Boolean>
@@ -158,15 +162,18 @@ internal abstract class CheckPluginCrateTask : DefaultTask() {
       if (!manifest.isFile) {
         throw GradleException(
           "No map plugin crate at '${crate.path}': it has no Cargo.toml. Create the crate, or " +
-            "set cargo.crateDirectory in mapPlugin { }.",
+            "set cargo { crateDirectory = ... } in mapPlugin { }.",
         )
       }
+      val selectedFeatures = features.get().sorted()
       val output = ByteArrayOutputStream()
       execOperations.exec {
         workingDir(crate)
         executable(cargoExecutable())
         args("metadata", "--format-version", "1", "--manifest-path", manifest.absolutePath)
         if (locked.get()) args("--locked")
+        if (noDefaultFeatures.get()) args("--no-default-features")
+        if (selectedFeatures.isNotEmpty()) args("--features", selectedFeatures.joinToString(","))
         environment(cargoEnvironment.get())
         standardOutput = output
       }
@@ -228,7 +235,7 @@ internal abstract class CargoBuildTask : DefaultTask() {
     if (!manifest.isFile) {
       throw GradleException(
         "No map plugin crate at '${crate.path}': it has no Cargo.toml. Create the crate, or set " +
-          "cargo.crateDirectory in mapPlugin { }.",
+          "cargo { crateDirectory = ... } in mapPlugin { }.",
       )
     }
     val selectedProfile = profile.get()
