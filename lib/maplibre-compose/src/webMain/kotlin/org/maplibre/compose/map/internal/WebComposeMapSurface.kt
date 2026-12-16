@@ -116,8 +116,18 @@ private class WebGlComposeSurfaceController(
   private var preparedExtent: MapExtent = MapExtent.Empty
   private val deviceKey = Any()
 
-  /** Mirrors the size last committed to [target] by [rememberWebGLRenderTarget]. */
+  /**
+   * Mirrors the size last committed to [target] by [rememberWebGLRenderTarget].
+   *
+   * Layout measures a new size a frame before composition commits it, so [prepare] skips that frame
+   * and the commit requests the frame that draws at the new size.
+   */
   var requestedSize: IntSize = IntSize.Zero
+    set(value) {
+      if (field == value) return
+      field = value
+      requestFrame()
+    }
 
   init {
     target.onTextureWillBeInvalidated = { clearPrepared() }

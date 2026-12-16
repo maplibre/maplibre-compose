@@ -13,6 +13,7 @@ import kotlin.js.Date
 import kotlin.test.Test
 import kotlinx.browser.document
 import kotlinx.browser.window
+import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.layer.FillLayer
@@ -35,12 +36,12 @@ class WebComposeMapDisplayTest {
       val restoreGetContext = preserveWebGlDrawingBuffers()
       val runtime = createMapRuntime()
       val state =
-        runtime.createMapState(BaseStyle.Empty) {
-          BackgroundLayer("south") {
+        runtime.createMapState(BaseStyle.Empty, cameraPosition = CameraPosition(zoom = 1.0)) {
+          BackgroundLayer("background") {
             color = const(Color.Red)
           }
-          val north = rememberGeoJsonSource(GeoJsonData.JsonString(NorthernHemisphere))
-          FillLayer("north", north) {
+          val northEast = rememberGeoJsonSource(GeoJsonData.JsonString(NorthEast))
+          FillLayer("north-east", northEast) {
             color = const(Color.Green)
           }
         }
@@ -73,7 +74,11 @@ class WebComposeMapDisplayTest {
     }
 }
 
-/** Waits until [canvas] shows the overlay, the green north, and the red south at its full size. */
+/**
+ * Waits until [canvas] shows the overlay, the green north-east, and the red background at its full
+ * size, with the north-east's west edge at [NorthEastEdge] east of the center. A frame drawn at
+ * another size and stretched to this one puts that edge elsewhere.
+ */
 private suspend fun awaitDisplay(canvas: HTMLCanvasElement, width: Int, height: Int) {
   val start = Date.now()
   var last = ""
@@ -82,17 +87,21 @@ private suspend fun awaitDisplay(canvas: HTMLCanvasElement, width: Int, height: 
     fun at(x: Int, y: Int) =
       readCanvasPixel(canvas, (x * scale).toInt(), canvas.height - 1 - (y * scale).toInt())
     val overlay = at(8, 8)
-    val north = at(width - 8, 8)
+    val westOfEdge = at(width / 2 + NorthEastEdge - 8, 8)
+    val eastOfEdge = at(width / 2 + NorthEastEdge + 8, 8)
     val south = at(width - 8, height - 8)
     if (
       canvas.width == (width * window.devicePixelRatio).toInt() &&
         overlay.isMostly(blue = true) &&
-        north.isMostly(green = true) &&
+        westOfEdge.isMostly(red = true) &&
+        eastOfEdge.isMostly(green = true) &&
         south.isMostly(red = true)
     ) {
       return
     }
-    last = "canvas ${canvas.width}x${canvas.height}, overlay $overlay, north $north, south $south"
+    last =
+      "canvas ${canvas.width}x${canvas.height}, overlay $overlay, west of edge $westOfEdge, " +
+        "east of edge $eastOfEdge, south $south"
     check(Date.now() - start < 15_000) { "Timed out waiting for a ${width}x$height map: $last" }
     yieldToBrowser()
   }
@@ -167,5 +176,11 @@ private fun preserveWebGlDrawingBuffers(): () -> Unit =
     }""",
   )
 
-private const val NorthernHemisphere =
-  """{"type":"Polygon","coordinates":[[[-179,0],[179,0],[179,85],[-179,85],[-179,0]]]}"""
+/**
+ * The north-east's west edge, in dp east of the center at zoom 1, where the world is 1024 dp wide.
+ */
+private const val NorthEastEdge = 40
+
+/** North of the equator and east of 14.0625°E, which is [NorthEastEdge] at zoom 1. */
+private const val NorthEast =
+  """{"type":"Polygon","coordinates":[[[14.0625,0],[179,0],[179,85],[14.0625,85],[14.0625,0]]]}"""
