@@ -443,6 +443,9 @@ internal class EngineGestureInput(
   /** Whether a pinch that the platform recognized is in progress. */
   private var pinching = false
 
+  /** Whether that pinch zooms around its position, as the options said when it started. */
+  private var pinchAnchored = false
+
   /**
    * A trackpad pinch that the platform recognized zooms around its position as continuous deltas,
    * which glide on when it ends. A trackpad pan comes with the platform's own inertia, so its
@@ -467,19 +470,19 @@ internal class EngineGestureInput(
           pinchToken?.complete()
           pinchToken = token
           pinching = true
+          pinchAnchored = gestures.pinch.zoomAnchor == GestureAnchor.FocalPoint
           accept()
           true
         }
         PointerEventType.ScaleChange -> {
           val scale = change.scaleFactor.toDouble()
-          val anchor = gestureOptions().pinch.zoomAnchor
           pinching &&
             scale.isFinite() &&
             scale > 0.0 &&
             pinch(
               GestureInput.Delta(
                 GestureDelta(
-                  hasAnchor = anchor == GestureAnchor.FocalPoint,
+                  hasAnchor = pinchAnchored,
                   anchor = position,
                   zoom = log2(scale),
                 ),
