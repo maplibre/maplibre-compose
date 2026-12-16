@@ -57,6 +57,7 @@ include(
   ":demo-app:macos",
   ":lib",
   ":lib:maplibre-compose",
+  ":lib:maplibre-compose-extra-plugins",
   ":lib:maplibre-compose-material3",
   ":lib:maplibre-compose-nucleus",
   ":lib:maplibre-compose-gradle-plugin",

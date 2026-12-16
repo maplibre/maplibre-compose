@@ -103,6 +103,25 @@ public abstract class MapPluginOptions internal constructor() {
     public abstract val generate: Property<Boolean>
 
     /**
+     * The Kotlin package of the generated layer composables. Defaults to
+     * [MapPluginOptions.packageName].
+     */
+    public abstract val packageName: Property<String>
+
+    /**
+     * Whether the generated composables, builders, and enum types are `public` instead of
+     * `internal`. Defaults to false.
+     */
+    public abstract val publicApi: Property<Boolean>
+
+    /**
+     * Fully qualified opt-in annotation names, such as
+     * `org.maplibre.compose.ExperimentalMaplibreComposeApi`, applied to each generated composable,
+     * builder, and enum type. Empty by default.
+     */
+    public abstract val optInAnnotations: ListProperty<String>
+
+    /**
      * Style names of the number and vector properties that are measured in logical pixels, such as
      * `heat-radius`. Their builder properties take `Dp` and `DpOffset` values; the others take
      * `Float` and `Offset`.

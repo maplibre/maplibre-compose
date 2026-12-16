@@ -5,6 +5,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
@@ -100,6 +101,10 @@ internal abstract class GenerateLayerSourceTask : DefaultTask() {
 
   @get:Input abstract val packageName: Property<String>
 
+  @get:Input abstract val publicApi: Property<Boolean>
+
+  @get:Input abstract val optInAnnotations: ListProperty<String>
+
   @get:Input abstract val dpProperties: SetProperty<String>
 
   @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
@@ -127,7 +132,13 @@ internal abstract class GenerateLayerSourceTask : DefaultTask() {
     for (layer in layers) {
       val source =
         try {
-          layerSource(packageName.get(), layer, dp)
+          layerSource(
+            packageName.get(),
+            layer,
+            dp,
+            publicApi = publicApi.get(),
+            optInAnnotations = optInAnnotations.get(),
+          )
         } catch (error: IllegalArgumentException) {
           throw GradleException(error.message.orEmpty(), error)
         }

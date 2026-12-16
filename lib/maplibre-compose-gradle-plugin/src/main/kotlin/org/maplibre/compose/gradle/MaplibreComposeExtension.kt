@@ -45,6 +45,12 @@ public abstract class MaplibreComposeExtension internal constructor() {
   /** The location providers and puck layer (`org.maplibre.compose:location`). */
   public val location: String = "${PluginInfo.Group}:location:$version"
 
+  /**
+   * First-party MapLibre Native plugins bundled for Compose
+   * (`org.maplibre.compose:maplibre-compose-extra-plugins`).
+   */
+  public val extraPlugins: String = "${PluginInfo.Group}:maplibre-compose-extra-plugins:$version"
+
   /** Desktop JVM native runtime artifacts (`org.maplibre.compose:maplibre-compose-runtime-*`). */
   public val runtime: DesktopRuntimeDependencies = DesktopRuntimeDependencies(version)
 

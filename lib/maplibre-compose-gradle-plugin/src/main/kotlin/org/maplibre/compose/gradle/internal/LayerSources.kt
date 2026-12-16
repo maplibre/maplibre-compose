@@ -244,7 +244,12 @@ internal fun layerSource(
   packageName: String,
   layer: LayerSchema,
   dpProperties: Set<String>,
+  publicApi: Boolean = false,
+  optInAnnotations: List<String> = emptyList(),
 ): String {
+  val visibility = if (publicApi) "public" else "internal"
+  val memberVisibility = if (publicApi) "public " else ""
+  val annotationNames = optInAnnotations.map { it.substringAfterLast('.') }
   val base = layerBaseName(layer.type)
   val composable = "${base}Layer"
   val builder = "${base}LayerBuilder"
@@ -265,6 +270,10 @@ internal fun layerSource(
       "org.maplibre.compose.layer.LayerBuilder",
       "org.maplibre.compose.layer.MapLayerDsl",
     )
+  imports += optInAnnotations
+  if (publicApi && layer.properties.any { it.type == PropertyType.Enum }) {
+    imports += "androidx.compose.runtime.Immutable"
+  }
   codes.values.forEach { imports += it.imports }
   if (layer.properties.any { it.type != PropertyType.LatLng }) {
     imports += "org.maplibre.compose.expression.Expression"
@@ -292,29 +301,49 @@ internal fun layerSource(
       }
       val constantNames = property.variants.map(::variantName)
       appendLine()
-      appendLine("/** The values of the `${property.name}` property of [$composable]. */")
-      appendLine("@JvmInline")
-      appendLine(
-        "internal value class $type private constructor(override val value: String) : EnumValue {",
-      )
-      appendLine("  companion object : EnumType<$type> {")
-      property.variants.zip(constantNames).forEach { (variant, constant) ->
-        appendLine("    val $constant: $type = $type(${stringLiteral(variant)})")
+      if (publicApi) {
+        appendLine("/**")
+        appendLine(" * The values of the `${property.name}` property of [$composable].")
+        appendLine(" *")
+        appendLine(" * Values may be added in minor releases; use an `else` branch when matching.")
+        appendLine(" */")
+        appendLine("@Immutable")
+      } else {
+        appendLine("/** The values of the `${property.name}` property of [$composable]. */")
       }
-      appendLine("    override val entries: List<$type> = listOf(${constantNames.joinToString()})")
+      annotationNames.forEach { appendLine("@$it") }
+      appendLine("@JvmInline")
+      val ctor = if (publicApi) "internal" else "private"
+      appendLine(
+        "$visibility value class $type $ctor constructor(override val value: String) : EnumValue {",
+      )
+      if (publicApi) appendLine("  /** Named values of [$type]. */")
+      appendLine("  ${memberVisibility}companion object : EnumType<$type> {")
+      property.variants.zip(constantNames).forEach { (variant, constant) ->
+        if (publicApi) appendLine("    /** The `$variant` value. */")
+        appendLine("    ${memberVisibility}val $constant: $type = $type(${stringLiteral(variant)})")
+      }
+      if (publicApi) appendLine("    /** All named values of [$type]. */")
+      appendLine(
+        "    ${memberVisibility}override val entries: List<$type> = listOf(${constantNames.joinToString()})",
+      )
       appendLine("  }")
       appendLine("}")
     }
 
     appendLine()
     appendLine("/** The properties of [$composable]. Omitted properties keep their defaults. */")
+    annotationNames.forEach { appendLine("@$it") }
     appendLine("@MapLayerDsl")
-    appendLine("internal class $builder : LayerBuilder() {")
+    val builderDecl =
+      if (publicApi) "public class $builder internal constructor() : LayerBuilder() {"
+      else "internal class $builder : LayerBuilder() {"
+    appendLine(builderDecl)
     if (filters) {
       appendLine(
         "  /** Only features that match this expression are drawn. Null draws them all. */",
       )
-      appendLine("  var filter: Expression<BooleanValue>? = null")
+      appendLine("  ${memberVisibility}var filter: Expression<BooleanValue>? = null")
       appendLine()
     }
     for (property in layer.properties) {
@@ -323,11 +352,11 @@ internal fun layerSource(
       val section = if (property.paint) "paint" else "layout"
       val varies = if (property.dataDriven) " It can vary by feature." else ""
       appendLine("  /** The `${property.name}` $section property${code.note}.$varies */")
-      appendLine("  var $name: ${code.type} = ${code.default}")
+      appendLine("  ${memberVisibility}var $name: ${code.type} = ${code.default}")
       appendLine()
       if (property.paint && property.transitions) {
         appendLine("  /** How a change to [$name] animates. Null uses the style's transition. */")
-        appendLine("  var ${transitionName(name)}: TransitionOptions? = null")
+        appendLine("  ${memberVisibility}var ${transitionName(name)}: TransitionOptions? = null")
         appendLine()
       }
     }
@@ -340,7 +369,9 @@ internal fun layerSource(
     )
     appendLine("   * clicks hit it; a type that doesn't answer feature queries receives none.")
     appendLine("   */")
-    appendLine("  fun interactions(block: FeatureInteractionsBuilder.() -> Unit) {")
+    appendLine(
+      "  ${memberVisibility}fun interactions(block: FeatureInteractionsBuilder.() -> Unit) {",
+    )
     appendLine("    interactionsBlock = block")
     appendLine("  }")
     appendLine("}")
@@ -360,9 +391,10 @@ internal fun layerSource(
     }
     appendLine(" * @param block Sets the layer's properties.")
     appendLine(" */")
+    annotationNames.forEach { appendLine("@$it") }
     appendLine("@Composable")
     appendLine("@MaplibreComposable")
-    appendLine("internal fun $composable(")
+    appendLine("$visibility fun $composable(")
     appendLine("  id: String,")
     if (layer.input.hasSource) appendLine("  source: Source,")
     if (filters) appendLine("  sourceLayer: String = \"\",")

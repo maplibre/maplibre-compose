@@ -159,4 +159,35 @@ class LayerSourcesTest {
       )
     }
   }
+
+  @Test
+  fun public_api_generates_explicit_public_declarations() {
+    val publicHeat =
+      layerSource(
+        "com.example.map",
+        layers[0],
+        setOf("heat-radius"),
+        publicApi = true,
+        optInAnnotations = listOf("org.maplibre.compose.ExperimentalMaplibreComposeApi"),
+      )
+    assertTrue(
+      "import org.maplibre.compose.ExperimentalMaplibreComposeApi" in publicHeat,
+      publicHeat,
+    )
+    assertTrue("@Immutable\n@ExperimentalMaplibreComposeApi\n@JvmInline" in publicHeat, publicHeat)
+    assertTrue("@ExperimentalMaplibreComposeApi\n@MapLayerDsl" in publicHeat, publicHeat)
+    assertTrue("@ExperimentalMaplibreComposeApi\n@Composable" in publicHeat, publicHeat)
+    assertTrue(
+      "public value class HeatMapMode internal constructor(override val value: String) : EnumValue {" in
+        publicHeat,
+      publicHeat,
+    )
+    assertTrue("public companion object : EnumType<HeatMapMode> {" in publicHeat, publicHeat)
+    assertTrue(
+      "public class HeatMapLayerBuilder internal constructor() : LayerBuilder() {" in publicHeat,
+      publicHeat,
+    )
+    assertTrue("public var radius: Expression<DpValue> = const(5.dp)" in publicHeat, publicHeat)
+    assertTrue("public fun HeatMapLayer(" in publicHeat, publicHeat)
+  }
 }

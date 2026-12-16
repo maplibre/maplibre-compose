@@ -7,6 +7,7 @@ dokka { moduleName = "MapLibre Compose API Reference" }
 
 dependencies {
   dokka(project(":lib:maplibre-compose"))
+  dokka(project(":lib:maplibre-compose-extra-plugins"))
   dokka(project(":lib:maplibre-compose-material3"))
   dokka(project(":lib:maplibre-compose-nucleus"))
   dokka(project(":lib:location"))

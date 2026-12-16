@@ -4635,6 +4635,8 @@ final value class org.maplibre.compose.expression.value/ProjectionType : org.map
             final fun <get-VerticalPerspective>(): org.maplibre.compose.expression.value/ProjectionType // org.maplibre.compose.expression.value/ProjectionType.Companion.VerticalPerspective.<get-VerticalPerspective>|<get-VerticalPerspective>(){}[0]
         final val entries // org.maplibre.compose.expression.value/ProjectionType.Companion.entries|{}entries[0]
             final fun <get-entries>(): kotlin.collections/List<org.maplibre.compose.expression.value/ProjectionType> // org.maplibre.compose.expression.value/ProjectionType.Companion.entries.<get-entries>|<get-entries>(){}[0]
+
+        final fun custom(kotlin/String): org.maplibre.compose.expression.value/ProjectionType // org.maplibre.compose.expression.value/ProjectionType.Companion.custom|custom(kotlin.String){}[0]
     }
 }
 
