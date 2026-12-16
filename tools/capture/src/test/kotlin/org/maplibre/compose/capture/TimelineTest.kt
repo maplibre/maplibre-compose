@@ -1,5 +1,6 @@
 package org.maplibre.compose.capture
 
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -105,5 +106,20 @@ class TimelineTest {
     }
     assertEquals(89.0, track(0.0, size).center.latitude, 1e-9)
     assertEquals(-89.0, track(2.0, size).center.latitude, 1e-9)
+  }
+
+  @Test
+  fun interpolates_camera_focus_between_keyframes() {
+    val track = cameraTrack {
+      at(0.0, camera(zoom = 5.0, longitude = 0.0).copy(focus = TransformOrigin(0.25f, 0.75f)))
+      at(
+        2.0,
+        camera(zoom = 5.0, longitude = 10.0).copy(focus = TransformOrigin(0.75f, 0.25f)),
+        Easing.Linear,
+      )
+    }
+    val quarter = track(0.5, size)
+    assertEquals(0.375f, quarter.focus.pivotFractionX, 1e-6f)
+    assertEquals(0.625f, quarter.focus.pivotFractionY, 1e-6f)
   }
 }

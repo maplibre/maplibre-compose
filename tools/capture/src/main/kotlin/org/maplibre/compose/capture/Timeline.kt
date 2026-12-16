@@ -1,5 +1,6 @@
 package org.maplibre.compose.capture
 
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -129,6 +130,8 @@ data class CameraPoint(
   val zoom: Double,
   val bearing: Double,
   val pitch: Double,
+  val focusX: Double = 0.5,
+  val focusY: Double = 0.5,
   val exact: CameraPosition? = null,
 ) {
   fun toCameraPosition(): CameraPosition {
@@ -140,6 +143,11 @@ data class CameraPoint(
       zoom = zoom,
       bearing = ((bearing % 360.0) + 360.0) % 360.0,
       pitch = pitch,
+      focus =
+        TransformOrigin(
+          pivotFractionX = focusX.coerceIn(0.0, 1.0).toFloat(),
+          pivotFractionY = focusY.coerceIn(0.0, 1.0).toFloat(),
+        ),
     )
   }
 
@@ -152,6 +160,8 @@ data class CameraPoint(
         zoom = position.zoom,
         bearing = position.bearing,
         pitch = position.pitch,
+        focusX = position.focus.pivotFractionX.toDouble(),
+        focusY = position.focus.pivotFractionY.toDouble(),
         exact = position,
       )
     }
@@ -173,6 +183,8 @@ class CameraTrack internal constructor(private val track: Track<CameraPoint>) {
             zoom = track.component(index, progress) { it.zoom },
             bearing = track.component(index, progress) { it.bearing },
             pitch = track.component(index, progress) { it.pitch },
+            focusX = track.component(index, progress) { it.focusX },
+            focusY = track.component(index, progress) { it.focusY },
           )
           .toCameraPosition()
       }
@@ -321,5 +333,7 @@ private fun fly(from: CameraPoint, to: CameraPoint, progress: Double, size: DpSi
     zoom = from.zoom + log2(w0 / width),
     bearing = from.bearing + (to.bearing - from.bearing) * progress,
     pitch = from.pitch + (to.pitch - from.pitch) * progress,
+    focusX = from.focusX + (to.focusX - from.focusX) * progress,
+    focusY = from.focusY + (to.focusY - from.focusY) * progress,
   )
 }
