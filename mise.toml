@@ -161,7 +161,10 @@ depends = ["android-sdk-packages"]
 run = '''
 repository="$PWD/build/test-maven-repository"
 rm -rf -- "$repository"
-./gradlew -Dmaven.repo.local="$repository" publishToMavenLocal
+# Linux hosts can't build the Apple targets that the Kotlin Archive holds; this
+# local check accepts an archive without them.
+./gradlew -Dmaven.repo.local="$repository" publishToMavenLocal \
+  -Pkotlin.allowIncompleteKotlinArchivePublication=true
 python - "$repository" <<'PY'
 from pathlib import Path
 import sys
