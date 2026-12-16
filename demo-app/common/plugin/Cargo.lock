@@ -28,6 +28,7 @@ version = "0.1.0"
 dependencies = [
  "mln-rs-clip",
  "mln-rs-gltf",
+ "mln-rs-particles",
  "mln-rs-plugin",
  "mln-rs-plugin-c",
 ]
@@ -145,6 +146,15 @@ dependencies = [
  "glam",
  "mln-rs-plugin",
  "serde_json",
+]
+
+[[package]]
+name = "mln-rs-particles"
+version = "0.0.26"
+source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+dependencies = [
+ "bytemuck",
+ "mln-rs-plugin",
 ]
 
 [[package]]
