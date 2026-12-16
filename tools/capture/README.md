@@ -49,7 +49,8 @@ mise run capture -- matterhorn --stills-only
 
 Output goes to `build/capture/<name>/` (or `build/capture/<name>-preview/` with
 `--preview`). Each shot with a positive duration writes `<shot>.mp4` plus its
-PNG stills; rendering every shot of a reel also joins them into `<reel>.mp4`.
+PNG stills; rendering every shot of a multi-shot reel also joins them into
+`<reel>.mp4`.
 
 A `Shot` uses the same declarative styling API as any MapLibre Compose map, with
 elapsed time `t` (in seconds) passed straight to `styleOptions` and `content`:

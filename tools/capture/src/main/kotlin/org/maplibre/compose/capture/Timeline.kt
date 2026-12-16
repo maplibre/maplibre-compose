@@ -78,6 +78,7 @@ class Track<T>(keyframes: List<Keyframe<T>>) {
     if (next == 0) return hold(keyframes.first())
     if (next < 0) return hold(keyframes.last())
     val from = keyframes[next - 1]
+    if (time == from.at) return hold(from)
     val to = keyframes[next]
     val linear = ((time - from.at) / (to.at - from.at)).coerceIn(0.0, 1.0)
     return between(next, to.easing.progress(linear))
@@ -128,6 +129,7 @@ data class CameraPoint(
   val zoom: Double,
   val bearing: Double,
   val pitch: Double,
+  val exact: CameraPosition? = null,
 ) {
   fun toCameraPosition(): CameraPosition {
     val wrappedX = x - floor(x)
@@ -150,6 +152,7 @@ data class CameraPoint(
         zoom = position.zoom,
         bearing = position.bearing,
         pitch = position.pitch,
+        exact = position,
       )
     }
   }
@@ -159,7 +162,7 @@ data class CameraPoint(
 class CameraTrack internal constructor(private val track: Track<CameraPoint>) {
   /** Evaluates the camera at [time] seconds for a viewport of [size]. */
   operator fun invoke(time: Double, size: DpSize): CameraPosition =
-    track.sample(time, { it.value.toCameraPosition() }) { index, progress ->
+    track.sample(time, { it.value.exact ?: it.value.toCameraPosition() }) { index, progress ->
       val to = track.keyframes[index]
       if (to.easing == Easing.Fly) {
         fly(track.keyframes[index - 1].value, to.value, progress, size).toCameraPosition()

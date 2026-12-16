@@ -93,4 +93,17 @@ class TimelineTest {
     assertFailsWith<IllegalArgumentException> { parseCamera("12/NaN/7") }
     assertFailsWith<IllegalArgumentException> { parseSize("0x540") }
   }
+
+  @Test
+  fun preserves_polar_latitude_on_stationary_and_keyframe_cameras() {
+    val polar = parseCamera("3/89/0")
+    assertEquals(89.0, polar.asTrack()(0.0, size).center.latitude, 1e-9)
+
+    val track = cameraTrack {
+      at(0.0, polar)
+      at(2.0, parseCamera("3/-89/0"), Easing.Linear)
+    }
+    assertEquals(89.0, track(0.0, size).center.latitude, 1e-9)
+    assertEquals(-89.0, track(2.0, size).center.latitude, 1e-9)
+  }
 }
