@@ -1,5 +1,6 @@
-# The demo app's MapLibre plugin: mln-rs's sample n-gon layer, packaged the way an app packages
-# a plugin of its own. The org.maplibre.compose Gradle plugin builds it for each target of :demo-app:common.
+# The demo app's MapLibre plugin: mln-rs's glTF 3D model and clip plugins, packaged the way an app
+# packages a plugin of its own. The org.maplibre.compose Gradle plugin builds it for each target of
+# :demo-app:common.
 [package]
 name = "demo-map-plugin"
 version = "0.1.0"
@@ -11,7 +12,8 @@ name = "demo_map"
 
 # The revision is the one gradle/libs.versions.toml pins as maplibre-mlnRs.
 [dependencies]
-mln_ngon = { package = "mln-rs-ngon", git = "https://github.com/maplibre/mln-rs", rev = "d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba" }
+mln_clip = { package = "mln-rs-clip", git = "https://github.com/maplibre/mln-rs", rev = "d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba" }
+mln_gltf = { package = "mln-rs-gltf", git = "https://github.com/maplibre/mln-rs", rev = "d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba" }
 mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba" }
 mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba" }
 
