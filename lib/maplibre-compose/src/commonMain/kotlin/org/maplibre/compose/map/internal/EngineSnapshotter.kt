@@ -28,8 +28,10 @@ import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.MapCreateOptions
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapMode
+import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.OffscreenTarget
+import org.maplibre.nativeffi.PitchLimit as FfiPitchLimit
 import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
 import org.maplibre.nativeffi.RenderTarget
@@ -220,6 +222,8 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
           options = RenderAttachOptions(driver = RenderDriverKind.CORE_WORKER),
         )
         .await()
+      // A request's camera is exact, so lift the engine's default pitch limit.
+      created.setOptions(MapOptions(maxPitch = FfiPitchLimit.Fixed(MaxSnapshotPitch))).await()
       return created
     } catch (error: Throwable) {
       runCatching { releaseMap() }.exceptionOrNull()?.let(error::addSuppressed)
@@ -339,3 +343,6 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
     return pixels.toImageBitmap(width, height)
   }
 }
+
+/** The largest pitch [org.maplibre.compose.camera.PitchLimit] accepts. */
+private const val MaxSnapshotPitch = 180.0

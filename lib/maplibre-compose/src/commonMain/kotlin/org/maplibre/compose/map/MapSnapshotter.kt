@@ -74,7 +74,8 @@ import org.maplibre.compose.style.internal.toBaseStyleContext
  * @property size Size of the captured map. Both dimensions must be finite and positive. Each
  *   dimension is rounded to the nearest whole dp, and to at least 1 dp. Each image dimension in
  *   pixels is the rounded size multiplied by [density], rounded up.
- * @property cameraPosition Camera position used for this capture.
+ * @property cameraPosition Camera position used for this capture. A capture uses it as given, with
+ *   any pitch up to 180°; it is not limited by [org.maplibre.compose.camera.CameraConstraints].
  * @property density Pixel density for rendering and font scale for style composition.
  * @property layoutDirection Layout direction used while evaluating the style composition.
  * @property transparent Whether to preserve framebuffer alpha. When false, transparent pixels

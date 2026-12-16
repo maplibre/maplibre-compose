@@ -277,6 +277,23 @@ class SnapshotCompositionTest {
     }
   }
 
+  @Test
+  fun captures_a_pitch_above_the_default_map_limit(): MapTestResult = runMapTest {
+    var pitch: Double? = null
+    withTestSnapshotter(
+      EmptyStyle,
+      content = {
+        val viewport = LocalViewport.current
+        SideEffect { pitch = viewport?.cameraPosition?.pitch }
+      },
+    ) { _, snapshotter ->
+      snapshotter.capture(DpSize(40.dp, 40.dp)) {
+        cameraPosition = CameraPosition(zoom = 10.0, pitch = 75.0)
+      }
+      assertEquals(75.0, checkNotNull(pitch), absoluteTolerance = 1e-9)
+    }
+  }
+
   private suspend fun MapSnapshotter.capture(request: MapSnapshotRequest): ImageBitmap =
     capture(request.size) { cameraPosition = request.cameraPosition }
 
