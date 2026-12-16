@@ -138,6 +138,12 @@ line, Android reads string extras
 iOS takes the same command-line form through `xcrun simctl launch`, and the
 browser reads the query string (`/?route=settings/input`).
 
+To show a map change in a pull request, or to render release media, use
+`mise run capture`: it renders a demo's map offline to PNG or MP4 from a command
+line or a JSON script, the same pixels on every run.
+[`demo-app/capture/README.md`](demo-app/capture/README.md) describes it. It
+captures only the map; for UI, launch the demo.
+
 On Android, record animations with `adb shell screenrecord` and split the frames
 with ffmpeg; single screencaps miss a 300ms transition.
 

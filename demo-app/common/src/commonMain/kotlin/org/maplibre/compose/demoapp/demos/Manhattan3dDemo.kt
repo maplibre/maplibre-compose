@@ -24,6 +24,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
+import org.maplibre.compose.demoapp.DemoParameter
 import org.maplibre.compose.demoapp.DemoPointerPin
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.OpenFreeMap
@@ -203,6 +204,17 @@ object Manhattan3dDemo : Demo {
   private var windDirection by mutableFloatStateOf(135f)
   private var windStrength by mutableFloatStateOf(35f)
   private var frozen by mutableStateOf(false)
+  /** The particle clock in seconds; negative runs it from the system clock. */
+  private var time by mutableFloatStateOf(-1f)
+
+  override val parameters =
+    listOf(
+      DemoParameter.Number(DemoParameter.TimeName, ::time),
+      DemoParameter.choice("weather", ::effect),
+      DemoParameter.Number("intensity", ::intensity),
+      DemoParameter.Number("wind-direction", ::windDirection),
+      DemoParameter.Number("wind", ::windStrength),
+    )
 
   @Composable
   override fun MapContent(style: DemoStyle) {
@@ -221,7 +233,7 @@ object Manhattan3dDemo : Demo {
     }
 
     val windFactor = (windStrength / 100f).coerceIn(0f, 1f)
-    val particleTime = if (frozen) FrozenTimeSeconds else -1f
+    val particleTime = if (frozen) FrozenTimeSeconds else time
     val activeEffect = effect
     val activeDensity = intensity
     val activeWindDirection = windDirection

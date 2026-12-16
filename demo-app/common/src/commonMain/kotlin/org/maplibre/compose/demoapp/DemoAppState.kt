@@ -154,7 +154,8 @@ internal fun ensureDemoMapRuntimeConfigured() {
   }
 }
 
-internal fun demoMapRuntime(): MapRuntime {
+/** The runtime every demo entry point shares, with the demo plugins registered. */
+fun demoMapRuntime(): MapRuntime {
   ensureDemoMapRuntimeConfigured()
   return DefaultMapRuntime.instance
 }

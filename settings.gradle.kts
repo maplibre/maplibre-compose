@@ -49,6 +49,7 @@ include(
   ":benchmarks:ios",
   ":demo-app",
   ":demo-app:common",
+  ":demo-app:capture",
   ":demo-app:android",
   ":demo-app:android-auto",
   ":demo-app:wearos",

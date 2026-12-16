@@ -1,0 +1,65 @@
+{
+  "description": "Hero shots for release announcements: one continuous move per feature.",
+  "size": "960x540",
+  "density": 2,
+  "fps": 60,
+  "shots": [
+    {
+      "name": "globe",
+      "description": "The iridescent globe turns under a slowly descending camera.",
+      "demo": "iridescent-globe",
+      "duration": 6,
+      "camera": [
+        { "at": 0, "camera": "0/24/-60/0/0" },
+        { "at": 6, "camera": "0.5/34/-15/-8/25", "easing": "ease-out" }
+      ],
+      "parameters": { "atmosphere-tint": "Violet" },
+      "stills": [{ "name": "globe-hero", "at": 4 }]
+    },
+    {
+      "name": "terrain",
+      "description": "A low pass up the valley toward the Matterhorn, under a sky.",
+      "demo": "3d-terrain",
+      "duration": 6,
+      "camera": [
+        { "at": 0, "camera": "11.2/45.995/7.71/200/76" },
+        { "at": 6, "camera": "11.45/45.99/7.70/228/74", "easing": "linear" }
+      ],
+      "parameters": { "exaggeration": 1.5 },
+      "stills": [{ "name": "terrain-hero", "at": 3 }]
+    },
+    {
+      "name": "manhattan",
+      "description": "Snow over the financial district while the camera rises along the river.",
+      "demo": "3d-manhattan",
+      "duration": 6,
+      "camera": [
+        { "at": 0, "camera": "14.6/40.7065/-74.0135/-20/62" },
+        {
+          "at": 6,
+          "camera": "13.9/40.7085/-74.0109/25/58",
+          "easing": "ease-in-out"
+        }
+      ],
+      "parameters": { "weather": "Snow", "intensity": 16, "wind": 40 },
+      "stills": [{ "name": "manhattan-hero", "at": 3 }]
+    },
+    {
+      "name": "landmarks",
+      "description": "The sun sweeps across the Eiffel Tower's glTF model and its shadow.",
+      "demo": "3d-landmarks",
+      "duration": 6,
+      "camera": [
+        { "at": 0, "camera": "15.4/48.8584/2.2945/10/60" },
+        { "at": 6, "camera": "15.8/48.8584/2.2945/55/62", "easing": "linear" }
+      ],
+      "parameters": {
+        "sun-azimuth": [
+          { "at": 0, "value": 160 },
+          { "at": 6, "value": 260 }
+        ]
+      },
+      "stills": [{ "name": "landmarks-hero", "at": 3 }]
+    }
+  ]
+}

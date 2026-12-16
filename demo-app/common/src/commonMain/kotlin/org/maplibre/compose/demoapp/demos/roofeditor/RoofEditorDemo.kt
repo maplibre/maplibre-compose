@@ -11,6 +11,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
+import org.maplibre.compose.demoapp.DemoParameter
 import org.maplibre.compose.demoapp.DemoPointerPin
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.Protomaps
@@ -57,6 +58,14 @@ object RoofEditorDemo : Demo {
   override val pointerPin = DemoPointerPin(startCenter, destination)
 
   private val state = RoofEditorState()
+
+  override val parameters =
+    listOf(
+      DemoParameter.Number("shadows", state::shadowIntensity),
+      DemoParameter.Number("sun-azimuth", state::sunAzimuth),
+      DemoParameter.Number("sun-polar", state::sunPolar),
+      DemoParameter.Toggle("ambient-occlusion", state::ambientOcclusion),
+    )
 
   override fun interactions(mapState: MapState) = MapInteractions {
     onUnhandledClick {

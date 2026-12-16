@@ -15,6 +15,7 @@ import org.maplibre.compose.camera.PitchLimit
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
+import org.maplibre.compose.demoapp.DemoParameter
 import org.maplibre.compose.demoapp.DemoPointerPin
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.OpenFreeMap
@@ -105,6 +106,14 @@ object Terrain3dDemo : Demo {
   private var hillshadeMethod by mutableStateOf(HillshadeMethod.Standard)
   private var exaggeration by mutableFloatStateOf(1.3f)
   private var activePlace by mutableStateOf(Place.Matterhorn)
+
+  override val parameters =
+    listOf(
+      DemoParameter.choice("basemap", ::basemap),
+      DemoParameter.choice("relief", ::relief),
+      DemoParameter.choice("hillshade-method", HillshadeMethod, ::hillshadeMethod),
+      DemoParameter.Number("exaggeration", ::exaggeration),
+    )
 
   override val preferredLightStyle: DemoStyle?
     get() = basemap.style

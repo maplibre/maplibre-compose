@@ -39,6 +39,7 @@ import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
 import org.maplibre.compose.demoapp.DemoMapControls
+import org.maplibre.compose.demoapp.DemoParameter
 import org.maplibre.compose.demoapp.DemoPointerPin
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.OpenFreeMap
@@ -186,6 +187,21 @@ object LandmarksDemo : Demo {
   private var shadowIntensity by mutableFloatStateOf(0.75f)
   private var sunAzimuth by mutableFloatStateOf(225f)
   private var sunPolar by mutableFloatStateOf(52f)
+
+  override val parameters =
+    listOf(
+      DemoParameter.choice("channel", ::channel),
+      DemoParameter.choice("detail", ::detailMode),
+      DemoParameter.Toggle("carve-out", ::carveOut),
+      DemoParameter.Number("shadows", ::shadowIntensity),
+      DemoParameter.Number("sun-azimuth", ::sunAzimuth),
+      DemoParameter.Number("sun-polar", ::sunPolar),
+    )
+
+  override suspend fun prepareCapture() {
+    if (channel !in loadedChannels) loadedChannels[channel] = fetchLandmarkChannel(channel)
+  }
+
   private var inspected by mutableStateOf<LandmarkInfo?>(null)
 
   private val loadedChannels = mutableStateMapOf<LandmarkChannel, LoadedLandmarkChannel>()

@@ -9,6 +9,7 @@ import kotlin.math.roundToInt
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
+import org.maplibre.compose.demoapp.DemoParameter
 import org.maplibre.compose.demoapp.DemoPointerPin
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.center
@@ -36,6 +37,12 @@ object CastelloPlanDemo : Demo {
 
   private var opacity by mutableFloatStateOf(0.85f)
   private var blendMode by mutableStateOf(LayerBlend.Multiply)
+
+  override val parameters =
+    listOf(
+      DemoParameter.Number("opacity", ::opacity),
+      DemoParameter.choice("blend", LayerBlend, ::blendMode),
+    )
 
   // North is to the image's upper right: the Hudson runs along the top edge, the wall at Wall
   // Street down the right edge, and the East River shore along the bottom. The corners come from a

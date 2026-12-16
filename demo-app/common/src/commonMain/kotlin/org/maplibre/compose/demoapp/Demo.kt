@@ -82,6 +82,16 @@ interface Demo {
   /** Map layers using the active [style], including its label font stack. */
   @MaplibreComposable @Composable fun MapContent(style: DemoStyle) {}
 
+  /** The state that capture scripts can set, usually the demo's panel controls. */
+  val parameters: List<DemoParameter>
+    get() = emptyList()
+
+  /**
+   * Loads the data that [MapContent] would fetch in an effect. A snapshot capture composes
+   * [MapContent] without waiting for its effects, so the capture tool calls this first.
+   */
+  suspend fun prepareCapture() {}
+
   /**
    * Compose UI drawn over the map while this demo is selected. [state] exposes the shell's
    * settings, style, and camera. Place [controls] in the layout so shared controls have room.

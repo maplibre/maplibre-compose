@@ -18,6 +18,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
 import org.maplibre.compose.demoapp.DemoDestination
+import org.maplibre.compose.demoapp.DemoParameter
 import org.maplibre.compose.demoapp.DemoPointerPin
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.MapProjectionMode
@@ -75,6 +76,8 @@ object IridescentGlobeDemo : Demo {
   override val cameraConstraints = CameraConstraints { maxZoom = 11.0 }
 
   private var speed by mutableFloatStateOf(1f)
+  /** The animation clock in seconds; negative runs it from the system clock at [speed]. */
+  private var time by mutableFloatStateOf(-1f)
 
   private var showSurface by mutableStateOf(true)
   private var surfaceScale by mutableFloatStateOf(1f)
@@ -88,6 +91,22 @@ object IridescentGlobeDemo : Demo {
   private var showStars by mutableStateOf(true)
   private var showBorders by mutableStateOf(true)
   private var oceanOpacity by mutableFloatStateOf(0.95f)
+
+  override val parameters =
+    listOf(
+      DemoParameter.Number(DemoParameter.TimeName, ::time),
+      DemoParameter.Number("speed", ::speed),
+      DemoParameter.Toggle("surface", ::showSurface),
+      DemoParameter.Number("surface-scale", ::surfaceScale),
+      DemoParameter.Number("surface-sheen", ::surfaceSheen),
+      DemoParameter.Toggle("atmosphere", ::showAtmosphere),
+      DemoParameter.Number("atmosphere-thickness", ::atmosphereThickness),
+      DemoParameter.Number("atmosphere-reflection", ::atmosphereReflection),
+      DemoParameter.choice("atmosphere-tint", ::atmosphereTint),
+      DemoParameter.Toggle("stars", ::showStars),
+      DemoParameter.Toggle("borders", ::showBorders),
+      DemoParameter.Number("ocean-opacity", ::oceanOpacity),
+    )
 
   @Composable
   override fun styleOptions(base: StyleOptions, style: DemoStyle) =
@@ -109,6 +128,7 @@ object IridescentGlobeDemo : Demo {
       brightnessVariation = const(0.8f)
       twinkle = const(0.8f)
       twinkleSpeed = const(0.35f * animationSpeed)
+      time = const(this@IridescentGlobeDemo.time)
     }
     BackdropLayer("globe-space") { color = const(Color(0xFF060310)) }
     BackgroundLayer("globe-ground") { color = const(Color(0xFF141224)) }
@@ -118,6 +138,7 @@ object IridescentGlobeDemo : Demo {
       scale = const(surfaceScale)
       sheen = const(surfaceSheen)
       speed = const(animationSpeed)
+      time = const(this@IridescentGlobeDemo.time)
     }
 
     // Standard vector layers compose directly over the custom shader: deep water masks most of
@@ -139,6 +160,7 @@ object IridescentGlobeDemo : Demo {
       reflection = const(atmosphereReflection)
       color = const(atmosphereTint.color)
       speed = const(animationSpeed)
+      time = const(this@IridescentGlobeDemo.time)
     }
   }
 

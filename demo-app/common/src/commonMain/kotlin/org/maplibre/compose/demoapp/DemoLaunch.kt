@@ -52,7 +52,7 @@ data class DemoLaunch(
     }
 
     /** `zoom/latitude/longitude[/bearing[/pitch]]`, the MapLibre GL JS map hash without `#`. */
-    private fun parseCamera(value: String): CameraPosition {
+    fun parseCamera(value: String): CameraPosition {
       val parts = value.removePrefix("#").split('/')
       require(parts.size in 3..5) { "Expected camera zoom/latitude/longitude[/bearing[/pitch]]" }
       val numbers = parts.map { requireNotNull(it.toDoubleOrNull()) { "Camera value '$it'" } }
@@ -65,7 +65,7 @@ data class DemoLaunch(
     }
 
     /** `WIDTHxHEIGHT` in dp. */
-    private fun parseExtent(value: String): DpSize {
+    fun parseExtent(value: String): DpSize {
       val parts = value.lowercase().split('x')
       require(parts.size == 2) { "Expected extent WIDTHxHEIGHT" }
       val (width, height) = parts.map { requireNotNull(it.toIntOrNull()) { "Extent value '$it'" } }

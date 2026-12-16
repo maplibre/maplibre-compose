@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# [MISE] description="Render a capture script's videos and stills, or one still of a demo. Pass --help for options."
+set -euo pipefail
+
+# Without arguments, print the tool's usage.
+[ $# -eq 0 ] && set -- --help
+
+# Gradle splits --args on whitespace and honors single quotes, so quote each argument.
+quoted=""
+for argument in "$@"; do
+  quoted+=" '${argument//\'/\'\\\'\'}'"
+done
+exec ./gradlew -q :demo-app:capture:run --args="$quoted"
