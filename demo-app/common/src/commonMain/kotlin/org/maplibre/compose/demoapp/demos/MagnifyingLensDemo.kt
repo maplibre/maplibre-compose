@@ -97,7 +97,12 @@ object MagnifyingLensDemo : Demo {
   private fun DemoOverlay(state: DemoAppState) {
     val mapState = state.mapState
     val appliedStyle = state.appliedStyle
-    val lensState = rememberMapState(runtime = state.mapRuntime, baseStyle = appliedStyle.base)
+    val lensState =
+      rememberMapState(
+        runtime = state.mapRuntime,
+        baseStyle = appliedStyle.base,
+        styleOptions = state.settings.styleOptions,
+      )
     val density = LocalDensity.current
     val lensSizePx = with(density) { lensSize.dp.toPx() }
     var overlayCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }

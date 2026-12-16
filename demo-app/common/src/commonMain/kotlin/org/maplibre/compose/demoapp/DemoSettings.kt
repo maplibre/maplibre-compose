@@ -9,13 +9,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.demoapp.design.DropdownRow
 import org.maplibre.compose.demoapp.design.SectionHeader
+import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.RenderOptions
 import org.maplibre.compose.map.TileLodOptions
+import org.maplibre.compose.style.Projection
+import org.maplibre.compose.style.StyleOptions
 
 /**
  * Which of the two chosen map styles applies: the system's light or dark choice, or a forced light
@@ -41,6 +45,22 @@ enum class MapStyleMode(val displayName: String) {
         System -> Light
         Light -> Dark
         Dark -> System
+      }
+}
+
+/** How geographic demo styles are projected. */
+enum class MapProjectionMode(val displayName: String) {
+  Globe("Globe"),
+  Flat("Flat"),
+  Style("Style");
+
+  @OptIn(ExperimentalMaplibreComposeApi::class)
+  val projection: Projection?
+    get() =
+      when (this) {
+        Globe -> Projection(ProjectionType.Globe)
+        Flat -> Projection(ProjectionType.Mercator)
+        Style -> null
       }
 }
 
@@ -73,6 +93,7 @@ enum class FlightStyle(val title: String) {
 @Stable
 class DemoSettings(val launchRenderOptions: RenderOptions = RenderOptions.Standard) {
   var mapStyleMode by mutableStateOf(MapStyleMode.System)
+  var projectionMode by mutableStateOf(MapProjectionMode.Globe)
   var paletteMode by mutableStateOf(defaultPaletteMode)
   var renderOptions by mutableStateOf(launchRenderOptions)
   var uiOptions by mutableStateOf(MapUiOptions.Standard)
@@ -90,6 +111,10 @@ class DemoSettings(val launchRenderOptions: RenderOptions = RenderOptions.Standa
   var paceFlightBySpeed by mutableStateOf(false)
   var flightDurationMillis by mutableStateOf(2000f)
   var flightSpeed by mutableStateOf(CameraAnimation.Fly.DefaultSpeed.toFloat())
+
+  /** The style-root overrides from the projection setting. A demo edits these for its own needs. */
+  val styleOptions: StyleOptions
+    get() = StyleOptions { projection = projectionMode.projection }
 
   /** The camera movements the gesture settings allow. A demo edits these for its own needs. */
   val gestureOptions: GestureOptions

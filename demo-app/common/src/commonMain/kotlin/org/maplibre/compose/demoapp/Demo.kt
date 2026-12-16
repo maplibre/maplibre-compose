@@ -21,6 +21,7 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.overlay.MapOverlayScope
+import org.maplibre.compose.style.StyleOptions
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
@@ -65,6 +66,9 @@ interface Demo {
 
   /** Compose UI input bindings while this demo is selected, edited from the app [settings]. */
   fun uiOptions(settings: MapUiOptions): MapUiOptions = settings
+
+  /** Style root overrides (terrain, sky, light, projection) while this demo is selected. */
+  @Composable fun styleOptions(base: StyleOptions, style: DemoStyle): StyleOptions = base
 
   /** Map layers using the active [style], including its label font stack. */
   @MaplibreComposable @Composable fun MapContent(style: DemoStyle) {}

@@ -39,14 +39,21 @@ interface DemoStyle {
 val allDemoStyles: List<DemoStyle> =
   OpenFreeMap.entries + Protomaps.entries + Versatiles.entries + OtherStyles.entries
 
-enum class OpenFreeMap(override val isDark: Boolean = false) : DemoStyle {
+enum class OpenFreeMap(
+  override val isDark: Boolean = false,
+  label: String? = null,
+  slug: String? = null,
+) : DemoStyle {
   Bright,
   Liberty,
-  Positron;
+  Positron,
+  DarkMatter(isDark = true, label = "Dark Matter", slug = "dark"),
+  Fiord(isDark = true);
 
-  override val displayName = "$name (OpenFreeMap)"
+  override val displayName = "${label ?: name} (OpenFreeMap)"
 
-  override val base = BaseStyle.Uri("https://tiles.openfreemap.org/styles/${name.lowercase()}")
+  override val base =
+    BaseStyle.Uri("https://tiles.openfreemap.org/styles/${slug ?: name.lowercase()}")
 }
 
 enum class Protomaps(override val isDark: Boolean = false) : DemoStyle {
@@ -64,17 +71,19 @@ enum class Protomaps(override val isDark: Boolean = false) : DemoStyle {
     )
 }
 
-enum class Versatiles(override val isDark: Boolean = false) : DemoStyle {
+enum class Versatiles(
+  override val isDark: Boolean = false,
+  // VersaTiles vector styles name their fonts in snake case; Satellite uses OpenFreeMap glyphs.
+  override val textFont: List<String> = listOf("noto_sans_regular"),
+) : DemoStyle {
   Colorful,
-  Eclipse(true),
-  Graybeard;
+  Eclipse(isDark = true),
+  Graybeard,
+  Satellite(isDark = true, textFont = listOf("Noto Sans Regular"));
 
   override val displayName = "$name (Versatiles)"
 
   override val base = BaseStyle.Uri(Res.getUri("files/styles/${name.lowercase()}.json"))
-
-  // Versatiles names its fonts in snake case; "Noto Sans Regular" 404s here.
-  override val textFont = listOf("noto_sans_regular")
 }
 
 enum class OtherStyles(

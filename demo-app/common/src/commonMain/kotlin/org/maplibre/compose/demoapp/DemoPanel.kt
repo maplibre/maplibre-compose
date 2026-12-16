@@ -315,6 +315,13 @@ private fun SettingsScreen(
       optionLabel = { it.displayName },
       onSelect = { state.chosenDarkStyle = it },
     )
+    SectionHeader("Projection")
+    SegmentedRow(
+      options = MapProjectionMode.entries,
+      selected = state.settings.projectionMode,
+      optionLabel = { it.displayName },
+      onSelect = { state.settings.projectionMode = it },
+    )
 
     SectionHeader("Material theme")
     DropdownRow(
