@@ -37,6 +37,7 @@ internal actual fun rememberComposeMapPresentation(
             maximumFps = options.renderOptions.maximumFps,
             modifier = surfaceModifier,
             presentWindow = presentFrames,
+            hasActiveOverlays = { state.hasActiveGeographicOverlays },
           )
         }
       },

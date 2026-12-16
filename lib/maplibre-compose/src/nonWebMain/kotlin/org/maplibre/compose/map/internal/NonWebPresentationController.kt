@@ -147,7 +147,39 @@ internal class NonWebPresentationController(
         val results = current.drainFrameResults()
         if (results.any { it.disposition == RenderResult.FAILED })
           throw sessionFailed(current, null)
-        if (ready || targetReleased) return
+        if (targetReleased) return
+        if (acquiresFrames) {
+          val acquired = current.acquireFrame() ?: return
+          try {
+            val result = acquired.getResult()
+            if (!rendersCurrentTarget(current, result)) {
+              acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE))
+              return
+            }
+            val info = acquired.getInfo()
+            val renderedExtent =
+              MapExtent.fromPhysical(info.width.toInt(), info.height.toInt(), info.scaleFactor)
+            val projection =
+              viewport.captureFrameProjection(
+                map = current,
+                view = result.view,
+                extent = renderedExtent,
+                globeRendering = result.frameTransform.globe,
+              )
+            ready = true
+            recordFirstFrame(renderedExtent)
+            checkNotNull(surface).onAcquiredFrame(acquired, renderedExtent, projection)
+          } catch (error: Throwable) {
+            if (!acquired.isClosed) {
+              runCatching { acquired.release(GpuSync(GpuSyncKind.CPU_COMPLETE)) }
+                .exceptionOrNull()
+                ?.let(error::addSuppressed)
+            }
+            throw error
+          }
+          return
+        }
+        if (ready) return
         val latest = results.lastOrNull { it.disposition == RenderResult.RENDERED } ?: return
         // A queued result can belong to the window before a resize or replacement.
         if (!rendersCurrentTarget(current, latest)) return
@@ -225,6 +257,8 @@ internal class NonWebPresentationController(
             Status.TARGET_LOST
       }
       try {
+        // Release any frame acquired on this renderer thread before detaching the target.
+        surface?.completeConsumerAccess()
         await(closing, closing.detachTarget())
       } catch (error: MaplibreException) {
         if (error.isTargetLost) deviceLost = true
@@ -251,6 +285,8 @@ internal class NonWebPresentationController(
       ready = false
       releaseCount++
       try {
+        // Release any frame acquired on this renderer thread before releasing the target ring.
+        surface?.completeConsumerAccess()
         await(current, current.releaseTarget())
       } catch (error: MaplibreException) {
         MapLog.d(error) { "The map could not release its target; detaching it" }
@@ -611,9 +647,12 @@ internal class NonWebPresentationController(
       // Window surfaces, Metal layers, exported rings, and readback targets resize in place.
       try {
         attachment.await(live, live.resize(extent.toLogicalExtent()))
-        if (target is PlatformWindowTarget) {
-          // The resized window has no image yet, but a Vulkan target has nothing new to draw until
-          // the map changes, so paced frames would leave the window black.
+        if (
+          target is PlatformWindowTarget ||
+            (attachment.host is SurfaceController<*> && target is ExportedRingTarget)
+        ) {
+          // The resized window or exported ring has no image yet, so paced frames would leave the
+          // surface blank until the map changes.
           live.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
         }
       } catch (error: MaplibreException) {
@@ -637,6 +676,14 @@ internal class NonWebPresentationController(
     val retargeted = canRetarget && retarget(attachment, live, target, extent)
     if (retargeted) {
       retargetCount++
+      if (attachment.host is SurfaceController<*> && target is ExportedRingTarget) {
+        // A restored exported ring has fresh blank buffers even if the camera has not moved.
+        try {
+          live.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
+        } catch (error: MaplibreException) {
+          throw sessionFailed(live, error)
+        }
+      }
     } else {
       // A map permits one target; detach it before borrowing the replacement target.
       attachment.closeSession()
@@ -700,13 +747,19 @@ internal class NonWebPresentationController(
     try {
       attachment.updatePacing(map)
       attachment.await(map, attachCompletion)
-      val capabilities = map.getRenderCapabilities().flags
+      val renderCapabilities = map.getRenderCapabilities()
+      val capabilities = renderCapabilities.flags
       attachment.acquiresFrames = RenderCapabilityFlag.FRAME_ACQUISITION in capabilities
       attachment.readsBack = target is ReadbackTarget
       if (attachment.readsBack) {
         check(RenderCapabilityFlag.READBACK in capabilities) {
           "Offscreen render target does not support texture readback"
         }
+      }
+      (attachment.host as? SurfaceController<*>)?.onTargetAttached(renderCapabilities)
+      if (attachment.host is SurfaceController<*> && target is ExportedRingTarget) {
+        // Ensure a freshly attached paced ring paints its initial frame even when static.
+        map.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
       }
     } catch (error: Throwable) {
       // A failed attachment still needs detach or abandon before another target can attach.

@@ -20,9 +20,7 @@ internal data class AndroidSurfaceTarget(
   override val generation: Long,
 ) : PlatformWindowTarget {
   // One runtime carries both backends, so the device picks the one the map renders with.
-  override fun acquireDevice(): DeviceLease<GpuDeviceHandle> =
-    if (backend == MapRenderBackend.Vulkan) VulkanDevice.acquire()
-    else DeviceLease(GpuDeviceHandle.create(GpuDeviceOptions(backend = backend.ffi)))
+  override fun acquireDevice(): DeviceLease<GpuDeviceHandle> = AndroidMapDevice(backend).acquire()
 
   override fun attach(
     map: MapHandle,
@@ -35,24 +33,36 @@ internal data class AndroidSurfaceTarget(
     map.setAndroidSurfaceTarget(surface, extent.toLogicalSize())
 }
 
+/** Acquires either the shared Android Vulkan device or a dedicated OpenGL ES device. */
+internal data class AndroidMapDevice(private val backend: MapRenderBackend) : ExportedRingDevice {
+  override fun acquire(): DeviceLease<GpuDeviceHandle> =
+    if (backend == MapRenderBackend.Vulkan) VulkanDevice.acquire()
+    else DeviceLease(GpuDeviceHandle.create(GpuDeviceOptions(backend = backend.ffi)))
+}
+
 private val VulkanDevice = SharedVulkanDevice {
   GpuDeviceHandle.create(GpuDeviceOptions(backend = MapRenderBackend.Vulkan.ffi))
 }
 
-/** Android surface sessions acquire and release their devices on the main thread. */
+/** Thread-safe shared Vulkan device lease across Android map sessions. */
 internal class SharedVulkanDevice<T : AutoCloseable>(private val create: () -> T) {
   private class Entry<T>(val handle: T, var users: Int = 0)
 
   private var current: Entry<T>? = null
 
-  fun acquire(): DeviceLease<T> {
-    val entry = current ?: Entry(create()).also { current = it }
-    entry.users++
-    return DeviceLease(entry.handle) { lost ->
-      entry.users--
-      // Another session may report the same loss after a replacement is already in use.
-      if (current === entry && (lost || entry.users == 0)) current = null
-      if (entry.users == 0) entry.handle.close()
+  fun acquire(): DeviceLease<T> =
+    synchronized(this) {
+      val entry = current ?: Entry(create()).also { current = it }
+      entry.users++
+      DeviceLease(entry.handle) { lost ->
+        val shouldClose =
+          synchronized(this) {
+            entry.users--
+            // Another session may report the same loss after a replacement is already in use.
+            if (current === entry && (lost || entry.users == 0)) current = null
+            entry.users == 0
+          }
+        if (shouldClose) entry.handle.close()
+      }
     }
-  }
 }

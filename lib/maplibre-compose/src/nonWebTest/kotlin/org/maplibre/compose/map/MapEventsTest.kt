@@ -71,6 +71,8 @@ class MapEventsTest {
                 mode = mode,
                 source = CameraChangeSource.COMMAND,
                 parts = CameraChangePartFlag.NONE,
+                gestureInProgress = false,
+                transitionInProgress = mode == CameraChangeMode.ANIMATED,
               ),
             ),
         )

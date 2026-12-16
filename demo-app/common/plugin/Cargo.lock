@@ -130,7 +130,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "mln-rs-clip"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 dependencies = [
  "i_overlay",
  "mln-rs-plugin",
@@ -140,7 +140,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-gltf"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 dependencies = [
  "bytemuck",
  "glam",
@@ -151,7 +151,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-particles"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 dependencies = [
  "bytemuck",
  "mln-rs-plugin",
@@ -160,12 +160,12 @@ dependencies = [
 [[package]]
 name = "mln-rs-plugin"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 
 [[package]]
 name = "mln-rs-plugin-abi"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 dependencies = [
  "mln-rs-wire",
  "serde",
@@ -175,7 +175,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-plugin-c"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 dependencies = [
  "mln-rs-plugin",
  "mln-rs-plugin-abi",
@@ -186,7 +186,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-wire"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 dependencies = [
  "bytemuck",
  "foldhash",
@@ -196,7 +196,7 @@ dependencies = [
 [[package]]
 name = "mln-rs-wire-derive"
 version = "0.0.26"
-source = "git+https://github.com/maplibre/mln-rs?rev=d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba#d8411d77b83fafa3fc4dfae1b066c5971bb8a1ba"
+source = "git+https://github.com/maplibre/mln-rs?rev=7c072e8ce2137bcd3f74143bd044ee8569207009#7c072e8ce2137bcd3f74143bd044ee8569207009"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
