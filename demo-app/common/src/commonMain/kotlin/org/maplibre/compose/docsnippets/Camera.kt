@@ -6,12 +6,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration.Companion.seconds
@@ -24,9 +19,6 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.PitchLimit
-import org.maplibre.compose.interaction.GestureAnchor
-import org.maplibre.compose.interaction.GestureOptions
-import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
@@ -79,36 +71,6 @@ fun showPlace(mapState: MapState, place: Position) {
 }
 
 // #endregion move-camera
-
-@Composable
-fun FollowVehicle(mapState: MapState, vehiclePosition: () -> Position) {
-  // #region follow
-  var following by remember { mutableStateOf(true) }
-  LaunchedEffect(following) {
-    while (following) {
-      withFrameMillis { mapState.moveCamera(CameraUpdate(center = vehiclePosition())) }
-    }
-  }
-  MaplibreMap(
-    state = mapState,
-    gestureOptions =
-      if (!following) GestureOptions.Standard
-      else
-        GestureOptions {
-          // Zoom and rotate around the camera center, where the vehicle is.
-          pinch {
-            panEnabled = false
-            zoomAnchor = GestureAnchor.CameraCenter
-            rotateAnchor = GestureAnchor.CameraCenter
-          }
-          doubleTap { anchor = GestureAnchor.CameraCenter }
-          twoFingerTap { anchor = GestureAnchor.CameraCenter }
-          scroll { anchor = GestureAnchor.CameraCenter }
-        },
-    interactions = MapInteractions { onPanStart { following = false } },
-  )
-  // #endregion follow
-}
 
 // #region animate-around
 suspend fun zoomInOn(mapState: MapState, place: Position) {

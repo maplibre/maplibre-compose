@@ -52,8 +52,8 @@ The `animation` parameter chooses how the camera travels.
 
 <Api of="CameraAnimation.Ease" /> is the default. It moves straight to the
 target in 300 ms. Zoom changes directly from the current level to the target
-level. Use it for short moves, such as zooming in place. Over long distances the
-map moves too fast to follow.
+level. Use it for short moves, such as zooming in place or following a moving
+point. Over long distances the map moves too fast to follow.
 
 <Api of="CameraAnimation.Fly" /> zooms out, travels, and zooms back in, so the
 user can see where the camera is going. Use it to move between places that are
@@ -78,20 +78,6 @@ engine keeps independent of the updated properties continue running:
 To replace every camera property at once, pass `position.toCameraUpdate()`. You
 can call <Api of="MapState.moveCamera" /> before the map is on screen; the map
 then starts at the resulting position.
-
-### Follow a moving position
-
-To keep something that moves, such as a vehicle, in the middle of the map, call
-`moveCamera` with its position on every frame. An animation would stop at the
-user's first gesture, but a gesture continues from a camera that `moveCamera`
-moved. So that the user can still zoom and rotate while the map follows, anchor
-those gestures on the camera center, and stop following when a drag starts to
-pan the map:
-
-<Code code={region(camera, "follow")} lang="kotlin" title="App.kt" />
-
-With the standard <Api of="GestureOptions" />, a pinch pans and zooms around
-the fingers, so it would move the vehicle away from the center.
 
 ## Zoom around a point
 

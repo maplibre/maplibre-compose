@@ -56,8 +56,6 @@ and the map calls it each time a gesture starts to move the camera:
 To react to one part of the camera, pass a function to `onPanStart`,
 `onZoomStart`, `onRotateStart`, or `onPitchStart` instead. The map calls it each
 time a gesture starts to move that part.
-[Follow a moving position](/maplibre-compose/camera/#follow-a-moving-position)
-uses `onPanStart` to stop following only when the user drags the map away.
 
 ## Respond to map clicks
 
@@ -93,11 +91,9 @@ a layer that covers much of the map, pass `secondTapGestures = true` to
 double-tap zoom and quick zoom there. Its clicks then run about 300 ms later.
 
 When several layers have features at the click, they receive it from the top
-layer down until one handler returns `ClickResult.Consume`. If none does,
-
-<Api of="MapInteractions.Builder.onUnhandledClick" display="onUnhandledClick" />
-
-runs. To change how the selected feature looks, see
+layer down until one handler returns `ClickResult.Consume`. If none does, the
+map calls <Api of="MapInteractions.Builder.onUnhandledClick" display="onUnhandledClick" />.
+To change how the selected feature looks, see
 [Query and highlight features](/maplibre-compose/features/).
 
 ## Respond to clicks on base-style layers
