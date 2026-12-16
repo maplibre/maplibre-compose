@@ -1,14 +1,14 @@
 package org.maplibre.compose.gradle
 
-import org.maplibre.compose.gradle.internal.DesktopPlatform
 import org.maplibre.compose.gradle.internal.PluginInfo
 
 /**
  * Version-matched Maven dependency notations for the desktop JVM native runtime artifacts
  * (`org.maplibre.compose:maplibre-compose-runtime-*`).
  *
- * Add the runtime for the host machine with `runtimeOnly(maplibreCompose.runtime.currentOs)`, or
- * add individual platforms when packaging for specific targets.
+ * Add the runtime for the host machine with
+ * `runtimeOnly(maplibreCompose.desktopRuntime.currentOs)`, or add individual platforms when
+ * packaging for specific targets.
  */
 public class DesktopRuntimeDependencies internal constructor(private val version: String) {
   /**
@@ -18,25 +18,26 @@ public class DesktopRuntimeDependencies internal constructor(private val version
    *   runtime (for example, Intel macOS).
    */
   public val currentOs: String
-    get() = artifact(DesktopPlatform.current().id)
+    get() = forTarget(DesktopTarget.current)
 
   /** The runtime artifact for Linux on x64 (`maplibre-compose-runtime-linux-x64`). */
-  public val linuxX64: String = artifact(DesktopPlatform.LinuxX64.id)
+  public val linuxX64: String = forTarget(DesktopTarget.LinuxX64)
 
   /** The runtime artifact for Linux on ARM64 (`maplibre-compose-runtime-linux-arm64`). */
-  public val linuxArm64: String = artifact(DesktopPlatform.LinuxArm64.id)
+  public val linuxArm64: String = forTarget(DesktopTarget.LinuxArm64)
 
   /** The runtime artifact for macOS on Apple silicon (`maplibre-compose-runtime-macos-arm64`). */
-  public val macosArm64: String = artifact(DesktopPlatform.MacosArm64.id)
+  public val macosArm64: String = forTarget(DesktopTarget.MacosArm64)
 
   /** The runtime artifact for Windows on x64 (`maplibre-compose-runtime-windows-x64`). */
-  public val windowsX64: String = artifact(DesktopPlatform.WindowsX64.id)
+  public val windowsX64: String = forTarget(DesktopTarget.WindowsX64)
 
   /** The runtime artifact for Windows on ARM64 (`maplibre-compose-runtime-windows-arm64`). */
-  public val windowsArm64: String = artifact(DesktopPlatform.WindowsArm64.id)
+  public val windowsArm64: String = forTarget(DesktopTarget.WindowsArm64)
 
-  private fun artifact(platformId: String): String =
-    "${PluginInfo.Group}:maplibre-compose-runtime-$platformId:$version"
+  /** Returns the desktop runtime dependency notation for [target]. */
+  public fun forTarget(target: DesktopTarget): String =
+    "${PluginInfo.Group}:maplibre-compose-runtime-${target.id}:$version"
 
   override fun toString(): String = "DesktopRuntimeDependencies(version=$version)"
 }

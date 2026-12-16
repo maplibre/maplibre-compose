@@ -25,9 +25,10 @@ particles. A crate with your own layer type is packaged the same way.
 ## Install the Rust toolchain
 
 Install Rust with [rustup](https://rustup.rs). The build runs Cargo for each
-platform that you build. It compiles Rust's standard library together with the
-crate, which makes the plugin smaller, so it needs a nightly Rust toolchain
-with the `rust-src` component.
+platform that you build. By default, it compiles Rust's standard library
+together with the crate, which makes the plugin smaller and requires a nightly
+Rust toolchain with the `rust-src` component (set `cargo { buildStd = false }`
+in `mapPlugin { }` to build with a stable toolchain instead).
 
 - **Android** links with the Android NDK. Install one with the SDK Manager.
 - **iOS and macOS** need Xcode, and the `llvm-tools` component of the Rust
@@ -117,6 +118,7 @@ plugins {
 maplibreCompose {
   mapPlugin {
     packageName = "com.example.app.map"
+    cargo()
   }
 }
 ```
@@ -144,7 +146,8 @@ generate one from the properties that the layer type declares in Rust:
 maplibreCompose {
   mapPlugin {
     packageName = "com.example.app.map"
-    layers {}
+    cargo()
+    generateLayers()
   }
 }
 ```
@@ -157,8 +160,9 @@ library's own layers:
 
 A layer type declares a screen-space size as a plain number. If a layer has
 properties measured in logical pixels, add their style names to `dpProperties`
-inside `layers { }` so they take `Dp` values like the sizes of other layers.
-<Api of="MapPluginOptions.LayerOptions" /> describes the generated code.
+inside `generateLayers { }` so they take `Dp` values like the sizes of other
+layers. <Api of="MapPluginOptions.LayerGenerationOptions" /> describes the
+generated code.
 
 You can also declare the layer without generated code, with
 [the `Layer` composable](/maplibre-compose/layers/#use-another-layer-type).

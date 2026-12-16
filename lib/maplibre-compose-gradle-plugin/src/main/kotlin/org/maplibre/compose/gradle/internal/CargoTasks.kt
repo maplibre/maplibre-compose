@@ -9,9 +9,9 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.Input
@@ -25,6 +25,8 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 import org.gradle.work.DisableCachingByDefault
+import org.maplibre.compose.gradle.AndroidAbi
+import org.maplibre.compose.gradle.DesktopTarget
 
 /**
  * Lets one Cargo build run at a time. Builds of one crate share a target directory, which Cargo
@@ -40,6 +42,18 @@ private fun hostLibraryFileName(libraryName: String, rustTarget: String): String
     "apple" in rustTarget -> "lib$libraryName.dylib"
     else -> "lib$libraryName.so"
   }
+
+/** The subdirectory Cargo writes outputs to under `<target-dir>/<rust-target>/` for [profile]. */
+internal fun cargoProfileDirectory(profile: String): String =
+  when (profile) {
+    "dev",
+    "test" -> "debug"
+    else -> profile
+  }
+
+/** The environment variable that overrides `panic` for Cargo [profile]. */
+internal fun cargoProfilePanicVariable(profile: String): String =
+  "CARGO_PROFILE_${profile.uppercase().replace('-', '_')}_PANIC"
 
 /**
  * An executable named [name]: the path in the environment variable [variable], or the first [name]
@@ -122,6 +136,10 @@ internal abstract class CheckPluginCrateTask : DefaultTask() {
 
   @get:Input abstract val locked: Property<Boolean>
 
+  @get:Input abstract val features: SetProperty<String>
+
+  @get:Input abstract val noDefaultFeatures: Property<Boolean>
+
   @get:Input abstract val expectedRevision: Property<String>
 
   @get:Input abstract val checkRevision: Property<Boolean>
@@ -144,15 +162,18 @@ internal abstract class CheckPluginCrateTask : DefaultTask() {
       if (!manifest.isFile) {
         throw GradleException(
           "No map plugin crate at '${crate.path}': it has no Cargo.toml. Create the crate, or " +
-            "set crateDirectory in mapPlugin { }.",
+            "set cargo { crateDirectory = ... } in mapPlugin { }.",
         )
       }
+      val selectedFeatures = features.get().sorted()
       val output = ByteArrayOutputStream()
       execOperations.exec {
         workingDir(crate)
         executable(cargoExecutable())
         args("metadata", "--format-version", "1", "--manifest-path", manifest.absolutePath)
         if (locked.get()) args("--locked")
+        if (noDefaultFeatures.get()) args("--no-default-features")
+        if (selectedFeatures.isNotEmpty()) args("--features", selectedFeatures.joinToString(","))
         environment(cargoEnvironment.get())
         standardOutput = output
       }
@@ -182,6 +203,14 @@ internal abstract class CargoBuildTask : DefaultTask() {
 
   @get:Input abstract val locked: Property<Boolean>
 
+  @get:Input abstract val buildStd: Property<Boolean>
+
+  @get:Input abstract val profile: Property<String>
+
+  @get:Input abstract val features: SetProperty<String>
+
+  @get:Input abstract val noDefaultFeatures: Property<Boolean>
+
   @get:Input abstract val cargoEnvironment: MapProperty<String, String>
 
   @get:Internal abstract val cargoBuildService: Property<CargoBuildService>
@@ -206,27 +235,42 @@ internal abstract class CargoBuildTask : DefaultTask() {
     if (!manifest.isFile) {
       throw GradleException(
         "No map plugin crate at '${crate.path}': it has no Cargo.toml. Create the crate, or set " +
-          "crateDirectory in mapPlugin { }.",
+          "cargo { crateDirectory = ... } in mapPlugin { }.",
       )
     }
+    val selectedProfile = profile.get()
     val targetDirectory = cargoTargetDirectory.get().asFile
     val cargo = cargoExecutable()
+    val selectedFeatures = features.get().sorted()
     execOperations.exec {
       workingDir(crate)
       executable(cargo)
-      args("rustc", "--lib", "--crate-type", crateType, "--release", "--target", rustTarget)
+      args(
+        "rustc",
+        "--lib",
+        "--crate-type",
+        crateType,
+        "--profile",
+        selectedProfile,
+        "--target",
+        rustTarget,
+      )
       args("--manifest-path", manifest.absolutePath, "--target-dir", targetDirectory.absolutePath)
       if (locked.get()) args("--locked")
-      // Rebuilds the standard library without its unwinding and backtrace code, which the
-      // prebuilt one links in even when the plugin aborts on panic.
-      args("-Zbuild-std=std,panic_abort", "-Zbuild-std-features=optimize_for_size")
+      if (noDefaultFeatures.get()) args("--no-default-features")
+      if (selectedFeatures.isNotEmpty()) args("--features", selectedFeatures.joinToString(","))
+      if (buildStd.get()) {
+        // Rebuilds the standard library without its unwinding and backtrace code, which the
+        // prebuilt one links in even when the plugin aborts on panic.
+        args("-Zbuild-std=std,panic_abort", "-Zbuild-std-features=optimize_for_size")
+      }
       // A plugin can't unwind into the map engine, and the Apple packaging removes the unwind
       // tables. Set here so the crate's own profile can't turn unwinding back on.
-      environment("CARGO_PROFILE_RELEASE_PANIC", "abort")
+      environment(cargoProfilePanicVariable(selectedProfile), "abort")
       environment(cargoEnvironment.get())
       environment(environment)
     }
-    return targetDirectory.resolve("$rustTarget/release")
+    return targetDirectory.resolve("$rustTarget/${cargoProfileDirectory(selectedProfile)}")
   }
 
   protected fun builtFile(directory: File, fileName: String): File {
@@ -246,8 +290,7 @@ internal abstract class CargoBuildTask : DefaultTask() {
   because = "Cargo performs incremental builds and resolves dependencies outside Gradle inputs.",
 )
 internal abstract class BuildDesktopPluginTask : CargoBuildTask() {
-  /** Platform ids, such as `macos-arm64`. */
-  @get:Input abstract val platforms: ListProperty<String>
+  @get:Input abstract val platforms: SetProperty<DesktopTarget>
 
   @get:InputDirectory
   @get:Optional
@@ -263,7 +306,7 @@ internal abstract class BuildDesktopPluginTask : CargoBuildTask() {
     val output = outputDirectory.get().asFile
     output.deleteRecursively()
     val prebuilt = prebuiltDirectory.orNull?.asFile
-    for (platform in platforms.get().map(DesktopPlatform::of)) {
+    for (platform in platforms.get().sortedBy { it.id }) {
       val fileName = platform.libraryFileName(libraryName.get())
       val library =
         if (prebuilt != null) {
@@ -285,8 +328,7 @@ internal abstract class BuildDesktopPluginTask : CargoBuildTask() {
   because = "Cargo performs incremental builds and resolves dependencies outside Gradle inputs.",
 )
 internal abstract class BuildAndroidPluginTask : CargoBuildTask() {
-  /** ABI ids, such as `arm64-v8a`. */
-  @get:Input abstract val abis: ListProperty<String>
+  @get:Input abstract val abis: SetProperty<AndroidAbi>
 
   @get:Input abstract val minSdk: Property<Int>
 
@@ -303,7 +345,7 @@ internal abstract class BuildAndroidPluginTask : CargoBuildTask() {
     val clangDirectory = ndkClangDirectory(findNdk())
     val script = if (isWindows()) ".cmd" else ""
     val fileName = "lib${libraryName.get()}.so"
-    for (abi in abis.get().map(AndroidAbi::of)) {
+    for (abi in abis.get().sortedBy { it.id }) {
       val linker = clangDirectory.resolve("${abi.clangPrefix}${minSdk.get()}-clang$script")
       if (!linker.isFile) {
         throw GradleException("The Android NDK has no linker at '${linker.path}'.")

@@ -245,11 +245,12 @@ internal fun layerSource(
   layer: LayerSchema,
   dpProperties: Set<String>,
   publicApi: Boolean = false,
-  optInAnnotations: List<String> = emptyList(),
+  optInAnnotations: Set<String> = emptySet(),
 ): String {
   val visibility = if (publicApi) "public" else "internal"
   val memberVisibility = if (publicApi) "public " else ""
-  val annotationNames = optInAnnotations.map { it.substringAfterLast('.') }
+  val sortedOptIns = optInAnnotations.sorted()
+  val annotationNames = sortedOptIns.map { it.substringAfterLast('.') }
   val base = layerBaseName(layer.type)
   val composable = "${base}Layer"
   val builder = "${base}LayerBuilder"
@@ -446,7 +447,7 @@ internal fun dpPropertiesProblem(layers: List<LayerSchema>, dpProperties: Set<St
       .toSet()
   val unknown = dpProperties - measurable
   if (unknown.isEmpty()) return null
-  return "layers.dpProperties in mapPlugin { } names ${unknown.sorted()}, but the crate's layers have " +
+  return "dpProperties in generateLayers { } names ${unknown.sorted()}, but the crate's layers have " +
     "no float or vector property with those names. Their float and vector properties are " +
     "${measurable.sorted()}."
 }

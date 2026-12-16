@@ -87,7 +87,7 @@ Desktop apps package one runtime for each operating system and CPU they ship to.
 Intel Macs are not supported.
 
 For local development and Compose Desktop installers, select the runtime for the
-machine running Gradle with `maplibreCompose.runtime.currentOs` from the
+machine running Gradle with `maplibreCompose.desktopRuntime.currentOs` from the
 `org.maplibre.compose` Gradle plugin, and build each installer on its target
 operating system:
 
@@ -95,7 +95,7 @@ operating system:
 kotlin {
   sourceSets {
     jvmMain.dependencies {
-      runtimeOnly(maplibreCompose.runtime.currentOs)
+      runtimeOnly(maplibreCompose.desktopRuntime.currentOs)
     }
   }
 }

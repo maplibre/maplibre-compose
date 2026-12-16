@@ -168,7 +168,7 @@ class LayerSourcesTest {
         layers[0],
         setOf("heat-radius"),
         publicApi = true,
-        optInAnnotations = listOf("org.maplibre.compose.ExperimentalMaplibreComposeApi"),
+        optInAnnotations = setOf("org.maplibre.compose.ExperimentalMaplibreComposeApi"),
       )
     assertTrue(
       "import org.maplibre.compose.ExperimentalMaplibreComposeApi" in publicHeat,

@@ -5,7 +5,6 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
@@ -31,6 +30,10 @@ internal abstract class PluginSourceTask : DefaultTask() {
 
   @get:Input abstract val entrySymbol: Property<String>
 
+  @get:Input abstract val publicApi: Property<Boolean>
+
+  @get:Input abstract val optInAnnotations: SetProperty<String>
+
   @get:Internal
   protected val spec: PluginSourceSpec
     get() =
@@ -39,6 +42,8 @@ internal abstract class PluginSourceTask : DefaultTask() {
         propertyName = propertyName.get(),
         libraryName = libraryName.get(),
         entrySymbol = entrySymbol.get(),
+        publicApi = publicApi.get(),
+        optInAnnotations = optInAnnotations.get(),
       )
 }
 
@@ -89,7 +94,7 @@ internal abstract class GeneratePluginCinteropTask : PluginSourceTask() {
   }
 }
 
-/** Generates a composable and its builder for each layer type the plugin crate registers. */
+/** Generates a composable and its builder for each layer type the plugin registers. */
 @CacheableTask
 internal abstract class GenerateLayerSourceTask : DefaultTask() {
   @get:Input abstract val generate: Property<Boolean>
@@ -103,7 +108,7 @@ internal abstract class GenerateLayerSourceTask : DefaultTask() {
 
   @get:Input abstract val publicApi: Property<Boolean>
 
-  @get:Input abstract val optInAnnotations: ListProperty<String>
+  @get:Input abstract val optInAnnotations: SetProperty<String>
 
   @get:Input abstract val dpProperties: SetProperty<String>
 

@@ -4,6 +4,7 @@ import org.gradle.api.Project
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.application.CreateStartScripts
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
@@ -14,8 +15,8 @@ import org.jetbrains.kotlin.gradle.targets.jvm.tasks.KotlinJvmTest
 import org.maplibre.compose.gradle.DesktopOptions
 
 /**
- * Configures `--enable-native-access=ALL-UNNAMED` lazily on desktop JVM execution, test, and
- * Compose Desktop packaging tasks when a module has a JVM target.
+ * Configures `--enable-native-access=ALL-UNNAMED` lazily on desktop JVM execution, test, start
+ * script, and Compose Desktop packaging tasks when a module has a JVM target.
  */
 internal object DesktopSetup {
   const val NativeAccessFlag: String = "--enable-native-access=ALL-UNNAMED"
@@ -48,6 +49,18 @@ internal object DesktopSetup {
         }
       project.tasks.withType<KotlinJvmTest>().configureEach {
         jvmArgumentProviders.add(argumentProvider)
+      }
+    }
+    project.pluginManager.withPlugin("application") {
+      project.afterEvaluate {
+        if (hasJvmTarget && options.enableNativeAccess.get()) {
+          project.tasks.withType<CreateStartScripts>().configureEach {
+            val current = defaultJvmOpts?.toList().orEmpty()
+            if (NativeAccessFlag !in current) {
+              defaultJvmOpts = current + NativeAccessFlag
+            }
+          }
+        }
       }
     }
     project.pluginManager.withPlugin("org.jetbrains.compose") {
