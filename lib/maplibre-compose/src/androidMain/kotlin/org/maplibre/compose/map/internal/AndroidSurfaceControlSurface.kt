@@ -598,6 +598,7 @@ private class AndroidSurfaceControlController(
       if (trackedFrame != null) {
         synchronized(bufferLock) {
           releaseTokens.remove(trackedFrame)
+          previousFrame?.let { releaseTokens.remove(it) }
           if (!usePerBufferRelease && displayedFrame === trackedFrame) {
             displayedFrame = previousFrame
           }
