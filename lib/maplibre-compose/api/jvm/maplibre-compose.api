@@ -1869,7 +1869,8 @@ public final class org/maplibre/compose/interaction/GestureOptions {
 	public fun <init> (Lorg/maplibre/compose/interaction/GestureOptions;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/interaction/GestureOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lorg/maplibre/compose/interaction/PanGestureOptions;
-	public final fun component10 ()Lorg/maplibre/compose/interaction/BoxZoomGestureOptions;
+	public final fun component10 ()Lorg/maplibre/compose/interaction/ScrollGestureOptions;
+	public final fun component11 ()Lorg/maplibre/compose/interaction/BoxZoomGestureOptions;
 	public final fun component2 ()Lorg/maplibre/compose/interaction/AxisGestureOptions;
 	public final fun component3 ()Lorg/maplibre/compose/interaction/AxisGestureOptions;
 	public final fun component4 ()Lorg/maplibre/compose/interaction/AxisGestureOptions;
@@ -1887,6 +1888,7 @@ public final class org/maplibre/compose/interaction/GestureOptions {
 	public final fun getPitch ()Lorg/maplibre/compose/interaction/AxisGestureOptions;
 	public final fun getQuickZoom ()Lorg/maplibre/compose/interaction/QuickZoomGestureOptions;
 	public final fun getRotate ()Lorg/maplibre/compose/interaction/AxisGestureOptions;
+	public final fun getScroll ()Lorg/maplibre/compose/interaction/ScrollGestureOptions;
 	public final fun getTwoFingerTap ()Lorg/maplibre/compose/interaction/TapZoomGestureOptions;
 	public final fun getZoom ()Lorg/maplibre/compose/interaction/AxisGestureOptions;
 	public fun hashCode ()I
@@ -1903,6 +1905,7 @@ public final class org/maplibre/compose/interaction/GestureOptions$Builder {
 	public final fun pitch (Lkotlin/jvm/functions/Function1;)V
 	public final fun quickZoom (Lkotlin/jvm/functions/Function1;)V
 	public final fun rotate (Lkotlin/jvm/functions/Function1;)V
+	public final fun scroll (Lkotlin/jvm/functions/Function1;)V
 	public final fun twoFingerTap (Lkotlin/jvm/functions/Function1;)V
 	public final fun zoom (Lkotlin/jvm/functions/Function1;)V
 }
@@ -2238,6 +2241,21 @@ public final class org/maplibre/compose/interaction/QuickZoomGestureOptions$Buil
 	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
 	public final fun setEnabled (Z)V
 	public final fun setZoomLevelsPerDp (D)V
+}
+
+public final class org/maplibre/compose/interaction/ScrollGestureOptions {
+	public static final field $stable I
+	public final fun component1 ()Lorg/maplibre/compose/interaction/GestureAnchor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/interaction/ScrollGestureOptions$Builder {
+	public static final field $stable I
+	public final fun getAnchor ()Lorg/maplibre/compose/interaction/GestureAnchor;
+	public final fun setAnchor (Lorg/maplibre/compose/interaction/GestureAnchor;)V
 }
 
 public final class org/maplibre/compose/interaction/TapZoomGestureOptions {
@@ -3330,6 +3348,7 @@ public final class org/maplibre/compose/map/MapState {
 	public final fun setMissingImageResolver (Lorg/maplibre/compose/style/MissingImageResolver;)V
 	public final fun stopCameraMovement ()V
 	public fun toString ()Ljava/lang/String;
+	public final fun zoomBy (D)V
 }
 
 public final class org/maplibre/compose/map/MapUiOptions {
@@ -4022,7 +4041,7 @@ public final class org/maplibre/compose/overlay/BasicScaleBarKt {
 }
 
 public final class org/maplibre/compose/overlay/BasicZoomButtonsKt {
-	public static final fun BasicZoomButtons-8u0NR3k (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/ZoomButtonsStyle;Ljava/lang/String;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun BasicZoomButtons-121YqSk (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lorg/maplibre/compose/overlay/ZoomButtonsStyle;Ljava/lang/String;Ljava/lang/String;FLandroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/ui/graphics/painter/Painter;DLandroidx/compose/runtime/Composer;III)V
 }
 
 public final class org/maplibre/compose/overlay/CompassButtonStyle {

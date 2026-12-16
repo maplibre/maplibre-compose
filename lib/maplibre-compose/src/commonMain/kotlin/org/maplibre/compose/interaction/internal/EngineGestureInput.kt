@@ -152,7 +152,7 @@ internal class EngineGestureInput(
     if (target.onCameraNotch == ::playNotch) target.onCameraNotch = null
   }
 
-  private fun time(ageMillis: Long = 0L): Double = target.gestureTime(ageMillis.toDouble())
+  private fun time(): Double = target.gestureTime()
 
   /**
    * How far the recognizer's clock is ahead of the held pointers' event times. Set when a gesture's
@@ -254,10 +254,13 @@ internal class EngineGestureInput(
     taps.dispatch(family, event, preCapturedPath)
   }
 
-  /** Sends a delta that isn't a pointer's, as one complete input. */
+  /**
+   * Sends a delta that isn't a pointer's. It joins held pointers or a platform pinch, as the
+   * recognizer does, and is otherwise one complete input.
+   */
   private fun delta(delta: GestureDelta, timeMs: Double = time()): Boolean {
     if (!target.isGestureReady) return false
-    val held = token
+    val held = token ?: pinchToken
     val owner = held?.takeIf { it.acceptsCommands } ?: target.acquireGesture()
     if (!owner.acceptsCommands) return false
     val handled = handle(GestureInput.Delta(delta), timeMs)?.handled == true
@@ -527,7 +530,7 @@ internal class EngineGestureInput(
 
   // region scroll, keys, and rotary
 
-  /** A wheel zooms around the pointer. */
+  /** A wheel zooms around the pointer or the camera center, as the scroll options say. */
   private fun onScroll(event: PointerEvent, density: Density, delta: Offset) {
     if (event.changes.any { it.isConsumed }) return
     val normalized = normalizeScroll(delta, density) ?: return
@@ -535,7 +538,7 @@ internal class EngineGestureInput(
     val change = event.changes.firstOrNull() ?: return
     val zoom =
       GestureDelta(
-        hasAnchor = true,
+        hasAnchor = gestureOptions().scroll.anchor == GestureAnchor.FocalPoint,
         anchor = change.position.toPoint(density),
         zoom = normalized.y.value * ScrollZoomPerDp,
       )
@@ -545,7 +548,7 @@ internal class EngineGestureInput(
   fun onRotary(notches: Float): Boolean {
     if (notches == 0f || !notches.isFinite()) return false
     val levels = -notches * RotaryZoomStepLevels
-    return delta(GestureDelta(hasAnchor = true, anchor = center(), discrete = true, zoom = levels))
+    return delta(GestureDelta(discrete = true, zoom = levels))
   }
 
   fun onKey(event: KeyEvent): Boolean =
@@ -560,9 +563,6 @@ internal class EngineGestureInput(
   fun cancelKeys() {
     focus.claimedKeys.entries.forEach { it.setValue(null) }
   }
-
-  /** The center of the map, around which keys and rotary input zoom and turn. */
-  private fun center(): ScreenPoint = target.viewportCenter()
 
   /**
    * Arrows pan, and with Shift turn and tilt; the keys that type `+` and `-` zoom. Enter engages
@@ -636,7 +636,7 @@ internal class EngineGestureInput(
           KeyAction.Disengage,
           KeyAction.Back -> return false
         }
-      return delta(delta.copy(hasAnchor = true, anchor = center(), discrete = true))
+      return delta(delta.copy(discrete = true))
     }
   }
 

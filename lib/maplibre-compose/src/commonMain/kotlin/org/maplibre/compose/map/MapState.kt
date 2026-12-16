@@ -296,8 +296,9 @@ internal constructor(
    * Omitted properties keep their current value and any running animation that the engine keeps
    * independent of the updated properties. Specified properties supersede running animations on
    * those properties, as well as coupled transitions such as flight paths, anchored animations, and
-   * globe zoom animations affected by a center jump. Active input and pending bounds fits are
-   * cancelled.
+   * globe zoom animations affected by a center jump. A gesture the user is making keeps going from
+   * the moved camera, so calling this every frame keeps a moving position centered while the user
+   * zooms or rotates around the camera center.
    *
    * While a surface with a viewport is attached, [cameraPosition] updates when the engine applies
    * the move. Before a viewport exists or while detached, this merges the specified properties into
@@ -451,10 +452,9 @@ internal constructor(
    * Waits for an attached viewport. Screen coordinates are relative to the full map, not its
    * visible area. This command leaves the focus unspecified, so focus animations can continue.
    *
-   * An overlapping camera command supersedes this move. Accepted input, a logical viewport resize,
-   * changed viewport insets, or attachment loss cancels this call. Coroutine cancellation stops
-   * waiting; use [stopCameraMovement] to stop motion. Anchor geometry changes stop all camera
-   * animations.
+   * An overlapping camera command supersedes this move. Accepted input or attachment loss cancels
+   * this call. A viewport resize or inset change keeps the move going, with the anchor where the
+   * change put it. Coroutine cancellation stops waiting; use [stopCameraMovement] to stop motion.
    *
    * Anchor preservation applies to flat Mercator maps, including pitched cameras. Camera
    * constraints take precedence and can move the anchor. Globe and terrain do not have this
@@ -524,8 +524,8 @@ internal constructor(
   /**
    * Pans the map by [delta] in logical pixels, as a gesture would.
    *
-   * [panBy], [scaleBy], and [fling] pass gestures that your code recognized. They follow the
-   * settings in [org.maplibre.compose.interaction.GestureOptions] and the callbacks in
+   * [panBy], [scaleBy], [zoomBy], and [fling] pass gestures that your code recognized. They follow
+   * the settings in [org.maplibre.compose.interaction.GestureOptions] and the callbacks in
    * [org.maplibre.compose.interaction.MapInteractions], interrupt a camera animation in progress,
    * and report [CameraMoveReason.Gesture]. They and [click] do nothing while no map is presented.
    *
@@ -538,10 +538,20 @@ internal constructor(
   /**
    * Scales the map by [factor], as a gesture would, keeping [anchor] fixed on screen. See [panBy].
    *
-   * @param anchor A null anchor scales about the viewport center.
+   * @param anchor A null anchor scales about the camera center, where its focus places it in the
+   *   visible area.
    */
   public fun scaleBy(factor: Double, anchor: DpOffset? = null) {
     recognizedInput?.scale(factor, anchor)
+  }
+
+  /**
+   * Zooms by [levels] in a short ease about the camera center, as a zoom key or button would. A
+   * step made while an earlier one eases adds to it, so quick presses zoom further and faster
+   * instead of restarting. Negative levels zoom out. See [panBy].
+   */
+  public fun zoomBy(levels: Double) {
+    recognizedInput?.zoomStep(levels)
   }
 
   /**

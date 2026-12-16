@@ -9,8 +9,9 @@ import org.maplibre.compose.interaction.internal.PlatformPanDecay
  * Which camera movements the user's gestures may make, how each gesture behaves, and how camera
  * axes glide, settle, and give haptic feedback.
  *
- * MapLibre recognizes the gestures, so each gesture behaves the same on every map. Changes to
- * [GestureOptions] cancel input currently held by the presentation.
+ * MapLibre recognizes the gestures, so each gesture behaves the same on every map. A gesture in
+ * progress keeps the options it started with, and changes apply from the next gesture. A change
+ * that turns off a gesture or camera axis also cancels the gesture in progress.
  *
  * @property pan Pan permission, release momentum, limit elasticity, and globe panning mode.
  * @property zoom Zoom permission, release momentum, detents, limit elasticity, and haptic notches.
@@ -23,6 +24,7 @@ import org.maplibre.compose.interaction.internal.PlatformPanDecay
  * @property quickZoom Double-tap drag (quick zoom) behavior.
  * @property doubleTap Double-tap / double-click zoom behavior.
  * @property twoFingerTap Two-finger tap zoom behavior.
+ * @property scroll Mouse wheel zoom behavior.
  * @property boxZoom Shift+drag box-zoom behavior.
  */
 @Immutable
@@ -37,6 +39,7 @@ private constructor(
   public val quickZoom: QuickZoomGestureOptions,
   public val doubleTap: TapZoomGestureOptions,
   public val twoFingerTap: TapZoomGestureOptions,
+  public val scroll: ScrollGestureOptions,
   public val boxZoom: BoxZoomGestureOptions,
 ) {
   /** Edits [from]; omitted settings inherit. */
@@ -57,6 +60,7 @@ private constructor(
     quickZoom = builder.quickZoomBuilder.build(),
     doubleTap = builder.doubleTapBuilder.build(),
     twoFingerTap = builder.twoFingerTapBuilder.build(),
+    scroll = builder.scrollBuilder.build(),
     boxZoom = builder.boxZoomBuilder.build(),
   )
 
@@ -74,6 +78,7 @@ private constructor(
     internal val quickZoomBuilder = QuickZoomGestureOptions.Builder(from.quickZoom)
     internal val doubleTapBuilder = TapZoomGestureOptions.Builder(from.doubleTap)
     internal val twoFingerTapBuilder = TapZoomGestureOptions.Builder(from.twoFingerTap)
+    internal val scrollBuilder = ScrollGestureOptions.Builder(from.scroll)
     internal val boxZoomBuilder = BoxZoomGestureOptions.Builder(from.boxZoom)
 
     /**
@@ -151,6 +156,11 @@ private constructor(
       twoFingerTapBuilder.apply(block)
     }
 
+    /** Configures mouse wheel zoom behavior. */
+    public fun scroll(block: ScrollGestureOptions.Builder.() -> Unit) {
+      scrollBuilder.apply(block)
+    }
+
     /** Configures Shift+drag box-zoom behavior. */
     public fun boxZoom(block: BoxZoomGestureOptions.Builder.() -> Unit) {
       boxZoomBuilder.apply(block)
@@ -197,6 +207,7 @@ private constructor(
         quickZoom = QuickZoomGestureOptions(),
         doubleTap = TapZoomGestureOptions(enabled = true, zoomLevels = 1.0),
         twoFingerTap = TapZoomGestureOptions(enabled = true, zoomLevels = -1.0),
+        scroll = ScrollGestureOptions(),
         boxZoom = BoxZoomGestureOptions(),
       )
 

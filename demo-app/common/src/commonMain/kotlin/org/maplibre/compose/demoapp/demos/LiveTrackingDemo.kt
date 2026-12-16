@@ -19,6 +19,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.time.Duration
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.demoapp.Demo
 import org.maplibre.compose.demoapp.DemoAppState
@@ -30,6 +33,8 @@ import org.maplibre.compose.demoapp.design.SwitchRow
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.LineJoin
+import org.maplibre.compose.interaction.GestureAnchor
+import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.LineLayer
 import org.maplibre.compose.location.LocationPuckLayer
@@ -91,8 +96,26 @@ object LiveTrackingDemo : Demo {
 
   private data class Crossing(val distance: Double, val outbound: Boolean)
 
+  // While following, zooming and rotating hold the camera center, and with it the ferry, in place.
+  override fun gestureOptions(settings: GestureOptions): GestureOptions =
+    if (!followVehicle) settings
+    else
+      GestureOptions(settings) {
+        pinch {
+          // Two fingers zoom and turn around the ferry instead of panning away from it.
+          panEnabled = false
+          zoomAnchor = GestureAnchor.CameraCenter
+          rotateAnchor = GestureAnchor.CameraCenter
+        }
+        drag { rotateAnchor = GestureAnchor.CameraCenter }
+        doubleTap { anchor = GestureAnchor.CameraCenter }
+        twoFingerTap { anchor = GestureAnchor.CameraCenter }
+        quickZoom { anchor = GestureAnchor.CameraCenter }
+        scroll { anchor = GestureAnchor.CameraCenter }
+      }
+
   override fun interactions(mapState: MapState): MapInteractions = MapInteractions {
-    onGestureStart { followVehicle = false }
+    onPanStart { followVehicle = false }
   }
 
   private val segmentLengths = route.zipWithNext { a, b -> approximateDistanceMeters(a, b) }
@@ -150,6 +173,8 @@ object LiveTrackingDemo : Demo {
     val mapState = checkNotNull(LocalMapState.current)
     LaunchedEffect(Unit) {
       val startMillis = withFrameMillis { it }
+      // Null while not following; the ease onto the ferry once following starts.
+      var recenter: Job? = null
       while (true) {
         withFrameMillis { frameMillis ->
           val traveled = (frameMillis - startMillis) / 1000.0 * SpeedMetersPerSecond
@@ -159,8 +184,15 @@ object LiveTrackingDemo : Demo {
           val distance = routeLength - abs(phase - routeLength)
           crossing = Crossing(distance, outbound)
         }
-        if (followVehicle && !mapState.isCameraMoving) {
-          mapState.moveCamera(CameraUpdate(center = positionAt(crossing.distance)))
+        val position = positionAt(crossing.distance)
+        when {
+          !followVehicle -> recenter = null
+          // Ease onto the ferry instead of snapping to it. Input cancels the ease.
+          recenter == null -> recenter = launch {
+              mapState.animateCamera(CameraUpdate(center = position), CameraAnimation.Ease.Standard)
+            }
+          // Then keep it centered. Zooming and rotating carry on around it.
+          recenter.isCompleted -> mapState.moveCamera(CameraUpdate(center = position))
         }
       }
     }
