@@ -142,12 +142,15 @@ class MapViewportTest {
       fixture.session.setViewportInsets(PaddingValues(top = 24.dp))
       fixture.awaitFrames(frames = 2)
       assertFalse(animation.isCompleted, "changing insets must not finish unrelated tracks")
-      assertTrue(state.isCameraMoving, "ending the inset command must not report the camera idle")
+      assertTrue(
+        state.cameraMotion.inProgress,
+        "ending the inset command must not report the camera idle",
+      )
       fixture.awaitUntil("the camera animation to finish after changing insets") {
         animation.isCompleted
       }
       animation.await()
-      assertFalse(state.isCameraMoving, "the final camera completion must report idle")
+      assertFalse(state.cameraMotion.inProgress, "the final camera completion must report idle")
       val after = fixture.session.getCameraPosition()
       assertTrue(after.zoom > before.zoom, "zoom stopped at the inset update")
       assertTrue(after.bearing > before.bearing, "bearing stopped at the inset update")

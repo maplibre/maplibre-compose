@@ -9,12 +9,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.filterIsInstance
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraAnimation
-import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.demoapp.demos.DefaultLocationEngine
 import org.maplibre.compose.demoapp.demos.DemoLocationEngine
@@ -33,6 +32,7 @@ import org.maplibre.compose.location.LocationUnavailableReason
 import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.compose.location.updateCamera
 import org.maplibre.compose.map.LocalMapState
+import org.maplibre.compose.map.MapEvent
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.inDegrees
@@ -127,14 +127,9 @@ internal fun DemoLocationMapContent(
   val mapState = checkNotNull(LocalMapState.current)
 
   LaunchedEffect(mapState) {
-    var previous = mapState.cameraMoveReason
-    snapshotFlow { mapState.cameraMoveReason }
-      .collect { reason ->
-        if (previous != CameraMoveReason.Gesture && reason == CameraMoveReason.Gesture) {
-          location.followMode = DemoFollowMode.Off
-        }
-        previous = reason
-      }
+    mapState.events.filterIsInstance<MapEvent.GestureStarted>().collect {
+      location.followMode = DemoFollowMode.Off
+    }
   }
 
   LocationTrackingEffect(

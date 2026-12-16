@@ -23,7 +23,7 @@ import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraFit
-import org.maplibre.compose.camera.CameraMoveReason
+import org.maplibre.compose.camera.CameraMotion
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.LocalViewport
@@ -62,9 +62,7 @@ internal constructor(
   @Volatile private var live = true
   private var validState: Boolean by mutableStateOf(true)
   private var viewportState: Viewport? by mutableStateOf(null, referentialEqualityPolicy())
-  private var gestureActiveState: Boolean by mutableStateOf(false)
-  private var engineMovingState: Boolean by mutableStateOf(false)
-  private var moveReasonState: CameraMoveReason by mutableStateOf(CameraMoveReason.None)
+  private var cameraMotionState: CameraMotion by mutableStateOf(CameraMotion.Resting)
   private var engagedState: Boolean by mutableStateOf(false)
   val isValid: Boolean
     get() = validState
@@ -79,11 +77,8 @@ internal constructor(
   val viewport: Viewport?
     get() = viewportState
 
-  val isCameraMoving: Boolean
-    get() = gestureActiveState || engineMovingState
-
-  val cameraMoveReason: CameraMoveReason
-    get() = moveReasonState
+  val cameraMotion: CameraMotion
+    get() = cameraMotionState
 
   fun overlayScreenLocations(
     positions: List<Position>,
@@ -96,29 +91,12 @@ internal constructor(
     if (first) owner.viewportReady(this)
   }
 
-  /**
-   * A gesture sets the reason even while an engine camera change is in flight, because the gesture
-   * token decides whether a change belongs to the user.
-   */
-  internal val isGestureActive: Boolean
-    get() = gestureActiveState
-
-  internal fun setGestureActive(active: Boolean) {
-    gestureActiveState = active
-    if (active) moveReasonState = CameraMoveReason.Gesture
+  internal fun setCameraMotion(motion: CameraMotion) {
+    cameraMotionState = motion
   }
 
   internal fun setEngaged(engaged: Boolean) {
     engagedState = engaged
-  }
-
-  /**
-   * Records whether the engine reports a camera change in progress. [started] marks the event that
-   * began a change, which belongs to the program unless a gesture holds the camera.
-   */
-  internal fun setEngineMoving(moving: Boolean, started: Boolean = false) {
-    engineMovingState = moving
-    if (started && !gestureActiveState) moveReasonState = CameraMoveReason.Programmatic
   }
 
   internal fun invalidate() {
@@ -126,8 +104,7 @@ internal constructor(
     owner.gestureAuthority.detach(this)
     validState = false
     viewportState = null
-    gestureActiveState = false
-    engineMovingState = false
+    cameraMotionState = CameraMotion.Resting
     engagedState = false
   }
 
@@ -220,20 +197,11 @@ internal constructor(
   }
 
   /**
-   * Returns true while a gesture holds the camera or the engine reports that the camera is still
-   * changing, such as during an animated transition or momentum. During a drag the gesture stays
-   * active across every camera change the engine reports, so the value stays true for the whole
-   * drag.
+   * Whether a gesture or camera animation is in progress, taken from the engine's motion events.
+   * Reports no motion while no map surface is attached.
    */
-  public val isCameraMoving: Boolean
-    get() = currentMapAttachment?.isCameraMoving == true
-
-  /**
-   * Contains what started the most recent camera movement, or [CameraMoveReason.None] while
-   * detached and before the first movement. The value stays after the movement ends.
-   */
-  public val cameraMoveReason: CameraMoveReason
-    get() = currentMapAttachment?.cameraMoveReason ?: CameraMoveReason.None
+  public val cameraMotion: CameraMotion
+    get() = currentMapAttachment?.cameraMotion ?: CameraMotion.Resting
 
   /**
    * Returns true while the focused map consumes the keys that pan, zoom, rotate, and pitch. Enter,
@@ -527,7 +495,7 @@ internal constructor(
    * [panBy], [scaleBy], [zoomBy], and [fling] pass gestures that your code recognized. They follow
    * the settings in [org.maplibre.compose.interaction.GestureOptions] and the callbacks in
    * [org.maplibre.compose.interaction.MapInteractions], interrupt a camera animation in progress,
-   * and report [CameraMoveReason.Gesture]. They and [click] do nothing while no map is presented.
+   * and report [MapEvent.GestureStarted]. They and [click] do nothing while no map is presented.
    *
    * @param delta A positive x moves the content right.
    */

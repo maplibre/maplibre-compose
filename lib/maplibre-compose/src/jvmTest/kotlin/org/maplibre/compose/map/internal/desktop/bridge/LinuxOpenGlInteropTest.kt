@@ -304,7 +304,10 @@ class LinuxOpenGlInteropTest {
 
         override fun resolveMissingImage(map: MapSession, imageId: String) {}
 
-        override fun onGestureActive(map: MapSession, active: Boolean) {}
+        override fun onCameraMotionChanged(
+          map: MapSession,
+          motion: org.maplibre.compose.camera.CameraMotion,
+        ) {}
 
         override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) {}
       }

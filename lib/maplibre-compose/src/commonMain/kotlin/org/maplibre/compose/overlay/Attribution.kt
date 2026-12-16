@@ -31,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -56,14 +55,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.generated.Res
 import org.maplibre.compose.generated.attribution
 import org.maplibre.compose.generated.info
 import org.maplibre.compose.map.LocalMapState
+import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.style.MapStyleState
 
 /**
@@ -109,11 +108,7 @@ public fun BasicExpandingAttributionButton(
   // Dismiss when a gesture starts, not on every camera update: a tap to expand during a gesture
   // stays expanded.
   LaunchedEffect(currentMapState) {
-    snapshotFlow {
-      currentMapState.cameraMoveReason == CameraMoveReason.Gesture && currentMapState.isCameraMoving
-    }
-      .filter { it }
-      .collect { expanded = false }
+    currentMapState.events.filterIsInstance<MapEvent.GestureStarted>().collect { expanded = false }
   }
 
   val mapStyle = currentMapState.style

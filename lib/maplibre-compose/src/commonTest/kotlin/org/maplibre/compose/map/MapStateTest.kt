@@ -49,7 +49,7 @@ class MapStateTest {
 
     assertEquals(position, state.cameraPosition)
     assertNull(state.viewport)
-    assertEquals(false, state.isCameraMoving)
+    assertEquals(false, state.cameraMotion.inProgress)
   }
 
   @Test
@@ -73,7 +73,7 @@ class MapStateTest {
         state.cameraPosition,
       )
       assertNull(state.viewport)
-      assertEquals(false, state.isCameraMoving)
+      assertEquals(false, state.cameraMotion.inProgress)
     }
 
   @Test

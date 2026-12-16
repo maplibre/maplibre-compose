@@ -730,7 +730,7 @@ class MapCameraTransitionTest {
         it.awaitCameraMoving()
         it.state.stopCameraMovement()
         it.pumpUntil("the stopped animation to cancel") {
-          animation.isCompleted && !it.state.isCameraMoving
+          animation.isCompleted && !it.state.cameraMotion.inProgress
         }
         assertTrue(animation.isCancelled)
         val stopped = it.session.getCameraPosition()
@@ -942,7 +942,9 @@ class MapCameraTransitionTest {
     }
     awaitCameraMoving()
     change()
-    pumpUntil("the anchored animation to cancel") { animation.isCompleted && !state.isCameraMoving }
+    pumpUntil("the anchored animation to cancel") {
+      animation.isCompleted && !state.cameraMotion.inProgress
+    }
     assertTrue(animation.isCancelled)
     val stopped = session.getCameraPosition()
     assertTrue(stopped.zoom < 9.0, "cancellation must not jump to the destination")

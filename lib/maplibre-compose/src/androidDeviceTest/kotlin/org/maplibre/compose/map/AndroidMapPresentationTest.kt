@@ -37,10 +37,10 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
-import org.maplibre.compose.camera.CameraMoveReason
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.interaction.ClickResult
@@ -206,43 +206,55 @@ class AndroidMapPresentationTest {
           lastClick = null
         }
 
-        fixture.onMain { state.panBy(DpOffset(32.dp, 0.dp)) }
-        fixture.await("pan to move the camera and finish") {
-          state.cameraPosition.center.longitude < initial.center.longitude - 0.1 &&
-            !state.isCameraMoving
-        }
-        val afterPan = fixture.onMain { state.cameraPosition }
-        // The world is 512 * 2^zoom dp wide.
-        val expectedLongitude = initial.center.longitude - 32.0 / (512.0 * 8.0) * 360.0
-        assertEquals(expectedLongitude, afterPan.center.longitude, 0.01)
-        fixture.onMain { assertEquals(CameraMoveReason.Gesture, state.cameraMoveReason) }
+        var gestureStarts = 0
+        val eventsJob =
+          launch(Dispatchers.Main.immediate) {
+            fixture.state.events.collect { if (it is MapEvent.GestureStarted) gestureStarts++ }
+          }
+        try {
+          fixture.onMain { state.panBy(DpOffset(32.dp, 0.dp)) }
+          fixture.await("pan to move the camera and finish") {
+            state.cameraPosition.center.longitude < initial.center.longitude - 0.1 &&
+              !state.cameraMotion.inProgress
+          }
+          val afterPan = fixture.onMain { state.cameraPosition }
+          // The world is 512 * 2^zoom dp wide.
+          val expectedLongitude = initial.center.longitude - 32.0 / (512.0 * 8.0) * 360.0
+          assertEquals(expectedLongitude, afterPan.center.longitude, 0.01)
+          fixture.onMain { assertEquals(1, gestureStarts) }
 
-        fixture.onMain { state.scaleBy(2.0, DpOffset(80.dp, 60.dp)) }
-        fixture.await("anchored scale to reach its zoom and finish") {
-          abs(state.cameraPosition.zoom - initial.zoom - 1.0) < 0.01 && !state.isCameraMoving
-        }
-        fixture.onMain {
-          assertEquals(afterPan.center.longitude, state.cameraPosition.center.longitude, 0.01)
-          assertEquals(afterPan.center.latitude, state.cameraPosition.center.latitude, 0.01)
-          state.click(DpOffset(40.dp, 30.dp))
-        }
-        fixture.await("the click callback") { lastClick != null }
-        fixture.onMain {
-          val click = assertNotNull(lastClick)
-          assertEquals(40f, click.x.value)
-          assertEquals(30f, click.y.value)
-        }
+          fixture.onMain { state.scaleBy(2.0, DpOffset(80.dp, 60.dp)) }
+          fixture.await("anchored scale to reach its zoom and finish") {
+            abs(state.cameraPosition.zoom - initial.zoom - 1.0) < 0.01 &&
+              !state.cameraMotion.inProgress
+          }
+          fixture.onMain {
+            assertEquals(afterPan.center.longitude, state.cameraPosition.center.longitude, 0.01)
+            assertEquals(afterPan.center.latitude, state.cameraPosition.center.latitude, 0.01)
+            state.click(DpOffset(40.dp, 30.dp))
+          }
+          fixture.await("the click callback") { lastClick != null }
+          fixture.onMain {
+            val click = assertNotNull(lastClick)
+            assertEquals(40f, click.x.value)
+            assertEquals(30f, click.y.value)
+          }
 
-        val beforeFling = fixture.onMain { state.cameraPosition.center.longitude }
-        fixture.onMain { state.fling(DpOffset(2100.dp, 0.dp)) }
-        fixture.await("fling to move the camera and settle") {
-          state.cameraPosition.center.longitude < beforeFling - 0.1 && !state.isCameraMoving
-        }
-        fixture.onMain {
-          assertEquals(CameraMoveReason.Gesture, state.cameraMoveReason)
-          state.fling(DpOffset(2100.dp, 0.dp))
-          presenter.close()
-          assertFalse(state.isCameraMoving)
+          val startsBeforeFling = fixture.onMain { gestureStarts }
+          val beforeFling = fixture.onMain { state.cameraPosition.center.longitude }
+          fixture.onMain { state.fling(DpOffset(2100.dp, 0.dp)) }
+          fixture.await("fling to move the camera and settle") {
+            state.cameraPosition.center.longitude < beforeFling - 0.1 &&
+              !state.cameraMotion.inProgress
+          }
+          fixture.onMain {
+            assertTrue(gestureStarts > startsBeforeFling)
+            state.fling(DpOffset(2100.dp, 0.dp))
+            presenter.close()
+            assertFalse(state.cameraMotion.inProgress)
+          }
+        } finally {
+          eventsJob.cancel()
         }
         val detached = fixture.onMain { state.cameraPosition }
         fixture.onMain {
@@ -318,12 +330,21 @@ class AndroidMapPresentationTest {
           }
           // A touch that arrives before the node is placed misses it.
           fixture.await("the input node to be placed") { activity.isInputPlaced }
-          swipeRight()
-          fixture.await("the swipe to pan the presented map and finish") {
-            state.cameraPosition.center.longitude < initial.center.longitude - 0.1 &&
-              !state.isCameraMoving
+          var gestureStarts = 0
+          val eventsJob =
+            launch(Dispatchers.Main.immediate) {
+              fixture.state.events.collect { if (it is MapEvent.GestureStarted) gestureStarts++ }
+            }
+          try {
+            swipeRight()
+            fixture.await("the swipe to pan the presented map and finish") {
+              state.cameraPosition.center.longitude < initial.center.longitude - 0.1 &&
+                !state.cameraMotion.inProgress
+            }
+            fixture.onMain { assertEquals(1, gestureStarts) }
+          } finally {
+            eventsJob.cancel()
           }
-          fixture.onMain { assertEquals(CameraMoveReason.Gesture, state.cameraMoveReason) }
         }
       }
     }

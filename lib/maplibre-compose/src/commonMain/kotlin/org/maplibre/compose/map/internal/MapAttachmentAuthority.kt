@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
+import org.maplibre.compose.camera.CameraMotion
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.Viewport
@@ -133,6 +134,7 @@ internal class MapAttachmentAuthority(
         is MapEvent.CameraMoveStarted,
         MapEvent.CameraMoved,
         is MapEvent.CameraMoveEnded,
+        MapEvent.GestureStarted,
         is MapEvent.FrameRendered -> lifecycle.acceptsPresentation(session)
         MapEvent.StyleLoaded,
         is MapEvent.StyleLoadFailed,
@@ -143,36 +145,34 @@ internal class MapAttachmentAuthority(
     if (accepted) eventsFlow.tryEmit(event)
   }
 
-  /**
-   * Reports whether a gesture holds the camera of [session]. A gesture can end without a camera
-   * event, so its end reads the engine's motion again.
-   */
-  internal fun setGestureActive(session: MapSession, active: Boolean) {
+  /** Records the engine's camera motion state for [session]. */
+  internal fun setCameraMotion(session: MapSession, motion: CameraMotion) {
     lifecycle.requireMain()
-    val attachment = presentedAttachment(session) ?: return
-    val started = active && !attachment.isGestureActive
-    attachment.setGestureActive(active)
-    if (!active) attachment.setEngineMoving(session.isCameraMoving())
-    if (started) gestureAuthority.gestureStarted()
+    presentedAttachment(session)?.setCameraMotion(motion) ?: return
+    if (!motion.gestureInProgress) gestureAuthority.gestureEnded()
+  }
+
+  /** Clears per-gesture start tracking when a new press interrupts an active glide. */
+  internal fun gestureEnded(session: MapSession) {
+    lifecycle.requireMain()
+    presentedAttachment(session) ?: return
+    gestureAuthority.gestureEnded()
   }
 
   /** Reports the parts of the camera that the gesture under way on [session] moved. */
   internal fun gestureMoved(session: MapSession, components: Set<CameraComponent>) {
     lifecycle.requireMain()
-    presentedAttachment(session) ?: return
-    gestureAuthority.gestureMoved(components)
+    val attachment = presentedAttachment(session) ?: return
+    if (gestureAuthority.gestureMoved(components)) {
+      onEvent(session, MapEvent.GestureStarted)
+    }
+    if (!attachment.cameraMotion.gestureInProgress) gestureAuthority.gestureEnded()
   }
 
   /** Reports the engagement of the input node over [session]. */
   internal fun setEngaged(session: MapSession, engaged: Boolean) {
     lifecycle.requireMain()
     presentedAttachment(session)?.setEngaged(engaged)
-  }
-
-  /** Motion and its reason can change even when the camera is clamped. */
-  internal fun synchronizeCameraMotion(session: MapSession, started: Boolean = false) {
-    lifecycle.requireMain()
-    presentedAttachment(session)?.setEngineMoving(session.isCameraMoving(), started)
   }
 
   private fun presentedAttachment(session: MapSession): MapAttachment? =

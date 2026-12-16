@@ -245,11 +245,11 @@ public value class LineCap internal constructor(override val value: String) :
 // Open structure: callers can't reference the internal subtype, so their `when`
 // needs `else`
 public sealed interface MapEvent {
-  public class CameraMoved
-  internal constructor(public val reason: CameraMoveReason) : MapEvent
+  public data class CameraMoveStarted
+  internal constructor(public val animated: Boolean) : MapEvent
 }
 
-internal object UnspecifiedMapEvent : MapEvent
+internal data object UnspecifiedMapEvent : MapEvent
 ```
 
 ## 5. Options and configuration
