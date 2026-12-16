@@ -6,10 +6,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.application.CreateStartScripts
 import org.gradle.api.tasks.testing.Test as GradleTest
 import org.gradle.testfixtures.ProjectBuilder
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
-import org.maplibre.compose.gradle.internal.DesktopPlatform
 import org.maplibre.compose.gradle.internal.DesktopSetup
 
 class MaplibreComposeGradlePluginTest {
@@ -51,26 +51,33 @@ class MaplibreComposeGradlePluginTest {
     assertEquals("org.maplibre.compose:location:$v", ext.location)
     assertEquals("org.maplibre.compose:maplibre-compose-extra-plugins:$v", ext.extraPlugins)
 
-    assertEquals("org.maplibre.compose:maplibre-compose-runtime-linux-x64:$v", ext.runtime.linuxX64)
+    assertEquals(
+      "org.maplibre.compose:maplibre-compose-runtime-linux-x64:$v",
+      ext.desktopRuntime.linuxX64,
+    )
     assertEquals(
       "org.maplibre.compose:maplibre-compose-runtime-linux-arm64:$v",
-      ext.runtime.linuxArm64,
+      ext.desktopRuntime.linuxArm64,
     )
     assertEquals(
       "org.maplibre.compose:maplibre-compose-runtime-macos-arm64:$v",
-      ext.runtime.macosArm64,
+      ext.desktopRuntime.macosArm64,
     )
     assertEquals(
       "org.maplibre.compose:maplibre-compose-runtime-windows-x64:$v",
-      ext.runtime.windowsX64,
+      ext.desktopRuntime.windowsX64,
     )
     assertEquals(
       "org.maplibre.compose:maplibre-compose-runtime-windows-arm64:$v",
-      ext.runtime.windowsArm64,
+      ext.desktopRuntime.windowsArm64,
     )
     assertEquals(
-      "org.maplibre.compose:maplibre-compose-runtime-${DesktopPlatform.current().id}:$v",
-      ext.runtime.currentOs,
+      "org.maplibre.compose:maplibre-compose-runtime-${DesktopTarget.current.id}:$v",
+      ext.desktopRuntime.currentOs,
+    )
+    assertEquals(
+      "org.maplibre.compose:maplibre-compose-runtime-macos-arm64:$v",
+      ext.desktopRuntime.forTarget(DesktopTarget.MacosArm64),
     )
 
     assertEquals("org.maplibre.compose:location-runtime-gms:$v", ext.locationRuntime.gms)
@@ -105,6 +112,19 @@ class MaplibreComposeGradlePluginTest {
   }
 
   @Test
+  fun desktopNativeAccessAppliesToApplicationStartScripts() {
+    val project = ProjectBuilder.builder().build()
+    project.pluginManager.apply("org.jetbrains.kotlin.jvm")
+    project.pluginManager.apply("application")
+    project.pluginManager.apply("org.maplibre.compose")
+
+    (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+    val startScripts = project.tasks.named("startScripts", CreateStartScripts::class.java).get()
+    assertTrue(DesktopSetup.NativeAccessFlag in startScripts.defaultJvmOpts?.toList().orEmpty())
+  }
+
+  @Test
   fun desktopNativeAccessAppliesOnlyWhenKmpDeclaresJvmTarget() {
     val project = ProjectBuilder.builder().build()
     project.pluginManager.apply("org.jetbrains.kotlin.multiplatform")
@@ -122,7 +142,7 @@ class MaplibreComposeGradlePluginTest {
   }
 
   @Test
-  fun layersBlockEnablesGenerationAndAndroidDefaultsToSupportedAbis() {
+  fun generateLayersAndDefaultsWorkCorrectly() {
     val project = ProjectBuilder.builder().build()
     project.pluginManager.apply("org.maplibre.compose")
     val ext = project.extensions.getByType(MaplibreComposeExtension::class.java)
@@ -131,14 +151,34 @@ class MaplibreComposeGradlePluginTest {
     ext.mapPlugin {
       options = this
       packageName.set("com.example.map")
+      publicApi.set(true)
+      optInAnnotations.add("com.example.ExperimentalApi")
     }
-    assertFalse(options.layers.generate.get())
-    assertEquals(listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86"), options.android.abis.get())
+    assertFalse(options.layerOptions.enabled.get())
+    assertEquals(AndroidAbi.All, options.android.abis.get())
+    assertEquals(setOf(DesktopTarget.current), options.desktop.targets.get())
+    assertEquals("release", options.rust.profile.get())
+    assertTrue(options.rust.locked.get())
+    assertTrue(options.rust.buildStd.get())
+    assertTrue(options.rust.checkMlnRsRevision.get())
+    assertFalse(options.rust.noDefaultFeatures.get())
+    assertEquals(emptySet(), options.rust.features.get())
 
-    ext.mapPlugin { layers { dpProperties.add("example-radius") } }
-    assertTrue(options.layers.generate.get())
+    // Layer options inherit packageName, publicApi, and optInAnnotations from mapPlugin.
+    assertEquals("com.example.map", options.layerOptions.packageName.get())
+    assertTrue(options.layerOptions.publicApi.get())
+    assertEquals(setOf("com.example.ExperimentalApi"), options.layerOptions.optInAnnotations.get())
 
-    ext.mapPlugin { layers { generate.set(false) } }
-    assertFalse(options.layers.generate.get())
+    ext.mapPlugin { generateLayers() }
+    assertTrue(options.layerOptions.enabled.get())
+
+    ext.mapPlugin {
+      generateLayers {
+        dpProperties.add("example-radius")
+        enabled.set(false)
+      }
+    }
+    assertFalse(options.layerOptions.enabled.get())
+    assertEquals(setOf("example-radius"), options.layerOptions.dpProperties.get())
   }
 }

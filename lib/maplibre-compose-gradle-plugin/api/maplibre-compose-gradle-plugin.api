@@ -1,8 +1,25 @@
+public final class org/maplibre/compose/gradle/AndroidAbi : java/lang/Enum {
+	public static final field Arm64 Lorg/maplibre/compose/gradle/AndroidAbi;
+	public static final field ArmV7 Lorg/maplibre/compose/gradle/AndroidAbi;
+	public static final field Companion Lorg/maplibre/compose/gradle/AndroidAbi$Companion;
+	public static final field X64 Lorg/maplibre/compose/gradle/AndroidAbi;
+	public static final field X86 Lorg/maplibre/compose/gradle/AndroidAbi;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lorg/maplibre/compose/gradle/AndroidAbi;
+	public static fun values ()[Lorg/maplibre/compose/gradle/AndroidAbi;
+}
+
+public final class org/maplibre/compose/gradle/AndroidAbi$Companion {
+	public final fun getAll ()Ljava/util/Set;
+}
+
 public abstract class org/maplibre/compose/gradle/DesktopOptions {
 	public abstract fun getEnableNativeAccess ()Lorg/gradle/api/provider/Property;
 }
 
 public final class org/maplibre/compose/gradle/DesktopRuntimeDependencies {
+	public final fun forTarget (Lorg/maplibre/compose/gradle/DesktopTarget;)Ljava/lang/String;
 	public final fun getCurrentOs ()Ljava/lang/String;
 	public final fun getLinuxArm64 ()Ljava/lang/String;
 	public final fun getLinuxX64 ()Ljava/lang/String;
@@ -10,6 +27,24 @@ public final class org/maplibre/compose/gradle/DesktopRuntimeDependencies {
 	public final fun getWindowsArm64 ()Ljava/lang/String;
 	public final fun getWindowsX64 ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/gradle/DesktopTarget : java/lang/Enum {
+	public static final field Companion Lorg/maplibre/compose/gradle/DesktopTarget$Companion;
+	public static final field LinuxArm64 Lorg/maplibre/compose/gradle/DesktopTarget;
+	public static final field LinuxX64 Lorg/maplibre/compose/gradle/DesktopTarget;
+	public static final field MacosArm64 Lorg/maplibre/compose/gradle/DesktopTarget;
+	public static final field WindowsArm64 Lorg/maplibre/compose/gradle/DesktopTarget;
+	public static final field WindowsX64 Lorg/maplibre/compose/gradle/DesktopTarget;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lorg/maplibre/compose/gradle/DesktopTarget;
+	public static fun values ()[Lorg/maplibre/compose/gradle/DesktopTarget;
+}
+
+public final class org/maplibre/compose/gradle/DesktopTarget$Companion {
+	public final fun getAll ()Ljava/util/Set;
+	public final fun getCurrent ()Lorg/maplibre/compose/gradle/DesktopTarget;
 }
 
 public final class org/maplibre/compose/gradle/LocationRuntimeDependencies {
@@ -21,48 +56,63 @@ public final class org/maplibre/compose/gradle/LocationRuntimeDependencies {
 public abstract class org/maplibre/compose/gradle/MapPluginOptions {
 	public final fun android (Lorg/gradle/api/Action;)V
 	public final fun desktop (Lorg/gradle/api/Action;)V
+	public final fun generateLayers ()V
+	public final fun generateLayers (Lorg/gradle/api/Action;)V
 	public abstract fun getAndroid ()Lorg/maplibre/compose/gradle/MapPluginOptions$AndroidOptions;
-	public abstract fun getCargoEnvironment ()Lorg/gradle/api/provider/MapProperty;
-	public abstract fun getCheckMlnRsRevision ()Lorg/gradle/api/provider/Property;
-	public abstract fun getCrateDirectory ()Lorg/gradle/api/file/DirectoryProperty;
-	public abstract fun getDesktop ()Lorg/maplibre/compose/gradle/MapPluginOptions$DesktopOptions;
+	public abstract fun getDesktop ()Lorg/maplibre/compose/gradle/MapPluginOptions$DesktopBuildOptions;
 	public abstract fun getEntrySymbol ()Lorg/gradle/api/provider/Property;
-	public abstract fun getLayers ()Lorg/maplibre/compose/gradle/MapPluginOptions$LayerOptions;
 	public abstract fun getLibraryName ()Lorg/gradle/api/provider/Property;
-	public abstract fun getLocked ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOptInAnnotations ()Lorg/gradle/api/provider/SetProperty;
 	public abstract fun getPackageName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getPropertyName ()Lorg/gradle/api/provider/Property;
-	public final fun layers (Lorg/gradle/api/Action;)V
+	public abstract fun getPublicApi ()Lorg/gradle/api/provider/Property;
+	public abstract fun getRust ()Lorg/maplibre/compose/gradle/MapPluginOptions$RustOptions;
+	public final fun rust (Lorg/gradle/api/Action;)V
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract class org/maplibre/compose/gradle/MapPluginOptions$AndroidOptions {
-	public abstract fun getAbis ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getAbis ()Lorg/gradle/api/provider/SetProperty;
 	public abstract fun getNdkVersion ()Lorg/gradle/api/provider/Property;
 }
 
-public abstract class org/maplibre/compose/gradle/MapPluginOptions$DesktopOptions {
+public abstract class org/maplibre/compose/gradle/MapPluginOptions$DesktopBuildOptions {
 	public abstract fun getPrebuiltDirectory ()Lorg/gradle/api/file/DirectoryProperty;
-	public abstract fun getTargets ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getTargets ()Lorg/gradle/api/provider/SetProperty;
 }
 
-public abstract class org/maplibre/compose/gradle/MapPluginOptions$LayerOptions {
+public abstract class org/maplibre/compose/gradle/MapPluginOptions$LayerGenerationOptions {
 	public abstract fun getDpProperties ()Lorg/gradle/api/provider/SetProperty;
-	public abstract fun getGenerate ()Lorg/gradle/api/provider/Property;
-	public abstract fun getOptInAnnotations ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getEnabled ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOptInAnnotations ()Lorg/gradle/api/provider/SetProperty;
 	public abstract fun getPackageName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getPublicApi ()Lorg/gradle/api/provider/Property;
+}
+
+public abstract class org/maplibre/compose/gradle/MapPluginOptions$RustOptions {
+	public abstract fun getBuildStd ()Lorg/gradle/api/provider/Property;
+	public abstract fun getCheckMlnRsRevision ()Lorg/gradle/api/provider/Property;
+	public abstract fun getCrateDirectory ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getEnvironment ()Lorg/gradle/api/provider/MapProperty;
+	public abstract fun getFeatures ()Lorg/gradle/api/provider/SetProperty;
+	public abstract fun getLocked ()Lorg/gradle/api/provider/Property;
+	public abstract fun getNoDefaultFeatures ()Lorg/gradle/api/provider/Property;
+	public abstract fun getProfile ()Lorg/gradle/api/provider/Property;
+}
+
+public abstract interface annotation class org/maplibre/compose/gradle/MaplibreComposeDsl : java/lang/annotation/Annotation {
 }
 
 public abstract class org/maplibre/compose/gradle/MaplibreComposeExtension {
 	public final fun desktop (Lorg/gradle/api/Action;)V
 	public final fun getCore ()Ljava/lang/String;
 	public abstract fun getDesktop ()Lorg/maplibre/compose/gradle/DesktopOptions;
+	public final fun getDesktopRuntime ()Lorg/maplibre/compose/gradle/DesktopRuntimeDependencies;
 	public final fun getExtraPlugins ()Ljava/lang/String;
 	public final fun getLocation ()Ljava/lang/String;
 	public final fun getLocationRuntime ()Lorg/maplibre/compose/gradle/LocationRuntimeDependencies;
 	public final fun getMaterial3 ()Ljava/lang/String;
 	public final fun getNucleus ()Ljava/lang/String;
-	public final fun getRuntime ()Lorg/maplibre/compose/gradle/DesktopRuntimeDependencies;
 	public final fun getVersion ()Ljava/lang/String;
 	public final fun mapPlugin (Lorg/gradle/api/Action;)V
 	public fun toString ()Ljava/lang/String;

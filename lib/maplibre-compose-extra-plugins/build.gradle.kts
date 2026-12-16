@@ -1,6 +1,7 @@
 import kotlin.time.Duration.Companion.minutes
 import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.maplibre.compose.gradle.DesktopTarget
 
 plugins {
   id("multiplatform-library-conventions")
@@ -40,13 +41,15 @@ maplibreCompose {
     packageName = "org.maplibre.compose.extraplugins.internal"
     propertyName = "BundledExtraPlugins"
     entrySymbol = "mln_extra_plugins_entry"
-    // Mise's sccache shim rejects the tool configuration inside Cargo's Git checkouts.
-    cargoEnvironment.put("RUSTC_WRAPPER", "")
+    rust {
+      // Mise's sccache shim rejects the tool configuration inside Cargo's Git checkouts.
+      environment.put("RUSTC_WRAPPER", "")
+    }
     android { ndkVersion = libs.versions.android.ndk }
     desktop {
       prebuiltDirectory = desktopPrebuiltDirectory
       if (requireAllDesktopTargets.get()) {
-        targets = DesktopHostPlatform.entries.map { it.artifactSuffix }
+        targets = DesktopTarget.All
         prebuiltDirectory =
           desktopPrebuiltDirectory.orElse(
             provider<Directory> {
@@ -59,7 +62,7 @@ maplibreCompose {
           )
       }
     }
-    layers {
+    generateLayers {
       packageName = "org.maplibre.compose.extraplugins"
       publicApi = true
       optInAnnotations.add("org.maplibre.compose.ExperimentalMaplibreComposeApi")

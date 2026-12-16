@@ -22,11 +22,11 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
     project.tasks.register<CheckPluginCrateTask>("checkMapPluginCrate") {
       group = TaskGroup
       description = "Checks that the map plugin crate builds the mln-rs revision in use."
-      crateDirectory.set(extension.crateDirectory)
-      locked.set(extension.locked)
+      crateDirectory.set(extension.rust.crateDirectory)
+      locked.set(extension.rust.locked)
       expectedRevision.set(PluginInfo.MlnRsRevision)
-      checkRevision.set(extension.checkMlnRsRevision)
-      cargoEnvironment.set(extension.cargoEnvironment)
+      checkRevision.set(extension.rust.checkMlnRsRevision)
+      cargoEnvironment.set(extension.rust.environment)
       cargoBuildService.set(this@PluginTasks.cargoBuildService)
       usesService(this@PluginTasks.cargoBuildService)
       resultFile.set(generated("checkCrate").map { it.file("result.txt") })
@@ -50,8 +50,8 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
     project.tasks.register<DumpPluginSchemaTask>("dumpMapPluginSchema") {
       description = "Reads the layer types that the map plugin crate registers."
       configureCargo(this)
-      val generate = extension.layers.generate
-      onlyIf("layers.generate is set in mapPlugin { }") { generate.get() }
+      val enabled = extension.layerOptions.enabled
+      onlyIf("generateLayers is enabled in mapPlugin { }") { enabled.get() }
       entrySymbol.set(extension.entrySymbol)
       hostDirectory.set(project.layout.buildDirectory.dir("mapPlugin/schema-host"))
       schemaFile.set(generated("schema").map { it.file("layers.json") })
@@ -60,7 +60,7 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
 
   /**
    * Registers the task that generates the layer composables, which does nothing unless
-   * `layers.generate` is set.
+   * `generateLayers` is enabled.
    *
    * @param name What the source is for, in the task and directory names. Empty for a module that
    *   generates the composables once.
@@ -72,17 +72,17 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
       "generateMapPlugin${name.capitalized()}Layers",
     ) {
       group = TaskGroup
-      description = "Generates a composable for each layer type of the map plugin crate."
-      generate.set(extension.layers.generate)
+      description = "Generates a composable for each layer type of the map plugin."
+      generate.set(extension.layerOptions.enabled)
       schemaFile.set(
-        extension.layers.generate.flatMap { enabled ->
-          if (enabled) schema.flatMap { it.schemaFile } else project.objects.fileProperty()
+        extension.layerOptions.enabled.flatMap { isEnabled ->
+          if (isEnabled) schema.flatMap { it.schemaFile } else project.objects.fileProperty()
         },
       )
-      packageName.set(extension.layers.packageName)
-      publicApi.set(extension.layers.publicApi)
-      optInAnnotations.set(extension.layers.optInAnnotations)
-      dpProperties.set(extension.layers.dpProperties)
+      packageName.set(extension.layerOptions.packageName)
+      publicApi.set(extension.layerOptions.publicApi)
+      optInAnnotations.set(extension.layerOptions.optInAnnotations)
+      dpProperties.set(extension.layerOptions.dpProperties)
       outputDirectory.set(generated("layers/${name.ifEmpty { "main" }}"))
     }
   }
@@ -93,11 +93,15 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
 
   fun configureCargo(task: CargoBuildTask, checkCrateDependency: Boolean = true) {
     task.group = TaskGroup
-    task.crateDirectory.set(extension.crateDirectory)
+    task.crateDirectory.set(extension.rust.crateDirectory)
     task.cargoTargetDirectory.set(project.layout.buildDirectory.dir("mapPlugin/cargo"))
     task.libraryName.set(extension.libraryName)
-    task.locked.set(extension.locked)
-    task.cargoEnvironment.set(extension.cargoEnvironment)
+    task.locked.set(extension.rust.locked)
+    task.buildStd.set(extension.rust.buildStd)
+    task.profile.set(extension.rust.profile)
+    task.features.set(extension.rust.features)
+    task.noDefaultFeatures.set(extension.rust.noDefaultFeatures)
+    task.cargoEnvironment.set(extension.rust.environment)
     task.cargoBuildService.set(cargoBuildService)
     task.usesService(cargoBuildService)
     if (checkCrateDependency) task.dependsOn(checkCrate)
@@ -109,6 +113,8 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
     task.propertyName.set(extension.propertyName)
     task.libraryName.set(extension.libraryName)
     task.entrySymbol.set(extension.entrySymbol)
+    task.publicApi.set(extension.publicApi)
+    task.optInAnnotations.set(extension.optInAnnotations)
   }
 
   /**

@@ -20,7 +20,7 @@ import org.maplibre.compose.gradle.internal.PluginInfo
  *       implementation(maplibreCompose.location)
  *     }
  *     jvmMain.dependencies {
- *       runtimeOnly(maplibreCompose.runtime.currentOs)
+ *       runtimeOnly(maplibreCompose.desktopRuntime.currentOs)
  *     }
  *   }
  * }
@@ -29,6 +29,7 @@ import org.maplibre.compose.gradle.internal.PluginInfo
  * Applying the plugin configures desktop JVM native access lazily when a JVM target is present, and
  * registers no build tasks until [mapPlugin] is called.
  */
+@MaplibreComposeDsl
 public abstract class MaplibreComposeExtension internal constructor() {
   /** The MapLibre Compose release version that this Gradle plugin matches. */
   public val version: String = PluginInfo.Version
@@ -52,7 +53,7 @@ public abstract class MaplibreComposeExtension internal constructor() {
   public val extraPlugins: String = "${PluginInfo.Group}:maplibre-compose-extra-plugins:$version"
 
   /** Desktop JVM native runtime artifacts (`org.maplibre.compose:maplibre-compose-runtime-*`). */
-  public val runtime: DesktopRuntimeDependencies = DesktopRuntimeDependencies(version)
+  public val desktopRuntime: DesktopRuntimeDependencies = DesktopRuntimeDependencies(version)
 
   /** Optional Android location runtime artifacts (`org.maplibre.compose:location-runtime-*`). */
   public val locationRuntime: LocationRuntimeDependencies = LocationRuntimeDependencies(version)
@@ -65,14 +66,14 @@ public abstract class MaplibreComposeExtension internal constructor() {
     action.execute(desktop)
   }
 
-  /** Creates the options and adds crate packaging to the module, on the first [mapPlugin] call. */
+  /** Creates the options and adds plugin packaging to the module, on the first [mapPlugin] call. */
   internal var enableMapPlugin: (() -> MapPluginOptions)? = null
 
   private var mapPluginOptions: MapPluginOptions? = null
 
   /**
-   * Builds the MapLibre plugin crate in this module's `plugin` directory for each target the module
-   * declares, and packages it with the module. [MapPluginOptions] describes what the build adds.
+   * Builds this module's MapLibre plugin for each target the module declares, and packages it with
+   * the module. [MapPluginOptions] describes what the build adds.
    *
    * The module must apply a Kotlin Multiplatform, Kotlin/JVM, or Android plugin. The supported
    * targets are the ones MapLibre Compose runs on: Android, the desktop JVM, iOS and macOS on

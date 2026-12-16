@@ -57,4 +57,27 @@ class SourcesTest {
     assertEquals(3, Regex("""append\("A+"\)""").findAll(web).count())
     assertTrue("buildString(70000)" in web)
   }
+
+  @Test
+  fun public_api_and_opt_in_annotations_apply_to_generated_plugin_property() {
+    val publicSpec =
+      spec.copy(
+        publicApi = true,
+        optInAnnotations = setOf("org.maplibre.compose.ExperimentalMaplibreComposeApi"),
+      )
+    val common = pluginSource(publicSpec, SourceKind.Common, actual = false)
+    assertTrue("import org.maplibre.compose.ExperimentalMaplibreComposeApi" in common, common)
+    assertTrue(
+      "@ExperimentalMaplibreComposeApi\npublic expect val ExampleLayersPlugin: MapPlugin" in common,
+      common,
+    )
+
+    val android = pluginSource(publicSpec, SourceKind.Android, actual = true)
+    assertTrue("import org.maplibre.compose.ExperimentalMaplibreComposeApi" in android, android)
+    assertTrue(
+      "@ExperimentalMaplibreComposeApi\npublic actual val ExampleLayersPlugin: MapPlugin =" in
+        android,
+      android,
+    )
+  }
 }

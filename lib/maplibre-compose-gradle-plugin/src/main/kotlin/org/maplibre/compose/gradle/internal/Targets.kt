@@ -1,79 +1,52 @@
 package org.maplibre.compose.gradle.internal
 
-/** A desktop platform that MapLibre Native FFI publishes a runtime for. */
-internal enum class DesktopPlatform(
-  val os: String,
-  val arch: String,
-  val rustTarget: String,
-  private val prefix: String,
-  private val extension: String,
-) {
-  MacosArm64("macos", "arm64", "aarch64-apple-darwin", "lib", "dylib"),
-  LinuxX64("linux", "x64", "x86_64-unknown-linux-gnu", "lib", "so"),
-  LinuxArm64("linux", "arm64", "aarch64-unknown-linux-gnu", "lib", "so"),
-  WindowsX64("windows", "x64", "x86_64-pc-windows-msvc", "", "dll"),
-  WindowsArm64("windows", "arm64", "aarch64-pc-windows-msvc", "", "dll");
+import org.maplibre.compose.gradle.AndroidAbi
+import org.maplibre.compose.gradle.DesktopTarget
 
-  val id: String
-    get() = "$os-$arch"
-
-  fun libraryFileName(libraryName: String): String = "$prefix$libraryName.$extension"
-
-  companion object {
-    fun of(id: String): DesktopPlatform =
-      entries.firstOrNull { it.id == id }
-        ?: error(
-          "Unknown desktop platform '$id'. Supported platforms: ${entries.joinToString { it.id }}",
-        )
-
-    fun current(
-      osName: String = System.getProperty("os.name"),
-      archName: String = System.getProperty("os.arch"),
-    ): DesktopPlatform {
-      val os =
-        when {
-          osName.startsWith("Mac", ignoreCase = true) -> "macos"
-          osName.startsWith("Windows", ignoreCase = true) -> "windows"
-          osName.startsWith("Linux", ignoreCase = true) -> "linux"
-          else -> osName
-        }
-      val arch =
-        when (archName.lowercase()) {
-          "x86_64",
-          "amd64" -> "x64"
-          "aarch64",
-          "arm64" -> "arm64"
-          else -> archName
-        }
-      return entries.firstOrNull { it.id == "$os-$arch" }
-        ?: error(
-          "MapLibre Compose has no desktop runtime for $os-$arch, so a map plugin can't be " +
-            "built for it. Supported platforms: ${entries.joinToString { it.id }}",
-        )
+/** The Rust target triple for [DesktopTarget]. */
+internal val DesktopTarget.rustTarget: String
+  get() =
+    when (this) {
+      DesktopTarget.MacosArm64 -> "aarch64-apple-darwin"
+      DesktopTarget.LinuxX64 -> "x86_64-unknown-linux-gnu"
+      DesktopTarget.LinuxArm64 -> "aarch64-unknown-linux-gnu"
+      DesktopTarget.WindowsX64 -> "x86_64-pc-windows-msvc"
+      DesktopTarget.WindowsArm64 -> "aarch64-pc-windows-msvc"
     }
+
+/** The shared library file name for [libraryName] on this [DesktopTarget]. */
+internal fun DesktopTarget.libraryFileName(libraryName: String): String =
+  when (this) {
+    DesktopTarget.MacosArm64 -> "lib$libraryName.dylib"
+    DesktopTarget.LinuxX64,
+    DesktopTarget.LinuxArm64 -> "lib$libraryName.so"
+    DesktopTarget.WindowsX64,
+    DesktopTarget.WindowsArm64 -> "$libraryName.dll"
   }
-}
 
-/** An Android ABI and the Rust target and NDK linker that build for it. */
-internal enum class AndroidAbi(val id: String, val rustTarget: String, val clangPrefix: String) {
-  Arm64("arm64-v8a", "aarch64-linux-android", "aarch64-linux-android"),
-  Arm("armeabi-v7a", "armv7-linux-androideabi", "armv7a-linux-androideabi"),
-  X64("x86_64", "x86_64-linux-android", "x86_64-linux-android"),
-  X86("x86", "i686-linux-android", "i686-linux-android");
+/** The Rust target triple for [AndroidAbi]. */
+internal val AndroidAbi.rustTarget: String
+  get() =
+    when (this) {
+      AndroidAbi.Arm64 -> "aarch64-linux-android"
+      AndroidAbi.ArmV7 -> "armv7-linux-androideabi"
+      AndroidAbi.X64 -> "x86_64-linux-android"
+      AndroidAbi.X86 -> "i686-linux-android"
+    }
 
-  /** The environment variable that names Cargo's linker for [rustTarget]. */
-  val linkerVariable: String
-    get() = "CARGO_TARGET_${rustTarget.uppercase().replace('-', '_')}_LINKER"
+/** The NDK clang binary prefix for [AndroidAbi]. */
+internal val AndroidAbi.clangPrefix: String
+  get() =
+    when (this) {
+      AndroidAbi.Arm64 -> "aarch64-linux-android"
+      AndroidAbi.ArmV7 -> "armv7a-linux-androideabi"
+      AndroidAbi.X64 -> "x86_64-linux-android"
+      AndroidAbi.X86 -> "i686-linux-android"
+    }
 
-  companion object {
-    /** The ABIs that MapLibre Compose's Android runtime ships native libraries for. */
-    val Default: List<AndroidAbi> = entries
-
-    fun of(id: String): AndroidAbi =
-      entries.firstOrNull { it.id == id }
-        ?: error("Unknown Android ABI '$id'. Supported ABIs: ${entries.joinToString { it.id }}")
-  }
-}
+/** The environment variable that names Cargo's linker for this [AndroidAbi]. */
+internal val AndroidAbi.linkerVariable: String
+  get() = "CARGO_TARGET_${rustTarget.uppercase().replace('-', '_')}_LINKER"
 
 /**
  * A Kotlin/Native Apple target that MapLibre Native FFI publishes, keyed by the name of its

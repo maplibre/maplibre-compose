@@ -5,9 +5,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.newInstance
-import org.maplibre.compose.gradle.internal.AndroidAbi
 import org.maplibre.compose.gradle.internal.AndroidIntegration
-import org.maplibre.compose.gradle.internal.DesktopPlatform
 import org.maplibre.compose.gradle.internal.DesktopSetup
 import org.maplibre.compose.gradle.internal.KotlinIntegration
 import org.maplibre.compose.gradle.internal.PluginTasks
@@ -16,7 +14,7 @@ import org.maplibre.compose.gradle.internal.defaultPropertyName
 
 /**
  * The `org.maplibre.compose` Gradle plugin, which provides version-matched dependency notations,
- * configures desktop JVM native access, and packages Rust MapLibre plugin crates when
+ * configures desktop JVM native access, and packages MapLibre plugins when
  * [MaplibreComposeExtension.mapPlugin] is configured.
  *
  * In multi-module builds, declare `org.maplibre.compose` in the same `plugins` classpath scope as
@@ -34,25 +32,33 @@ public class MaplibreComposeGradlePlugin : Plugin<Project> {
     }
   }
 
-  /** Registers the tasks that build the module's plugin crate and adds their outputs to it. */
+  /** Registers the tasks that build the module's plugin and adds their outputs to it. */
   private fun addMapPlugin(project: Project, extension: MapPluginOptions) {
-    extension.crateDirectory.convention(project.layout.projectDirectory.dir("plugin"))
+    extension.layerOptions = project.objects.newInstance<MapPluginOptions.LayerGenerationOptions>()
+
+    extension.rust.crateDirectory.convention(project.layout.projectDirectory.dir("plugin"))
+    extension.rust.locked.convention(true)
+    extension.rust.buildStd.convention(true)
+    extension.rust.profile.convention("release")
+    extension.rust.noDefaultFeatures.convention(false)
+    extension.rust.checkMlnRsRevision.convention(true)
+
     extension.libraryName.convention(
       project.providers
-        .fileContents(extension.crateDirectory.file("Cargo.toml"))
+        .fileContents(extension.rust.crateDirectory.file("Cargo.toml"))
         .asText
         .map { manifest ->
           crateLibraryName(manifest)
             ?: throw GradleException(
-              "'${extension.crateDirectory.get().asFile.path}/Cargo.toml' names no library. " +
+              "'${extension.rust.crateDirectory.get().asFile.path}/Cargo.toml' names no library. " +
                 "Set libraryName in mapPlugin { }.",
             )
         }
         .orElse(
           project.provider {
             throw GradleException(
-              "No map plugin crate at '${extension.crateDirectory.get().asFile.path}': it has " +
-                "no Cargo.toml. Create the crate, or set crateDirectory in mapPlugin { }.",
+              "No map plugin crate at '${extension.rust.crateDirectory.get().asFile.path}': it has " +
+                "no Cargo.toml. Create the crate, or set rust.crateDirectory in mapPlugin { }.",
             )
           },
         ),
@@ -67,13 +73,15 @@ public class MaplibreComposeGradlePlugin : Plugin<Project> {
       },
     )
     extension.entrySymbol.convention("mln_plugin_entry")
-    extension.locked.convention(true)
-    extension.checkMlnRsRevision.convention(true)
-    extension.layers.generate.convention(false)
-    extension.layers.packageName.convention(extension.packageName)
-    extension.layers.publicApi.convention(false)
-    extension.android.abis.convention(AndroidAbi.Default.map { it.id })
-    extension.desktop.targets.convention(project.provider { listOf(DesktopPlatform.current().id) })
+    extension.publicApi.convention(false)
+
+    extension.layerOptions.enabled.convention(false)
+    extension.layerOptions.packageName.convention(extension.packageName)
+    extension.layerOptions.publicApi.convention(extension.publicApi)
+    extension.layerOptions.optInAnnotations.convention(extension.optInAnnotations)
+
+    extension.android.abis.convention(AndroidAbi.All)
+    extension.desktop.targets.convention(project.provider { setOf(DesktopTarget.current) })
 
     val tasks = PluginTasks(project, extension)
     var configured = false
