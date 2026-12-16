@@ -1,7 +1,6 @@
 //! Shared unit-sphere ray-casting camera math, animation clock, and fullscreen quad helper.
 
 use std::f64::consts::TAU;
-use std::sync::OnceLock;
 
 use mln_plugin::{
     AttributeDesc, AttributeFormat, BlockDesc, BufferDesc, BufferKind, ColorMode, CullFaceMode,
@@ -23,21 +22,12 @@ pub(crate) struct Clock {
 }
 
 impl Clock {
-    pub(crate) fn advance(
-        &mut self,
-        origin: &OnceLock<i64>,
-        now: Option<i64>,
-        time: f32,
-        speed: f32,
-    ) {
+    pub(crate) fn advance(&mut self, now: Option<i64>, time: f32, speed: f32) {
         if time >= 0.0 || now.is_none() {
             self.last = None;
             self.seconds = f64::from(time.max(0.0));
         } else if let Some(now) = now {
-            let (last, rate) = self.last.replace((now, speed)).unwrap_or_else(|| {
-                self.seconds = 0.0;
-                (*origin.get_or_init(|| now), speed)
-            });
+            let (last, rate) = self.last.replace((now, speed)).unwrap_or((now, speed));
             self.seconds += now.saturating_sub(last) as f64 * 1e-9 * f64::from(rate);
         }
         self.seconds = self.seconds.rem_euclid(CLOCK_PERIOD_SECS);
@@ -300,8 +290,6 @@ fn normalize(v: [f64; 3]) -> [f64; 3] {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::OnceLock;
-
     use super::{Clock, GlobeRays};
 
     /// Builds a simple right-handed anchor-relative perspective matrix looking from `(0, 0, d)`
@@ -367,19 +355,18 @@ mod tests {
 
     #[test]
     fn clock_preserves_phase_across_speed_changes_and_honors_fixed_time() {
-        let origin = OnceLock::new();
         let mut clock = Clock::default();
-        clock.advance(&origin, Some(0), -1.0, 1.0);
+        clock.advance(Some(0), -1.0, 1.0);
         assert_eq!(clock.seconds(), 0.0);
-        clock.advance(&origin, Some(500_000_000), -1.0, 0.0);
+        clock.advance(Some(500_000_000), -1.0, 0.0);
         assert!((clock.seconds() - 0.5).abs() < 1e-5);
         // Resuming after a pause does not jump over the paused interval.
-        clock.advance(&origin, Some(5_500_000_000), -1.0, 2.0);
+        clock.advance(Some(5_500_000_000), -1.0, 2.0);
         assert!((clock.seconds() - 0.5).abs() < 1e-5);
-        clock.advance(&origin, Some(6_000_000_000), -1.0, 2.0);
+        clock.advance(Some(6_000_000_000), -1.0, 2.0);
         assert!((clock.seconds() - 1.5).abs() < 1e-5);
         // A non-negative `time` pins the shader clock deterministically.
-        clock.advance(&origin, Some(7_000_000_000), 3.25, 2.0);
+        clock.advance(Some(7_000_000_000), 3.25, 2.0);
         assert_eq!(clock.seconds(), 3.25);
     }
 }

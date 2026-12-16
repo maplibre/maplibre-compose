@@ -1,7 +1,6 @@
 //! Thin-film iridescent shading across the 3D globe surface.
 
 use core::mem::offset_of;
-use std::sync::{Arc, OnceLock};
 
 use bytemuck::{Pod, Zeroable};
 use mln_plugin::{
@@ -37,19 +36,8 @@ struct SurfaceUniforms {
     params: [f32; 4],
 }
 
-pub struct IridescentSurfacePlugin {
-    program: Option<Program>,
-    clock_origin: Arc<OnceLock<i64>>,
-}
-
-impl IridescentSurfacePlugin {
-    pub fn new(clock_origin: Arc<OnceLock<i64>>) -> Self {
-        Self {
-            program: None,
-            clock_origin,
-        }
-    }
-}
+#[derive(Default)]
+pub struct IridescentSurfacePlugin(Option<Program>);
 
 impl LayerPlugin for IridescentSurfacePlugin {
     type Instance = IridescentSurface;
@@ -93,7 +81,7 @@ impl LayerPlugin for IridescentSurfacePlugin {
             wgsl_fragment: include_str!("surface.frag.wgsl"),
             msl: include_str!("surface.metal"),
         };
-        self.program = Some(globe::create_program(
+        self.0 = Some(globe::create_program(
             host,
             "IridescentSurfaceShader",
             block,
@@ -106,10 +94,9 @@ impl LayerPlugin for IridescentSurfacePlugin {
     fn create_instance(&self, _: EvaluatedLayer<'_>) -> Result<IridescentSurface> {
         Ok(IridescentSurface {
             program: self
-                .program
+                .0
                 .clone()
                 .ok_or_else(|| Error::invalid_state("uninitialized iridescent surface shader"))?,
-            clock_origin: self.clock_origin.clone(),
             clock: Clock::default(),
             quad: Quad::default(),
         })
@@ -118,7 +105,6 @@ impl LayerPlugin for IridescentSurfacePlugin {
 
 pub struct IridescentSurface {
     program: Program,
-    clock_origin: Arc<OnceLock<i64>>,
     clock: Clock,
     quad: Quad,
 }
@@ -133,8 +119,7 @@ impl LayerInstance for IridescentSurface {
             .paint_f32(Slot::Speed as u32)
             .unwrap_or(0.0)
             .clamp(0.0, 10.0);
-        self.clock
-            .advance(&self.clock_origin, cx.time_point_ns(), time, speed);
+        self.clock.advance(cx.time_point_ns(), time, speed);
         Evaluation {
             passes: RenderPasses::TRANSLUCENT,
             needs_repaint: speed > 0.0 && time < 0.0 && cx.time_point_ns().is_some(),

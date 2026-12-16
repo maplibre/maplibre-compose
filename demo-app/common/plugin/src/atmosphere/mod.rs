@@ -1,7 +1,6 @@
 //! Iridescent atmospheric limb glow and subtle surface reflection around the 3D globe.
 
 use core::mem::offset_of;
-use std::sync::{Arc, OnceLock};
 
 use bytemuck::{Pod, Zeroable};
 use mln_plugin::{
@@ -41,19 +40,8 @@ struct AtmosphereUniforms {
     params: [f32; 4],
 }
 
-pub struct GlobeAtmospherePlugin {
-    program: Option<Program>,
-    clock_origin: Arc<OnceLock<i64>>,
-}
-
-impl GlobeAtmospherePlugin {
-    pub fn new(clock_origin: Arc<OnceLock<i64>>) -> Self {
-        Self {
-            program: None,
-            clock_origin,
-        }
-    }
-}
+#[derive(Default)]
+pub struct GlobeAtmospherePlugin(Option<Program>);
 
 impl LayerPlugin for GlobeAtmospherePlugin {
     type Instance = GlobeAtmosphere;
@@ -97,7 +85,7 @@ impl LayerPlugin for GlobeAtmospherePlugin {
             wgsl_fragment: include_str!("atmosphere.frag.wgsl"),
             msl: include_str!("atmosphere.metal"),
         };
-        self.program = Some(globe::create_program(
+        self.0 = Some(globe::create_program(
             host,
             "GlobeAtmosphereShader",
             block,
@@ -110,10 +98,9 @@ impl LayerPlugin for GlobeAtmospherePlugin {
     fn create_instance(&self, _: EvaluatedLayer<'_>) -> Result<GlobeAtmosphere> {
         Ok(GlobeAtmosphere {
             program: self
-                .program
+                .0
                 .clone()
                 .ok_or_else(|| Error::invalid_state("uninitialized globe atmosphere shader"))?,
-            clock_origin: self.clock_origin.clone(),
             clock: Clock::default(),
             quad: Quad::default(),
         })
@@ -122,7 +109,6 @@ impl LayerPlugin for GlobeAtmospherePlugin {
 
 pub struct GlobeAtmosphere {
     program: Program,
-    clock_origin: Arc<OnceLock<i64>>,
     clock: Clock,
     quad: Quad,
 }
@@ -137,8 +123,7 @@ impl LayerInstance for GlobeAtmosphere {
             .paint_f32(Slot::Speed as u32)
             .unwrap_or(0.0)
             .clamp(0.0, 10.0);
-        self.clock
-            .advance(&self.clock_origin, cx.time_point_ns(), time, speed);
+        self.clock.advance(cx.time_point_ns(), time, speed);
         Evaluation {
             passes: RenderPasses::TRANSLUCENT,
             needs_repaint: speed > 0.0 && time < 0.0 && cx.time_point_ns().is_some(),
