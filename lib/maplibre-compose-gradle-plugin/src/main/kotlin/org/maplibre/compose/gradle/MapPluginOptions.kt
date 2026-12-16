@@ -1,6 +1,7 @@
 package org.maplibre.compose.gradle
 
 import org.gradle.api.Action
+import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
@@ -11,10 +12,9 @@ import org.gradle.api.tasks.Nested
  * How the build compiles a MapLibre plugin and packages it into this module. Set these in
  * [MaplibreComposeExtension.mapPlugin].
  *
- * By default, the build compiles a Rust crate in the module's `plugin` directory (configured via
- * [rust]) that exports a plugin entry function with `mln_plugin_c`'s `export_plugin!` macro. The
- * build compiles it for each target the module declares, adds the binaries to the module, and
- * generates a `MapPlugin` property that loads them.
+ * Configure a build system such as [cargo], set [packageName], and optionally enable
+ * [generateLayers]. The build compiles the plugin for each target the module declares, adds the
+ * binaries to the module, and generates a `MapPlugin` property that loads them.
  */
 @MaplibreComposeDsl
 public abstract class MapPluginOptions internal constructor() {
@@ -28,8 +28,8 @@ public abstract class MapPluginOptions internal constructor() {
   public abstract val propertyName: Property<String>
 
   /**
-   * The plugin's library name, which names the compiled files. Defaults to the `name` of the
-   * `[lib]` table in `Cargo.toml`, or else the package name with `-` replaced by `_`.
+   * The plugin's library name, which names the compiled files. With [cargo], defaults to the `name`
+   * of the `[lib]` table in `Cargo.toml`, or else the package name with `-` replaced by `_`.
    */
   public abstract val libraryName: Property<String>
 
@@ -54,14 +54,6 @@ public abstract class MapPluginOptions internal constructor() {
    */
   public abstract val optInAnnotations: SetProperty<String>
 
-  /** Rust and Cargo build options. */
-  @get:Nested public abstract val rust: RustOptions
-
-  /** Configures [rust]. */
-  public fun rust(action: Action<in RustOptions>) {
-    action.execute(rust)
-  }
-
   /** Options for Android targets. */
   @get:Nested public abstract val android: AndroidOptions
 
@@ -78,8 +70,55 @@ public abstract class MapPluginOptions internal constructor() {
     action.execute(desktop)
   }
 
+  /** Creates and wires [CargoOptions] on the first [cargo] call. */
+  internal var enableCargo: (() -> CargoOptions)? = null
+
+  /** Configured Cargo options, or null if [cargo] has not been called. */
+  internal var cargoOptions: CargoOptions? = null
+    private set
+
+  /** Name of the selected build system, used to reject configuring multiple build systems. */
+  internal var selectedBuildSystem: String? = null
+    private set
+
   /** Backing options for [generateLayers]; initialized by [MaplibreComposeGradlePlugin]. */
   internal lateinit var layerOptions: LayerGenerationOptions
+
+  /**
+   * Builds the plugin with Cargo using default [CargoOptions].
+   *
+   * Only one build system can be configured in a `mapPlugin { }` block; repeated [cargo] calls
+   * configure the same options.
+   */
+  public fun cargo() {
+    ensureCargo()
+  }
+
+  /**
+   * Builds the plugin with Cargo and configures [CargoOptions].
+   *
+   * Only one build system can be configured in a `mapPlugin { }` block; repeated [cargo] calls
+   * configure the same options.
+   */
+  public fun cargo(action: Action<in CargoOptions>) {
+    action.execute(ensureCargo())
+  }
+
+  private fun ensureCargo(): CargoOptions {
+    selectBuildSystem("cargo")
+    return cargoOptions ?: checkNotNull(enableCargo) { NotConfigured }().also { cargoOptions = it }
+  }
+
+  private fun selectBuildSystem(name: String) {
+    val existing = selectedBuildSystem
+    if (existing != null && existing != name) {
+      throw GradleException(
+        "mapPlugin { } can only configure one build system, but both $existing { } and " +
+          "$name { } were configured.",
+      )
+    }
+    selectedBuildSystem = name
+  }
 
   /**
    * Enables generating a composable and builder for each layer type the plugin registers, using
@@ -100,14 +139,15 @@ public abstract class MapPluginOptions internal constructor() {
 
   override fun toString(): String {
     val pkg = packageName.orNull ?: "<unset>"
+    val build = selectedBuildSystem ?: "none"
     val layers =
       if (::layerOptions.isInitialized && layerOptions.enabled.getOrElse(false)) "on" else "off"
-    return "MapPluginOptions(packageName=$pkg, layers=$layers)"
+    return "MapPluginOptions(packageName=$pkg, build=$build, layers=$layers)"
   }
 
-  /** Rust and Cargo build options for a MapLibre plugin crate. */
+  /** Cargo build options for a MapLibre plugin crate. */
   @MaplibreComposeDsl
-  public abstract class RustOptions internal constructor() {
+  public abstract class CargoOptions internal constructor() {
     /** The directory that holds the crate's `Cargo.toml`. Defaults to `plugin` in the module. */
     public abstract val crateDirectory: DirectoryProperty
 
@@ -198,7 +238,7 @@ public abstract class MapPluginOptions internal constructor() {
   public abstract class AndroidOptions internal constructor() {
     /**
      * The ABIs to build. Defaults to [AndroidAbi.All], the ABIs that MapLibre Compose's Android
-     * runtime ships. Each ABI needs its Rust target installed.
+     * runtime ships. Each ABI needs its target toolchain installed.
      */
     public abstract val abis: SetProperty<AndroidAbi>
 
@@ -215,8 +255,8 @@ public abstract class MapPluginOptions internal constructor() {
   public abstract class DesktopBuildOptions internal constructor() {
     /**
      * The platforms to package. Defaults to the platform the build runs on
-     * ([DesktopTarget.current]). Cargo cross-compiles any other platform, which needs a linker for
-     * it; see [prebuiltDirectory] for packaging libraries built elsewhere.
+     * ([DesktopTarget.current]). Cross-compiling any other platform requires a linker for it; see
+     * [prebuiltDirectory] for packaging libraries built elsewhere.
      */
     public abstract val targets: SetProperty<DesktopTarget>
 
@@ -226,5 +266,9 @@ public abstract class MapPluginOptions internal constructor() {
      * and compiles none.
      */
     public abstract val prebuiltDirectory: DirectoryProperty
+  }
+
+  private companion object {
+    const val NotConfigured = "mapPlugin { } is not configured by the org.maplibre.compose plugin."
   }
 }

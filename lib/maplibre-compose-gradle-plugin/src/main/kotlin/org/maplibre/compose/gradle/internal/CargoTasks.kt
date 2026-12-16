@@ -158,7 +158,7 @@ internal abstract class CheckPluginCrateTask : DefaultTask() {
       if (!manifest.isFile) {
         throw GradleException(
           "No map plugin crate at '${crate.path}': it has no Cargo.toml. Create the crate, or " +
-            "set rust.crateDirectory in mapPlugin { }.",
+            "set cargo.crateDirectory in mapPlugin { }.",
         )
       }
       val output = ByteArrayOutputStream()
@@ -228,7 +228,7 @@ internal abstract class CargoBuildTask : DefaultTask() {
     if (!manifest.isFile) {
       throw GradleException(
         "No map plugin crate at '${crate.path}': it has no Cargo.toml. Create the crate, or set " +
-          "rust.crateDirectory in mapPlugin { }.",
+          "cargo.crateDirectory in mapPlugin { }.",
       )
     }
     val selectedProfile = profile.get()

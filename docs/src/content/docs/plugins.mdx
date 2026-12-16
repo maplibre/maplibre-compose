@@ -27,8 +27,8 @@ particles. A crate with your own layer type is packaged the same way.
 Install Rust with [rustup](https://rustup.rs). The build runs Cargo for each
 platform that you build. By default, it compiles Rust's standard library
 together with the crate, which makes the plugin smaller and requires a nightly
-Rust toolchain with the `rust-src` component (set `rust { buildStd = false }` in
-`mapPlugin { }` to build with a stable toolchain instead).
+Rust toolchain with the `rust-src` component (set `cargo { buildStd = false }`
+in `mapPlugin { }` to build with a stable toolchain instead).
 
 - **Android** links with the Android NDK. Install one with the SDK Manager.
 - **iOS and macOS** need Xcode, and the `llvm-tools` component of the Rust
@@ -118,6 +118,7 @@ plugins {
 maplibreCompose {
   mapPlugin {
     packageName = "com.example.app.map"
+    cargo()
   }
 }
 ```
@@ -145,6 +146,7 @@ generate one from the properties that the layer type declares in Rust:
 maplibreCompose {
   mapPlugin {
     packageName = "com.example.app.map"
+    cargo()
     generateLayers()
   }
 }

@@ -32,37 +32,10 @@ public class MaplibreComposeGradlePlugin : Plugin<Project> {
     }
   }
 
-  /** Registers the tasks that build the module's plugin and adds their outputs to it. */
+  /** Initializes `mapPlugin { }` conventions and validates its configuration after evaluation. */
   private fun addMapPlugin(project: Project, extension: MapPluginOptions) {
     extension.layerOptions = project.objects.newInstance<MapPluginOptions.LayerGenerationOptions>()
 
-    extension.rust.crateDirectory.convention(project.layout.projectDirectory.dir("plugin"))
-    extension.rust.locked.convention(true)
-    extension.rust.buildStd.convention(true)
-    extension.rust.profile.convention("release")
-    extension.rust.noDefaultFeatures.convention(false)
-    extension.rust.checkMlnRsRevision.convention(true)
-
-    extension.libraryName.convention(
-      project.providers
-        .fileContents(extension.rust.crateDirectory.file("Cargo.toml"))
-        .asText
-        .map { manifest ->
-          crateLibraryName(manifest)
-            ?: throw GradleException(
-              "'${extension.rust.crateDirectory.get().asFile.path}/Cargo.toml' names no library. " +
-                "Set libraryName in mapPlugin { }.",
-            )
-        }
-        .orElse(
-          project.provider {
-            throw GradleException(
-              "No map plugin crate at '${extension.rust.crateDirectory.get().asFile.path}': it has " +
-                "no Cargo.toml. Create the crate, or set rust.crateDirectory in mapPlugin { }.",
-            )
-          },
-        ),
-    )
     extension.propertyName.convention(extension.libraryName.map(::defaultPropertyName))
     extension.packageName.convention(
       project.provider {
@@ -83,29 +56,77 @@ public class MaplibreComposeGradlePlugin : Plugin<Project> {
     extension.android.abis.convention(AndroidAbi.All)
     extension.desktop.targets.convention(project.provider { setOf(DesktopTarget.current) })
 
-    val tasks = PluginTasks(project, extension)
-    var configured = false
-    val plugins = project.pluginManager
-    plugins.withPlugin("org.jetbrains.kotlin.multiplatform") {
-      configured = true
-      KotlinIntegration.configureMultiplatform(tasks)
-    }
-    plugins.withPlugin("org.jetbrains.kotlin.jvm") {
-      configured = true
-      KotlinIntegration.configureJvm(tasks)
-    }
-    AndroidPluginIds.forEach { id ->
-      plugins.withPlugin(id) {
-        configured = true
-        AndroidIntegration.configure(tasks)
+    var configuredTarget = false
+    extension.enableCargo = {
+      project.objects.newInstance<MapPluginOptions.CargoOptions>().also { cargo ->
+        configureCargo(project, extension, cargo) { configuredTarget = true }
       }
     }
+
     project.afterEvaluate {
-      if (!configured) {
+      if (extension.selectedBuildSystem == null) {
+        throw GradleException(
+          "Configure a build system in mapPlugin { } of ${project.path}, such as cargo().",
+        )
+      }
+      if (!configuredTarget) {
         throw GradleException(
           "mapPlugin { } found no Kotlin Multiplatform, Kotlin/JVM, or Android plugin in " +
             "${project.path} to add a map plugin to.",
         )
+      }
+    }
+  }
+
+  /** Wires Cargo build conventions and tasks into the module's Kotlin and Android targets. */
+  private fun configureCargo(
+    project: Project,
+    extension: MapPluginOptions,
+    cargo: MapPluginOptions.CargoOptions,
+    onTargetConfigured: () -> Unit,
+  ) {
+    cargo.crateDirectory.convention(project.layout.projectDirectory.dir("plugin"))
+    cargo.locked.convention(true)
+    cargo.buildStd.convention(true)
+    cargo.profile.convention("release")
+    cargo.noDefaultFeatures.convention(false)
+    cargo.checkMlnRsRevision.convention(true)
+
+    extension.libraryName.convention(
+      project.providers
+        .fileContents(cargo.crateDirectory.file("Cargo.toml"))
+        .asText
+        .map { manifest ->
+          crateLibraryName(manifest)
+            ?: throw GradleException(
+              "'${cargo.crateDirectory.get().asFile.path}/Cargo.toml' names no library. " +
+                "Set libraryName in mapPlugin { }.",
+            )
+        }
+        .orElse(
+          project.provider {
+            throw GradleException(
+              "No map plugin crate at '${cargo.crateDirectory.get().asFile.path}': it has " +
+                "no Cargo.toml. Create the crate, or set cargo.crateDirectory in mapPlugin { }.",
+            )
+          },
+        ),
+    )
+
+    val tasks = PluginTasks(project, extension, cargo)
+    val plugins = project.pluginManager
+    plugins.withPlugin("org.jetbrains.kotlin.multiplatform") {
+      onTargetConfigured()
+      KotlinIntegration.configureMultiplatform(tasks)
+    }
+    plugins.withPlugin("org.jetbrains.kotlin.jvm") {
+      onTargetConfigured()
+      KotlinIntegration.configureJvm(tasks)
+    }
+    AndroidPluginIds.forEach { id ->
+      plugins.withPlugin(id) {
+        onTargetConfigured()
+        AndroidIntegration.configure(tasks)
       }
     }
   }

@@ -76,5 +76,5 @@ internal fun mlnRsRevisionProblem(
     "MapLibre Compose runs revision $expectedRevision. A plugin built against another " +
     "revision can fail to load. In Cargo.toml, set rev = \"$expectedRevision\" on each " +
     "mln-rs dependency, then run `cargo update` in $crateDirectory. To build anyway, set " +
-    "rust.checkMlnRsRevision = false in mapPlugin { }."
+    "cargo.checkMlnRsRevision = false in mapPlugin { }."
 }

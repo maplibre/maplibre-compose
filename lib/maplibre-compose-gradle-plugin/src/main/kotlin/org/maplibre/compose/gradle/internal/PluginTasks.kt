@@ -9,7 +9,11 @@ import org.gradle.kotlin.dsl.registerIfAbsent
 import org.maplibre.compose.gradle.MapPluginOptions
 
 /** Registers the tasks that every kind of module shares, and configures the rest alike. */
-internal class PluginTasks(val project: Project, val extension: MapPluginOptions) {
+internal class PluginTasks(
+  val project: Project,
+  val extension: MapPluginOptions,
+  val cargo: MapPluginOptions.CargoOptions,
+) {
   private val cargoBuildService =
     project.gradle.sharedServices.registerIfAbsent(
       "mapPluginCargoBuild",
@@ -22,11 +26,11 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
     project.tasks.register<CheckPluginCrateTask>("checkMapPluginCrate") {
       group = TaskGroup
       description = "Checks that the map plugin crate builds the mln-rs revision in use."
-      crateDirectory.set(extension.rust.crateDirectory)
-      locked.set(extension.rust.locked)
+      crateDirectory.set(cargo.crateDirectory)
+      locked.set(cargo.locked)
       expectedRevision.set(PluginInfo.MlnRsRevision)
-      checkRevision.set(extension.rust.checkMlnRsRevision)
-      cargoEnvironment.set(extension.rust.environment)
+      checkRevision.set(cargo.checkMlnRsRevision)
+      cargoEnvironment.set(cargo.environment)
       cargoBuildService.set(this@PluginTasks.cargoBuildService)
       usesService(this@PluginTasks.cargoBuildService)
       resultFile.set(generated("checkCrate").map { it.file("result.txt") })
@@ -93,15 +97,15 @@ internal class PluginTasks(val project: Project, val extension: MapPluginOptions
 
   fun configureCargo(task: CargoBuildTask, checkCrateDependency: Boolean = true) {
     task.group = TaskGroup
-    task.crateDirectory.set(extension.rust.crateDirectory)
+    task.crateDirectory.set(cargo.crateDirectory)
     task.cargoTargetDirectory.set(project.layout.buildDirectory.dir("mapPlugin/cargo"))
     task.libraryName.set(extension.libraryName)
-    task.locked.set(extension.rust.locked)
-    task.buildStd.set(extension.rust.buildStd)
-    task.profile.set(extension.rust.profile)
-    task.features.set(extension.rust.features)
-    task.noDefaultFeatures.set(extension.rust.noDefaultFeatures)
-    task.cargoEnvironment.set(extension.rust.environment)
+    task.locked.set(cargo.locked)
+    task.buildStd.set(cargo.buildStd)
+    task.profile.set(cargo.profile)
+    task.features.set(cargo.features)
+    task.noDefaultFeatures.set(cargo.noDefaultFeatures)
+    task.cargoEnvironment.set(cargo.environment)
     task.cargoBuildService.set(cargoBuildService)
     task.usesService(cargoBuildService)
     if (checkCrateDependency) task.dependsOn(checkCrate)

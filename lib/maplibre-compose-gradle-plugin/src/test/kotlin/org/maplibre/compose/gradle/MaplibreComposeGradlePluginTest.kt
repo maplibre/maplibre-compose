@@ -2,9 +2,13 @@ package org.maplibre.compose.gradle
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.gradle.api.ProjectConfigurationException
+import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.application.CreateStartScripts
 import org.gradle.api.tasks.testing.Test as GradleTest
@@ -14,7 +18,7 @@ import org.maplibre.compose.gradle.internal.DesktopSetup
 
 class MaplibreComposeGradlePluginTest {
   @Test
-  fun applyingPluginAddsNoTasksUntilMapPluginConfigured() {
+  fun applyingPluginAddsNoTasksUntilCargoConfigured() {
     val project = ProjectBuilder.builder().build()
     val before = project.tasks.names.toSet()
     project.pluginManager.apply("org.maplibre.compose")
@@ -22,18 +26,41 @@ class MaplibreComposeGradlePluginTest {
 
     val extension = project.extensions.getByType(MaplibreComposeExtension::class.java)
     extension.mapPlugin { packageName.set("com.example.map") }
+    assertNull(project.tasks.findByName("checkMapPluginCrate"))
+
+    extension.mapPlugin { cargo() }
     assertNotNull(project.tasks.findByName("checkMapPluginCrate"))
   }
 
   @Test
-  fun mapPluginBlocksConfigureSameOptions() {
+  fun mapPluginWithoutBuildSystemFailsClearly() {
+    val project = ProjectBuilder.builder().build()
+    project.pluginManager.apply("org.jetbrains.kotlin.jvm")
+    project.pluginManager.apply("org.maplibre.compose")
+    val extension = project.extensions.getByType(MaplibreComposeExtension::class.java)
+    extension.mapPlugin { packageName.set("com.example.map") }
+
+    val error =
+      assertFailsWith<ProjectConfigurationException> { (project as ProjectInternal).evaluate() }
+    assertTrue("cargo()" in error.cause?.message.orEmpty(), error.cause?.message)
+  }
+
+  @Test
+  fun mapPluginAndCargoBlocksConfigureSameOptions() {
     val project = ProjectBuilder.builder().build()
     project.pluginManager.apply("org.maplibre.compose")
     val extension = project.extensions.getByType(MaplibreComposeExtension::class.java)
-    var first: MapPluginOptions? = null
-    extension.mapPlugin { first = this }
+    var firstPlugin: MapPluginOptions? = null
+    var firstCargo: MapPluginOptions.CargoOptions? = null
     extension.mapPlugin {
-      assertTrue(this === first, "A second block should configure the first block's options")
+      firstPlugin = this
+      cargo { firstCargo = this }
+    }
+    extension.mapPlugin {
+      assertTrue(this === firstPlugin, "A second block should configure the first block's options")
+      cargo {
+        assertTrue(this === firstCargo, "A second cargo block should configure the same options")
+      }
     }
   }
 
@@ -118,7 +145,7 @@ class MaplibreComposeGradlePluginTest {
     project.pluginManager.apply("application")
     project.pluginManager.apply("org.maplibre.compose")
 
-    (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+    (project as ProjectInternal).evaluate()
 
     val startScripts = project.tasks.named("startScripts", CreateStartScripts::class.java).get()
     assertTrue(DesktopSetup.NativeAccessFlag in startScripts.defaultJvmOpts?.toList().orEmpty())
@@ -148,21 +175,23 @@ class MaplibreComposeGradlePluginTest {
     val ext = project.extensions.getByType(MaplibreComposeExtension::class.java)
 
     lateinit var options: MapPluginOptions
+    lateinit var cargo: MapPluginOptions.CargoOptions
     ext.mapPlugin {
       options = this
       packageName.set("com.example.map")
       publicApi.set(true)
       optInAnnotations.add("com.example.ExperimentalApi")
+      cargo { cargo = this }
     }
     assertFalse(options.layerOptions.enabled.get())
     assertEquals(AndroidAbi.All, options.android.abis.get())
     assertEquals(setOf(DesktopTarget.current), options.desktop.targets.get())
-    assertEquals("release", options.rust.profile.get())
-    assertTrue(options.rust.locked.get())
-    assertTrue(options.rust.buildStd.get())
-    assertTrue(options.rust.checkMlnRsRevision.get())
-    assertFalse(options.rust.noDefaultFeatures.get())
-    assertEquals(emptySet(), options.rust.features.get())
+    assertEquals("release", cargo.profile.get())
+    assertTrue(cargo.locked.get())
+    assertTrue(cargo.buildStd.get())
+    assertTrue(cargo.checkMlnRsRevision.get())
+    assertFalse(cargo.noDefaultFeatures.get())
+    assertEquals(emptySet(), cargo.features.get())
 
     // Layer options inherit packageName, publicApi, and optInAnnotations from mapPlugin.
     assertEquals("com.example.map", options.layerOptions.packageName.get())

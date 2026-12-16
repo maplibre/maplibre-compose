@@ -41,7 +41,7 @@ maplibreCompose {
     packageName = "org.maplibre.compose.extraplugins.internal"
     propertyName = "BundledExtraPlugins"
     entrySymbol = "mln_extra_plugins_entry"
-    rust {
+    cargo {
       // Mise's sccache shim rejects the tool configuration inside Cargo's Git checkouts.
       environment.put("RUSTC_WRAPPER", "")
     }
