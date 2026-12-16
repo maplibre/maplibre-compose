@@ -100,14 +100,22 @@ gives the map's current camera, size, and visible area.
 
 ## Keep controls clear of your UI
 
-When your app draws UI over part of the map, such as a bottom panel, pass that
-area to `viewportInsets`. The default controls then stay above the panel, and
-camera moves center their target in the part of the map the user can see.
+When your app draws UI over part of the map, such as system bars, a side
+panel, or a bottom sheet, pass that area to `viewportInsets`. The default
+controls stay clear of it, and camera moves center their target in the part of
+the map the user can see.
 
 <Code code={region(controls, "insets")} lang="kotlin" title="App.kt" />
 
 Your own controls can read the same insets from
 <Api of="LocalViewportInsets" /> and apply them as padding.
+
+Changes to `viewportInsets` apply at once and keep the camera's center in place,
+so driving them from a dragged sheet moves the map with the sheet. When a
+temporary sheet slides in at the same time as an animated camera move, animate
+`CameraUpdate.focus` with <Api of="Viewport.focusFor" /> instead of animating
+`viewportInsets` alongside the camera; see
+[Fit an area on screen](/maplibre-compose/camera/#fit-an-area-on-screen).
 
 ## Pin UI to a location
 

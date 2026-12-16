@@ -293,6 +293,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
         cameraPosition = geometry.camera,
         size = geometry.size,
         northDirection = geometry.northDirection,
+        insets = geometry.insets.toDpPadding(),
         transformKey = snapshot.view,
       )
       .withProjection(

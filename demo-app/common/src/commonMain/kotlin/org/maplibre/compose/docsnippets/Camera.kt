@@ -104,6 +104,21 @@ suspend fun showResults(mapState: MapState, resultBounds: BoundingBox) {
 
 // #endregion camera-for-bounds
 
+// #region focus-above-sheet
+suspend fun showPlaceAboveSheet(
+  mapState: MapState,
+  placeBounds: BoundingBox,
+  sheetMargin: DpPadding,
+) {
+  val focus = mapState.viewport?.focusFor(sheetMargin) ?: return
+  mapState.animateCameraToBounds(
+    boundingBox = placeBounds,
+    fit = CameraFit(focus = focus, margin = sheetMargin),
+  )
+}
+
+// #endregion focus-above-sheet
+
 @Composable
 fun VisibleArea(mapState: MapState) {
   // #region viewport

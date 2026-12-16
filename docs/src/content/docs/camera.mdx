@@ -120,6 +120,13 @@ To fit a list of points or a line instead of a box, use
 <Api of="MapState.cameraForCoordinates" /> or
 <Api of="MapState.cameraForGeometry" />.
 
+`margin` leaves space from the edges without moving the camera's focus. When a
+temporary panel or bottom sheet opens at the same time as a camera animation,
+keep persistent UI in `viewportInsets` and pass a shifted `focus` from
+<Api of="Viewport.focusFor" /> so the camera moves in one smooth animation:
+
+<Code code={region(camera, "focus-above-sheet")} lang="kotlin" title="App.kt" />
+
 ## Read the visible area
 
 <Api of="MapState.viewport" /> describes what the map shows on screen: the

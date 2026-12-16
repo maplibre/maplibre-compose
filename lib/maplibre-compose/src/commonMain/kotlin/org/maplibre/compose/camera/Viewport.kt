@@ -1,19 +1,21 @@
 package org.maplibre.compose.camera
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.units.Length
 
 /**
- * One transform of the map: its camera, size, and the queries that project between geographic
- * positions and screen offsets in it.
+ * One transform of the map: its camera, size, insets, and the queries that project between
+ * geographic positions and screen offsets in it.
  *
  * Read the current instance from [org.maplibre.compose.map.MapState.viewport], which is null until
  * the map is presented at a nonzero size. The map publishes a new immutable instance when it
- * applies a new camera or size, and draws that transform in its next frame, so the screen can lag
- * the newest instance by a frame. Every property and method of one instance answers for the
+ * applies a new camera, size, or insets, and draws that transform in its next frame, so the screen
+ * can lag the newest instance by a frame. Every property and method of one instance answers for the
  * transform it describes, even after the camera has moved on, so read `viewport` again for the
  * latest one. One exception: on a map with terrain, projection queries ([visibleBounds],
  * [visibleRegion], [screenLocationFromPosition], [positionFromScreenLocation], and
@@ -34,6 +36,12 @@ internal constructor(
    * perspective.
    */
   public val northDirection: NorthDirection = NorthDirection.Angle(-cameraPosition.bearing),
+
+  /**
+   * The viewport insets applied to this transform, resolved from
+   * [org.maplibre.compose.map.MaplibreMap]'s `viewportInsets`.
+   */
+  public val insets: DpPadding = DpPadding.Zero,
 
   /** Cheap transform identity (projection + frustum) so projection-only changes break equality. */
   internal val transformKey: Any? = null,
@@ -140,6 +148,64 @@ internal constructor(
    */
   public fun bearingForHeading(heading: Double, position: Position? = null): Double? =
     projection?.bearingForHeading(heading, position)
+
+  /**
+   * Returns the [CameraPosition.focus] that places the camera's center in the middle of the visible
+   * area inset by [margin], matching [CameraFit.margin].
+   *
+   * Returns null when [insets] and [margin] leave no positive area on the map.
+   *
+   * @throws IllegalArgumentException if any edge of [margin] is negative or not finite.
+   * @see CameraFit.focus
+   * @see CameraUpdate.focus
+   */
+  public fun focusFor(margin: DpPadding): TransformOrigin? {
+    require(
+      margin.left.value.isFinite() &&
+        margin.left >= 0.dp &&
+        margin.top.value.isFinite() &&
+        margin.top >= 0.dp &&
+        margin.right.value.isFinite() &&
+        margin.right >= 0.dp &&
+        margin.bottom.value.isFinite() &&
+        margin.bottom >= 0.dp,
+    ) {
+      "Margin edges must be finite and nonnegative, was $margin"
+    }
+    val visibleWidth = size.width - insets.left - insets.right
+    val visibleHeight = size.height - insets.top - insets.bottom
+    if (!(visibleWidth > 0.dp && visibleHeight > 0.dp)) return null
+    val frameWidth = visibleWidth - margin.left - margin.right
+    val frameHeight = visibleHeight - margin.top - margin.bottom
+    if (!(frameWidth > 0.dp && frameHeight > 0.dp)) return null
+    val x = ((margin.left + frameWidth / 2f) / visibleWidth).coerceIn(0f, 1f)
+    val y = ((margin.top + frameHeight / 2f) / visibleHeight).coerceIn(0f, 1f)
+    return TransformOrigin(x, y)
+  }
+
+  /**
+   * Returns the [CameraPosition.focus] that places the camera's center at [offset], in dp from the
+   * top-left corner of the map.
+   *
+   * Returns null when [insets] leave no positive visible area on the map, or when [offset] falls
+   * outside the visible area.
+   *
+   * @throws IllegalArgumentException if [offset] is unspecified or has a non-finite coordinate.
+   * @see CameraPosition.focus
+   * @see CameraUpdate.focus
+   */
+  public fun focusFor(offset: DpOffset): TransformOrigin? {
+    require(offset.x.value.isFinite() && offset.y.value.isFinite()) {
+      "Offset coordinates must be finite, was $offset"
+    }
+    val visibleWidth = size.width - insets.left - insets.right
+    val visibleHeight = size.height - insets.top - insets.bottom
+    if (!(visibleWidth > 0.dp && visibleHeight > 0.dp)) return null
+    val x = (offset.x - insets.left) / visibleWidth
+    val y = (offset.y - insets.top) / visibleHeight
+    if (!x.isFinite() || !y.isFinite() || x !in 0f..1f || y !in 0f..1f) return null
+    return TransformOrigin(x, y)
+  }
 }
 
 /** The projection of one transform, independent of later camera changes. */
