@@ -50,7 +50,7 @@ jobs:
         env:
           MISE_NO_HOOKS: "1"
         with:
-          version: 2026.12.3
+          version: 2026.12.6
           cache: false
           install_args: core:zig@0.17.1
       - name: Build extra-plugins native library
