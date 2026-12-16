@@ -17,7 +17,7 @@ maplibreCompose {
     // Mise's sccache shim rejects the tool configuration inside Cargo's Git checkouts.
     cargoEnvironment.put("RUSTC_WRAPPER", "")
     android { ndkVersion = libs.versions.android.ndk }
-    layers { dpProperties.addAll("ngon-radius", "ngon-stroke-width", "ngon-translate") }
+    layers {}
   }
 }
 

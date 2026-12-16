@@ -30,8 +30,7 @@ import org.maplibre.spatialk.geojson.BoundingBox
 
 object DataVizDemo : Demo {
   override val name = "Data visualization"
-  override val description =
-    "A month of earthquakes as points, a heatmap, clusters, or hexagonal bins."
+  override val description = "A month of earthquakes as points, a heatmap, or clusters."
 
   override val preferredLightStyle = Protomaps.Light
   override val preferredDarkStyle = Protomaps.Dark
@@ -49,7 +48,6 @@ object DataVizDemo : Demo {
     Points("Points"),
     Heatmap("Heatmap"),
     Clusters("Clusters"),
-    Hexbins("Hexagonal bins"),
   }
 
   private var mode by mutableStateOf(Mode.Points)
@@ -63,7 +61,6 @@ object DataVizDemo : Demo {
         Mode.Points -> Points()
         Mode.Heatmap -> Heatmap()
         Mode.Clusters -> Clusters(style)
-        Mode.Hexbins -> EarthquakeHexbins.MapContent(FeedUri)
       }
     }
   }
