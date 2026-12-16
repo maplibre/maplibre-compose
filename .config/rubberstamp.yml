@@ -302,6 +302,7 @@ ci:
         - lib/*-linux-x64/*
         - "lib/location/src/jvm*/*/internal/linux/*"
         - "lib/location/src/jvm*/*/LinuxPortalLocation*"
+        - tools/capture/*
     desktop-linux-arm64:
       covers: >-
         The JVM desktop target on Linux ARM64, on ARM runners. Runs the same

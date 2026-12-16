@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# [MISE] description="Render offline map stills and videos. Pass no arguments for usage."
+# [MISE] depends=["capture:build"]
+set -euo pipefail
+cd "${MISE_PROJECT_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
+exec java --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true \
+  @tools/capture/build/capture.argfile org.maplibre.compose.capture.MainKt "$@"
