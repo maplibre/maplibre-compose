@@ -1,7 +1,7 @@
 [toolchain]
-channel = "1.99.1"
+channel = "nightly-2026-11-04"
 profile = "minimal"
-components = ["llvm-tools"]
+components = ["llvm-tools", "rust-src"]
 targets = [
   "wasm32-unknown-unknown",
   "aarch64-linux-android",

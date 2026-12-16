@@ -1,7 +1,8 @@
 // Writes the versions the pages quote into src/generated/versions.json.
 //
 // Release and snapshot come from the Git tags, via `version-args` on stdin.
-// Dependency versions come from the Gradle version catalog.
+// Dependency versions come from the Gradle version catalog, and the Rust
+// toolchain from rust-toolchain.toml.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -46,12 +47,18 @@ const catalog = new Map(
   Object.entries(parse(fs.readFileSync(catalogPath, "utf8")).versions ?? {}),
 );
 
+const toolchainPath = path.join(repoRoot, "rust-toolchain.toml");
+const toolchain = new Map(
+  Object.entries(parse(fs.readFileSync(toolchainPath, "utf8")).toolchain ?? {}),
+);
+
 const versions = {
   release: demand(properties, "maplibreReleaseVersion", "version-args"),
   snapshot: demand(properties, "maplibreSnapshotVersion", "version-args"),
   coroutines: demand(catalog, "kotlinx-coroutines", catalogPath),
   nucleus: demand(catalog, "nucleus", catalogPath),
   mlnRs: demand(catalog, "maplibre-mlnRs", catalogPath),
+  rustToolchain: demand(toolchain, "channel", toolchainPath),
 };
 
 fs.mkdirSync(path.dirname(outputPath), { recursive: true });
