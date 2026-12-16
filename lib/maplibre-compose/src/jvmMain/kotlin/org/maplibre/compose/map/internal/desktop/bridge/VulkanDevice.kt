@@ -15,6 +15,7 @@ import org.lwjgl.vulkan.VK10.vkDestroyInstance
 import org.lwjgl.vulkan.VK10.vkDeviceWaitIdle
 import org.lwjgl.vulkan.VK10.vkEnumeratePhysicalDevices
 import org.lwjgl.vulkan.VK10.vkGetDeviceQueue
+import org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceFeatures
 import org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceProperties
 import org.lwjgl.vulkan.VK11.VK_API_VERSION_1_1
 import org.lwjgl.vulkan.VK11.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2
@@ -52,6 +53,8 @@ internal class VulkanDevice private constructor() : AutoCloseable {
   private var queue: VkQueue? = null
   private var queueFamily = 0
   private var timelineSemaphoresEnabled = false
+  private var enabledFeaturesStruct: VkPhysicalDeviceFeatures2? = null
+  private var enabledVulkan12FeaturesStruct: VkPhysicalDeviceVulkan12Features? = null
   val device: VkDevice
     get() = checkNotNull(selected)
 
@@ -60,6 +63,9 @@ internal class VulkanDevice private constructor() : AutoCloseable {
 
   val timelineSemaphores: Boolean
     get() = timelineSemaphoresEnabled
+
+  val enabledFeatures: NativePointer
+    get() = NativePointer.ofAddress(checkNotNull(enabledFeaturesStruct).address())
 
   val descriptor: VulkanContextDescriptor
     get() =
@@ -125,59 +131,103 @@ internal class VulkanDevice private constructor() : AutoCloseable {
         if (!supported.containsAll(extensions)) continue
         val family = stack.findVulkanGraphicsQueueFamily(physical)
         if (family < 0) continue
-        val supportsTimeline =
-          instanceVersion >= VK_API_VERSION_1_2 && supportsTimelineSemaphore(stack, physical)
+        val supportedFeatures = querySupportedFeatures(stack, physical, instanceVersion)
         val queues =
           VkDeviceQueueCreateInfo.calloc(1, stack)
             .sType(VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO)
             .queueFamilyIndex(family)
             .pQueuePriorities(stack.floats(1f))
+        val features2 =
+          VkPhysicalDeviceFeatures2.calloc().sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2)
+        features2.features().apply {
+          if (supportedFeatures.samplerAnisotropy) samplerAnisotropy(true)
+          if (supportedFeatures.wideLines) wideLines(true)
+        }
+        val vulkan12 =
+          if (supportedFeatures.timelineSemaphore) {
+            VkPhysicalDeviceVulkan12Features.calloc()
+              .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES)
+              .timelineSemaphore(true)
+          } else {
+            null
+          }
+        if (vulkan12 != null) features2.pNext(vulkan12.address())
         val deviceInfo =
           VkDeviceCreateInfo.calloc(stack)
             .sType(VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO)
             .pQueueCreateInfos(queues)
             .ppEnabledExtensionNames(stack.vulkanStringBuffer(extensions))
-        if (supportsTimeline) {
-          val vulkan12 =
-            VkPhysicalDeviceVulkan12Features.calloc(stack)
-              .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES)
-              .timelineSemaphore(true)
-          deviceInfo.pNext(vulkan12.address())
+        if (supportedFeatures.deviceVersion >= VK_API_VERSION_1_1) {
+          deviceInfo.pNext(features2.address())
+        } else {
+          deviceInfo.pEnabledFeatures(features2.features())
         }
-        if (vkCreateDevice(physical, deviceInfo, null, out) != VK_SUCCESS) continue
-        val candidate = VkDevice(out[0], physical, deviceInfo)
         var accepted = false
+        var candidate: VkDevice? = null
         try {
+          if (vkCreateDevice(physical, deviceInfo, null, out) != VK_SUCCESS) continue
+          candidate = VkDevice(out[0], physical, deviceInfo)
           accepted = accepts(physical, candidate)
           if (accepted) {
             selected = candidate
             queueFamily = family
-            timelineSemaphoresEnabled = supportsTimeline
+            timelineSemaphoresEnabled = supportedFeatures.timelineSemaphore
+            enabledFeaturesStruct = features2
+            enabledVulkan12FeaturesStruct = vulkan12
             vkGetDeviceQueue(candidate, family, 0, out)
             queue = VkQueue(out[0], candidate)
             return
           }
         } finally {
-          if (!accepted) vkDestroyDevice(candidate, null)
+          if (!accepted) {
+            candidate?.let { vkDestroyDevice(it, null) }
+            vulkan12?.free()
+            features2.free()
+          }
         }
       }
       error("No Vulkan device supports $extensions and matches the Compose graphics device")
     }
   }
 
-  private fun supportsTimelineSemaphore(stack: MemoryStack, physical: VkPhysicalDevice): Boolean {
+  private data class SupportedFeatures(
+    val deviceVersion: Int,
+    val samplerAnisotropy: Boolean,
+    val wideLines: Boolean,
+    val timelineSemaphore: Boolean,
+  )
+
+  private fun querySupportedFeatures(
+    stack: MemoryStack,
+    physical: VkPhysicalDevice,
+    instanceVersion: Int,
+  ): SupportedFeatures {
     val properties = VkPhysicalDeviceProperties.calloc(stack)
     vkGetPhysicalDeviceProperties(physical, properties)
-    if (properties.apiVersion() < VK_API_VERSION_1_2) return false
+    val deviceVersion = properties.apiVersion()
+    val checkVulkan12 = instanceVersion >= VK_API_VERSION_1_2 && deviceVersion >= VK_API_VERSION_1_2
     val vulkan12 =
-      VkPhysicalDeviceVulkan12Features.calloc(stack)
-        .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES)
-    val features =
-      VkPhysicalDeviceFeatures2.calloc(stack)
-        .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2)
-        .pNext(vulkan12.address())
-    vkGetPhysicalDeviceFeatures2(physical, features)
-    return vulkan12.timelineSemaphore()
+      if (checkVulkan12) {
+        VkPhysicalDeviceVulkan12Features.calloc(stack)
+          .sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES)
+      } else {
+        null
+      }
+    val features2 =
+      VkPhysicalDeviceFeatures2.calloc(stack).sType(VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2)
+    if (vulkan12 != null) features2.pNext(vulkan12.address())
+    if (deviceVersion >= VK_API_VERSION_1_1) {
+      vkGetPhysicalDeviceFeatures2(physical, features2)
+    } else {
+      vkGetPhysicalDeviceFeatures(physical, features2.features())
+    }
+    val core = features2.features()
+    return SupportedFeatures(
+      deviceVersion = deviceVersion,
+      samplerAnisotropy = core.samplerAnisotropy(),
+      wideLines = core.wideLines(),
+      timelineSemaphore = vulkan12?.timelineSemaphore() == true,
+    )
   }
 
   override fun close() {
@@ -190,6 +240,10 @@ internal class VulkanDevice private constructor() : AutoCloseable {
     timelineSemaphoresEnabled = false
     instance?.let { vkDestroyInstance(it, null) }
     instance = null
+    enabledVulkan12FeaturesStruct?.free()
+    enabledVulkan12FeaturesStruct = null
+    enabledFeaturesStruct?.free()
+    enabledFeaturesStruct = null
   }
 
   companion object {

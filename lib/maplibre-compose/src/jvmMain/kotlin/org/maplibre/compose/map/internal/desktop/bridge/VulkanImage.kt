@@ -86,6 +86,7 @@ private constructor(
   override fun target(generation: Long): VulkanImageTarget =
     VulkanImageTarget(
       context = vulkan.descriptor,
+      enabledFeatures = vulkan.enabledFeatures,
       texture = VulkanBorrowedTexture(image = image.toULong(), imageView = view.toULong()),
       format = format.toUInt(),
       finalLayout = finalLayout.toUInt(),

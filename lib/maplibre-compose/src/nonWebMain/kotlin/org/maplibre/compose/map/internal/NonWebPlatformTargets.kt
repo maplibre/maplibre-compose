@@ -56,7 +56,12 @@ private fun wrapTargetDevice(target: MapRenderTarget): GpuDeviceHandle? =
     is ReadbackTarget -> GpuDeviceHandle.create(GpuDeviceOptions(backend = slot.backend.ffi))
     is VulkanImageTarget ->
       GpuDeviceHandle.wrap(
-        GpuDeviceDescriptor.Vulkan(VulkanDeviceDescriptor(context = slot.context)),
+        GpuDeviceDescriptor.Vulkan(
+          VulkanDeviceDescriptor(
+            context = slot.context,
+            enabledFeatures = slot.enabledFeatures,
+          ),
+        ),
       )
     is MetalTextureTarget -> wrapMetalDevice(slot.device)
     is MetalSurfaceTarget -> slot.device.takeUnless { it.isNull }?.let(::wrapMetalDevice)

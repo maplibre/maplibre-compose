@@ -91,6 +91,8 @@ internal interface PlatformWindowTarget : MapRenderTarget {
 internal data class VulkanImageTarget(
   /** The Vulkan context owning [texture]. */
   val context: VulkanContextDescriptor,
+  /** The `VkPhysicalDeviceFeatures2` chain enabled on [context]'s device, or null if none. */
+  val enabledFeatures: NativePointer = NativePointer.NULL_POINTER,
   /** The `VkImage` and its `VkImageView`. */
   val texture: VulkanBorrowedTexture,
   /** `VkFormat` of [texture]. */
