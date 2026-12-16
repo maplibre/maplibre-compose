@@ -221,10 +221,11 @@ private fun propertyCode(
     }
     PropertyType.Resource ->
       PropertyCode(
-        "String",
-        stringLiteral(value as String),
-        { section, name, url -> "$section(${stringLiteral(name)}, JsonPrimitive($url))" },
+        "Expression<StringValue>",
+        "const(${stringLiteral(value as String)})",
+        SetExpression,
         ", the URL of a file the layer loads",
+        imports = listOf("$expression.StringValue"),
       )
   }
 }
@@ -252,7 +253,7 @@ internal fun layerSource(
     layer.properties.associateWith {
       propertyCode(base, names.getValue(it.name), it, it.name in dpProperties)
     }
-  val filters = layer.input == LayerInput.GeometryTiles
+  val filters = layer.input.hasFilters
 
   val imports =
     sortedSetOf(
@@ -265,7 +266,7 @@ internal fun layerSource(
       "org.maplibre.compose.layer.MapLayerDsl",
     )
   codes.values.forEach { imports += it.imports }
-  if (layer.properties.any { it.type != PropertyType.LatLng && it.type != PropertyType.Resource }) {
+  if (layer.properties.any { it.type != PropertyType.LatLng }) {
     imports += "org.maplibre.compose.expression.Expression"
     imports += "org.maplibre.compose.expression.dsl.const"
   }
