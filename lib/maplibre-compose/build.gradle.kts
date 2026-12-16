@@ -100,7 +100,6 @@ kotlin {
     }
 
     webTest.dependencies { npm("mocha", libs.versions.mocha.get()) }
-    wasmJsTest { resources.srcDir(rootProject.file("ci/wasm-test-resources")) }
 
     val jvmMain = getByName("jvmMain")
 

@@ -132,7 +132,7 @@ class MaplibreComposeGradlePluginTest {
       packageName.set("com.example.map")
     }
     assertFalse(options.layers.generate.get())
-    assertEquals(listOf("arm64-v8a", "armeabi-v7a", "x86_64"), options.android.abis.get())
+    assertEquals(listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86"), options.android.abis.get())
 
     ext.mapPlugin { layers { dpProperties.add("example-radius") } }
     assertTrue(options.layers.generate.get())

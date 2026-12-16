@@ -114,7 +114,6 @@ kotlin {
     }
 
     webTest.dependencies { npm("mocha", libs.versions.mocha.get()) }
-    wasmJsTest { resources.srcDir(rootProject.file("ci/wasm-test-resources")) }
 
     listOf(appleMain, iosMain, iosArm64Main, iosSimulatorArm64Main, macosMain, macosArm64Main)
       .forEach {

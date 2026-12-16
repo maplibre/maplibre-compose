@@ -28,9 +28,10 @@ fun ShareMapButton(
 ) {
   // #region capture
   val snapshotter =
-    remember(mapState.style.baseStyle) {
+    remember(mapState.style.baseStyle, mapState.style.styleOptions) {
       DefaultMapRuntime.instance.createSnapshotter(
         baseStyle = mapState.style.baseStyle,
+        styleOptions = mapState.style.styleOptions,
         content = mapContent,
       )
     }
@@ -48,6 +49,7 @@ fun ShareMapButton(
               cameraPosition = mapState.cameraPosition
               density = screenDensity
               layoutDirection = screenLayoutDirection
+              textLocale = mapState.textLocale
             }
           onCapture(image)
         } catch (error: MapSnapshotException) {

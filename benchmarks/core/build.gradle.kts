@@ -63,7 +63,6 @@ kotlin {
   sourceSets {
     commonMain { kotlin.srcDir(benchmarkBuildInfo.flatMap { it.outputDirectory }) }
     webTest.dependencies { npm("mocha", libs.versions.mocha.get()) }
-    wasmJsTest { resources.srcDir(rootProject.file("ci/wasm-test-resources")) }
     androidDeviceTest.dependencies { implementation(libs.androidx.test.runner) }
     commonMain.dependencies {
       api(libs.kotlinx.coroutines.core)

@@ -126,8 +126,8 @@ private fun readUsageDescriptionAvailability(): LocationBackendAvailability {
   return LocationBackendAvailability.Misconfigured(
     IllegalStateException(
       "The main bundle${ObjectiveC.mainBundlePath()?.let { " at $it" } ?: ""} " +
-        "does not declare NSLocationWhenInUseUsageDescription. " +
-        "Core Location reads that key from the process's app Info.plist.",
+        "declares neither NSLocationWhenInUseUsageDescription nor NSLocationUsageDescription. " +
+        "Core Location reads them from the process's app Info.plist.",
     ),
   )
 }

@@ -123,9 +123,8 @@ pre-commit hook that mise installs runs them on staged files.
 `mise run lint:android` runs Android Lint, which CI runs in the same job.
 
 Run browser tests with `mise run test:js` and `mise run test:wasm`. The Wasm
-suite uses Karma and Chromium because Kotlin’s Playwright test runner currently
-supports only JavaScript. Its adapter applies Kotlin’s test filtering in
-JavaScript to avoid a Kotlin 2.4.21 Wasm callback cast in the Karma transformer.
+suite uses Karma and Chromium because Kotlin’s Playwright test runner supports
+only JavaScript.
 
 Public API changes follow the
 [API guidelines](docs/src/content/docs/api-guidelines.md).

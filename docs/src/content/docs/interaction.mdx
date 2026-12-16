@@ -84,18 +84,16 @@ layer's features at the click, topmost first, and it also has the click's
 that counts as a hit, which makes small circles and thin lines easier to tap.
 `onLongClick` and `onDoubleClick` work the same way.
 
-The handler runs as soon as the finger lifts, so a double tap on a feature is
-two clicks and does not zoom the map. On a layer that covers much of the map,
-pass `secondTapGestures = true` to
+Unless a double-click handler is set, the handler runs as soon as the finger
+lifts, so a double tap on a feature is two clicks and does not zoom the map. On
+a layer that covers much of the map, pass `secondTapGestures = true` to
 <Api of="FeatureInteractionsBuilder.onClick" display="onClick" /> to keep
 double-tap zoom and quick zoom there. Its clicks then run about 300 ms later.
 
 When several layers have features at the click, they receive it from the top
-layer down until one handler returns `ClickResult.Consume`. If none does,
-
-<Api of="MapInteractions.Builder.onUnhandledClick" display="onUnhandledClick" />
-
-runs. To change how the selected feature looks, see
+layer down until one handler returns `ClickResult.Consume`. If none does, the
+map calls <Api of="MapInteractions.Builder.onUnhandledClick" display="onUnhandledClick" />.
+To change how the selected feature looks, see
 [Query and highlight features](/maplibre-compose/features/).
 
 ## Respond to clicks on base-style layers
@@ -141,7 +139,7 @@ one added wins.
 
 If your app recognizes gestures itself, for example in a host that is not
 Compose UI, pass them to the map with <Api of="MapState.panBy" />,
-<Api of="MapState.scaleBy" />, <Api of="MapState.fling" />, and
-<Api of="MapState.click" />. They follow the same `GestureOptions` and
-`MapInteractions` as the built-in gestures. See
+<Api of="MapState.scaleBy" />, <Api of="MapState.zoomBy" />,
+<Api of="MapState.fling" />, and <Api of="MapState.click" />. They follow the
+same `GestureOptions` and `MapInteractions` as the built-in gestures. See
 [Present outside Compose UI](/maplibre-compose/presentation/) for hosts.

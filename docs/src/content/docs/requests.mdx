@@ -69,15 +69,20 @@ draws an empty tile and reports no error. If `load` throws, the request fails:
 
 <Code code={region(requests, "outcomes")} lang="kotlin" title="MapRequests.kt" />
 
-## Install the interceptor and provider
+## Configure the runtime
 
-Set them on the default runtime with <Api of="DefaultMapRuntime.configure" />.
-Call it once at app startup, such as in `Application.onCreate` on Android or in
-`main` on desktop, before the app shows a map:
+Set the interceptor and provider on the default runtime with
+<Api of="DefaultMapRuntime.configure" />. Call it once at app startup, such as
+in `Application.onCreate` on Android or in `main` on desktop, before the app
+shows a map:
 
 <Code code={region(requests, "configuration")} lang="kotlin" title="App.kt" />
 
-The settings cannot change after the runtime exists. To change a token,
+Put every runtime setting in this one call, including
+[plugins](/maplibre-compose/plugins/) and
+[fallback fonts](/maplibre-compose/styling/#fallback-fonts), because a later
+call replaces the settings of an earlier one. The settings cannot change after
+the runtime exists. To change a token,
 update the value that the interceptor reads.
 
 To use different settings for some maps only, create a separate runtime with

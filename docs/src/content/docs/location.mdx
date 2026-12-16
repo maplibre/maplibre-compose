@@ -9,14 +9,18 @@ import { region } from "../../snippets";
 
 import location from "../../../../demo-app/common/src/commonMain/kotlin/org/maplibre/compose/docsnippets/Location.kt?raw";
 
-Add the location module and register <Api of="LocationPuckPlugin" /> once before
-creating a map:
+Add the location module and register <Api of="LocationPuckPlugin" /> when you
+[configure the runtime](/maplibre-compose/requests/#configure-the-runtime):
 
 ```kotlin title="build.gradle.kts"
 commonMain.dependencies {
   implementation(maplibreCompose.location)
 }
 ```
+
+Without the `org.maplibre.compose` Gradle plugin, the module is
+`org.maplibre.compose:location`, and the Android runtimes below are
+`location-runtime-gms` and `location-runtime-hms`, all at the library's version.
 
 <Code code={region(location, "plugin")} lang="kotlin" title="App.kt" />
 
@@ -123,7 +127,7 @@ Declare the location permissions in your app's manifest:
 
 The default providers use Android's built-in location service. To use Google's
 fused location and heading instead, add the optional Google Play services
-runtime. The location library sets its version to its own:
+runtime:
 
 ```kotlin title="build.gradle.kts"
 androidMain.dependencies {
@@ -134,8 +138,8 @@ androidMain.dependencies {
 On devices without Google Play services, the default providers still use the
 built-in service.
 
-For Huawei devices, `location-runtime-hms` provides fused location through
-Huawei Mobile Services. It needs Huawei's Maven repository,
+For Huawei devices, `maplibreCompose.locationRuntime.hms` provides fused
+location through Huawei Mobile Services. It needs Huawei's Maven repository,
 `https://developer.huawei.com/repo/`, and the
 [HMS Core setup](https://developer.huawei.com/consumer/en/codelab/HMSPreparation/index.html).
 
@@ -162,6 +166,8 @@ app bundle's `Info.plist`:
 ```xml title="Info.plist"
 <key>NSLocationUsageDescription</key>
 <string>Shows your position on the map.</string>
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Shows your position on the map.</string>
 ```
 
 Apps using App Sandbox or Hardened Runtime also need the
@@ -177,6 +183,8 @@ nativeDistributions {
       extraKeysRawXml =
         """
         <key>NSLocationUsageDescription</key>
+        <string>Shows your position on the map.</string>
+        <key>NSLocationWhenInUseUsageDescription</key>
         <string>Shows your position on the map.</string>
         """.trimIndent()
     }

@@ -230,7 +230,6 @@ ci:
         - "*/src/wasmJsMain/*"
         - "*/src/wasmJsTest/*"
         - ci/karma/*
-        - ci/wasm-test-resources/*
         - kotlin-js-store/*
     android:
       covers: >-
