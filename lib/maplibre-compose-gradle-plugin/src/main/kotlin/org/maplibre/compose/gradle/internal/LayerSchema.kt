@@ -3,10 +3,15 @@ package org.maplibre.compose.gradle.internal
 import groovy.json.JsonSlurper
 
 /** How a layer type reads its source, matching `LayerInputJson` in `mln-rs-plugin-abi`. */
-internal enum class LayerInput(val id: String, val hasSource: Boolean) {
+internal enum class LayerInput(
+  val id: String,
+  val hasSource: Boolean,
+  val hasFilters: Boolean = false,
+) {
   Frame("frame", hasSource = false),
   ViewportTiles("viewport_tiles", hasSource = false),
-  GeometryTiles("geometry_tiles", hasSource = true),
+  GeometryTiles("geometry_tiles", hasSource = true, hasFilters = true),
+  GeometryData("geometry_data", hasSource = true, hasFilters = true),
   RasterTiles("raster_tiles", hasSource = true),
   RasterDemTiles("raster_dem_tiles", hasSource = true),
   SourceTiles("source_tiles", hasSource = true),

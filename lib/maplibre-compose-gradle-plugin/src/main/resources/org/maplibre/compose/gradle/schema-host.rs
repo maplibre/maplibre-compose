@@ -19,10 +19,11 @@ const STATUS_UNSUPPORTED: i32 = -4;
 const STATUS_NATIVE_ERROR: i32 = -5;
 
 const HOST_OP_REGISTER_LAYER: u32 = 0x0001;
-const HOST_OP_REGISTER_EXPRESSION: u32 = 0x0002;
-const HOST_OP_REGISTER_PROJECTION: u32 = 0x0003;
-const HOST_OP_REGISTER_MEMBER: u32 = 0x0004;
-const HOST_OP_REGISTER_ROUTER: u32 = 0x0005;
+// `maplibre_plugin_abi.h` reserves 0x0001..=0x000f for registration ops, which all share the
+// same request/reply contract (return a fresh u64 handle and release any registered user data).
+// Matching the band avoids coupling schema-host to individual non-layer registration opcodes.
+const HOST_OP_REGISTER_MIN: u32 = 0x0001;
+const HOST_OP_REGISTER_MAX: u32 = 0x000f;
 const HOST_OP_CLOCK_NOW_NS: u32 = 0x0010;
 const HOST_OP_PROGRAM_CREATE: u32 = 0x0101;
 const HOST_OP_PROGRAM_RELEASE: u32 = 0x0102;
@@ -187,11 +188,7 @@ unsafe extern "C" fn host_call(
 ) -> i32 {
     let state_ptr = host_context.cast::<HostState>();
     match opcode {
-        HOST_OP_REGISTER_LAYER
-        | HOST_OP_REGISTER_EXPRESSION
-        | HOST_OP_REGISTER_PROJECTION
-        | HOST_OP_REGISTER_MEMBER
-        | HOST_OP_REGISTER_ROUTER => {
+        HOST_OP_REGISTER_MIN..=HOST_OP_REGISTER_MAX => {
             let layer_json = if opcode == HOST_OP_REGISTER_LAYER {
                 let bytes = unsafe { request.as_bytes() };
                 match std::str::from_utf8(bytes) {

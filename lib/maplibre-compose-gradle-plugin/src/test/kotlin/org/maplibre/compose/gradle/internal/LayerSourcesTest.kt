@@ -74,7 +74,7 @@ class LayerSourcesTest {
       "var anchor: Position = Position(longitude = -122.25, latitude = 48.5)" in heat,
       heat,
     )
-    assertTrue("var model: String = \"\"" in heat, heat)
+    assertTrue("var model: Expression<StringValue> = const(\"\")" in heat, heat)
 
     val pixels = layerSource("com.example.map", layers[0], emptySet())
     assertTrue("var radius: Expression<FloatValue> = const(5f)" in pixels, pixels)
@@ -104,7 +104,7 @@ class LayerSourcesTest {
     assertTrue("paintTransition(\"heat-radius\", builder.radiusTransition)" in heat, heat)
     assertTrue("layout(\"heat-mode\", builder.mode)" in heat, heat)
     assertFalse("modeTransition" in heat, heat)
-    assertTrue("layout(\"heat-model\", JsonPrimitive(builder.model))" in heat, heat)
+    assertTrue("layout(\"heat-model\", builder.model)" in heat, heat)
     assertTrue(
       "JsonPrimitive(builder.anchor.longitude), JsonPrimitive(builder.anchor.latitude)" in heat,
       heat,
@@ -120,6 +120,13 @@ class LayerSourcesTest {
     assertTrue("Layer(id = id, type = \"com.example.sky\")" in sky, sky)
     assertFalse("source" in sky.substringAfter("internal fun SkyLayer("), sky)
     assertFalse("filter" in sky, sky)
+
+    val data =
+      parseLayerSchemas("""{"layers":[{"name":"org.maplibre.clip","input":"geometry_data"}]}""")
+    val clip = layerSource("com.example.map", data[0], emptySet())
+    assertTrue("source: Source," in clip, clip)
+    assertTrue("sourceLayer: String = \"\"" in clip, clip)
+    assertTrue("var filter: Expression<BooleanValue>? = null" in clip, clip)
   }
 
   @Test
