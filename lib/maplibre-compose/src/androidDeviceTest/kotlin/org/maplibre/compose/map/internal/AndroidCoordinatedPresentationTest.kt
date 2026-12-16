@@ -63,6 +63,17 @@ class AndroidCoordinatedPresentationTest {
     assumeTrue(Build.VERSION.SDK_INT >= 34)
     withMapActivity(backend) { scenario ->
       awaitPixels { it.aligned }
+      if (backend == RenderBackend.OpenGl) {
+        var coordinated = false
+        scenario.onActivity { activity ->
+          val host = activity.map.currentMapAttachment?.session?.presentation?.host
+          coordinated = host is AndroidSurfaceControlController
+        }
+        assumeTrue(
+          "OpenGL ES on this device lacks SYNC_FD support and fell back to direct SurfaceView",
+          coordinated,
+        )
+      }
       scenario.onActivity { activity ->
         activity.lifecycleScope.launch {
           // The device runner disables system animations. Advance the camera explicitly so

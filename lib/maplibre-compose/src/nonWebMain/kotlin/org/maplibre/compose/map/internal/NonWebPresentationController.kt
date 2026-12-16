@@ -257,6 +257,8 @@ internal class NonWebPresentationController(
             Status.TARGET_LOST
       }
       try {
+        // Release any frame acquired on this renderer thread before detaching the target.
+        surface?.completeConsumerAccess()
         await(closing, closing.detachTarget())
       } catch (error: MaplibreException) {
         if (error.isTargetLost) deviceLost = true
@@ -283,6 +285,8 @@ internal class NonWebPresentationController(
       ready = false
       releaseCount++
       try {
+        // Release any frame acquired on this renderer thread before releasing the target ring.
+        surface?.completeConsumerAccess()
         await(current, current.releaseTarget())
       } catch (error: MaplibreException) {
         MapLog.d(error) { "The map could not release its target; detaching it" }

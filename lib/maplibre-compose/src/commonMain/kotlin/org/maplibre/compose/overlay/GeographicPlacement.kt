@@ -214,7 +214,6 @@ public fun GeographicLayout(
           null
         }
       var geographicIndex = 0
-      var anyPlaced = false
       for ((child, data) in children) {
         if (data.position == null) {
           val offset =
@@ -257,9 +256,8 @@ public fun GeographicLayout(
         }
         val isPlaced = place()
         data.state?.isPlaced = isPlaced
-        if (isPlaced) anyPlaced = true
       }
-      overlayRegistration.setActive(anyPlaced)
+      overlayRegistration.setActive(geographicPositions != null)
     }
   }
 }

@@ -25,8 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
+import java.util.concurrent.Executor
 import java.util.concurrent.FutureTask
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import org.maplibre.compose.logging.internal.MapLog
@@ -138,7 +138,7 @@ internal fun AndroidSurfaceControlSurface(
  *   thread-pool bounces.
  */
 @RequiresApi(34)
-private class AndroidSurfaceControlController(
+internal class AndroidSurfaceControlController(
   renderer: MapRenderer,
   private val backend: MapRenderBackend,
   maximumFps: Int?,
@@ -166,7 +166,6 @@ private class AndroidSurfaceControlController(
   private val renderHandler = Handler(renderThread.looper)
 
   // Shared across renderThread (producer) and main thread (consumer).
-  private val latestFrame = AtomicReference<PendingFrame?>(null)
   private val framePickupScheduled = AtomicBoolean(false)
   private val hasPublishedProjection = AtomicBoolean(false)
 
@@ -174,6 +173,8 @@ private class AndroidSurfaceControlController(
   private val layerLock = Any()
   private var layer: SurfaceControl? = null
   private var layerExtent: MapExtent = MapExtent.Empty
+  private var layerGeneration: Long = 0L
+  private var inFlightOnDrawTransactions: Int = 0
 
   // Shared across main thread (submit/teardown), renderThread (direct submit /
   // completeConsumerAccess),
@@ -182,6 +183,7 @@ private class AndroidSurfaceControlController(
   private val submittedFrames = mutableSetOf<AcquiredFrameHandle>()
   private val releaseTokens = mutableMapOf<AcquiredFrameHandle, SurfaceTransactionReleaseToken>()
   private var displayedFrame: AcquiredFrameHandle? = null
+  private var latestFrame: PendingFrame? = null
   private var pendingCommit: PendingFrame? = null
 
   // Main-thread UI state.
@@ -197,7 +199,7 @@ private class AndroidSurfaceControlController(
   private var geometryDirty: Boolean = false
 
   private val clearProjectionRunnable = Runnable {
-    if (closed || hasActiveOverlays() || latestFrame.get() != null || hasPendingCommit()) {
+    if (closed || hasActiveOverlays() || hasStagedFrame()) {
       return@Runnable
     }
     retainedProjection = null
@@ -350,23 +352,29 @@ private class AndroidSurfaceControlController(
       }
       return
     }
-    val superseded = latestFrame.getAndSet(PendingFrame(frame, extent, projection))
-    superseded?.frame?.release(CpuComplete)
+    synchronized(bufferLock) {
+      latestFrame?.frame?.release(CpuComplete)
+      latestFrame = PendingFrame(frame, extent, projection)
+    }
     if (framePickupScheduled.compareAndSet(false, true)) {
       mainChoreographer.postFrameCallback(choreographerCallback)
     }
   }
 
   override fun completeConsumerAccess() {
-    latestFrame.getAndSet(null)?.frame?.release(CpuComplete)
-    synchronized(bufferLock) {
-      pendingCommit?.frame?.release(CpuComplete)
-      pendingCommit = null
-      releaseTokens.values.forEach { it.cancel() }
-      releaseTokens.clear()
-      submittedFrames.forEach { it.discard() }
-      submittedFrames.clear()
-      displayedFrame = null
+    // Acquire layerLock before bufferLock so teardown cannot race an in-flight buffer submission.
+    synchronized(layerLock) {
+      synchronized(bufferLock) {
+        latestFrame?.frame?.release(CpuComplete)
+        latestFrame = null
+        pendingCommit?.frame?.release(CpuComplete)
+        pendingCommit = null
+        releaseTokens.values.forEach { it.cancel() }
+        releaseTokens.clear()
+        submittedFrames.forEach { it.discard() }
+        submittedFrames.clear()
+        displayedFrame = null
+      }
     }
   }
 
@@ -385,8 +393,13 @@ private class AndroidSurfaceControlController(
 
   private fun hasPendingCommit(): Boolean = synchronized(bufferLock) { pendingCommit != null }
 
+  private fun hasStagedFrame(): Boolean =
+    synchronized(bufferLock) { latestFrame != null || pendingCommit != null }
+
   private fun clearStagedFrame() {
     synchronized(bufferLock) {
+      latestFrame?.frame?.release(CpuComplete)
+      latestFrame = null
       pendingCommit?.frame?.release(CpuComplete)
       pendingCommit = null
     }
@@ -409,16 +422,22 @@ private class AndroidSurfaceControlController(
   }
 
   private fun pickupLatestFrameOnMain() {
-    val currentView = view ?: return
-    if (!presentWindow || !currentView.isAttachedToWindow) {
-      latestFrame.getAndSet(null)?.frame?.release(CpuComplete)
+    val currentView = view
+    if (currentView == null || !presentWindow || !currentView.isAttachedToWindow) {
+      synchronized(bufferLock) {
+        latestFrame?.frame?.release(CpuComplete)
+        latestFrame = null
+      }
       return
     }
-    val next = latestFrame.getAndSet(null) ?: return
-    synchronized(bufferLock) {
-      pendingCommit?.frame?.release(CpuComplete)
-      pendingCommit = next
-    }
+    val next =
+      synchronized(bufferLock) {
+        val staged = latestFrame ?: return
+        latestFrame = null
+        pendingCommit?.frame?.release(CpuComplete)
+        pendingCommit = staged
+        staged
+      }
     retainedProjection = next.projection
     retainedExtent = next.extent
     publishProjection()
@@ -448,6 +467,18 @@ private class AndroidSurfaceControlController(
     mainHandler.post(directFlushRunnable)
   }
 
+  private fun onDrawTransactionCommitted(generation: Long) {
+    val shouldFlush =
+      synchronized(layerLock) {
+        if (layerGeneration != generation) return
+        if (inFlightOnDrawTransactions > 0) inFlightOnDrawTransactions--
+        inFlightOnDrawTransactions == 0 && !closed && (hasPendingCommit() || geometryDirty)
+      }
+    if (shouldFlush) {
+      mainHandler.post { if (!closed) scheduleDirectFlush() }
+    }
+  }
+
   private fun tryCommitDirectOnRenderThread(
     frame: AcquiredFrameHandle,
     extent: MapExtent,
@@ -455,7 +486,7 @@ private class AndroidSurfaceControlController(
   ): Boolean {
     synchronized(layerLock) {
       val child = layer ?: return false
-      if (layerExtent.isEmpty || latestFrame.get() != null || hasPendingCommit()) return false
+      if (inFlightOnDrawTransactions > 0 || layerExtent.isEmpty || hasStagedFrame()) return false
       val destination = computeDestination(extent, projection.anchor, layerExtent)
       return submitTransactionLocked(
         child = child,
@@ -478,6 +509,8 @@ private class AndroidSurfaceControlController(
 
     val destination = computeDestination(extent, projection.anchor, currentExtent)
     synchronized(layerLock) {
+      // Never let a direct apply() overtake an earlier applyTransactionOnDraw() buffer.
+      if (!onDraw && inFlightOnDrawTransactions > 0) return
       val child = ensureLayerLocked(parentControl, currentExtent)
       val frameToCommit =
         synchronized(bufferLock) {
@@ -585,8 +618,21 @@ private class AndroidSurfaceControlController(
       }
 
       if (onDraw && root != null) {
-        if (!root.applyTransactionOnDraw(transaction)) {
-          transaction.apply()
+        val generation = layerGeneration
+        inFlightOnDrawTransactions++
+        var submitted = false
+        try {
+          transaction.addTransactionCommittedListener(DirectExecutor) {
+            onDrawTransactionCommitted(generation)
+          }
+          if (!root.applyTransactionOnDraw(transaction)) {
+            transaction.apply()
+          }
+          submitted = true
+        } finally {
+          if (!submitted && inFlightOnDrawTransactions > 0) {
+            inFlightOnDrawTransactions--
+          }
         }
       } else {
         transaction.apply()
@@ -652,6 +698,8 @@ private class AndroidSurfaceControlController(
     hasPublishedProjection.store(false)
     renderer.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
     synchronized(layerLock) {
+      layerGeneration++
+      inFlightOnDrawTransactions = 0
       layer?.let { child ->
         SurfaceControl.Transaction().use { it.reparent(child, null).apply() }
         child.release()
@@ -704,5 +752,6 @@ private class AndroidSurfaceControlController(
   private companion object {
     const val RingDepth = 4u
     val CpuComplete = GpuSync(GpuSyncKind.CPU_COMPLETE)
+    val DirectExecutor = Executor { it.run() }
   }
 }
