@@ -188,10 +188,16 @@ fun rememberDemoAppState(
   }
   val mapConfiguration = remember { DemoMapConfiguration() }
   val appliedStyle = mapConfiguration.appliedStyle(settings.mapStyleMode.isDark)
+  val baseStyleOptions = settings.styleOptions
+  val appliedStyleOptions =
+    mapConfiguration.selectedDemo?.let { demo ->
+      key(demo) { demo.styleOptions(baseStyleOptions, appliedStyle) }
+    } ?: baseStyleOptions
   val mapState =
     rememberMapState(
       runtime = mapRuntime,
       baseStyle = appliedStyle.base,
+      styleOptions = appliedStyleOptions,
       initialCameraPosition = initialCameraPosition ?: StartPosition,
     ) {
       mapConfiguration.selectedDemo?.let { demo -> key(demo) { demo.MapContent(appliedStyle) } }

@@ -36,9 +36,10 @@ object DataVizDemo : Demo {
   override val preferredLightStyle = Protomaps.Light
   override val preferredDarkStyle = Protomaps.Dark
 
-  // These bounds cross the antimeridian and frame the Pacific Ring of Fire.
+  // These bounds cross the antimeridian and frame the Pacific Ring of Fire within one hemisphere,
+  // so FitBounds fills the viewport on the globe instead of clamping to zoom 0.
   override val destination =
-    DemoDestination.FitBounds(BoundingBox(west = 100.0, south = -60.0, east = -65.0, north = 70.0))
+    DemoDestination.FitBounds(BoundingBox(west = 130.0, south = -40.0, east = -110.0, north = 55.0))
 
   /** USGS serves this feed with open CORS headers, so every platform can fetch it directly. */
   private const val FeedUri =

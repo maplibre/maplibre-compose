@@ -56,7 +56,7 @@ object MapSnapshotterDemo : Demo {
 
   @Composable
   override fun MapOverlayScope.Overlay(state: DemoAppState, controls: DemoMapControls) {
-    key(state.mapRuntime, state.appliedStyle.base) {
+    key(state.mapRuntime, state.appliedStyle.base, state.settings.styleOptions) {
       MaterialTheme(motionScheme = MotionScheme.expressive()) {
         SnapshotStage(state, controls)
       }
@@ -68,7 +68,8 @@ object MapSnapshotterDemo : Demo {
     val mapState = app.mapState
     val state = remember { SnapshotterDemoState() }
     val baseStyle = app.appliedStyle.base
-    val snapshotter = remember { app.mapRuntime.createSnapshotter(baseStyle) {} }
+    val styleOptions = app.settings.styleOptions
+    val snapshotter = remember { app.mapRuntime.createSnapshotter(baseStyle, styleOptions) {} }
     DisposableEffect(snapshotter) {
       // close() starts physical cleanup in the runtime and abandons any active capture.
       onDispose { snapshotter.close() }
