@@ -1,7 +1,6 @@
 package org.maplibre.compose.demoapp.demos.editablemarkers
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.GenericShape
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.overlay.MapOverlayScope
+import org.maplibre.spatialk.geojson.Position
 
 @Composable
 internal fun MapOverlayScope.MarkerTargets(state: EditableMarkersState) =
@@ -41,18 +41,23 @@ internal fun MapOverlayScope.MarkerTargets(state: EditableMarkersState) =
     val mapState = checkNotNull(LocalMapState.current)
     val activeId = pressedId ?: draggingId
     for (marker in markers) key(marker.id) {
-      var anchor by remember { mutableStateOf<DpOffset?>(null) }
+      // Where the marker was when pressed. The hit target stays there until the gesture ends, so a
+      // drag can't carry it out of view or behind the globe. The rendered marker follows the drag.
+      var pressPosition by remember { mutableStateOf<Position?>(null) }
       var trashTarget by remember { mutableStateOf<MarkerTrashTarget?>(null) }
       MarkerInputTarget(
-        geographicPlacement =
-          Modifier.placedAt(marker.position, alignment = Alignment.BottomCenter),
-        anchor = anchor,
+        // Keep placedAt and change only its position. Swapping it for absoluteOffset hits a Compose
+        // bug: after the outermost layout modifier is removed, a parent that places the node where
+        // that modifier had put it leaves localToRoot reporting the old position, so the next
+        // press measured a drag of hundreds of dp.
+        placement =
+          Modifier.placedAt(pressPosition ?: marker.position, alignment = Alignment.BottomCenter),
         enabled = !marker.removing && (activeId == null || activeId == marker.id),
         onHover = { hovered ->
           if (hovered) hoveredId = marker.id else if (hoveredId == marker.id) hoveredId = null
         },
         onPress = { rootPosition ->
-          anchor = mapState.viewport?.screenLocationFromPosition(marker.position)
+          pressPosition = marker.position
           trashTarget = MarkerTrashTarget(rootPosition)
           pressedId = marker.id
         },
@@ -64,17 +69,17 @@ internal fun MapOverlayScope.MarkerTargets(state: EditableMarkersState) =
         onDrag = { rootPosition, distance, delta ->
           overTrash = trashTarget?.update(rootPosition, trashBounds) == true
           trashNeedsExit = trashTarget?.needsExit == true
-          anchor?.let { start ->
-            mapState.viewport?.positionFromScreenLocation(start + distance)?.let {
-              marker.position = it
-            }
-          }
+          val viewport = mapState.viewport
+          pressPosition
+            ?.let { viewport?.screenLocationFromPosition(it) }
+            ?.let { viewport?.positionFromScreenLocation(it + distance) }
+            ?.let { marker.position = it }
           dragLean = (delta.x * 0.7f).coerceIn(-18f, 18f)
         },
         onTap = { select(marker) },
         onDragEnd = { if (overTrash) remove(marker) else marker.bounce++ },
         onFinish = {
-          anchor = null
+          pressPosition = null
           if (pressedId == marker.id || draggingId == marker.id) endGesture()
         },
       )
@@ -83,8 +88,7 @@ internal fun MapOverlayScope.MarkerTargets(state: EditableMarkersState) =
 
 @Composable
 private fun MarkerInputTarget(
-  geographicPlacement: Modifier,
-  anchor: DpOffset?,
+  placement: Modifier,
   enabled: Boolean,
   onHover: (Boolean) -> Unit,
   onPress: (Offset) -> Unit,
@@ -105,15 +109,6 @@ private fun MarkerInputTarget(
   val finish by rememberUpdatedState(onFinish)
   var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
   var hovered by remember { mutableStateOf(false) }
-  // Keep the invisible hit target placed at the press point until the gesture ends.
-  // The rendered marker still follows its geographic position, including behind the globe.
-  val placement =
-    if (anchor == null) geographicPlacement
-    else
-      Modifier.absoluteOffset(
-        x = anchor.x - MarkerTargetWidth / 2,
-        y = anchor.y - MarkerTargetHeight,
-      )
   Box(
     // The pin tip is the geographic anchor; the padded body extends 58 dp above it.
     placement
@@ -244,7 +239,7 @@ private class MarkerGesture(
 
   private fun move(change: PointerInputChange, layout: LayoutCoordinates) {
     change.consume()
-    // Root coordinates preserve the distance when placement switches to the fixed press anchor.
+    // Root coordinates match the trash bounds and stay valid if the target moves.
     val position = layout.localToRoot(change.position)
     val distance = position - down
     if (change.pressed && !dragging && distance.getDistance() > touchSlop) {
