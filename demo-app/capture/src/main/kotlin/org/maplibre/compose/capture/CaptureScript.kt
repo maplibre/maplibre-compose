@@ -80,7 +80,7 @@ private fun parseShot(index: Int, element: JsonElement): Shot {
       "parameters",
       "stills",
     )
-    val demoId = requireNotNull(shot["demo"]?.string()) { "Missing 'demo'" }
+    val demoId = shot["demo"]?.string() ?: NoDemo.id
     val demo = findDemo(demoId)
     val camera =
       shot["camera"]?.let { parseCamera(it) }
@@ -105,9 +105,16 @@ private fun parseShot(index: Int, element: JsonElement): Shot {
   }
 }
 
+/** The base style alone, without a demo's layers. */
+object NoDemo : Demo {
+  override val name = "None"
+  override val description = "The base style without a demo's layers."
+  override val destination = DemoDestination.None
+}
+
 fun findDemo(id: String): Demo =
-  requireNotNull(allDemos.firstOrNull { it.id == id }) {
-    "Unknown demo '$id'; demos: ${allDemos.joinToString { it.id }}"
+  requireNotNull((allDemos + NoDemo).firstOrNull { it.id == id }) {
+    "Unknown demo '$id'; demos: ${(allDemos + NoDemo).joinToString { it.id }}"
   }
 
 /** A style by display name, or by the name before its provider, such as `Liberty`. */

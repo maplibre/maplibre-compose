@@ -74,7 +74,8 @@ Top-level keys, all optional:
 Shot keys:
 
 - `name`: the output file name. Defaults to `shot-N`.
-- `demo`: the demo's id, its name in lowercase with hyphens.
+- `demo`: the demo's id, its name in lowercase with hyphens. Defaults to `none`,
+  the base style alone.
 - `duration`: length in seconds. A shot without one renders only its stills.
 - `camera`: one camera string, or keyframes `{ "at", "camera", "easing" }`.
   Defaults to the demo's starting camera when it has an exact one.

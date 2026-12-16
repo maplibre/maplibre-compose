@@ -101,4 +101,9 @@ enum class OtherStyles(
     base = BaseStyle.Uri("https://americanamap.org/style.json"),
     textFont = listOf("Americana-Regular"),
   ),
+  Gouache(
+    displayName = "Gouache",
+    base = BaseStyle.Uri("https://code.sargunv.dev/gouache/style.json"),
+    textFont = listOf("Mona Sans Regular", "Noto Sans Regular"),
+  ),
 }
