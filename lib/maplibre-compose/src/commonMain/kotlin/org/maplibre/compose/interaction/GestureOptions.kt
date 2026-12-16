@@ -24,8 +24,8 @@ import org.maplibre.compose.interaction.internal.PlatformPanDecay
  * @property quickZoom Double-tap drag (quick zoom) behavior.
  * @property doubleTap Double-tap / double-click zoom behavior.
  * @property twoFingerTap Two-finger tap zoom behavior.
- * @property scroll Mouse wheel zoom behavior.
  * @property boxZoom Shift+drag box-zoom behavior.
+ * @property scroll Mouse wheel zoom behavior.
  */
 @Immutable
 public data class GestureOptions
@@ -39,8 +39,8 @@ private constructor(
   public val quickZoom: QuickZoomGestureOptions,
   public val doubleTap: TapZoomGestureOptions,
   public val twoFingerTap: TapZoomGestureOptions,
-  public val scroll: ScrollGestureOptions,
   public val boxZoom: BoxZoomGestureOptions,
+  public val scroll: ScrollGestureOptions,
 ) {
   /** Edits [from]; omitted settings inherit. */
   public constructor(
@@ -60,8 +60,8 @@ private constructor(
     quickZoom = builder.quickZoomBuilder.build(),
     doubleTap = builder.doubleTapBuilder.build(),
     twoFingerTap = builder.twoFingerTapBuilder.build(),
-    scroll = builder.scrollBuilder.build(),
     boxZoom = builder.boxZoomBuilder.build(),
+    scroll = builder.scrollBuilder.build(),
   )
 
   /** Mutable builder for [GestureOptions]. */
@@ -78,8 +78,8 @@ private constructor(
     internal val quickZoomBuilder = QuickZoomGestureOptions.Builder(from.quickZoom)
     internal val doubleTapBuilder = TapZoomGestureOptions.Builder(from.doubleTap)
     internal val twoFingerTapBuilder = TapZoomGestureOptions.Builder(from.twoFingerTap)
-    internal val scrollBuilder = ScrollGestureOptions.Builder(from.scroll)
     internal val boxZoomBuilder = BoxZoomGestureOptions.Builder(from.boxZoom)
+    internal val scrollBuilder = ScrollGestureOptions.Builder(from.scroll)
 
     /**
      * Configures pan permission and release momentum. Release momentum applies to drags,
@@ -207,8 +207,8 @@ private constructor(
         quickZoom = QuickZoomGestureOptions(),
         doubleTap = TapZoomGestureOptions(enabled = true, zoomLevels = 1.0),
         twoFingerTap = TapZoomGestureOptions(enabled = true, zoomLevels = -1.0),
-        scroll = ScrollGestureOptions(),
         boxZoom = BoxZoomGestureOptions(),
+        scroll = ScrollGestureOptions(),
       )
 
     /** No camera movement allowed from gestures. */

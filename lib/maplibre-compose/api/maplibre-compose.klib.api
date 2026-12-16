@@ -1860,8 +1860,8 @@ final class org.maplibre.compose.interaction/GestureOptions { // org.maplibre.co
         final fun <get-zoom>(): org.maplibre.compose.interaction/AxisGestureOptions // org.maplibre.compose.interaction/GestureOptions.zoom.<get-zoom>|<get-zoom>(){}[0]
 
     final fun component1(): org.maplibre.compose.interaction/PanGestureOptions // org.maplibre.compose.interaction/GestureOptions.component1|component1(){}[0]
-    final fun component10(): org.maplibre.compose.interaction/ScrollGestureOptions // org.maplibre.compose.interaction/GestureOptions.component10|component10(){}[0]
-    final fun component11(): org.maplibre.compose.interaction/BoxZoomGestureOptions // org.maplibre.compose.interaction/GestureOptions.component11|component11(){}[0]
+    final fun component10(): org.maplibre.compose.interaction/BoxZoomGestureOptions // org.maplibre.compose.interaction/GestureOptions.component10|component10(){}[0]
+    final fun component11(): org.maplibre.compose.interaction/ScrollGestureOptions // org.maplibre.compose.interaction/GestureOptions.component11|component11(){}[0]
     final fun component2(): org.maplibre.compose.interaction/AxisGestureOptions // org.maplibre.compose.interaction/GestureOptions.component2|component2(){}[0]
     final fun component3(): org.maplibre.compose.interaction/AxisGestureOptions // org.maplibre.compose.interaction/GestureOptions.component3|component3(){}[0]
     final fun component4(): org.maplibre.compose.interaction/AxisGestureOptions // org.maplibre.compose.interaction/GestureOptions.component4|component4(){}[0]
