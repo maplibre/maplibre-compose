@@ -46,9 +46,10 @@ internal fun MapOverlayScope.MarkerTargets(state: EditableMarkersState) =
       var pressPosition by remember { mutableStateOf<Position?>(null) }
       var trashTarget by remember { mutableStateOf<MarkerTrashTarget?>(null) }
       MarkerInputTarget(
-        // Keep placedAt and change only its position. Swapping in another placement modifier left
-        // the target's LayoutCoordinates at a wrong root position, so a quick second press
-        // measured a drag of hundreds of dp.
+        // Keep placedAt and change only its position. Swapping it for absoluteOffset hits a Compose
+        // bug: after the outermost layout modifier is removed, a parent that places the node where
+        // that modifier had put it leaves localToRoot reporting the old position, so the next
+        // press measured a drag of hundreds of dp.
         placement =
           Modifier.placedAt(pressPosition ?: marker.position, alignment = Alignment.BottomCenter),
         enabled = !marker.removing && (activeId == null || activeId == marker.id),
