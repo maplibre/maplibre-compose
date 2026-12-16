@@ -26,13 +26,17 @@ particles. A crate with your own layer type is packaged the same way.
 ## Install the Rust toolchain
 
 Install Rust with [rustup](https://rustup.rs). The build runs Cargo for each
-platform that you build:
+platform that you build. It compiles Rust's standard library together with the
+crate, which makes the plugin smaller, so it needs a nightly Rust toolchain
+with the `rust-src` component.
 
 - **Android** links with the Android NDK. Install one with the SDK Manager.
 - **iOS and macOS** need Xcode, and the `llvm-tools` component of the Rust
   toolchain.
 - **Desktop** builds for the computer that runs the build.
-- **Browser** builds a WebAssembly module.
+- **Browser** builds a WebAssembly module and shrinks it with `wasm-opt` from
+  [Binaryen](https://github.com/WebAssembly/binaryen). Put `wasm-opt` on the
+  `PATH`.
 
 ## Create the crate
 
@@ -67,13 +71,14 @@ strip = "debuginfo"
 The `rev` is the mln-rs revision that this version of MapLibre Compose runs. A
 plugin built against another revision can fail to load, so the build checks it.
 
-A `rust-toolchain.toml` file tells rustup which Rust targets to install. List
-the targets of the platforms you build:
+A `rust-toolchain.toml` file tells rustup which Rust toolchain and targets to
+install. Pin a nightly toolchain by date, such as the one MapLibre Compose
+builds with, and list the targets of the platforms you build:
 
 ```toml title="plugin/rust-toolchain.toml"
 [toolchain]
-channel = "stable"
-components = ["llvm-tools"]
+channel = "{{rustToolchain}}"
+components = ["llvm-tools", "rust-src"]
 targets = [
   "aarch64-linux-android",
   "armv7-linux-androideabi",
