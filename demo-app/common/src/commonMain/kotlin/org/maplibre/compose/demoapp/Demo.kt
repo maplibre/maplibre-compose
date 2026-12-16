@@ -8,6 +8,7 @@ import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.demos.CastelloPlanDemo
 import org.maplibre.compose.demoapp.demos.DataVizDemo
+import org.maplibre.compose.demoapp.demos.IridescentGlobeDemo
 import org.maplibre.compose.demoapp.demos.LiveTrackingDemo
 import org.maplibre.compose.demoapp.demos.MagnifyingLensDemo
 import org.maplibre.compose.demoapp.demos.Manhattan3dDemo
@@ -135,6 +136,7 @@ internal val BoundingBox.center: Position
 val allDemos: List<Demo> =
   listOf(
     LandmarksDemo,
+    IridescentGlobeDemo,
     Terrain3dDemo,
     RoofEditorDemo,
     Manhattan3dDemo,

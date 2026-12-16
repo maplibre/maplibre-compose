@@ -15,6 +15,7 @@ import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.benchmark.BenchmarkScenario
 import org.maplibre.compose.benchmark.allBenchmarkScenarios
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.demoapp.plugin.DemoMapPlugin
 import org.maplibre.compose.extraplugins.ExtraPlugins
 import org.maplibre.compose.location.LocationPuckPlugin
 import org.maplibre.compose.location.rememberLocationState
@@ -148,6 +149,7 @@ internal fun ensureDemoMapRuntimeConfigured() {
   DefaultMapRuntime.configure {
     plugins += LocationPuckPlugin
     plugins += ExtraPlugins
+    plugins += DemoMapPlugin
     fallbackFontFaces = demoFallbackFontFaces()
   }
 }
