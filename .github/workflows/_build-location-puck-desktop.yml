@@ -49,10 +49,12 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         env:
           MISE_NO_HOOKS: "1"
+          # Zig and its lockfile entries live in mise.zig.toml.
+          MISE_ENV: zig
         with:
           version: 2026.12.6
           cache: false
-          install_args: core:zig@0.17.1
+          install_args: core:zig
       - name: Build location-puck native library
         shell: bash
         working-directory: lib/location/plugin
@@ -73,7 +75,7 @@ jobs:
           if [[ -n "$ZIG_TARGET" ]]; then
             linker_wrapper="$(mktemp)"
             trap 'rm -f "$linker_wrapper"' EXIT
-            zig_bin="$(mise which --tool core:zig@0.17.1 zig)"
+            zig_bin="$(MISE_ENV=zig mise which zig)"
             if [[ ! -x "$zig_bin" ]]; then
               echo "error: pinned zig executable not found at '$zig_bin'" >&2
               exit 1

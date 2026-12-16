@@ -1,0 +1,9 @@
+# Zig, for `MISE_ENV=zig`.
+#
+# The desktop map plugin builds in .github/workflows/_build-*-desktop.yml link
+# Linux binaries with `zig cc` to stay on maplibre-native-ffi's glibc 2.17
+# floor. Local builds link against the host's glibc and don't need it, so it
+# stays out of the default toolchain.
+
+[tools]
+"core:zig" = { version = "0.17.1", os = ["linux"] }
