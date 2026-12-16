@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.demoapp.demos.CastelloPlanDemo
 import org.maplibre.compose.demoapp.demos.DataVizDemo
@@ -12,6 +13,7 @@ import org.maplibre.compose.demoapp.demos.MagnifyingLensDemo
 import org.maplibre.compose.demoapp.demos.Manhattan3dDemo
 import org.maplibre.compose.demoapp.demos.MaterialStyleDemo
 import org.maplibre.compose.demoapp.demos.OverlayAlignmentDemo
+import org.maplibre.compose.demoapp.demos.Terrain3dDemo
 import org.maplibre.compose.demoapp.demos.TransitNetworkDemo
 import org.maplibre.compose.demoapp.demos.editablemarkers.EditableMarkersDemo
 import org.maplibre.compose.demoapp.demos.featureediting.FeatureEditingDemo
@@ -54,6 +56,10 @@ interface Demo {
   /** An optional map pin that restores a useful view of the demo. */
   val pointerPin: DemoPointerPin?
     get() = null
+
+  /** Camera zoom, pitch, and bounds limits while this demo is selected. */
+  val cameraConstraints: CameraConstraints
+    get() = CameraConstraints.Standard
 
   /** Gesture permissions and tuning while this demo is selected, edited from [settings]. */
   fun gestureOptions(settings: GestureOptions): GestureOptions = settings
@@ -126,6 +132,7 @@ internal val BoundingBox.center: Position
 /** Demos appear in the shell in this order. */
 val allDemos: List<Demo> =
   listOf(
+    Terrain3dDemo,
     Manhattan3dDemo,
     CastelloPlanDemo,
     DataVizDemo,

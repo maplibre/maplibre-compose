@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
 import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraFit
 import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.demoapp.generated.Res
@@ -363,6 +364,7 @@ fun DemoMap(
       state = state.mapState,
       modifier = modifier.then(selectedDemo?.mapModifier(state.mapState) ?: Modifier),
       viewportInsets = viewportInsets.asPaddingValues(),
+      cameraConstraints = selectedDemo?.cameraConstraints ?: CameraConstraints.Standard,
       renderOptions = state.settings.renderOptions,
       gestureOptions = selectedDemo?.gestureOptions(baseGestureOptions) ?: baseGestureOptions,
       interactions =
