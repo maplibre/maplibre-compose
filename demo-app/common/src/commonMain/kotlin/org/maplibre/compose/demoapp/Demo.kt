@@ -17,6 +17,7 @@ import org.maplibre.compose.demoapp.demos.Terrain3dDemo
 import org.maplibre.compose.demoapp.demos.TransitNetworkDemo
 import org.maplibre.compose.demoapp.demos.editablemarkers.EditableMarkersDemo
 import org.maplibre.compose.demoapp.demos.featureediting.FeatureEditingDemo
+import org.maplibre.compose.demoapp.demos.roofeditor.RoofEditorDemo
 import org.maplibre.compose.demoapp.demos.snapshotter.MapSnapshotterDemo
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
@@ -133,6 +134,7 @@ internal val BoundingBox.center: Position
 val allDemos: List<Demo> =
   listOf(
     Terrain3dDemo,
+    RoofEditorDemo,
     Manhattan3dDemo,
     CastelloPlanDemo,
     DataVizDemo,
