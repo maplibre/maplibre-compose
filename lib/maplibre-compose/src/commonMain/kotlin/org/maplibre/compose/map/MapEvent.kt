@@ -42,6 +42,14 @@ public sealed interface MapEvent {
   public data object Idle : MapEvent
 
   /**
+   * A gesture started moving the camera: a drag, a pinch, a scroll, a key, or a gesture passed to
+   * [MapState.panBy] and the like. Fires once per gesture, at the same point as
+   * [org.maplibre.compose.interaction.MapInteractions.Builder.onGestureStart], and does not fire
+   * for a tap that moves nothing.
+   */
+  public data object GestureStarted : MapEvent
+
+  /**
    * The engine started one camera change. A drag reports one change per pointer move.
    *
    * @property animated True for an animated transition and false for an immediate change.

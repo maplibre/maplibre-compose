@@ -3,6 +3,7 @@ package org.maplibre.compose.map.internal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import org.maplibre.compose.camera.CameraMotion
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapEvent
@@ -13,7 +14,7 @@ import org.maplibre.compose.style.internal.StyleBinding
  * The sink that a session reports to. [onStyleChanged], [onStyleReady], [onStyleFailed], and
  * [onStyleSourcesChanged] are the style handshake: the session offers a binding, reports the
  * composition ready or a source changed for the binding it holds, and reports that a style request
- * failed. [onEvent] and [onGestureActive] refer to no binding.
+ * failed. [onEvent] and [onCameraMotionChanged] refer to no binding.
  */
 internal interface MapSessionCallbacks {
   /** Offers the binding for a loaded style, or null when no binding is current. */
@@ -44,11 +45,8 @@ internal interface MapSessionCallbacks {
    */
   fun resolveMissingImage(map: MapSession, imageId: String)
 
-  /**
-   * Reports whether a gesture holds the camera. MapLibre Native does not emit this; the session's
-   * gesture token decides it.
-   */
-  fun onGestureActive(map: MapSession, active: Boolean)
+  /** Reports the engine's camera motion state as of the latest motion or camera event. */
+  fun onCameraMotionChanged(map: MapSession, motion: CameraMotion)
 
   /**
    * Reports the parts of the camera that the active gesture moved, as MapLibre Native's gesture
@@ -73,7 +71,7 @@ internal object EmptyMapSessionCallbacks : MapSessionCallbacks {
 
   override fun resolveMissingImage(map: MapSession, imageId: String) = Unit
 
-  override fun onGestureActive(map: MapSession, active: Boolean) = Unit
+  override fun onCameraMotionChanged(map: MapSession, motion: CameraMotion) = Unit
 
   override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) = Unit
 }
@@ -117,8 +115,8 @@ internal class MapStateCallbacks(private val owner: MapState) : MapSessionCallba
     owner.styleAuthority.resolveMissingImage(map, imageId)
   }
 
-  override fun onGestureActive(map: MapSession, active: Boolean) {
-    owner.attachmentAuthority.setGestureActive(map, active)
+  override fun onCameraMotionChanged(map: MapSession, motion: CameraMotion) {
+    owner.attachmentAuthority.setCameraMotion(map, motion)
   }
 
   override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) {

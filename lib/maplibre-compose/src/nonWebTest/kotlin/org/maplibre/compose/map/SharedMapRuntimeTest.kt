@@ -127,7 +127,7 @@ class SharedMapRuntimeTest {
             gestureCapture.isCompleted &&
               metadata.isCompleted &&
               first.state.cameraPosition.center != beforeGesture &&
-              !first.state.isCameraMoving
+              !first.state.cameraMotion.inProgress
           }
           assertEquals(32, gestureCapture.await().width)
           metadata.await()

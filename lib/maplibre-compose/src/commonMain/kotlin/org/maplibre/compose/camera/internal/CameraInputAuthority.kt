@@ -77,18 +77,29 @@ internal class CameraInputAuthority(private val owner: MapState) {
   val gestureOptions: GestureOptions
     get() = options
 
+  private var gestureStarted = false
   private val movedComponents = mutableSetOf<CameraComponent>()
 
-  /** A gesture started moving the camera. */
-  fun gestureStarted() {
-    movedComponents.clear()
-    callbacks.onGestureStart?.invoke()
-  }
-
-  /** The gesture under way moved [components], which start once each per gesture. */
-  fun gestureMoved(components: Set<CameraComponent>) {
+  /**
+   * The gesture under way moved [components]. Fires `onGestureStart` once per gesture and each
+   * component's start callback once per gesture, returning true when this move started the gesture.
+   */
+  fun gestureMoved(components: Set<CameraComponent>): Boolean {
+    val started = !gestureStarted
+    if (started) {
+      gestureStarted = true
+      callbacks.onGestureStart?.invoke()
+    }
     for (component in components) if (movedComponents.add(component))
       callbacks.onStart[component]?.invoke()
+    return started
+  }
+
+  /** Resets per-gesture start tracking once the engine reports no gesture in progress. */
+  fun gestureEnded() {
+    if (!gestureStarted && movedComponents.isEmpty()) return
+    gestureStarted = false
+    movedComponents.clear()
   }
 
   fun acquire(session: MapSession): CameraInputToken {
@@ -171,6 +182,7 @@ internal class CameraInputAuthority(private val owner: MapState) {
   /** Revokes input when its presentation ends. */
   fun detach(attachment: MapAttachment) {
     owner.lifecycle.requireMain()
+    gestureEnded()
     val token = active?.takeIf { it.attachment === attachment }
     token?.revoke()
     cameraGeneration++

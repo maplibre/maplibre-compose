@@ -211,29 +211,14 @@ public final class org/maplibre/compose/camera/CameraFit {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class org/maplibre/compose/camera/CameraMoveReason {
-}
-
-public final class org/maplibre/compose/camera/CameraMoveReason$Gesture : org/maplibre/compose/camera/CameraMoveReason {
+public final class org/maplibre/compose/camera/CameraMotion {
 	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/camera/CameraMoveReason$Gesture;
+	public final fun component1 ()Z
+	public final fun component2 ()Z
 	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/camera/CameraMoveReason$None : org/maplibre/compose/camera/CameraMoveReason {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/camera/CameraMoveReason$None;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class org/maplibre/compose/camera/CameraMoveReason$Programmatic : org/maplibre/compose/camera/CameraMoveReason {
-	public static final field $stable I
-	public static final field INSTANCE Lorg/maplibre/compose/camera/CameraMoveReason$Programmatic;
-	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimationInProgress ()Z
+	public final fun getGestureInProgress ()Z
+	public final fun getInProgress ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -3112,6 +3097,14 @@ public final class org/maplibre/compose/map/MapEvent$FrameRendered : org/maplibr
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/maplibre/compose/map/MapEvent$GestureStarted : org/maplibre/compose/map/MapEvent {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/maplibre/compose/map/MapEvent$GestureStarted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class org/maplibre/compose/map/MapEvent$Idle : org/maplibre/compose/map/MapEvent {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/maplibre/compose/map/MapEvent$Idle;
@@ -3317,14 +3310,13 @@ public final class org/maplibre/compose/map/MapState {
 	public final fun fitCameraToBounds (Lorg/maplibre/spatialk/geojson/BoundingBox;Lorg/maplibre/compose/camera/CameraFit;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun fitCameraToBounds$default (Lorg/maplibre/compose/map/MapState;Lorg/maplibre/spatialk/geojson/BoundingBox;Lorg/maplibre/compose/camera/CameraFit;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun fling-jo-Fl9I (J)V
-	public final fun getCameraMoveReason ()Lorg/maplibre/compose/camera/CameraMoveReason;
+	public final fun getCameraMotion ()Lorg/maplibre/compose/camera/CameraMotion;
 	public final fun getCameraPosition ()Lorg/maplibre/compose/camera/CameraPosition;
 	public final fun getEvents ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getMissingImageResolver ()Lorg/maplibre/compose/style/MissingImageResolver;
 	public final fun getStyle ()Lorg/maplibre/compose/style/MapStyleState;
 	public final fun getTextLocale ()Landroidx/compose/ui/text/intl/Locale;
 	public final fun getViewport ()Lorg/maplibre/compose/camera/Viewport;
-	public final fun isCameraMoving ()Z
 	public final fun isClosed ()Z
 	public final fun isEngaged ()Z
 	public final fun moveCamera (Lorg/maplibre/compose/camera/CameraUpdate;)V

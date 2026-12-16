@@ -24,11 +24,19 @@ import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.createMapFixture
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.compose.testing.skipMapTest
+import org.maplibre.nativeffi.GestureDelta
+import org.maplibre.nativeffi.GestureInput
+import org.maplibre.nativeffi.GestureNextTick
+import org.maplibre.nativeffi.GesturePointer
+import org.maplibre.nativeffi.GesturePointerDown
+import org.maplibre.nativeffi.GestureResult
+import org.maplibre.nativeffi.PointerKind
+import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.spatialk.geojson.Position
 
 /**
  * Camera rest is independent of renderer idle. Pending tiles keep [MapEvent.Idle] away, which is
- * what a caller that waits on [MapState.isCameraMoving] and [MapState.viewport] relies on.
+ * what a caller that waits on [MapState.cameraMotion] and [MapState.viewport] relies on.
  */
 class RestingCameraTest {
 
@@ -38,7 +46,7 @@ class RestingCameraTest {
       fixture.startWithPendingTiles()
       fixture.pump(QuietFrames)
 
-      assertFalse(fixture.state.isCameraMoving)
+      assertFalse(fixture.state.cameraMotion.inProgress)
       assertNotNull(fixture.state.viewport)
       assertNoIdle(fixture)
     }
@@ -58,19 +66,110 @@ class RestingCameraTest {
               CameraAnimation.Fly { duration = FlightDuration },
             )
           }
-        fixture.pumpUntil("the flight to start") { fixture.state.isCameraMoving }
-        while (!flight.isCompleted) {
-          assertTrue(fixture.state.isCameraMoving, "camera reported rest mid-flight")
+        fixture.pumpUntil("the flight to start") { fixture.state.cameraMotion.animationInProgress }
+        while (fixture.state.cameraMotion.inProgress) {
+          assertTrue(
+            fixture.state.cameraMotion.animationInProgress,
+            "camera reported rest mid-flight",
+          )
           fixture.pump(frames = 1)
         }
 
-        assertFalse(fixture.state.isCameraMoving)
         val landed = fixture.state.cameraPosition
         assertNear(Destination.zoom, landed.zoom, "landed zoom")
         assertNear(Destination.center.latitude, landed.center.latitude, "landed latitude")
         assertNear(Destination.center.longitude, landed.center.longitude, "landed longitude")
+        fixture.pumpUntil("the flight coroutine to complete") { flight.isCompleted }
+        assertFalse(fixture.state.cameraMotion.inProgress)
         assertNoIdle(fixture)
       }
+    }
+  }
+
+  @Test
+  fun a_delta_over_pending_tiles_returns_to_rest_without_idle(): MapTestResult = runMapTest {
+    createMapFixture().use { fixture ->
+      fixture.startWithPendingTiles()
+      val initialZoom = fixture.state.cameraPosition.zoom
+
+      val result =
+        assertNotNull(
+          fixture.session.handleGesture(
+            GestureInput.Delta(GestureDelta(zoom = 0.5)),
+            fixture.session.gestureTime(),
+          ),
+        )
+      fixture.pumpUntil("the delta gesture to start") {
+        fixture.state.cameraMotion.gestureInProgress
+      }
+      fixture.tickWhileRequested(result)
+      fixture.pumpUntil("the delta gesture to return to rest") {
+        !fixture.state.cameraMotion.inProgress
+      }
+
+      assertTrue(fixture.state.cameraPosition.zoom > initialZoom + 0.1)
+      assertNoIdle(fixture)
+    }
+  }
+
+  @Test
+  fun a_drag_with_glide_over_pending_tiles_returns_to_rest_without_idle(): MapTestResult =
+    runMapTest {
+      createMapFixture().use { fixture ->
+        fixture.startWithPendingTiles()
+        val before = fixture.state.cameraPosition.center
+        val y = fixture.session.viewportSize.height.value / 2.0
+
+        val start = fixture.session.gestureTime()
+        assertNotNull(
+          fixture.session.handleGesture(
+            GestureInput.PointerDown(
+              GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(20.0, y)),
+            ),
+            start,
+          ),
+        )
+        for (step in 1..5) {
+          fixture.session.handleGesture(
+            GestureInput.PointerMove(GesturePointer(1u, ScreenPoint(20.0 + step * 10.0, y))),
+            start + step * 10.0,
+          )
+        }
+        val release =
+          assertNotNull(
+            fixture.session.handleGesture(
+              GestureInput.PointerUp(GesturePointer(1u, ScreenPoint(70.0, y))),
+              start + 50.0,
+            ),
+          )
+        fixture.pumpUntil("the drag glide to start") {
+          fixture.state.cameraMotion.gestureInProgress &&
+            fixture.state.cameraMotion.animationInProgress
+        }
+        fixture.tickWhileRequested(release)
+        fixture.pumpUntil("the drag and its glide to return to rest") {
+          !fixture.state.cameraMotion.inProgress
+        }
+
+        assertTrue(fixture.state.cameraPosition.center.longitude < before.longitude)
+        assertNoIdle(fixture)
+      }
+    }
+
+  /** Ticks the recognizer only while its last result asks for a tick, as `GestureTicker` does. */
+  private suspend fun MapFixture.tickWhileRequested(initial: GestureResult) {
+    var result = initial
+    while (result.nextTick != GestureNextTick.NONE) {
+      val timeMs =
+        when (result.nextTick) {
+          GestureNextTick.FRAME -> {
+            pump(frames = 1)
+            session.gestureTime()
+          }
+          GestureNextTick.AT -> maxOf(session.gestureTime(), result.nextTickMs)
+          else -> break
+        }
+      result = assertNotNull(session.handleGesture(GestureInput.Tick, timeMs))
     }
   }
 

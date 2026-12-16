@@ -26,6 +26,7 @@ import org.maplibre.compose.camera.CameraAnchor
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraFit
+import org.maplibre.compose.camera.CameraMotion
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraProjection
 import org.maplibre.compose.camera.CameraUpdate
@@ -102,6 +103,7 @@ import org.maplibre.spatialk.geojson.toJson
 private val HandledMapEvents: RuntimeEventFlag =
   RuntimeEventFlag.MAP_IDLE or
     RuntimeEventFlag.MAP_CAMERA_NOTCH or
+    RuntimeEventFlag.MAP_CAMERA_MOTION_CHANGED or
     RuntimeEventFlag.MAP_SOURCE_CHANGED or
     RuntimeEventFlag.MAP_CAMERA_WILL_CHANGE or
     RuntimeEventFlag.MAP_CAMERA_IS_CHANGING or
@@ -173,13 +175,7 @@ internal class MapSession(
       },
     )
 
-  private val cameraTransitions =
-    CameraTransitions(
-      postToMain = owner::postToMain,
-      onRest = {
-        if (presentationActive) lifecycleAuthority.attachments.synchronizeCameraMotion(this)
-      },
-    )
+  private val cameraTransitions = CameraTransitions(owner::postToMain)
 
   internal val canPresentFrames: Boolean
     get() = styleLoadTracker.presentation != StylePresentation.Hidden
@@ -204,9 +200,6 @@ internal class MapSession(
   private var cameraFeelSource: GestureOptions? = null
   private val gestureClock = TimeSource.Monotonic.markNow()
   private var lastGestureTime = 0.0
-
-  /** Whether the snapshot last reported a gesture, including its glide. Main only. */
-  private var gestureReported = false
 
   private var styleBinding: StyleBinding? = null
 
@@ -503,7 +496,6 @@ internal class MapSession(
   /** Only after the map is unregistered, so events no longer visit this state. */
   private fun retireOwnerState() {
     viewport.retire()
-    if (gestureReported) reportGestureActive(false)
   }
 
   // endregion
@@ -521,19 +513,22 @@ internal class MapSession(
   /** Runs on main, as do the callbacks it makes. */
   private fun handleEvent(map: MapHandle, event: RuntimeEvent) {
     when (event.type) {
-      RuntimeEventType.MAP_IDLE -> {
-        // A glide that moves nothing raises no camera event.
-        if (gestureReported) {
-          refreshViewport(map)
-          if (!viewport.gestureInProgress) reportGestureActive(false)
-        }
-        callbacks.onEvent(this, MapEvent.Idle)
-      }
+      RuntimeEventType.MAP_IDLE -> callbacks.onEvent(this, MapEvent.Idle)
 
       RuntimeEventType.MAP_SOURCE_CHANGED -> {
         val changed = event.payload as? RuntimeEventPayload.SourceChanged ?: return
         if (styleBinding?.isLoaded == true)
           callbacks.onStyleSourcesChanged(this, changed.value.sourceId)
+      }
+
+      RuntimeEventType.MAP_CAMERA_MOTION_CHANGED -> {
+        val motion = (event.payload as? RuntimeEventPayload.CameraMotion)?.value ?: return
+        if (presentationActive) {
+          callbacks.onCameraMotionChanged(
+            this,
+            CameraMotion.of(motion.gestureInProgress, motion.transitionInProgress),
+          )
+        }
       }
 
       // A snapshot read after an event includes its transform change. Older events in the
@@ -542,28 +537,44 @@ internal class MapSession(
       RuntimeEventType.MAP_CAMERA_IS_CHANGING,
       RuntimeEventType.MAP_CAMERA_DID_CHANGE -> {
         if (event.generation > viewport.generation) refreshViewport(map)
-        // The start is reported before the gesture's first camera event, and the end after the
-        // last one of its glide.
-        val change = (event.payload as? RuntimeEventPayload.CameraChange)?.value
-        val gesturing =
-          change?.source == CameraChangeSource.GESTURE ||
-            change?.source == CameraChangeSource.MOMENTUM ||
-            viewport.gestureInProgress
-        if (gesturing && !gestureReported) reportGestureActive(true)
-        if (gesturing && presentationActive && change != null) {
-          val moved = change.parts.toCameraComponents()
-          if (moved.isNotEmpty()) callbacks.onGestureMoved(this, moved)
-        }
-        if (presentationActive) {
-          lifecycleAuthority.attachments.synchronizeCameraMotion(
-            this,
-            started = event.type == RuntimeEventType.MAP_CAMERA_WILL_CHANGE,
-          )
-          if (callbacks.hasEventSubscribers) {
-            event.toMapEvent()?.let { callbacks.onEvent(this, it) }
+        if (!presentationActive) return
+        when (val payload = event.payload) {
+          is RuntimeEventPayload.CameraChange -> {
+            val change = payload.value
+            callbacks.onCameraMotionChanged(
+              this,
+              CameraMotion.of(change.gestureInProgress, change.transitionInProgress),
+            )
+            when (event.type) {
+              RuntimeEventType.MAP_CAMERA_WILL_CHANGE ->
+                if (
+                  change.source == CameraChangeSource.GESTURE ||
+                    change.source == CameraChangeSource.MOMENTUM
+                ) {
+                  val moved = change.parts.toCameraComponents()
+                  if (moved.isNotEmpty()) callbacks.onGestureMoved(this, moved)
+                }
+              RuntimeEventType.MAP_CAMERA_DID_CHANGE ->
+                // Catching an active glide keeps gestureInProgress true across the new press,
+                // so reset start tracking when the cancelled momentum ends.
+                if (change.source == CameraChangeSource.MOMENTUM && !change.transitionInProgress) {
+                  lifecycleAuthority.attachments.gestureEnded(this)
+                }
+              else -> Unit
+            }
           }
+          is RuntimeEventPayload.CameraMotion -> {
+            val motion = payload.value
+            callbacks.onCameraMotionChanged(
+              this,
+              CameraMotion.of(motion.gestureInProgress, motion.transitionInProgress),
+            )
+          }
+          else -> Unit
         }
-        if (!gesturing && gestureReported) reportGestureActive(false)
+        if (callbacks.hasEventSubscribers) {
+          event.toMapEvent()?.let { callbacks.onEvent(this, it) }
+        }
       }
 
       RuntimeEventType.MAP_CAMERA_NOTCH -> {
@@ -996,22 +1007,16 @@ internal class MapSession(
     guard: CameraCommandGuard? = null,
     start: (MapHandle, AnimationOptions) -> Unit,
   ) {
-    var transition: CameraTransitions.Transition? = null
-    try {
-      suspendCancellableCoroutine { continuation ->
-        val release = { if (continuation.isActive) continuation.resume(Unit) }
-        val map = map
-        if (isClosing || map == null) {
-          release()
-        } else if (continuation.isActive && guard?.isValid() != false) {
-          transition = cameraTransitions.start(map, animation, continuation, start)
-        } else {
-          release()
-        }
+    suspendCancellableCoroutine { continuation ->
+      val release = { if (continuation.isActive) continuation.resume(Unit) }
+      val map = map
+      if (isClosing || map == null) {
+        release()
+      } else if (continuation.isActive && guard?.isValid() != false) {
+        cameraTransitions.start(map, animation, continuation, start)
+      } else {
+        release()
       }
-    } finally {
-      // The camera reports rest no earlier than the task in which the caller resumes.
-      transition?.callerLeft()
     }
   }
 
@@ -1176,13 +1181,6 @@ internal class MapSession(
    */
   fun getViewport() = viewport.getViewport()
 
-  /**
-   * Whether the engine reports a camera change in progress, such as an animated transition or a
-   * gesture the engine holds. Answers from the same engine state as [getViewport], so a read made
-   * from a camera event describes the camera that event left.
-   */
-  fun isCameraMoving(): Boolean = viewport.cameraMoving || cameraTransitions.isMoving
-
   override fun positionFromScreenLocation(offset: DpOffset) =
     viewport.positionFromScreenLocation(offset)
 
@@ -1251,15 +1249,6 @@ internal class MapSession(
     syncGestureOptions(map, recognizer)
     lastGestureTime = maxOf(lastGestureTime, timeMs)
     return recognizer.handle(input, lastGestureTime)
-  }
-
-  /**
-   * Reports whether a gesture holds the camera, from the camera events and snapshots that the
-   * recognizer's commands raise. A report made before presentation attachment is dropped.
-   */
-  private fun reportGestureActive(active: Boolean) {
-    gestureReported = active
-    if (presentationActive) callbacks.onGestureActive(this, active)
   }
 
   fun stopCameraMovement() {

@@ -10,6 +10,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import org.maplibre.compose.MaplibreComposable
+import org.maplibre.compose.camera.CameraMotion
 import org.maplibre.compose.interaction.internal.CameraComponent
 import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapRuntime
@@ -212,9 +213,8 @@ internal class RecordingMapCallbacks(
     callbacks?.resolveMissingImage(map, imageId)
   }
 
-  override fun onGestureActive(map: MapSession, active: Boolean) {
-    events += "gesture($active)"
-    callbacks?.onGestureActive(map, active)
+  override fun onCameraMotionChanged(map: MapSession, motion: CameraMotion) {
+    callbacks?.onCameraMotionChanged(map, motion)
   }
 
   override fun onGestureMoved(map: MapSession, components: Set<CameraComponent>) {

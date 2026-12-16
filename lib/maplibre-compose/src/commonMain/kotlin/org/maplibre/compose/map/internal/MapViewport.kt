@@ -36,16 +36,8 @@ internal class MapViewport {
   val camera: CameraPosition
     get() = geometry.camera
 
-  /** Whether the snapshot reports an animated transition or a gesture, including its momentum. */
-  val cameraMoving: Boolean
-    get() = snapshot?.let { it.transitionInProgress || it.gestureInProgress } == true
-
   val size: DpSize
     get() = geometry.size
-
-  /** Whether the snapshot reports a gesture, including its glide and snap. */
-  val gestureInProgress: Boolean
-    get() = snapshot?.gestureInProgress == true
 
   // Keep native handles outside Compose snapshots: an older snapshot must not read a closed handle.
   private var presentedProjection: PresentedProjection? = null

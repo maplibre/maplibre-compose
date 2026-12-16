@@ -68,14 +68,14 @@ class IndependentCameraTest {
         fixture.awaitUntil("bearing to finish independently") { bearing.isCompleted }
         bearing.await()
         assertFalse(zoom.isCompleted)
-        assertTrue(state.isCameraMoving)
+        assertTrue(state.cameraMotion.inProgress)
         assertEquals(90.0, state.cameraPosition.bearing, 0.001)
         assertTrue(state.cameraPosition.zoom < 8.0)
         zoom.cancel()
         fixture.awaitUntil("cancelled waiter to unwind") { zoom.isCompleted }
         fixture.awaitUntil("the abandoned zoom to finish") { state.cameraPosition.zoom >= 7.999 }
         assertEquals(90.0, state.cameraPosition.bearing, 0.001)
-        fixture.awaitUntil("all movement to end") { !state.isCameraMoving }
+        fixture.awaitUntil("all movement to end") { !state.cameraMotion.inProgress }
       }
     }
 
@@ -99,7 +99,7 @@ class IndependentCameraTest {
       fixture.awaitUntil("the replacement to finish") { replacement.isCompleted }
       replacement.await()
       assertFalse(original.isCompleted)
-      assertTrue(state.isCameraMoving)
+      assertTrue(state.cameraMotion.inProgress)
       assertTrue(state.cameraPosition.bearing < 90.0)
       assertEquals(5.0, state.cameraPosition.zoom, 0.001)
       fixture.awaitUntil("the original bearing to finish") { original.isCompleted }
@@ -179,7 +179,7 @@ class IndependentCameraTest {
             abs(state.cameraPosition.center.latitude - targetCenter.latitude) < 0.001
         }
         assertFalse(zoom.isCompleted, "partial move on center must not stop zoom animation")
-        assertTrue(state.isCameraMoving)
+        assertTrue(state.cameraMotion.inProgress)
         assertTrue(state.cameraPosition.zoom < 8.0)
 
         fixture.awaitUntil("zoom animation to finish") { zoom.isCompleted }
@@ -187,7 +187,7 @@ class IndependentCameraTest {
         assertEquals(targetCenter.longitude, state.cameraPosition.center.longitude, 0.001)
         assertEquals(targetCenter.latitude, state.cameraPosition.center.latitude, 0.001)
         assertEquals(8.0, state.cameraPosition.zoom, 0.001)
-        fixture.awaitUntil("all movement to end") { !state.isCameraMoving }
+        fixture.awaitUntil("all movement to end") { !state.cameraMotion.inProgress }
       }
     }
 
@@ -208,7 +208,7 @@ class IndependentCameraTest {
         fixture.awaitUntil("superseded zoom animation to finish") { zoom.isCompleted }
         zoom.await()
         assertEquals(5.0, state.cameraPosition.zoom, 0.001)
-        fixture.awaitUntil("all movement to end") { !state.isCameraMoving }
+        fixture.awaitUntil("all movement to end") { !state.cameraMotion.inProgress }
 
         // Multi-field animation: superseding only zoom lets bearing continue and finish.
         val multi = async {
@@ -222,7 +222,7 @@ class IndependentCameraTest {
         state.moveCamera(CameraUpdate(zoom = 6.0))
         fixture.awaitUntil("zoom jump to apply") { abs(state.cameraPosition.zoom - 6.0) < 0.001 }
         assertFalse(multi.isCompleted, "bearing track must keep running")
-        assertTrue(state.isCameraMoving)
+        assertTrue(state.cameraMotion.inProgress)
         assertTrue(state.cameraPosition.bearing < 90.0)
 
         fixture.awaitUntil("remaining bearing animation to finish") { multi.isCompleted }

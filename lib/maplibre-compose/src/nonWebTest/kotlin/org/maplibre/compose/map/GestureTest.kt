@@ -11,8 +11,10 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraConstraints
@@ -41,38 +43,152 @@ class GestureTest {
   fun a_drag_pans_the_camera_and_reports_one_gesture_through_its_glide() = runMapTest {
     withGestureMap { fixture ->
       val starts = mutableListOf<String>()
-      fixture.state.gestureAuthority.updateGestureCallbacks(
-        MapInteractions {
-          onGestureStart { starts += "gesture" }
-          onPanStart { starts += "pan" }
-          onZoomStart { starts += "zoom" }
+      var gestureStartEvents = 0
+      val collector =
+        launch(Dispatchers.Unconfined) {
+          fixture.state.events.collect { if (it is MapEvent.GestureStarted) gestureStartEvents++ }
         }
-          .gestureCallbacks,
-      )
-      val session = fixture.session
-      val before = session.getCameraPosition().center
-      val y = session.viewportSize.height.value / 2.0
+      try {
+        fixture.state.gestureAuthority.updateGestureCallbacks(
+          MapInteractions {
+            onGestureStart { starts += "gesture" }
+            onPanStart { starts += "pan" }
+            onZoomStart { starts += "zoom" }
+          }
+            .gestureCallbacks,
+        )
+        val session = fixture.session
+        val before = session.getCameraPosition().center
+        val y = session.viewportSize.height.value / 2.0
 
-      // A fast drag to the right, released while it still moves, so it glides on.
-      val start = session.gestureTime()
-      val down = GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(20.0, y))
-      assertNotNull(session.handleGesture(GestureInput.PointerDown(down), start))
-      for (step in 1..5) {
-        val moved = GesturePointer(1u, ScreenPoint(20.0 + step * 10.0, y))
-        session.handleGesture(GestureInput.PointerMove(moved), start + step * 10.0)
+        // A fast drag to the right, released while it still moves, so it glides on.
+        val start = session.gestureTime()
+        val down = GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(20.0, y))
+        assertNotNull(session.handleGesture(GestureInput.PointerDown(down), start))
+        for (step in 1..5) {
+          val moved = GesturePointer(1u, ScreenPoint(20.0 + step * 10.0, y))
+          session.handleGesture(GestureInput.PointerMove(moved), start + step * 10.0)
+        }
+        val up = GesturePointer(1u, ScreenPoint(70.0, y))
+        session.handleGesture(GestureInput.PointerUp(up), start + 50.0)
+
+        fixture.awaitUntil("the glide to start") {
+          fixture.state.cameraMotion.gestureInProgress &&
+            fixture.state.cameraMotion.animationInProgress
+        }
+        assertEquals(listOf("gesture", "pan"), starts)
+        assertEquals(1, gestureStartEvents)
+
+        // Interrupting the glide with a second drag keeps gestureInProgress true across the new
+        // press, and must still report a fresh gesture start.
+        val secondStart = session.gestureTime()
+        assertNotNull(
+          session.handleGesture(
+            GestureInput.PointerDown(
+              GesturePointerDown(2u, PointerKind.TOUCH, ScreenPoint(20.0, y)),
+            ),
+            secondStart,
+          ),
+        )
+        for (step in 1..5) {
+          session.handleGesture(
+            GestureInput.PointerMove(GesturePointer(2u, ScreenPoint(20.0 + step * 10.0, y))),
+            secondStart + step * 10.0,
+          )
+        }
+        session.handleGesture(
+          GestureInput.PointerUp(GesturePointer(2u, ScreenPoint(70.0, y))),
+          secondStart + 50.0,
+        )
+
+        fixture.awaitUntil("the second drag and its glide to end") {
+          !fixture.state.cameraMotion.inProgress
+        }
+        assertEquals(listOf("gesture", "pan", "gesture", "pan"), starts)
+        assertEquals(2, gestureStartEvents)
+        // The content moved right, so the camera moved west, and farther than the drag alone.
+        val after = session.getCameraPosition().center
+        assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
+      } finally {
+        collector.cancel()
       }
-      val up = GesturePointer(1u, ScreenPoint(70.0, y))
-      session.handleGesture(GestureInput.PointerUp(up), start + 50.0)
+    }
+  }
 
-      fixture.awaitUntil("the drag and its glide to end") { "gesture(false)" in fixture.events }
-      assertEquals(
-        listOf("gesture(true)", "gesture(false)"),
-        fixture.events.filter { it.startsWith("gesture(") },
-      )
-      assertEquals(listOf("gesture", "pan"), starts)
-      // The content moved right, so the camera moved west, and farther than the drag alone.
-      val after = session.getCameraPosition().center
-      assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
+  @Test
+  fun a_tap_does_not_report_a_gesture_start() = runMapTest {
+    withGestureMap { fixture ->
+      val starts = mutableListOf<String>()
+      var gestureStartEvents = 0
+      val collector =
+        launch(Dispatchers.Unconfined) {
+          fixture.state.events.collect { if (it is MapEvent.GestureStarted) gestureStartEvents++ }
+        }
+      try {
+        fixture.state.gestureAuthority.updateGestureCallbacks(
+          MapInteractions { onGestureStart { starts += "gesture" } }.gestureCallbacks,
+        )
+        val session = fixture.session
+        val point =
+          ScreenPoint(
+            session.viewportSize.width.value / 2.0,
+            session.viewportSize.height.value / 2.0,
+          )
+        val t = session.gestureTime()
+        assertNotNull(
+          session.handleGesture(
+            GestureInput.PointerDown(GesturePointerDown(1u, PointerKind.TOUCH, point)),
+            t,
+          ),
+        )
+        fixture.awaitUntil("the press to register") { fixture.state.cameraMotion.gestureInProgress }
+        session.handleGesture(GestureInput.PointerUp(GesturePointer(1u, point)), t + 20.0)
+        fixture.awaitUntil("the tap to end") { !fixture.state.cameraMotion.inProgress }
+        fixture.awaitFrames()
+        assertEquals(emptyList(), starts)
+        assertEquals(0, gestureStartEvents)
+      } finally {
+        collector.cancel()
+      }
+    }
+  }
+
+  @Test
+  fun a_gesture_start_reaches_map_events_without_map_interactions() = runMapTest {
+    withGestureMap { fixture ->
+      var gestureStartEvents = 0
+      val collector =
+        launch(Dispatchers.Unconfined) {
+          fixture.state.events.collect { if (it is MapEvent.GestureStarted) gestureStartEvents++ }
+        }
+      try {
+        val session = fixture.session
+        val y = session.viewportSize.height.value / 2.0
+        val t = session.gestureTime()
+        assertNotNull(
+          session.handleGesture(
+            GestureInput.PointerDown(
+              GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(20.0, y)),
+            ),
+            t,
+          ),
+        )
+        for (step in 1..5) {
+          session.handleGesture(
+            GestureInput.PointerMove(GesturePointer(1u, ScreenPoint(20.0 + step * 10.0, y))),
+            t + step * 10.0,
+          )
+        }
+        session.handleGesture(
+          GestureInput.PointerUp(GesturePointer(1u, ScreenPoint(70.0, y))),
+          t + 50.0,
+        )
+        fixture.awaitUntil("the drag to report a gesture start") { gestureStartEvents == 1 }
+        fixture.awaitUntil("the drag to end") { !fixture.state.cameraMotion.inProgress }
+        assertEquals(1, gestureStartEvents)
+      } finally {
+        collector.cancel()
+      }
     }
   }
 
@@ -104,7 +220,6 @@ class GestureTest {
             abs(camera.center.longitude) < 1e-9 &&
             abs(camera.pitch - start.pitch) < 1e-6
         }
-        val ends = fixture.events.count { it == "gesture(false)" }
         val t = session.gestureTime()
         val down = GesturePointerDown(1u, PointerKind.TOUCH, ScreenPoint(x, y))
         session.handleGesture(GestureInput.PointerDown(down), t)
@@ -115,7 +230,8 @@ class GestureTest {
         val up = GesturePointer(1u, ScreenPoint(x, y + direction * 64.0))
         session.handleGesture(GestureInput.PointerUp(up), t + 32.0)
         fixture.awaitUntil("the drag and its glide to end") {
-          fixture.events.count { it == "gesture(false)" } > ends
+          session.getCameraPosition().center != start.center &&
+            !fixture.state.cameraMotion.inProgress
         }
         val camera = session.getCameraPosition()
         assertEquals(start.zoom, camera.zoom, 1e-6)
@@ -142,7 +258,10 @@ class GestureTest {
         // Fast enough to glide, short of half the world at zoom 0.
         input.fling(DpOffset(400.dp, 0.dp))
 
-        fixture.awaitUntil("the glide to end") { "gesture(false)" in fixture.events }
+        fixture.awaitUntil("the glide to end") {
+          session.getCameraPosition().center.longitude < before.longitude &&
+            !fixture.state.cameraMotion.inProgress
+        }
         val after = session.getCameraPosition().center
         assertTrue(after.longitude < before.longitude, "the camera moved from $before to $after")
       }
@@ -178,7 +297,7 @@ class GestureTest {
         input.zoomStep(1.0)
         input.zoomStep(1.0)
         fixture.awaitUntil("both steps to land") {
-          session.getCameraPosition().zoom > 5.0 && !fixture.state.isCameraMoving
+          session.getCameraPosition().zoom > 5.0 && !fixture.state.cameraMotion.inProgress
         }
         assertEquals(6.0, session.getCameraPosition().zoom, 1e-6)
       }

@@ -327,26 +327,6 @@ sealed interface org.maplibre.compose.camera/CameraAnimation { // org.maplibre.c
     }
 }
 
-sealed interface org.maplibre.compose.camera/CameraMoveReason { // org.maplibre.compose.camera/CameraMoveReason|null[0]
-    final object Gesture : org.maplibre.compose.camera/CameraMoveReason { // org.maplibre.compose.camera/CameraMoveReason.Gesture|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/CameraMoveReason.Gesture.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/CameraMoveReason.Gesture.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.camera/CameraMoveReason.Gesture.toString|toString(){}[0]
-    }
-
-    final object None : org.maplibre.compose.camera/CameraMoveReason { // org.maplibre.compose.camera/CameraMoveReason.None|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/CameraMoveReason.None.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/CameraMoveReason.None.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.camera/CameraMoveReason.None.toString|toString(){}[0]
-    }
-
-    final object Programmatic : org.maplibre.compose.camera/CameraMoveReason { // org.maplibre.compose.camera/CameraMoveReason.Programmatic|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/CameraMoveReason.Programmatic.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/CameraMoveReason.Programmatic.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // org.maplibre.compose.camera/CameraMoveReason.Programmatic.toString|toString(){}[0]
-    }
-}
-
 sealed interface org.maplibre.compose.camera/CameraProjection { // org.maplibre.compose.camera/CameraProjection|null[0]
     final class Oblique : org.maplibre.compose.camera/CameraProjection { // org.maplibre.compose.camera/CameraProjection.Oblique|null[0]
         constructor <init>(kotlin/Double = ..., kotlin/Double = ...) // org.maplibre.compose.camera/CameraProjection.Oblique.<init>|<init>(kotlin.Double;kotlin.Double){}[0]
@@ -815,6 +795,12 @@ sealed interface org.maplibre.compose.map/MapEvent { // org.maplibre.compose.map
         final fun toString(): kotlin/String // org.maplibre.compose.map/MapEvent.CameraMoved.toString|toString(){}[0]
     }
 
+    final object GestureStarted : org.maplibre.compose.map/MapEvent { // org.maplibre.compose.map/MapEvent.GestureStarted|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.map/MapEvent.GestureStarted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // org.maplibre.compose.map/MapEvent.GestureStarted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // org.maplibre.compose.map/MapEvent.GestureStarted.toString|toString(){}[0]
+    }
+
     final object Idle : org.maplibre.compose.map/MapEvent { // org.maplibre.compose.map/MapEvent.Idle|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.map/MapEvent.Idle.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // org.maplibre.compose.map/MapEvent.Idle.hashCode|hashCode(){}[0]
@@ -1248,6 +1234,21 @@ final class org.maplibre.compose.camera/CameraFit { // org.maplibre.compose.came
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/CameraFit.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/CameraFit.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // org.maplibre.compose.camera/CameraFit.toString|toString(){}[0]
+}
+
+final class org.maplibre.compose.camera/CameraMotion { // org.maplibre.compose.camera/CameraMotion|null[0]
+    final val animationInProgress // org.maplibre.compose.camera/CameraMotion.animationInProgress|{}animationInProgress[0]
+        final fun <get-animationInProgress>(): kotlin/Boolean // org.maplibre.compose.camera/CameraMotion.animationInProgress.<get-animationInProgress>|<get-animationInProgress>(){}[0]
+    final val gestureInProgress // org.maplibre.compose.camera/CameraMotion.gestureInProgress|{}gestureInProgress[0]
+        final fun <get-gestureInProgress>(): kotlin/Boolean // org.maplibre.compose.camera/CameraMotion.gestureInProgress.<get-gestureInProgress>|<get-gestureInProgress>(){}[0]
+    final val inProgress // org.maplibre.compose.camera/CameraMotion.inProgress|{}inProgress[0]
+        final fun <get-inProgress>(): kotlin/Boolean // org.maplibre.compose.camera/CameraMotion.inProgress.<get-inProgress>|<get-inProgress>(){}[0]
+
+    final fun component1(): kotlin/Boolean // org.maplibre.compose.camera/CameraMotion.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // org.maplibre.compose.camera/CameraMotion.component2|component2(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.camera/CameraMotion.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // org.maplibre.compose.camera/CameraMotion.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.camera/CameraMotion.toString|toString(){}[0]
 }
 
 final class org.maplibre.compose.camera/CameraPosition { // org.maplibre.compose.camera/CameraPosition|null[0]
@@ -3040,14 +3041,12 @@ final class org.maplibre.compose.map/MapSnapshotRequest { // org.maplibre.compos
 }
 
 final class org.maplibre.compose.map/MapState { // org.maplibre.compose.map/MapState|null[0]
-    final val cameraMoveReason // org.maplibre.compose.map/MapState.cameraMoveReason|{}cameraMoveReason[0]
-        final fun <get-cameraMoveReason>(): org.maplibre.compose.camera/CameraMoveReason // org.maplibre.compose.map/MapState.cameraMoveReason.<get-cameraMoveReason>|<get-cameraMoveReason>(){}[0]
+    final val cameraMotion // org.maplibre.compose.map/MapState.cameraMotion|{}cameraMotion[0]
+        final fun <get-cameraMotion>(): org.maplibre.compose.camera/CameraMotion // org.maplibre.compose.map/MapState.cameraMotion.<get-cameraMotion>|<get-cameraMotion>(){}[0]
     final val cameraPosition // org.maplibre.compose.map/MapState.cameraPosition|{}cameraPosition[0]
         final fun <get-cameraPosition>(): org.maplibre.compose.camera/CameraPosition // org.maplibre.compose.map/MapState.cameraPosition.<get-cameraPosition>|<get-cameraPosition>(){}[0]
     final val events // org.maplibre.compose.map/MapState.events|{}events[0]
         final fun <get-events>(): kotlinx.coroutines.flow/Flow<org.maplibre.compose.map/MapEvent> // org.maplibre.compose.map/MapState.events.<get-events>|<get-events>(){}[0]
-    final val isCameraMoving // org.maplibre.compose.map/MapState.isCameraMoving|{}isCameraMoving[0]
-        final fun <get-isCameraMoving>(): kotlin/Boolean // org.maplibre.compose.map/MapState.isCameraMoving.<get-isCameraMoving>|<get-isCameraMoving>(){}[0]
     final val isClosed // org.maplibre.compose.map/MapState.isClosed|{}isClosed[0]
         final fun <get-isClosed>(): kotlin/Boolean // org.maplibre.compose.map/MapState.isClosed.<get-isClosed>|<get-isClosed>(){}[0]
     final val isEngaged // org.maplibre.compose.map/MapState.isEngaged|{}isEngaged[0]
@@ -5185,9 +5184,7 @@ final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimatio
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop|#static{}org_maplibre_compose_camera_CameraConstraints$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop|#static{}org_maplibre_compose_camera_CameraConstraints_Builder$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop|#static{}org_maplibre_compose_camera_CameraFit$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop|#static{}org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop|#static{}org_maplibre_compose_camera_CameraMoveReason_None$stableprop[0]
-final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Programmatic$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Programmatic$stableprop|#static{}org_maplibre_compose_camera_CameraMoveReason_Programmatic$stableprop[0]
+final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMotion$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMotion$stableprop|#static{}org_maplibre_compose_camera_CameraMotion$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition$stableprop|#static{}org_maplibre_compose_camera_CameraPosition$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition_$serializer$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition_$serializer$stableprop|#static{}org_maplibre_compose_camera_CameraPosition_$serializer$stableprop[0]
 final val org.maplibre.compose.camera/org_maplibre_compose_camera_CameraProjection_Oblique$stableprop // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraProjection_Oblique$stableprop|#static{}org_maplibre_compose_camera_CameraProjection_Oblique$stableprop[0]
@@ -5330,6 +5327,7 @@ final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoveE
 final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoveStarted$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoveStarted$stableprop|#static{}org_maplibre_compose_map_MapEvent_CameraMoveStarted$stableprop[0]
 final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoved$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoved$stableprop|#static{}org_maplibre_compose_map_MapEvent_CameraMoved$stableprop[0]
 final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_FrameRendered$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_FrameRendered$stableprop|#static{}org_maplibre_compose_map_MapEvent_FrameRendered$stableprop[0]
+final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_GestureStarted$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_GestureStarted$stableprop|#static{}org_maplibre_compose_map_MapEvent_GestureStarted$stableprop[0]
 final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_Idle$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_Idle$stableprop|#static{}org_maplibre_compose_map_MapEvent_Idle$stableprop[0]
 final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_SourceDataFailed$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_SourceDataFailed$stableprop|#static{}org_maplibre_compose_map_MapEvent_SourceDataFailed$stableprop[0]
 final val org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_StyleLoadFailed$stableprop // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_StyleLoadFailed$stableprop|#static{}org_maplibre_compose_map_MapEvent_StyleLoadFailed$stableprop[0]
@@ -5572,9 +5570,7 @@ final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraAnimatio
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints$stableprop_getter|org_maplibre_compose_camera_CameraConstraints$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraConstraints_Builder$stableprop_getter|org_maplibre_compose_camera_CameraConstraints_Builder$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraFit$stableprop_getter|org_maplibre_compose_camera_CameraFit$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop_getter|org_maplibre_compose_camera_CameraMoveReason_Gesture$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_None$stableprop_getter|org_maplibre_compose_camera_CameraMoveReason_None$stableprop_getter(){}[0]
-final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Programmatic$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMoveReason_Programmatic$stableprop_getter|org_maplibre_compose_camera_CameraMoveReason_Programmatic$stableprop_getter(){}[0]
+final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMotion$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraMotion$stableprop_getter|org_maplibre_compose_camera_CameraMotion$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition$stableprop_getter|org_maplibre_compose_camera_CameraPosition$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition_$serializer$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraPosition_$serializer$stableprop_getter|org_maplibre_compose_camera_CameraPosition_$serializer$stableprop_getter(){}[0]
 final fun org.maplibre.compose.camera/org_maplibre_compose_camera_CameraProjection_Oblique$stableprop_getter(): kotlin/Int // org.maplibre.compose.camera/org_maplibre_compose_camera_CameraProjection_Oblique$stableprop_getter|org_maplibre_compose_camera_CameraProjection_Oblique$stableprop_getter(){}[0]
@@ -5790,6 +5786,7 @@ final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoveE
 final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoveStarted$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoveStarted$stableprop_getter|org_maplibre_compose_map_MapEvent_CameraMoveStarted$stableprop_getter(){}[0]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoved$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_CameraMoved$stableprop_getter|org_maplibre_compose_map_MapEvent_CameraMoved$stableprop_getter(){}[0]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_FrameRendered$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_FrameRendered$stableprop_getter|org_maplibre_compose_map_MapEvent_FrameRendered$stableprop_getter(){}[0]
+final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_GestureStarted$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_GestureStarted$stableprop_getter|org_maplibre_compose_map_MapEvent_GestureStarted$stableprop_getter(){}[0]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_Idle$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_Idle$stableprop_getter|org_maplibre_compose_map_MapEvent_Idle$stableprop_getter(){}[0]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_SourceDataFailed$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_SourceDataFailed$stableprop_getter|org_maplibre_compose_map_MapEvent_SourceDataFailed$stableprop_getter(){}[0]
 final fun org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_StyleLoadFailed$stableprop_getter(): kotlin/Int // org.maplibre.compose.map/org_maplibre_compose_map_MapEvent_StyleLoadFailed$stableprop_getter|org_maplibre_compose_map_MapEvent_StyleLoadFailed$stableprop_getter(){}[0]
