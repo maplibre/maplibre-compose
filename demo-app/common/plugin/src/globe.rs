@@ -1,4 +1,7 @@
-//! Shared unit-sphere ray-casting camera math and fullscreen quad helper for globe layers.
+//! Shared unit-sphere ray-casting camera math, animation clock, and fullscreen quad helper.
+
+use std::f64::consts::TAU;
+use std::sync::OnceLock;
 
 use mln_plugin::{
     AttributeDesc, AttributeFormat, BlockDesc, BufferDesc, BufferKind, ColorMode, CullFaceMode,
@@ -7,6 +10,43 @@ use mln_plugin::{
     ProgramDesc, ProjectionUniforms, ProjectionVariant, Result, ShaderStages, TileId,
     TileTransform, Variants, VertexAttribute, VertexBinding, WgslSource,
 };
+
+/// Shared period across both shaders (`0.38 * 100*TAU = 38*TAU`, `1.7 * 100*TAU = 170*TAU`).
+const CLOCK_PERIOD_SECS: f64 = 100.0 * TAU;
+
+/// Integrates live frame timestamps with `speed` without jumping on speed changes, or returns a
+/// pinned timestamp when `time >= 0.0` (e.g. for deterministic snapshots).
+#[derive(Default)]
+pub(crate) struct Clock {
+    last: Option<(i64, f32)>,
+    seconds: f64,
+}
+
+impl Clock {
+    pub(crate) fn advance(
+        &mut self,
+        origin: &OnceLock<i64>,
+        now: Option<i64>,
+        time: f32,
+        speed: f32,
+    ) {
+        if time >= 0.0 || now.is_none() {
+            self.last = None;
+            self.seconds = f64::from(time.max(0.0));
+        } else if let Some(now) = now {
+            let (last, rate) = self.last.replace((now, speed)).unwrap_or_else(|| {
+                self.seconds = 0.0;
+                (*origin.get_or_init(|| now), speed)
+            });
+            self.seconds += now.saturating_sub(last) as f64 * 1e-9 * f64::from(rate);
+        }
+        self.seconds = self.seconds.rem_euclid(CLOCK_PERIOD_SECS);
+    }
+
+    pub(crate) fn seconds(&self) -> f32 {
+        self.seconds as f32
+    }
+}
 
 /// Camera rays and eye position in unit-sphere space (where Earth is the unit sphere at the origin).
 #[derive(Clone, Copy, Debug)]
@@ -260,7 +300,9 @@ fn normalize(v: [f64; 3]) -> [f64; 3] {
 
 #[cfg(test)]
 mod tests {
-    use super::GlobeRays;
+    use std::sync::OnceLock;
+
+    use super::{Clock, GlobeRays};
 
     /// Builds a simple right-handed anchor-relative perspective matrix looking from `(0, 0, d)`
     /// toward the origin, mapping `offset = P - anchor` into clip space.
@@ -321,5 +363,23 @@ mod tests {
                 p[i]
             );
         }
+    }
+
+    #[test]
+    fn clock_preserves_phase_across_speed_changes_and_honors_fixed_time() {
+        let origin = OnceLock::new();
+        let mut clock = Clock::default();
+        clock.advance(&origin, Some(0), -1.0, 1.0);
+        assert_eq!(clock.seconds(), 0.0);
+        clock.advance(&origin, Some(500_000_000), -1.0, 0.0);
+        assert!((clock.seconds() - 0.5).abs() < 1e-5);
+        // Resuming after a pause does not jump over the paused interval.
+        clock.advance(&origin, Some(5_500_000_000), -1.0, 2.0);
+        assert!((clock.seconds() - 0.5).abs() < 1e-5);
+        clock.advance(&origin, Some(6_000_000_000), -1.0, 2.0);
+        assert!((clock.seconds() - 1.5).abs() < 1e-5);
+        // A non-negative `time` pins the shader clock deterministically.
+        clock.advance(&origin, Some(7_000_000_000), 3.25, 2.0);
+        assert_eq!(clock.seconds(), 3.25);
     }
 }
