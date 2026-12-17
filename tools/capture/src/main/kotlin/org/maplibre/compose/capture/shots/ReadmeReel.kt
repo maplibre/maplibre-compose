@@ -12,7 +12,10 @@ import org.maplibre.compose.capture.Shot
 import org.maplibre.compose.capture.Still
 import org.maplibre.compose.capture.Transition
 import org.maplibre.compose.capture.cameraTrack
+import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.Projection
+import org.maplibre.compose.style.StyleOptions
 
 /**
  * Pure-daylight, seamless-looping README hero animation (11.4s, retina 2x @ 24fps):
@@ -59,6 +62,7 @@ fun readmeReel(): Reel =
               at(0.0, "9.2/46.1/7.9/20/42")
               at(3.4, "1.70/34.0/-106.0/0/0", Easing.Fly)
             },
+          styleOptions = { StyleOptions { projection = Projection(ProjectionType.Globe) } },
           overlay = { canvas, w, h, density, _ ->
             drawAttributionPill(
               canvas,
@@ -118,6 +122,7 @@ fun readmeMobileReel(): Reel =
               at(0.0, "8.6/46.1/7.9/20/42")
               at(3.4, "0.72/34.0/-106.0/0/0", Easing.Fly)
             },
+          styleOptions = { StyleOptions { projection = Projection(ProjectionType.Globe) } },
         ),
       ),
   )
