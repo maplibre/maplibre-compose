@@ -18,6 +18,7 @@ import org.maplibre.compose.demoapp.demos.Terrain3dDemo
 import org.maplibre.compose.demoapp.demos.TransitNetworkDemo
 import org.maplibre.compose.demoapp.demos.editablemarkers.EditableMarkersDemo
 import org.maplibre.compose.demoapp.demos.featureediting.FeatureEditingDemo
+import org.maplibre.compose.demoapp.demos.imageeffects.ImageEffectsDemo
 import org.maplibre.compose.demoapp.demos.landmarks.LandmarksDemo
 import org.maplibre.compose.demoapp.demos.roofeditor.RoofEditorDemo
 import org.maplibre.compose.demoapp.demos.snapshotter.MapSnapshotterDemo
@@ -137,6 +138,7 @@ val allDemos: List<Demo> =
   listOf(
     LandmarksDemo,
     IridescentGlobeDemo,
+    ImageEffectsDemo,
     Terrain3dDemo,
     RoofEditorDemo,
     Manhattan3dDemo,
