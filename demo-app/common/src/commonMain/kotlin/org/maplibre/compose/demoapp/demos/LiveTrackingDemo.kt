@@ -1,3 +1,5 @@
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.demoapp.demos
 
 import androidx.compose.foundation.layout.padding
@@ -13,12 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-import kotlin.time.Duration
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraAnimation
@@ -30,32 +30,37 @@ import org.maplibre.compose.demoapp.DemoPointerPin
 import org.maplibre.compose.demoapp.DemoStyle
 import org.maplibre.compose.demoapp.center
 import org.maplibre.compose.demoapp.design.SwitchRow
+import org.maplibre.compose.demoapp.generated.Res
 import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.div
+import org.maplibre.compose.expression.dsl.max
 import org.maplibre.compose.expression.value.LineCap
 import org.maplibre.compose.expression.value.LineJoin
+import org.maplibre.compose.extraplugins.GltfLayer
+import org.maplibre.compose.extraplugins.GltfScaleMode
+import org.maplibre.compose.extraplugins.cameraScale
 import org.maplibre.compose.interaction.GestureAnchor
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layer.LineLayer
-import org.maplibre.compose.location.LocationPuckLayer
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
-import org.maplibre.compose.style.TransitionOptions
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.LineString
+import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
-import org.maplibre.spatialk.units.Bearing
-import org.maplibre.spatialk.units.extensions.degrees
 
 object LiveTrackingDemo : Demo {
   override val name = "Live tracking"
   override val description = "Follow a ferry across Elliott Bay as its remaining route disappears."
   private val routeRegion =
     BoundingBox(west = -122.5195, south = 47.5925, east = -122.3298, north = 47.6321)
-  override val destination = DemoDestination.FitBounds(routeRegion)
+  // Pitched and looking roughly north, so the crossing runs across the screen and the ferry shows
+  // its side.
+  override val destination = DemoDestination.FitBounds(routeRegion, bearing = -15.0, pitch = 55.0)
   override val pointerPin = DemoPointerPin(routeRegion.center, destination)
 
   // The Seattle-Bainbridge ferry crossing, traced from OpenStreetMap (ODbL).
@@ -86,13 +91,23 @@ object LiveTrackingDemo : Demo {
       Position(longitude = -122.50951, latitude = 47.62214),
     )
 
+  private val FerryModelUri = Res.getUri("files/wsf-ferry.glb")
+
   // The real ferry's ~8 m/s is imperceptible with the whole crossing in the viewport.
-  private const val SpeedMetersPerSecond = 250.0
+  private const val CruiseSpeedMetersPerSecond = 250.0
+
+  // Speeding up out of a slip and slowing into the next one each take this long.
+  private const val AccelerationSeconds = 4.0
+
+  private const val DockedSeconds = 3.0
+
+  // The ferry docks with its bow, not its center, at the end of the route. The model is 140 m long.
+  private const val HalfLengthMeters = 70.0
 
   // Off by default so the initial flight runs uninterrupted.
   private var followVehicle by mutableStateOf(false)
   private var showRemainingCrossing by mutableStateOf(true)
-  private var crossing by mutableStateOf(Crossing(distance = 0.0, outbound = true))
+  private var crossing by mutableStateOf(Crossing(distance = HalfLengthMeters, outbound = true))
 
   private data class Crossing(val distance: Double, val outbound: Boolean)
 
@@ -121,6 +136,48 @@ object LiveTrackingDemo : Demo {
   private val segmentLengths = route.zipWithNext { a, b -> approximateDistanceMeters(a, b) }
 
   private val routeLength = segmentLengths.sum()
+
+  private val legLength = routeLength - 2 * HalfLengthMeters
+
+  private const val AccelerationMetersPerSecond2 = CruiseSpeedMetersPerSecond / AccelerationSeconds
+
+  private val accelerationLength =
+    CruiseSpeedMetersPerSecond * CruiseSpeedMetersPerSecond / (2 * AccelerationMetersPerSecond2)
+
+  private val legSeconds =
+    2 * AccelerationSeconds + (legLength - 2 * accelerationLength) / CruiseSpeedMetersPerSecond
+
+  /**
+   * How far the ferry has traveled after [seconds] of one leg: it speeds up out of the slip,
+   * cruises, and slows into the next slip, stopping at [legLength].
+   */
+  private fun legDistanceAt(seconds: Double): Double {
+    val a = AccelerationMetersPerSecond2
+    return when {
+      seconds <= 0 -> 0.0
+      seconds < AccelerationSeconds -> a * seconds * seconds / 2
+      seconds < legSeconds - AccelerationSeconds ->
+        accelerationLength + CruiseSpeedMetersPerSecond * (seconds - AccelerationSeconds)
+      else -> {
+        val left = (legSeconds - seconds).coerceAtLeast(0.0)
+        legLength - a * left * left / 2
+      }
+    }
+  }
+
+  /**
+   * Where the ferry is [seconds] into its schedule. It docks at Seattle, crosses to Bainbridge
+   * Island, docks there, and crosses back. While docked, [Crossing.outbound] already names the next
+   * crossing.
+   */
+  private fun crossingAt(seconds: Double): Crossing {
+    val legWithDock = DockedSeconds + legSeconds
+    val phase = seconds % (2 * legWithDock)
+    val outbound = phase < legWithDock
+    val traveled = legDistanceAt(phase % legWithDock - DockedSeconds)
+    val fromSeattle = if (outbound) traveled else legLength - traveled
+    return Crossing(HalfLengthMeters + fromSeattle, outbound)
+  }
 
   /**
    * Distance between nearby positions on an equirectangular projection, accurate to well under a
@@ -158,14 +215,18 @@ object LiveTrackingDemo : Demo {
     )
   }
 
-  /** The heading along the segment holding [distance], reversed on the return crossing. */
-  private fun bearingAt(distance: Double, outbound: Boolean): Bearing {
+  /**
+   * The heading in degrees clockwise from north along the segment holding [distance]. Washington
+   * State Ferries are double-ended and reverse out of each slip instead of turning around, so the
+   * heading follows the outbound direction on both crossings.
+   */
+  private fun headingAt(distance: Double): Float {
     val (index, _) = segmentAt(distance)
-    val (a, b) =
-      if (outbound) route[index] to route[index + 1] else route[index + 1] to route[index]
+    val a = route[index]
+    val b = route[index + 1]
     val dLat = b.latitude - a.latitude
     val dLon = (b.longitude - a.longitude) * cos((a.latitude + b.latitude) / 2 * (PI / 180))
-    return Bearing.North + (atan2(dLon, dLat) * 180 / PI).degrees
+    return (atan2(dLon, dLat) * 180 / PI).toFloat()
   }
 
   @Composable
@@ -177,12 +238,7 @@ object LiveTrackingDemo : Demo {
       var recenter: Job? = null
       while (true) {
         withFrameMillis { frameMillis ->
-          val traveled = (frameMillis - startMillis) / 1000.0 * SpeedMetersPerSecond
-          // Reverse direction at each terminal.
-          val phase = traveled % (2 * routeLength)
-          val outbound = phase < routeLength
-          val distance = routeLength - abs(phase - routeLength)
-          crossing = Crossing(distance, outbound)
+          crossing = crossingAt((frameMillis - startMillis) / 1000.0)
         }
         val position = positionAt(crossing.distance)
         when {
@@ -233,13 +289,20 @@ object LiveTrackingDemo : Demo {
       }
     }
 
-    // Position and route share the frame clock, so the puck must not add another animation.
-    LocationPuckLayer(
-      id = "ferry-vehicle",
-      location = vehiclePosition,
-      bearing = bearingAt(crossing.distance, crossing.outbound),
-    ) {
-      locationTransition = TransitionOptions(duration = Duration.ZERO)
+    val vehicleSource =
+      rememberGeoJsonSource(
+        GeoJsonData.Features(Feature(geometry = Point(vehiclePosition), properties = null)),
+      ) {
+        synchronousTiling = true
+      }
+    GltfLayer(id = "ferry-vehicle", source = vehicleSource) {
+      url = const(FerryModelUri)
+      heading = const(headingAt(crossing.distance))
+      // The model's mesh units are meters. Zoomed in, the ferry is true to size (1 / cameraScale dp
+      // per meter). Zoomed out, it stops shrinking at 42 dp (0.3 dp per meter for the 140 m ship),
+      // so it stays visible across the whole crossing.
+      scaleMode = const(GltfScaleMode.Viewport)
+      scale = max(const(0.3f), const(1f) / cameraScale())
     }
   }
 
@@ -255,7 +318,8 @@ object LiveTrackingDemo : Demo {
   @Composable
   override fun Panel(state: DemoAppState) {
     val remainingMeters =
-      if (crossing.outbound) routeLength - crossing.distance else crossing.distance
+      if (crossing.outbound) routeLength - HalfLengthMeters - crossing.distance
+      else crossing.distance - HalfLengthMeters
     val distanceLabel =
       if (remainingMeters < 1000) "${remainingMeters.roundToInt()} m"
       else "${(remainingMeters / 100).roundToInt() / 10.0} km"

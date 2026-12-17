@@ -1270,12 +1270,12 @@ private fun approximateDistanceMeters(a: Position, b: Position): Double {
   return sqrt(dLat * dLat + dLon * dLon)
 }
 
-/** Resolves the bundled WSF ferry `.glb` resource to a `file://` URI that `GltfLayer` can load. */
+/** Resolves the demo app's WSF ferry `.glb` to a `file://` URI that `GltfLayer` can load. */
 private fun resolveWsfFerryGlbUri(): String {
   val candidates =
     listOf(
-      Path.of("tools/capture/src/main/resources/wsf-ferry.glb"),
-      Path.of("src/main/resources/wsf-ferry.glb"),
+      Path.of("demo-app/common/src/commonMain/composeResources/files/wsf-ferry.glb"),
+      Path.of("../../demo-app/common/src/commonMain/composeResources/files/wsf-ferry.glb"),
     )
   candidates
     .firstOrNull { it.exists() }
