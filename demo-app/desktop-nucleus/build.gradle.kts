@@ -34,14 +34,6 @@ nucleus.application {
   // https://github.com/NucleusFramework/Nucleus/issues/830
   javaHome =
     javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath.asFile.absolutePath
-  if (desktopHostPlatform == DesktopHostPlatform.MacosArm64) {
-    // Tao records the wrong dispatcher thread without this flag on ordinary launches.
-    // https://github.com/NucleusFramework/Nucleus/issues/829
-    jvmArgs += "-XstartOnFirstThread"
-    // Packaging re-signs LWJGL dylibs, changing the bytes checked against their JAR hashes.
-    // https://github.com/maplibre/maplibre-compose/issues/1498
-    jvmArgs += "-Dorg.lwjgl.util.NoHashChecks=true"
-  }
 
   nativeDistributions {
     targetFormats(TargetFormat.Dmg, TargetFormat.Nsis, TargetFormat.AppImage)
@@ -75,8 +67,6 @@ nucleus.application {
     }
 
     linux {
-      // D-Bus authentication for the XDG Location portal.
-      modules("jdk.security.auth")
       packageName = "maplibre-compose"
       iconFile.set(
         rootProject.file(

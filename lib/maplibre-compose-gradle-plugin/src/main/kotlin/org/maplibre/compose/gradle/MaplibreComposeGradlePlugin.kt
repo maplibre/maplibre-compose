@@ -14,18 +14,19 @@ import org.maplibre.compose.gradle.internal.defaultPropertyName
 
 /**
  * The `org.maplibre.compose` Gradle plugin, which provides version-matched dependency notations,
- * configures desktop JVM native access, and packages MapLibre plugins when
+ * configures desktop JVM native access and packaging, and packages MapLibre plugins when
  * [MaplibreComposeExtension.mapPlugin] is configured.
  *
  * In multi-module builds, declare `org.maplibre.compose` in the same `plugins` classpath scope as
- * the Kotlin, Compose Multiplatform, and Android plugins (for example, declare all of them with
- * `apply false` in the root `build.gradle.kts`, or declare them together in each subproject) so
- * they share a classloader.
+ * the Kotlin, Compose Multiplatform, Nucleus, and Android plugins (for example, declare all of them
+ * with `apply false` in the root `build.gradle.kts`, or declare them together in each subproject)
+ * so they share a classloader.
  */
 public class MaplibreComposeGradlePlugin : Plugin<Project> {
   override fun apply(project: Project) {
     val extension = project.extensions.create<MaplibreComposeExtension>("maplibreCompose")
     extension.desktop.enableNativeAccess.convention(true)
+    extension.desktop.configurePackaging.convention(true)
     DesktopSetup.configure(project, extension.desktop)
     extension.enableMapPlugin = {
       project.objects.newInstance<MapPluginOptions>().also { addMapPlugin(project, it) }

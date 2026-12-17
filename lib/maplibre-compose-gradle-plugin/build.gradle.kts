@@ -79,14 +79,18 @@ fun pluginArtifact(plugin: Provider<PluginDependency>) = plugin.map {
 
 dependencies {
   compileOnly(gradleKotlinDsl())
-  // An applying build brings its own Kotlin, Android, and Compose Gradle plugins.
+  // An applying build brings its own Kotlin, Android, Compose, and Nucleus Gradle plugins.
   compileOnly(pluginArtifact(libs.plugins.kotlin.multiplatform))
   compileOnly(pluginArtifact(libs.plugins.android.application))
   compileOnly(pluginArtifact(libs.plugins.compose))
+  compileOnly(pluginArtifact(libs.plugins.nucleus))
 
   testImplementation(kotlin("test"))
+  testImplementation(gradleKotlinDsl())
   testImplementation(pluginArtifact(libs.plugins.kotlin.multiplatform))
+  testImplementation(pluginArtifact(libs.plugins.kotlin.composeCompiler))
   testImplementation(pluginArtifact(libs.plugins.compose))
+  testImplementation(pluginArtifact(libs.plugins.nucleus))
 }
 
 dokka {
