@@ -14,7 +14,7 @@ import nucleusMain from "../../../../demo-app/desktop-nucleus/src/main/kotlin/or
 
 [Getting started](/maplibre-compose/getting-started/) picks one setup for each
 target. Read the section for a target when you want to choose its graphics API,
-know its requirements, or prepare a release.
+know its limits, or prepare a release.
 
 ## Render backends
 
@@ -35,28 +35,42 @@ options:
 
 <Code code={region(renderBackends, "render-backend")} lang="kotlin" />
 
+A map doesn't fall back to another graphics API when the device can't use the
+one it renders with. Instead, the map doesn't render, and the map runtime's
+logger reports why.
+
 ## Android
 
 Android apps require Android 7.0 (API 24) or later and must compile with
 `compileSdk` 37.2 or later. The runtime comes with the library.
 
+By default, maps render with Vulkan on devices that have Vulkan 1.1, and with
+OpenGL ES on the others.
+
 ## iOS
 
-iOS apps require iOS 15.5 or later, and the runtime comes with the library. The
+iOS apps require iOS 15.5 or later.
+
+iOS always renders with Metal, and the runtime comes with the library. The
 library builds for devices (`iosArm64`) and Apple silicon simulators
-(`iosSimulatorArm64`); Intel Mac simulators (`iosX64`) are not supported.
+(`iosSimulatorArm64`). It has no `iosX64` target, so the simulator on Intel Macs
+is not supported.
 
 ## Native macOS
 
-The `macosArm64` target runs Compose on Apple silicon without a JVM or separate
-runtime artifact. It is experimental in both Compose and this library.
+The `macosArm64` target runs Compose without a JVM. Like iOS, it renders with
+Metal and needs no runtime artifact. It is experimental in both Compose and this
+library, and it runs only on Apple silicon.
 
-Wrap each window's content in <Api of="ProvideMacosMapPresentationHost" />.
+Each window that shows a map needs <Api of="ProvideMacosMapPresentationHost" />
+around its content. Maps draw in a native view behind the window's Compose
+content, so they don't support `graphicsLayer` effects such as scaling and
+rotation.
 
 ## Desktop (JVM)
 
-Desktop apps require Java 25 or later, a native runtime for each target
-platform, and a window host for each window that shows a map.
+Desktop apps require Java 25 or later, a runtime for each supported operating
+system and CPU, and a window host for each window that shows a map.
 
 ### Choose a runtime
 
@@ -72,9 +86,10 @@ Desktop apps package one runtime for each operating system and CPU they ship to:
 
 Intel Macs are not supported.
 
-For local development and per-OS installers, select the host machine's runtime
-with `maplibreCompose.desktopRuntime.currentOs` from the `org.maplibre.compose`
-Gradle plugin:
+For local development and per-OS installers, select the runtime for the machine
+running Gradle with `maplibreCompose.desktopRuntime.currentOs` from the
+`org.maplibre.compose` Gradle plugin, and build each installer on its target
+operating system:
 
 ```kotlin title="build.gradle.kts"
 kotlin {
@@ -86,22 +101,27 @@ kotlin {
 }
 ```
 
-<Api of="DesktopRuntimeDependencies" /> also provides accessors for each
+<Api of="DesktopRuntimeDependencies" /> also provides typed accessors for each
 platform. Without the Gradle plugin, add the matching artifact from the table
-above; the core library aligns its version automatically.
+above; the core library sets its version to its own.
+
+For zero-copy GPU sharing with the OpenGL backend on Linux and Windows, OpenGL
+must expose `GL_EXT_memory_object`, and Linux also needs a Vulkan driver to
+allocate shared memory. When GPU memory sharing is unavailable, maps log a
+warning and copy frames through system memory instead at lower performance.
 
 ### JVM flags and packaging
 
-The `org.maplibre.compose` Gradle plugin configures desktop JVM flags and
-Compose Desktop / Nucleus packaging automatically (native access, signed macOS
-bundles, and Linux `jlink` modules). See <Api of="DesktopOptions" /> for what it
-sets and how to opt out.
+Desktop apps run on Java 25 or later. The `org.maplibre.compose` Gradle plugin
+configures desktop JVM flags and Compose Desktop / Nucleus packaging
+automatically — native access, signed macOS bundles, and Linux `jlink` modules.
+See <Api of="DesktopOptions" /> for what it sets and how to opt out.
 
 When launching or packaging without the Gradle plugin:
 
 - Pass `--enable-native-access=ALL-UNNAMED` to the JVM.
 - For signed macOS packages, pass `-Dorg.lwjgl.util.NoHashChecks=true` so
-  re-signed LWJGL native libraries do not fail hash checks.
+  re-signed LWJGL native libraries do not trigger a version-mismatch warning.
 
 ### Window hosts
 
@@ -111,10 +131,10 @@ each window's content with <Api of="ProvideDesktopMapPresentationHost" />.
 
 #### Nucleus
 
-We recommend [Nucleus][nucleus] with its Tao backend for better gesture
-integration across platforms, plus Wayland and fractional scaling support on
-Linux. Add the Nucleus application module and MapLibre Compose's Nucleus
-integration:
+We recommend [Nucleus][nucleus] with its Tao backend. Its windows integrate more
+fully with each platform than AWT windows, which makes map gestures work better,
+and on Linux it supports Wayland and fractional scaling. Add the Nucleus
+application module and MapLibre Compose's Nucleus integration:
 
 ```kotlin title="build.gradle.kts"
 jvmMain.dependencies {
@@ -123,32 +143,34 @@ jvmMain.dependencies {
 }
 ```
 
-Start the app with `nucleusApplication` (Tao supplies `Dispatchers.Main`) and
+Start the app with `nucleusApplication` (Tao supplies `Dispatchers.Main`), and
 wrap each window's content with <Api of="ProvideDesktopMapPresentationHost" />
 and <Api of="rememberNucleusMapPresentationHost" />:
 
 <Code code={region(nucleusMain, "host")} lang="kotlin" />
 
 Use the [Nucleus Gradle plugin][nucleus-setup] to configure the launcher and
-Compose Hot Reload. The [Nucleus demo][nucleus-demo] shows a complete setup.
+Compose Hot Reload. The [Nucleus demo][nucleus-demo] shows a complete app.
 
 #### Compose Desktop (AWT)
 
-For an AWT Compose window (`singleWindowApplication` or `Window`), use
-<Api of="rememberDesktopAwtMapPresentationHost" /> and add
-`kotlinx-coroutines-swing` for `Dispatchers.Main`.
+For a Compose window that uses AWT, such as one from `singleWindowApplication`
+or `Window`, use <Api of="rememberDesktopAwtMapPresentationHost" />, and add
+`kotlinx-coroutines-swing` for the main dispatcher.
 [Getting started](/maplibre-compose/getting-started/#desktop-jvm) shows the
 setup.
 
 #### Other windows
 
-For another Compose window host, create a host with one of the factories on
+A window that draws Compose another way creates its host with a factory on
 <Api of="DesktopMapPresentationHost" /> (`macosMetal`, `windowsDirect3d12`,
-`linuxOpenGl`, or `windowsAngle`):
+`linuxOpenGl`, or `windowsAngle`). You supply the window's Skia context and a
+way to run code on its GPU thread:
 
 <Code code={region(desktopGettingStarted, "custom-host")} lang="kotlin" />
 
-If the toolkit has no `Dispatchers.Main`, configure `mainDispatcher` in
+The API reference describes what each callback must do. If the toolkit has no
+`Dispatchers.Main`, set `mainDispatcher` in
 <Api of="DefaultMapRuntime.configure" />.
 
 ## Web
