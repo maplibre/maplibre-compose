@@ -37,10 +37,10 @@ browser.
   <picture>
     <source
       media="(prefers-reduced-motion: reduce)"
-      srcset="https://github.com/user-attachments/assets/4e144e2e-415c-499a-a08d-dddb860afc74"
+      srcset="https://github.com/user-attachments/assets/2bd20870-6756-47fe-8dde-45f6eaa284dd"
     >
     <img
-      src="https://github.com/user-attachments/assets/4a7adf7b-0fa0-4934-bbf7-bae091de4423"
+      src="https://github.com/user-attachments/assets/1dd7da49-a1cf-42c1-aee5-4e98cbc3a87e"
       width="880"
       alt="MapLibre Compose running on Android, Desktop, and iOS"
     >
