@@ -65,10 +65,10 @@ changes.
 | iOS                  | [![Beta](https://kotl.in/badges/beta.svg)][stability]                 |
 | macOS Native (ARM64) | [![Experimental](https://kotl.in/badges/experimental.svg)][stability] |
 | Desktop (JVM)        | [![Alpha](https://kotl.in/badges/alpha.svg)][stability]               |
-| Web                  | [![Alpha](https://kotl.in/badges/alpha.svg)][stability]               |
+| Web                  | [![Beta](https://kotl.in/badges/beta.svg)][stability]                 |
 
-Desktop and Web are Alpha because their platform integrations depend on
-implementation details in Compose and Skia.
+Desktop is Alpha because its platform integration depends on implementation
+details in Compose and Skia.
 
 ## Sponsors
 
