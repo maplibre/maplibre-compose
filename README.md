@@ -33,17 +33,18 @@ Multiplatform][compose] apps on Android, iOS, macOS, desktop, and the web. Every
 platform renders with [MapLibre Native][mln], which runs as WebAssembly in the
 browser.
 
-<p float="left">
-  <img
-    src="https://github.com/user-attachments/assets/08233dcb-1237-4a70-93df-ee24d25c4be1"
-    height="450"
-    alt="iOS Screenshot"
-  />
-  <img
-    src="https://github.com/user-attachments/assets/d9fdf1ee-eb78-490d-880d-054106cb29dc"
-    height="450"
-    alt="Android Screenshot"
-  />
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcset="https://github.com/user-attachments/assets/4e144e2e-415c-499a-a08d-dddb860afc74"
+    >
+    <img
+      src="https://github.com/user-attachments/assets/4a7adf7b-0fa0-4934-bbf7-bae091de4423"
+      width="880"
+      alt="MapLibre Compose running on Android, Desktop, and iOS"
+    >
+  </picture>
 </p>
 
 ## Usage
