@@ -86,3 +86,15 @@ Available easings on `cameraTrack` and `numberTrack`:
 - `Easing.EaseIn`, `Easing.EaseOut`, `Easing.EaseInOut` (default): cubic easing.
 - `Easing.Smooth`: cubic Hermite spline through neighboring keyframes.
 - `Easing.Fly`: camera only; van Wijk and Nuij zoom/pan curve matching `flyTo`.
+
+## Release and README media
+
+```sh
+# 1080p30 seamless-loop release announcement reel (build/capture/release/release.mp4)
+mise run capture -- release
+
+# 3-device (Android, Desktop, iOS) transparent animated WebP for README.md
+mise run capture -- readme
+mise run capture -- readme-mobile
+python3 tools/capture/compose-readme-hero.py
+```
