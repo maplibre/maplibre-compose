@@ -26,8 +26,8 @@ import org.maplibre.compose.gradle.internal.PluginInfo
  * }
  * ```
  *
- * Applying the plugin configures desktop JVM native access lazily when a JVM target is present, and
- * registers no build tasks until [mapPlugin] is called.
+ * Applying the plugin configures desktop JVM native access and packaging lazily when a JVM target
+ * is present, and registers no build tasks until [mapPlugin] is called.
  */
 @MaplibreComposeDsl
 public abstract class MaplibreComposeExtension internal constructor() {

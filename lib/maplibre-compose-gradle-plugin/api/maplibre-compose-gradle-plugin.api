@@ -15,6 +15,7 @@ public final class org/maplibre/compose/gradle/AndroidAbi$Companion {
 }
 
 public abstract class org/maplibre/compose/gradle/DesktopOptions {
+	public abstract fun getConfigurePackaging ()Lorg/gradle/api/provider/Property;
 	public abstract fun getEnableNativeAccess ()Lorg/gradle/api/provider/Property;
 }
 

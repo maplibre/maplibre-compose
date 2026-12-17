@@ -28,6 +28,7 @@ dependencyResolutionManagement {
       }
     }
     mavenCentral()
+    gradlePluginPortal { content { includeGroup("dev.nucleusframework") } }
     maven("https://developer.huawei.com/repo/") {
       content { includeGroupAndSubgroups("com.huawei") }
     }

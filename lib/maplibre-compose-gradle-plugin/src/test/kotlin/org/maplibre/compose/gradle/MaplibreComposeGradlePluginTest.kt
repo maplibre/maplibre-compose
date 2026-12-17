@@ -1,5 +1,7 @@
 package org.maplibre.compose.gradle
 
+import dev.nucleusframework.NucleusExtension
+import dev.nucleusframework.desktop.application.tasks.AbstractJPackageTask as NucleusJPackageTask
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -13,6 +15,9 @@ import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.application.CreateStartScripts
 import org.gradle.api.tasks.testing.Test as GradleTest
 import org.gradle.testfixtures.ProjectBuilder
+import org.jetbrains.compose.ComposeExtension
+import org.jetbrains.compose.desktop.DesktopExtension
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask as ComposeJPackageTask
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.maplibre.compose.gradle.internal.DesktopSetup
 
@@ -166,6 +171,65 @@ class MaplibreComposeGradlePluginTest {
     assertTrue(
       DesktopSetup.NativeAccessFlag in execTask.jvmArgumentProviders.flatMap { it.asArguments() },
     )
+  }
+
+  @Test
+  fun desktopPackagingAppliesRegardlessOfPluginOrder() {
+    val isMacos = System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)
+
+    for (applyMaplibreFirst in listOf(true, false)) {
+      val composeProject = ProjectBuilder.builder().build()
+      composeProject.pluginManager.apply("org.jetbrains.kotlin.jvm")
+      composeProject.pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+      if (applyMaplibreFirst) {
+        composeProject.pluginManager.apply("org.maplibre.compose")
+        composeProject.pluginManager.apply("org.jetbrains.compose")
+      } else {
+        composeProject.pluginManager.apply("org.jetbrains.compose")
+        composeProject.pluginManager.apply("org.maplibre.compose")
+      }
+      val compose = composeProject.extensions.getByType(ComposeExtension::class.java)
+      compose.extensions.getByType(DesktopExtension::class.java).application {
+        mainClass = "com.example.MainKt"
+      }
+      (composeProject as ProjectInternal).evaluate()
+
+      val composeJpackages = composeProject.tasks.withType(ComposeJPackageTask::class.java).toList()
+      assertTrue(composeJpackages.isNotEmpty())
+      for (jpackage in composeJpackages) {
+        val composeArgs = jpackage.launcherJvmArgs.get()
+        assertTrue(DesktopSetup.NativeAccessFlag in composeArgs)
+        assertEquals(isMacos, DesktopSetup.LwjglNoHashChecksFlag in composeArgs)
+      }
+
+      val nucleusProject = ProjectBuilder.builder().build()
+      nucleusProject.pluginManager.apply("org.jetbrains.kotlin.jvm")
+      if (applyMaplibreFirst) {
+        nucleusProject.pluginManager.apply("org.maplibre.compose")
+        nucleusProject.pluginManager.apply("dev.nucleusframework")
+      } else {
+        nucleusProject.pluginManager.apply("dev.nucleusframework")
+        nucleusProject.pluginManager.apply("org.maplibre.compose")
+      }
+      nucleusProject.extensions.getByType(NucleusExtension::class.java).application {
+        mainClass = "com.example.MainKt"
+      }
+      (nucleusProject as ProjectInternal).evaluate()
+
+      val nucleusRun = nucleusProject.tasks.named("run", JavaExec::class.java).get()
+      assertTrue(
+        DesktopSetup.NativeAccessFlag in
+          nucleusRun.jvmArgumentProviders.flatMap { it.asArguments() },
+      )
+      val nucleusArgs =
+        nucleusProject.tasks
+          .named("createDistributable", NucleusJPackageTask::class.java)
+          .get()
+          .launcherJvmArgs
+          .get()
+      assertTrue(DesktopSetup.NativeAccessFlag in nucleusArgs)
+      assertEquals(isMacos, DesktopSetup.LwjglNoHashChecksFlag in nucleusArgs)
+    }
   }
 
   @Test

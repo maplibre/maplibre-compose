@@ -127,9 +127,9 @@ Java's foreign function API, so every way you start the app must pass
 warning when the map engine loads, and a future Java release will refuse to load
 it. The `org.maplibre.compose` Gradle plugin adds this flag automatically to
 Gradle JVM tests, `JavaExec` tasks (including `run` and Compose Hot Reload), and
-Compose Desktop packages; set `desktop { enableNativeAccess = false }` in
-`maplibreCompose { }` to turn this off. Applications launched another way must
-pass the flag themselves.
+Compose Desktop and Nucleus packages; set `desktop { enableNativeAccess = false }`
+in `maplibreCompose { }` to turn this off. Applications launched another way
+must pass the flag themselves.
 
 ### Window hosts
 
@@ -162,14 +162,13 @@ each window's content with <Api of="ProvideDesktopMapPresentationHost" /> and
 
 <Code code={region(nucleusMain, "host")} lang="kotlin" />
 
-Use the [Nucleus Gradle plugin][nucleus-setup] to configure the launcher. It
-enables native access for ordinary launches and configures the entry point for
-Compose Hot Reload. On macOS, add `-XstartOnFirstThread` to
-`nucleus.application.jvmArgs` to work around
-[Tao's dispatcher thread detection bug](https://github.com/NucleusFramework/Nucleus/issues/829).
-Hot reload also
-needs `--enable-native-access=ALL-UNNAMED`. The [Nucleus demo][nucleus-demo]
-shows the Gradle configuration and a complete app.
+Use the [Nucleus Gradle plugin][nucleus-setup] to configure the launcher and
+the entry point for Compose Hot Reload. The `org.maplibre.compose` Gradle
+plugin adds `--enable-native-access=ALL-UNNAMED` to runs, Compose Hot Reload,
+and packaged apps automatically. Without the `org.maplibre.compose` Gradle
+plugin, Nucleus enables native access for ordinary launches, and Compose Hot
+Reload also needs `--enable-native-access=ALL-UNNAMED`. The
+[Nucleus demo][nucleus-demo] shows the Gradle configuration and a complete app.
 
 #### Compose Desktop (AWT)
 
@@ -202,8 +201,11 @@ window's thread.
 
 Signing a macOS app re-signs LWJGL's native libraries and changes their bytes.
 LWJGL then prints `Incompatible Java and native library versions detected`,
-even though the libraries load and the map works. To turn off this check, add
-`-Dorg.lwjgl.util.NoHashChecks=true` to the JVM arguments:
+even though the libraries load and the map works. The `org.maplibre.compose`
+Gradle plugin adds `-Dorg.lwjgl.util.NoHashChecks=true` automatically to macOS
+Compose Desktop and Nucleus packaging tasks; set
+`desktop { configurePackaging = false }` in `maplibreCompose { }` to turn this
+off. Without the Gradle plugin, add the flag to your packaging JVM arguments:
 
 ```kotlin title="build.gradle.kts"
 compose.desktop {
