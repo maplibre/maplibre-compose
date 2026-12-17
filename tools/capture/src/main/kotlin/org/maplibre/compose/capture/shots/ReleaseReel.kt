@@ -233,8 +233,8 @@ internal fun globeToSeattleFerryShot(
       cameraTrack {
         at(0.0, "$startZoom/$startLat/$startLon/0/0")
         if (portraitFraming) {
-          at(diveEndTime, "14.15/47.6030/-122.3442/58/59", Easing.Fly)
-          at(totalSec, "14.60/47.6034/-122.3396/48/61", Easing.Linear)
+          at(diveEndTime, "14.55/47.6030/-122.3438/58/59", Easing.Fly)
+          at(totalSec, "15.05/47.6034/-122.3394/48/61", Easing.Linear)
         } else {
           at(diveEndTime, "14.90/47.6042/-122.3452/64/61", Easing.Fly)
           at(totalSec, "15.48/47.6044/-122.3396/50/63", Easing.Linear)
