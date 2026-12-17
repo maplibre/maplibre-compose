@@ -1,6 +1,10 @@
 package org.maplibre.compose.capture
 
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import java.nio.file.Path
@@ -13,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.skia.Image as SkiaImage
+import org.jetbrains.skia.Surface
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.style.StyleOptions
 import org.maplibre.compose.style.TransitionOptions
@@ -63,23 +69,34 @@ class CaptureRenderer(
       suspend (capture: suspend (time: Double, size: DpSize, density: Float) -> ImageBitmap) -> T,
   ): T {
     shot.prepare()
-    var currentTime = 0.0
+    val resolvedBaseStyle = shot.prepareStyle?.invoke() ?: shot.baseStyle
+    val currentTime = mutableDoubleStateOf(0.0)
     val snapshotter =
       runtime.createSnapshotter(
-        baseStyle = shot.baseStyle,
+        baseStyle = resolvedBaseStyle,
         styleOptions = captureStyleOptions(shot, 0.0),
       ) {
-        shot.content(currentTime)
+        shot.content(currentTime.doubleValue)
       }
     try {
       return block { time, size, density ->
-        currentTime = time
+        currentTime.doubleValue = time
+        Snapshot.sendApplyNotifications()
         checkNotNull(snapshotter.style.asMutable).styleOptions = captureStyleOptions(shot, time)
         val camera = shot.camera(time, size)
-        snapshotter.capture(size) {
-          cameraPosition = camera
-          this.density = Density(density)
-          transparent = shot.transparent
+        val captured =
+          snapshotter.capture(size) {
+            cameraPosition = camera
+            this.density = Density(density)
+            transparent = shot.transparent
+          }
+        val overlay = shot.overlay ?: return@block captured
+        Surface.makeRasterN32Premul(captured.width, captured.height).use { surface ->
+          SkiaImage.makeFromBitmap(captured.asSkiaBitmap()).use { skiaImage ->
+            surface.canvas.drawImage(skiaImage, 0f, 0f)
+          }
+          overlay(surface.canvas, captured.width, captured.height, density, time)
+          surface.makeImageSnapshot().use { it.toComposeImageBitmap() }
         }
       }
     } finally {
@@ -100,7 +117,7 @@ class CaptureRenderer(
     // Encoding overlaps the next capture: the main thread renders while ffmpeg reads pixels.
     coroutineScope {
       val frames = Channel<ImageBitmap>(capacity = 2)
-      val encoder = VideoEncoder(file, output.fps, fast = fastEncode)
+      val encoder = VideoEncoder(file, output.fps, fast = fastEncode, crf = output.crf)
       val encoderJob =
         launch(Dispatchers.IO) {
           encoder.use {

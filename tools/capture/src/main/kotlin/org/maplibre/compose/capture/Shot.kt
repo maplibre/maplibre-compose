@@ -4,15 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration
+import org.jetbrains.skia.Canvas as SkiaCanvas
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.style.StyleOptions
 
-/** Frame size in dp, pixel [density], and frame rate. */
+/** Frame size in dp, pixel [density], frame rate, and H.264 [crf] quality. */
 data class OutputSpec(
   val size: DpSize = DpSize(1280.dp, 720.dp),
   val density: Float = 2f,
   val fps: Int = 30,
+  val crf: Int = 12,
 ) {
   init {
     require(size.width.value.isFinite() && size.width > 0.dp) {
@@ -23,6 +25,7 @@ data class OutputSpec(
     }
     require(density.isFinite() && density > 0f) { "Density must be positive, got $density" }
     require(fps > 0) { "FPS must be positive, got $fps" }
+    require(crf in 0..51) { "CRF must be in 0..51, got $crf" }
   }
 }
 
@@ -50,6 +53,19 @@ data class Still(
   }
 }
 
+/** How a reel transitions from the previous shot into a shot. */
+sealed interface Transition {
+  /** Hard cut with no overlap; joined without re-encoding when every shot uses [Cut]. */
+  data object Cut : Transition
+
+  /** Cross-dissolve over [duration]. */
+  data class Dissolve(val duration: Duration) : Transition {
+    init {
+      require(duration > Duration.ZERO) { "Dissolve duration must be positive, got $duration" }
+    }
+  }
+}
+
 /**
  * One self-contained map capture: a [baseStyle], [styleOptions], declarative MapLibre Compose
  * [content], and a [camera] track.
@@ -64,9 +80,14 @@ class Shot(
   val camera: CameraTrack,
   val duration: Duration = Duration.ZERO,
   val stills: List<Still> = emptyList(),
+  val transition: Transition = Transition.Cut,
   val transparent: Boolean = false,
   val prepare: suspend () -> Unit = {},
+  val prepareStyle: (suspend () -> BaseStyle)? = null,
   val styleOptions: (time: Double) -> StyleOptions = { StyleOptions() },
+  val overlay:
+    ((canvas: SkiaCanvas, width: Int, height: Int, density: Float, time: Double) -> Unit)? =
+    null,
   val content: @Composable @MaplibreComposable (time: Double) -> Unit = {},
 ) {
   init {

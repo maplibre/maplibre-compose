@@ -30,7 +30,7 @@ private const val OpenFreeMapLiberty = "https://tiles.openfreemap.org/styles/lib
 private const val MapterhornDem = "https://tiles.mapterhorn.com/tilejson.json"
 
 /** Every reel available to `mise run capture`. */
-fun allReels(): List<Reel> = listOf(exampleReel())
+fun allReels(): List<Reel> = listOf(exampleReel(), releaseReel(), readmeReel(), readmeMobileReel())
 
 /** A minimal example reel demonstrating declarative base-style + layer composition. */
 fun exampleReel(): Reel =

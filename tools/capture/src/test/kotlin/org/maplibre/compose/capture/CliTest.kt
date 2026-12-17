@@ -117,4 +117,12 @@ class CliTest {
   fun registered_reels_pass_validation() {
     assertTrue(allReels().isNotEmpty())
   }
+
+  @Test
+  fun validates_crf_and_transition_durations() {
+    assertFailsWith<IllegalArgumentException> { OutputSpec(crf = -1) }
+    assertFailsWith<IllegalArgumentException> { OutputSpec(crf = 52) }
+    assertFailsWith<IllegalArgumentException> { Transition.Dissolve(0.seconds) }
+    assertFailsWith<IllegalArgumentException> { Transition.Dissolve((-1).seconds) }
+  }
 }

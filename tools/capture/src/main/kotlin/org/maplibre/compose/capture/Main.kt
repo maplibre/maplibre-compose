@@ -11,6 +11,7 @@ import kotlin.system.exitProcess
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import org.maplibre.compose.capture.plugin.DemoMapPlugin
 import org.maplibre.compose.capture.shots.allReels
 import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.extraplugins.ExtraPlugins
@@ -88,10 +89,21 @@ fun main(args: Array<String>) {
                 command.directory,
                 fastEncode = command.preview,
               )
-            val videos = command.selectedShots.mapNotNull { renderer.render(it, command.selection) }
-            if (videos.size > 1 && command.selectedShots.size == command.reel.shots.size) {
+            val clips =
+              command.selectedShots.mapNotNull { shot ->
+                renderer.render(shot, command.selection)?.let { video ->
+                  VideoClip(video, shot.duration, shot.transition)
+                }
+              }
+            if (clips.size > 1 && command.selectedShots.size == command.reel.shots.size) {
               val joined = command.directory.resolve("${command.reel.name}.mp4")
-              concatenateVideos(videos, joined)
+              joinVideos(
+                clips,
+                joined,
+                fps = command.output.fps,
+                fast = command.preview,
+                crf = command.output.crf,
+              )
               println("Wrote ${joined.normalize()}")
             }
           }
@@ -127,6 +139,7 @@ private fun runWithRuntime(block: suspend (org.maplibre.compose.map.MapRuntime) 
         mainDispatcher = dispatcher
         plugins += ExtraPlugins
         plugins += LocationPuckPlugin
+        plugins += DemoMapPlugin
       }
       // Let MapRuntime's main-thread guard record the dispatcher thread before any state writes.
       yield()
@@ -221,6 +234,7 @@ private fun parseReel(arguments: Arguments, reels: List<Reel>): Command.RenderRe
       fps =
         arguments.value("fps")?.let(::parsePositiveInt)
           ?: if (preview) minOf(reel.output.fps, 15) else reel.output.fps,
+      crf = reel.output.crf,
     )
   val selection =
     RenderSelection(video = !arguments.flag("stills-only"), stills = !arguments.flag("no-stills"))
