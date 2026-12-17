@@ -27,6 +27,15 @@ kotlin {
   compilerOptions { jvmTarget = project.getDesktopJvmTarget() }
 }
 
+// The release reel draws the demo's ferry model.
+tasks.processResources {
+  from(
+    rootProject.layout.projectDirectory.file(
+      "demo-app/common/src/commonMain/composeResources/files/wsf-ferry.glb",
+    ),
+  )
+}
+
 dependencies {
   implementation(project(":lib:maplibre-compose"))
   implementation(project(":lib:maplibre-compose-extra-plugins"))

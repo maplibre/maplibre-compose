@@ -109,7 +109,12 @@ internal suspend fun MapState.flyTo(destination: DemoDestination, animation: Cam
     is DemoDestination.FitBounds ->
       animateCameraToBounds(
         boundingBox = destination.bounds,
-        fit = CameraFit(margin = DemoBoundsPadding),
+        fit =
+          CameraFit(
+            bearing = destination.bearing,
+            pitch = destination.pitch,
+            margin = DemoBoundsPadding,
+          ),
         animation = animation,
       )
     DemoDestination.None -> Unit
