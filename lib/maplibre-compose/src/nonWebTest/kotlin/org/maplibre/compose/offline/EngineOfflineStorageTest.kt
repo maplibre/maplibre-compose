@@ -18,6 +18,7 @@ import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.TestMapMain
 import org.maplibre.compose.offline.internal.toDownloadProgress
+import org.maplibre.compose.offline.internal.toFfiRegionDefinition
 import org.maplibre.compose.testing.runMapTest
 import org.maplibre.nativeffi.OfflineRegionStatus
 import org.maplibre.nativeffi.RuntimeEvent
@@ -25,6 +26,7 @@ import org.maplibre.nativeffi.RuntimeEventOfflineRegionStatus
 import org.maplibre.nativeffi.RuntimeEventPayload
 import org.maplibre.nativeffi.RuntimeEventType
 import org.maplibre.spatialk.geojson.BoundingBox
+import org.maplibre.spatialk.geojson.Polygon
 import org.maplibre.spatialk.geojson.Position
 
 /** Exercises the application cache's offline storage without a UI. */
@@ -126,6 +128,35 @@ class EngineOfflineStorageTest {
       owner.close()
       owner.awaitClosed()
     }
+  }
+
+  @Test
+  fun pack_definitions_exclude_ideograph_glyph_ranges() {
+    val pyramid =
+      OfflinePackDefinition.TilePyramid(
+        styleUrl = "https://example.com/style.json",
+        bounds = BoundingBox(Position(0.0, 0.0), Position(0.25, 0.25)),
+        pixelRatio = 1f,
+      )
+    val shape =
+      OfflinePackDefinition.Shape(
+        styleUrl = "https://example.com/style.json",
+        shape =
+          Polygon(
+            listOf(
+              listOf(
+                Position(0.0, 0.0),
+                Position(0.25, 0.0),
+                Position(0.25, 0.25),
+                Position(0.0, 0.0),
+              ),
+            ),
+          ),
+        pixelRatio = 1f,
+      )
+
+    assertFalse(pyramid.toFfiRegionDefinition().includeIdeographs)
+    assertFalse(shape.toFfiRegionDefinition().includeIdeographs)
   }
 
   @Test
