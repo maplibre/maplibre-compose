@@ -78,7 +78,7 @@ runs:
     # hold Windows locks on files the archive step cannot read.
     - name: Cache Gradle User Home
       if: ${{ inputs.gradle == 'true' }}
-      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       with:
         # nodejs and yarn are Kotlin/JS downloads outside the action's defaults.
         gradle-home-cache-includes: |
@@ -161,7 +161,7 @@ runs:
         xcodebuild -version
 
     - name: Install toolchains
-      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       env:
         # The postinstall hook installs Git hooks, which no CI job commits
         # through.
