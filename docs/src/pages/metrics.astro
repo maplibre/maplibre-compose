@@ -28,7 +28,9 @@ const source =
       </label>
     </DashboardBar>
 
-    <p id="metrics-status" class="metrics-status" role="status">Loading…</p>
+    <p id="metrics-status" class="metrics-status" role="status">
+      Loading…
+    </p>
 
     <div id="metrics-body" hidden>
       <div id="metrics-tiles" class="metrics-tiles"></div>
@@ -36,8 +38,11 @@ const source =
       <div id="metrics-charts" class="metrics-charts"></div>
 
       <h2 id="hotspots">Hotspots</h2>
-      <div id="metrics-detail-status" class="metrics-status" role="status">
-      </div>
+      <div
+        id="metrics-detail-status"
+        class="metrics-status"
+        role="status"
+      ></div>
       <div id="metrics-detail">
         <div id="metrics-hotspots" class="metrics-hotspots"></div>
 
@@ -48,15 +53,14 @@ const source =
             class="metrics-tree"
             role="treegrid"
             aria-labelledby="structure"
-          >
-          </div>
+          ></div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-  import { start } from "../metrics/dashboard";
-start();
+    import { start } from "../metrics/dashboard";
+    start();
   </script>
 </StarlightPage>

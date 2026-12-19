@@ -71,5 +71,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const href = `${base}/api/lib/${candidates[0]!.url}`;
 ---
 
-<a href={href} target="_blank" rel="noopener noreferrer"><code
-  >{displayOverride ?? display}</code></a>
+<a href={href} target="_blank" rel="noopener noreferrer">
+  <code>{displayOverride ?? display}</code>
+</a>

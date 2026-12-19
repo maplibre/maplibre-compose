@@ -31,7 +31,7 @@ runs:
       if: runner.os == 'Windows'
       uses: jakoch/install-vulkan-sdk-action@43a0c1de1e1c97899a573078742fc52477f39d60 # v1.8.4
       with:
-        vulkan_version: 1.4.363.1
+        vulkan_version: 1.4.370.0
         cache: true
         stripdown: true
         # dzn is an ICD, not the vulkan-1.dll loader that LWJGL opens.

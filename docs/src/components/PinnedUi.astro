@@ -75,9 +75,7 @@ const [startX, startY] = dockPosition(start);
   easing="linear"
 >
   <figure class="pinned-ui fit-diagram">
-    <MapDiagram
-      label="A Compose card showing Next sailing 12:40 and a Schedule button stays anchored above a dot on the riverbank as the map pans and zooms."
-    >
+    <MapDiagram label="A Compose card showing Next sailing 12:40 and a Schedule button stays anchored above a dot on the riverbank as the map pans and zooms.">
       <g
         slot="map"
         style={`transform: ${mapCssTransform(start)}`}
@@ -128,59 +126,59 @@ const [startX, startY] = dockPosition(start);
 </CameraMotion>
 
 <style>
-.pinned-ui {
-  --pin-accent: #285daa;
-  --pin-ring: #ffffff;
-  --card-bg: #ffffff;
-  --card-border: rgb(17 23 37 / 0.14);
-  --card-text: #172033;
-  --card-button-bg: #dbe9ff;
-  --card-button-text: #285daa;
-  --card-shadow: rgb(17 23 37 / 0.2);
-}
+  .pinned-ui {
+    --pin-accent: #285daa;
+    --pin-ring: #ffffff;
+    --card-bg: #ffffff;
+    --card-border: rgb(17 23 37 / 0.14);
+    --card-text: #172033;
+    --card-button-bg: #dbe9ff;
+    --card-button-text: #285daa;
+    --card-shadow: rgb(17 23 37 / 0.2);
+  }
 
-:global([data-theme="dark"]) .pinned-ui {
-  --pin-accent: #6da3f7;
-  --pin-ring: #172033;
-  --card-bg: #172033;
-  --card-border: rgb(244 248 255 / 0.18);
-  --card-text: #f4f8ff;
-  --card-button-bg: #264373;
-  --card-button-text: #dceaff;
-  --card-shadow: rgb(0 0 0 / 0.42);
-}
+  :global([data-theme="dark"]) .pinned-ui {
+    --pin-accent: #6da3f7;
+    --pin-ring: #172033;
+    --card-bg: #172033;
+    --card-border: rgb(244 248 255 / 0.18);
+    --card-text: #f4f8ff;
+    --card-button-bg: #264373;
+    --card-button-text: #dceaff;
+    --card-shadow: rgb(0 0 0 / 0.42);
+  }
 
-.anchor-dot {
-  fill: var(--pin-accent);
-  stroke: var(--pin-ring);
-  stroke-width: 1.75;
-}
+  .anchor-dot {
+    fill: var(--pin-accent);
+    stroke: var(--pin-ring);
+    stroke-width: 1.75;
+  }
 
-.pinned-card {
-  filter: drop-shadow(0 2px 3px var(--card-shadow));
-}
+  .pinned-card {
+    filter: drop-shadow(0 2px 3px var(--card-shadow));
+  }
 
-.card-surface {
-  fill: var(--card-bg);
-  stroke: var(--card-border);
-  stroke-width: 1;
-}
+  .card-surface {
+    fill: var(--card-bg);
+    stroke: var(--card-border);
+    stroke-width: 1;
+  }
 
-.card-text {
-  fill: var(--card-text);
-  font-family: var(--sl-font);
-  font-size: 11px;
-  font-weight: 500;
-}
+  .card-text {
+    fill: var(--card-text);
+    font-family: var(--sl-font);
+    font-size: 11px;
+    font-weight: 500;
+  }
 
-.card-button {
-  fill: var(--card-button-bg);
-}
+  .card-button {
+    fill: var(--card-button-bg);
+  }
 
-.card-button-label {
-  fill: var(--card-button-text);
-  font-family: var(--sl-font);
-  font-size: 10px;
-  font-weight: 600;
-}
+  .card-button-label {
+    fill: var(--card-button-text);
+    font-family: var(--sl-font);
+    font-size: 10px;
+    font-weight: 600;
+  }
 </style>
