@@ -234,7 +234,9 @@ const guide = arrows[action];
 
 <CameraMotion
   label={`${title}: ${instruction}`}
-  direction={boxZoom || quickZoom || action === "orbit" ? "normal" : "alternate"}
+  direction={
+    boxZoom || quickZoom || action === "orbit" ? "normal" : "alternate"
+  }
   duration={quickZoom || action === "orbit" ? 7600 : 3800}
 >
   <figure>
@@ -267,9 +269,13 @@ const guide = arrows[action];
           fill="none"
           stroke-linecap="round"
           stroke-linejoin="round"
-          display={trackpadGesture || boxZoom || (device === "mouse" && action === "zoom")
-          ? "none"
-          : undefined}
+          display={
+            trackpadGesture ||
+            boxZoom ||
+            (device === "mouse" && action === "zoom")
+              ? "none"
+              : undefined
+          }
         >
           <path d={guide} stroke="#fff" stroke-width="5" stroke-opacity=".85" />
           <path d={guide} stroke="#285daa" stroke-width="2" />
@@ -277,12 +283,16 @@ const guide = arrows[action];
 
         {device === "mouse" && <InputMouse action={action} />}
         {trackpad && <InputTrackpad action={action} guide={guide} />}
-        {contacts.map((contact) => <InputContact {...contact} />)}
+        {contacts.map((contact) => (
+          <InputContact {...contact} />
+        ))}
 
         <g
           display={device === "mouse" || drag ? undefined : "none"}
           style={`transform: ${cursorFrames[0]!.transform}`}
-          data-camera-frames={drag ? JSON.stringify(pointerFrames(cursorFrames)) : undefined}
+          data-camera-frames={
+            drag ? JSON.stringify(pointerFrames(cursorFrames)) : undefined
+          }
         >
           <path
             d="M0 0V23L6 17L11 27L15 25L10 15H19Z"
@@ -295,7 +305,10 @@ const guide = arrows[action];
       </svg>
     </div>
     <figcaption>
-      <strong>{title}</strong><p><slot>{instruction}</slot></p>
+      <strong>{title}</strong>
+      <p>
+        <slot>{instruction}</slot>
+      </p>
     </figcaption>
   </figure>
 </CameraMotion>

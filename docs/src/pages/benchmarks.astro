@@ -29,7 +29,9 @@ const source =
       </label>
     </DashboardBar>
 
-    <p id="metrics-status" class="metrics-status" role="status">Loading…</p>
+    <p id="metrics-status" class="metrics-status" role="status">
+      Loading…
+    </p>
 
     <div id="metrics-body" hidden>
       <div id="metrics-charts"></div>
@@ -37,7 +39,7 @@ const source =
   </div>
 
   <script>
-  import { start } from "../benchmarks/dashboard";
-start();
+    import { start } from "../benchmarks/dashboard";
+    start();
   </script>
 </StarlightPage>

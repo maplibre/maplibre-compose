@@ -65,7 +65,11 @@ const label =
   <g display={motion === "anchor" ? "none" : undefined}>
     <g
       style={`transform: ${markerTransform(view, 80)}`}
-      data-camera-frames={animated && motion !== "anchor" ? JSON.stringify(markerFrames(80)) : undefined}
+      data-camera-frames={
+        animated && motion !== "anchor"
+          ? JSON.stringify(markerFrames(80))
+          : undefined
+      }
     >
       <circle r="14" fill="#285daa" stroke="#fff" stroke-width="2" />
       <text
@@ -80,7 +84,11 @@ const label =
     </g>
     <g
       style={`transform: ${markerTransform(view, 240)}`}
-      data-camera-frames={animated && motion !== "anchor" ? JSON.stringify(markerFrames(240)) : undefined}
+      data-camera-frames={
+        animated && motion !== "anchor"
+          ? JSON.stringify(markerFrames(240))
+          : undefined
+      }
     >
       <circle r="14" fill="#285daa" stroke="#fff" stroke-width="2" />
       <text

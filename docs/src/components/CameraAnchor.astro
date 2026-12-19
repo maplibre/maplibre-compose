@@ -5,17 +5,17 @@ import CameraScene from "./CameraScene.astro";
 
 <CameraMotion label="Zooming around the mouse cursor">
   <div class="anchor-comparison">
-    <div class="animated-view"><CameraScene motion="anchor" animated /></div>
+    <div class="animated-view">
+      <CameraScene motion="anchor" animated />
+    </div>
     <div class="motion-frames anchor-frames">
       <figure>
-        <CameraScene motion="anchor" frame="start" /><figcaption>
-          Before
-        </figcaption>
+        <CameraScene motion="anchor" frame="start" />
+        <figcaption>Before</figcaption>
       </figure>
       <figure>
-        <CameraScene motion="anchor" frame="end" /><figcaption>
-          After zooming in
-        </figcaption>
+        <CameraScene motion="anchor" frame="end" />
+        <figcaption>After zooming in</figcaption>
       </figure>
     </div>
     <p class="motion-caption">The point under the cursor stays in place.</p>

@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "playwright": "1.66.0"
+    "wrangler": "4.176.0"
   }
 }
