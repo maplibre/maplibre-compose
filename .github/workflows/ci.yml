@@ -136,7 +136,7 @@ jobs:
           if-no-files-found: error
           name: demo-app-browser
           path: demo-app/common/build/packages/MapLibreCompose-browser.tar.gz
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: docs/dist
       - name: Deploy the Cloudflare Pages preview
