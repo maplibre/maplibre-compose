@@ -42,10 +42,10 @@ import org.maplibre.nativeffi.setSurfaceBuffer
 import org.maplibre.nativeffi.supportsAndroidSurfaceBufferRelease
 
 /**
- * An Android API 34+ map surface that renders into a 4-slot exported [HardwareBuffer] ring paced
- * natively by `AChoreographer`, hands buffers to SurfaceFlinger with raw `SYNC_FD` fences through a
- * child [SurfaceControl], and coordinates buffer presentation atomically with Compose overlay
- * placement whenever Compose redraws.
+ * An Android API 34+ map surface that renders into an exported [HardwareBuffer] ring paced natively
+ * by `AChoreographer`, hands buffers to SurfaceFlinger with raw `SYNC_FD` fences through a child
+ * [SurfaceControl], and coordinates buffer presentation atomically with Compose overlay placement
+ * whenever Compose redraws.
  *
  * The host [SurfaceView] supplies the framework's window hole-punch (`Canvas.punchHole`),
  * behind-window z-order, clipping, and parent [SurfaceControl] without dequeuing buffers from its
@@ -123,9 +123,8 @@ internal fun AndroidSurfaceControlSurface(
 }
 
 /**
- * Drives a natively paced 4-slot [ExportedRingTarget] off the Android main thread and presents
- * acquired `AHardwareBuffer` frames on a child [SurfaceControl] with strict `SYNC_FD`
- * synchronization.
+ * Drives a natively paced [ExportedRingTarget] off the Android main thread and presents acquired
+ * `AHardwareBuffer` frames on a child [SurfaceControl] with strict `SYNC_FD` synchronization.
  *
  * Threading:
  * - Target lifecycle (`attach`, `resize`, `releaseTarget`, `detach`), `setFramePacing`, and
@@ -322,7 +321,8 @@ internal class AndroidSurfaceControlController(
     ExportedRingTarget(
       device = device,
       exportKinds = GpuExportKindFlag.ANDROID_HARDWARE_BUFFER,
-      // One scanning out, one queued in SurfaceFlinger, one staged for pickup, one rendering.
+      // While SurfaceFlinger displays one buffer and queues another, the UI can hold both a
+      // pending draw and the next frame for pickup. Leave one slot for the renderer.
       textureCount = RingDepth,
       androidHardwareBufferUsage = HardwareBuffer.USAGE_COMPOSER_OVERLAY.toULong(),
       backend = selection.backend,
@@ -752,7 +752,7 @@ internal class AndroidSurfaceControlController(
     }
 
   private companion object {
-    const val RingDepth = 4u
+    const val RingDepth = 5u
     val CpuComplete = GpuSync(GpuSyncKind.CPU_COMPLETE)
     val DirectExecutor = Executor { it.run() }
   }
