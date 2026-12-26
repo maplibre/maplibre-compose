@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Settings for the Compose UI that shows the map, such as what shows before the first frame. The
- * Android render mode is available in source sets whose targets are all Android.
+ * Android render mode and frame rate preference are available in Android source sets.
  *
  * @property loadColor Shown in place of the map until the first style can be presented. Transparent
  *   leaves the content behind the map visible.
