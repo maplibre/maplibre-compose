@@ -34,6 +34,7 @@ internal actual fun rememberComposeMapPresentation(
             backend = renderBackend,
             unavailable = selection.diagnostic,
             renderMode = renderMode,
+            preferredFps = options.uiOptions.preferredFps,
             maximumFps = options.renderOptions.maximumFps,
             modifier = surfaceModifier,
             presentWindow = presentFrames,

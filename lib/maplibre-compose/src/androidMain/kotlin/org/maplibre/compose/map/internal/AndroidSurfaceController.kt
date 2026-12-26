@@ -1,5 +1,6 @@
 package org.maplibre.compose.map.internal
 
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Surface
@@ -30,8 +31,23 @@ internal class AndroidSurfaceController(
 
   private val main = Handler(Looper.getMainLooper())
 
+  private var preferredFps: Float? = null
+
+  fun setPreferredFps(fps: Float?) {
+    if (preferredFps == fps) return
+    preferredFps = fps
+    if (Build.VERSION.SDK_INT >= 30) {
+      surface?.setFrameRate(fps ?: 0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+    }
+  }
+
   fun surfaceCreated(surface: Surface, width: Int, height: Int, scaleFactor: Double) {
-    onMain { attachSurface(MapExtent.fromPhysical(width, height, scaleFactor), surface) }
+    onMain {
+      if (Build.VERSION.SDK_INT >= 30) {
+        preferredFps?.let { surface.setFrameRate(it, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) }
+      }
+      attachSurface(MapExtent.fromPhysical(width, height, scaleFactor), surface)
+    }
   }
 
   fun surfaceChanged(width: Int, height: Int, scaleFactor: Double) {

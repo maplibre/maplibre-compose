@@ -9,6 +9,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.view.AttachedSurfaceControl
 import android.view.Choreographer
+import android.view.Surface
 import android.view.SurfaceControl
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -57,6 +58,7 @@ internal fun AndroidSurfaceControlSurface(
   renderer: MapRenderer,
   backend: MapRenderBackend,
   maximumFps: Int?,
+  preferredFps: Float?,
   presentWindow: Boolean,
   hasActiveOverlays: () -> Boolean,
   onFailure: (Throwable) -> Unit,
@@ -76,6 +78,7 @@ internal fun AndroidSurfaceControlSurface(
 
     SideEffect {
       controller.setMaximumFps(maximumFps)
+      controller.setPreferredFps(preferredFps)
       controller.setDensity(density)
       controller.setPresentWindow(presentWindow)
     }
@@ -187,6 +190,7 @@ internal class AndroidSurfaceControlController(
   private var pendingCommit: PendingFrame? = null
 
   // Main-thread UI state.
+  private var preferredFps: Float? = null
   private var view: SurfaceView? = null
   private var density: Double = 1.0
   private var presentWindow: Boolean = true
@@ -230,6 +234,18 @@ internal class AndroidSurfaceControlController(
     if (!presentWindow || !currentView.isAttachedToWindow) return@Runnable
     if (hasPendingCommit() || geometryDirty) {
       commitPending(currentView, onDraw = false)
+    }
+  }
+
+  fun setPreferredFps(fps: Float?) {
+    if (preferredFps == fps) return
+    preferredFps = fps
+    synchronized(layerLock) { layer?.setFrameRate(fps ?: 0f) }
+  }
+
+  private fun SurfaceControl.setFrameRate(fps: Float) {
+    SurfaceControl.Transaction().use {
+      it.setFrameRate(this, fps, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT).apply()
     }
   }
 
@@ -685,7 +701,10 @@ internal class AndroidSurfaceControlController(
         .setParent(parentControl)
         .setFormat(PixelFormat.RGBA_8888)
         .build()
-        .also { layer = it }
+        .also { child ->
+          layer = child
+          preferredFps?.let { child.setFrameRate(it) }
+        }
   }
 
   private fun clearWindowPresentation() {

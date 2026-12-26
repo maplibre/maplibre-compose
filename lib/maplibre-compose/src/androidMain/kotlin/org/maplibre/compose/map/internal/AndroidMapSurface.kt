@@ -74,6 +74,7 @@ internal fun AndroidMapSurface(
   renderMode: AndroidRenderMode,
   modifier: Modifier = Modifier,
   maximumFps: Int? = null,
+  preferredFps: Float? = null,
   presentWindow: Boolean = true,
   hasActiveOverlays: () -> Boolean = { true },
 ) {
@@ -90,6 +91,7 @@ internal fun AndroidMapSurface(
       renderer = renderer,
       backend = backend,
       maximumFps = maximumFps,
+      preferredFps = preferredFps,
       presentWindow = presentWindow,
       hasActiveOverlays = hasActiveOverlays,
       onFailure = { error ->
@@ -105,6 +107,7 @@ internal fun AndroidMapSurface(
       unavailable = unavailable,
       renderMode = renderMode,
       maximumFps = maximumFps,
+      preferredFps = preferredFps,
       presentWindow = presentWindow,
       modifier = modifier,
     )
@@ -118,6 +121,7 @@ private fun AndroidDirectSurface(
   unavailable: String?,
   renderMode: AndroidRenderMode,
   maximumFps: Int?,
+  preferredFps: Float?,
   presentWindow: Boolean,
   modifier: Modifier = Modifier,
 ) {
@@ -127,7 +131,10 @@ private fun AndroidDirectSurface(
       AndroidSurfaceController(renderer, backend, maximumFps)
     }
 
-  SideEffect { controller.setMaximumFps(maximumFps) }
+  SideEffect {
+    controller.setMaximumFps(maximumFps)
+    if (renderMode == AndroidRenderMode.Surface) controller.setPreferredFps(preferredFps)
+  }
 
   ObserveLifecycleStarted(controller, controller::setActive)
 

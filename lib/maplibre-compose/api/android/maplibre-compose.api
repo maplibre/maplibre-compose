@@ -3345,8 +3345,10 @@ public final class org/maplibre/compose/map/MapUiOptions {
 	public synthetic fun <init> (Lorg/maplibre/compose/map/MapUiOptions;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-0d7_KjU ()J
 	public final fun component2 ()Lorg/maplibre/compose/map/AndroidRenderMode;
+	public final fun component3 ()Ljava/lang/Float;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLoadColor-0d7_KjU ()J
+	public final fun getPreferredFps ()Ljava/lang/Float;
 	public final fun getRenderMode ()Lorg/maplibre/compose/map/AndroidRenderMode;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -3355,8 +3357,10 @@ public final class org/maplibre/compose/map/MapUiOptions {
 public final class org/maplibre/compose/map/MapUiOptions$Builder {
 	public static final field $stable I
 	public final fun getLoadColor-0d7_KjU ()J
+	public final fun getPreferredFps ()Ljava/lang/Float;
 	public final fun getRenderMode ()Lorg/maplibre/compose/map/AndroidRenderMode;
 	public final fun setLoadColor-8_81llA (J)V
+	public final fun setPreferredFps (Ljava/lang/Float;)V
 	public final fun setRenderMode (Lorg/maplibre/compose/map/AndroidRenderMode;)V
 }
 
