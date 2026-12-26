@@ -43,6 +43,9 @@ internal class MapViewport {
   private var presentedProjection: PresentedProjection? = null
   private val presentationRevision = mutableLongStateOf(0L)
 
+  val hasPresentedProjection: Boolean
+    get() = presentedProjection != null
+
   private data class PresentedProjection(
     val frame: MapFrameProjection,
     val destination: MapDestination,

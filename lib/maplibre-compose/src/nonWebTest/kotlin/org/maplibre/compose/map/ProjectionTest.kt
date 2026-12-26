@@ -1,17 +1,20 @@
 package org.maplibre.compose.map
 
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.expression.value.ProjectionType
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.MapDestination
@@ -26,6 +29,39 @@ import org.maplibre.spatialk.geojson.Position
  * so overlays land where the map draws them.
  */
 class ProjectionTest {
+
+  @Test
+  fun overlay_placement_observes_the_camera_only_without_a_presented_frame() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(BaseStyle.Empty)
+      val projection = fixture.renderFrameProjection()
+      val destination = MapDestination(0, 0, 512, 512)
+      val attachment = assertNotNull(fixture.state.currentMapAttachment)
+
+      fun invalidatesPlacement(change: () -> Unit): Boolean {
+        val observer = SnapshotStateObserver { it() }
+        var invalidated = false
+        observer.start()
+        try {
+          observer.observeReads(Unit, { invalidated = true }) {
+            assertNotNull(fixture.state.overlayScreenLocations(listOf(StartCamera.center)))
+          }
+          Snapshot.withMutableSnapshot(change)
+          return invalidated
+        } finally {
+          observer.stop()
+        }
+      }
+
+      val size = DpSize(512.dp, 512.dp)
+      assertTrue(
+        invalidatesPlacement { fixture.session.presentFrame(projection, destination, 1.0) },
+      )
+      assertFalse(invalidatesPlacement { attachment.updateViewport(Viewport(StartCamera, size)) })
+      assertTrue(invalidatesPlacement { fixture.session.presentFrame(null, destination, 1.0) })
+      assertTrue(invalidatesPlacement { attachment.updateViewport(Viewport(RotatedCamera, size)) })
+    }
+  }
 
   @Test
   fun presented_projection_keeps_the_rendered_camera_and_tracks_texture_geometry() = runMapTest {
