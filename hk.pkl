@@ -11,7 +11,7 @@ steps {
     // the default batch=false hits the cmd length limit on windows
     batch = true
   }
-  ["jactionlint"] = (Builtins.jactionlint) {}
+  ["arbitre"] = (Builtins.arbitre) {}
   ["action-pins"] {
     glob =
       List(
@@ -32,7 +32,7 @@ steps {
     glob = List("**/mise.toml", "mise.*.toml", "**/.mise/tasks/**")
     check = "mise -C docs tasks validate && mise -C docs -E android tasks validate"
   }
-  // jactionlint covers the `run:` blocks in workflows and composite actions.
+  // arbitre covers the `run:` blocks in workflows and composite actions.
   ["shellcheck"] {
     glob = List("**/*.sh", ".mise/bin/*")
     check = "shellcheck {{files}}"
