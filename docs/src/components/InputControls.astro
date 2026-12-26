@@ -30,9 +30,7 @@ import InputDiagram from "./InputDiagram.astro";
           instruction="Double-tap, then drag up or down."
         />
       </div>
-      <p class="input-shortcuts">
-        For quick zoom, dragging down zooms in.
-      </p>
+      <p class="input-shortcuts">For quick zoom, dragging down zooms in.</p>
     </TabItem>
     <TabItem label="Mouse">
       <div class="input-controls-grid">
@@ -113,26 +111,33 @@ import InputDiagram from "./InputDiagram.astro";
           <tr>
             <td>Pan</td>
             <td>
-              <Kbd keys="←" /> <Kbd keys="→" /> <Kbd keys="↑" /> <Kbd
-                keys="↓"
-              />
+              <Kbd keys="←" /> <Kbd keys="→" /> <Kbd keys="↑" />{" "}
+              <Kbd keys="↓" />
             </td>
           </tr>
           <tr>
             <td>Zoom in</td>
-            <td><Kbd keys="+" /> or <Kbd keys="=" /></td>
+            <td>
+              <Kbd keys="+" /> or <Kbd keys="=" />
+            </td>
           </tr>
           <tr>
             <td>Zoom out</td>
-            <td><Kbd keys="-" /></td>
+            <td>
+              <Kbd keys="-" />
+            </td>
           </tr>
           <tr>
             <td>Rotate</td>
-            <td><Kbd keys="Shift+←" /> or <Kbd keys="Shift+→" /></td>
+            <td>
+              <Kbd keys="Shift+←" /> or <Kbd keys="Shift+→" />
+            </td>
           </tr>
           <tr>
             <td>Pitch</td>
-            <td><Kbd keys="Shift+↑" /> or <Kbd keys="Shift+↓" /></td>
+            <td>
+              <Kbd keys="Shift+↑" /> or <Kbd keys="Shift+↓" />
+            </td>
           </tr>
         </tbody>
       </table>

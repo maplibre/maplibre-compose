@@ -31,7 +31,7 @@ runs:
       if: runner.os == 'Windows'
       uses: jakoch/install-vulkan-sdk-action@a1ad645e5ad5074820eecac037d488aa236da65c # v1.8.2
       with:
-        vulkan_version: 1.4.363.1
+        vulkan_version: 1.4.370.0
         cache: true
         stripdown: true
         # dzn is an ICD, not the vulkan-1.dll loader that LWJGL opens.
@@ -58,16 +58,16 @@ runs:
           New-ItemProperty -Path $driverKey -Name $Manifest -PropertyType DWord -Value 0 -Force | Out-Null
         }
 
-        $mesaVersion = "26.3.2"
+        $mesaVersion = "26.3.3"
         if ($env:RUNNER_ARCH -eq "ARM64") {
           $architecture = "arm64"
-          $openGlHash = "E0F48936E96977CFFE0D08F7DD6E65DE88FEF5890CFB4B41F6E6223DC9DEEEB0"
-          $expectedHash = "C53A9F52461433708EB84A7448E8411C8831B62F4AE84CF73C0ED40FDF74AAB5"
+          $openGlHash = "8B2DD26B6121F84059F41FA284F32466F28409EA1F1721E38ABFC69A3071885B"
+          $expectedHash = "CE864293D07083FE40BD8FBE813B17C0D3EA3CF6FC4F8749340B1C7D3147628A"
           $manifestName = "dzn_icd.aarch64.json"
         } else {
           $architecture = "x64"
-          $openGlHash = "484B69440CB464679556E7BA85BF35046B5A141608B4095BD70FA55249B20CB0"
-          $expectedHash = "64961F5CB7959726BA1FE4F16A813E5C346EDBBB2B4FFF0BC2D34A23B2737FD4"
+          $openGlHash = "9691C350B4B8EC3D697A61DFCC08D7193D317713432AA729BE51B67F86EC1ABC"
+          $expectedHash = "984B500A18EB5D67BCDC6BADA672A7BCA109EEDC555621FD08637A058A21B4B9"
           $manifestName = "dzn_icd.x86_64.json"
         }
         $archiveName = "mesa-dzn-$architecture-$mesaVersion.7z"

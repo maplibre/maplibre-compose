@@ -24,7 +24,9 @@ const positions = markers.map(({ point: [x, y], count }) => ({
     >
       <MapTerrain />
     </g>
-    {positions.map((marker) => <ClusteringMarker {...marker} />)}
+    {positions.map((marker) => (
+      <ClusteringMarker {...marker} />
+    ))}
   </MapDiagram>
   <figcaption>{label}</figcaption>
 </figure>

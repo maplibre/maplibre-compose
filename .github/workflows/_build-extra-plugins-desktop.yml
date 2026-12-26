@@ -52,7 +52,7 @@ jobs:
           # Zig and its lockfile entries live in mise.zig.toml.
           MISE_ENV: zig
         with:
-          version: 2026.12.6
+          version: 2026.12.18
           cache: false
           install_args: core:zig
       - name: Build extra-plugins native library
