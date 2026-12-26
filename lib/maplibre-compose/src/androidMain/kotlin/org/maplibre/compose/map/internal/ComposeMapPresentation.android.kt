@@ -17,22 +17,18 @@ internal actual fun rememberComposeMapPresentation(
 ): ComposeMapPresentation? {
   val runtimeBackends = remember { loadRuntimeBackends() }
   val requestedBackend = options.renderOptions.renderBackend
-  val selection =
-    remember(runtimeBackends, requestedBackend) {
-      selectAndroidRenderBackend(runtimeBackends, requestedBackend)
-    }
+  val selection = rememberAndroidRenderBackend(runtimeBackends, requestedBackend)
   val renderMode = options.uiOptions.renderMode
   // A new backend choice re-creates the presentation, as a new render mode does.
   return key(renderMode, requestedBackend) {
-    val renderBackend = selection.bridge.producer
+    val renderBackend = selection.backend
     rememberEngineComposeMapPresentation(
       renderBackend = renderBackend,
       surface = { renderer, surfaceModifier, presentFrames ->
         key(renderMode, renderBackend) {
           AndroidMapSurface(
             renderer = renderer,
-            backend = renderBackend,
-            unavailable = selection.diagnostic,
+            selection = selection,
             renderMode = renderMode,
             maximumFps = options.renderOptions.maximumFps,
             modifier = surfaceModifier,

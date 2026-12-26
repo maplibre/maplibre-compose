@@ -55,7 +55,7 @@ import org.maplibre.nativeffi.supportsAndroidSurfaceBufferRelease
 @Composable
 internal fun AndroidSurfaceControlSurface(
   renderer: MapRenderer,
-  backend: MapRenderBackend,
+  selection: AndroidBackendSelection,
   maximumFps: Int?,
   presentWindow: Boolean,
   hasActiveOverlays: () -> Boolean,
@@ -63,11 +63,11 @@ internal fun AndroidSurfaceControlSurface(
   modifier: Modifier = Modifier,
 ) {
   val density = LocalDensity.current.density.toDouble()
-  key(renderer, backend) {
+  key(renderer, selection) {
     val controller = remember {
       AndroidSurfaceControlController(
         renderer = renderer,
-        backend = backend,
+        selection = selection,
         maximumFps = maximumFps,
         hasActiveOverlays = hasActiveOverlays,
         onFailure = onFailure,
@@ -140,7 +140,7 @@ internal fun AndroidSurfaceControlSurface(
 @RequiresApi(34)
 internal class AndroidSurfaceControlController(
   renderer: MapRenderer,
-  private val backend: MapRenderBackend,
+  private val selection: AndroidBackendSelection,
   maximumFps: Int?,
   private val hasActiveOverlays: () -> Boolean,
   private val onFailure: (Throwable) -> Unit,
@@ -159,7 +159,7 @@ internal class AndroidSurfaceControlController(
     get() = GpuSyncKindFlag.SYNC_FD
 
   private val usePerBufferRelease = supportsAndroidSurfaceBufferRelease()
-  private val device = AndroidMapDevice(backend)
+  private val device = AndroidMapDevice(selection.backend)
   private val mainHandler = Handler(Looper.getMainLooper())
   private val mainChoreographer = Choreographer.getInstance()
   private val renderThread = HandlerThread("MapLibre-SurfaceControl").apply { start() }
@@ -324,7 +324,7 @@ internal class AndroidSurfaceControlController(
       // One scanning out, one queued in SurfaceFlinger, one staged for pickup, one rendering.
       textureCount = RingDepth,
       androidHardwareBufferUsage = HardwareBuffer.USAGE_COMPOSER_OVERLAY.toULong(),
-      backend = backend,
+      backend = selection.backend,
       extent = extent,
       generation = generation,
     )
@@ -382,6 +382,7 @@ internal class AndroidSurfaceControlController(
     releaseFailure?.let { MapLog.e(it) { "Failed to release the Android SurfaceControl surface" } }
     mainHandler.post {
       clearWindowPresentation()
+      if (releaseFailure == null && selection.fallBackAfterLoss(error)) return@post
       // Do not close the renderer: AndroidMapSurface falls back to direct SurfaceView on it.
       onFailure(IllegalStateException(message, error))
     }

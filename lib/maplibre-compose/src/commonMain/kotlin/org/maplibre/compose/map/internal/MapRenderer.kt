@@ -1,6 +1,8 @@
 package org.maplibre.compose.map.internal
 
 import androidx.compose.ui.unit.DpOffset
+import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.Status
 import org.maplibre.spatialk.geojson.Position
 
 /** The outcome of one [MapRenderer.render] call. */
@@ -85,8 +87,11 @@ internal interface MapRenderer : AutoCloseable {
 }
 
 /** A graphics failure for which rebuilding the render session can produce a usable later frame. */
-internal open class RecoverableFrameException(message: String, cause: Throwable?) :
-  IllegalStateException(message, cause)
+internal open class RecoverableFrameException(
+  message: String,
+  cause: Throwable?,
+  val status: Status? = (cause as? MaplibreException)?.status,
+) : IllegalStateException(message, cause)
 
 /** A projection owned by a completed frame, published before overlay placement. */
 internal interface MapFrameProjection {

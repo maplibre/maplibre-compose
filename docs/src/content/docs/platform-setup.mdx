@@ -35,9 +35,8 @@ options:
 
 <Code code={region(renderBackends, "render-backend")} lang="kotlin" />
 
-A map doesn't fall back to another graphics API when the device can't use the
-one it renders with. Instead, the map doesn't render, and the map runtime's
-logger reports why.
+If you choose a graphics API and the device can't use it, the map doesn't
+render and the map runtime's logger reports why.
 
 ## Android
 
@@ -45,7 +44,10 @@ Android apps require Android 7.0 (API 24) or later and must compile with
 `compileSdk` 37.2 or later. The runtime comes with the library.
 
 By default, maps render with Vulkan on devices that have Vulkan 1.1, and with
-OpenGL ES on the others.
+OpenGL ES on the others. If a map using the default loses its Vulkan device
+and exhausts its recovery attempts, all maps using the default switch to
+OpenGL ES. New maps also use OpenGL ES by default until the app process
+restarts.
 
 ## iOS
 

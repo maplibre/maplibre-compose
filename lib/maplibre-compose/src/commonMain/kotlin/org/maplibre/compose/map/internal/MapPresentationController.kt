@@ -181,12 +181,12 @@ internal abstract class MapPresentationController(
     map: MapHandle,
     cause: MaplibreException?,
   ): RecoverableFrameException {
-    val status = runCatching { map.getRenderSnapshot().failureStatus }.getOrNull()
+    val status = runCatching { map.getRenderSnapshot().failureStatus }.getOrNull() ?: cause?.status
     val reason = runCatching { map.getRenderFailure() }.getOrNull()?.takeIf { it.isNotBlank() }
     return RecoverableFrameException(
-      "$sessionFailureMessage (${status ?: cause?.status}): " +
-        (reason ?: cause?.message ?: "no reason given"),
+      "$sessionFailureMessage ($status): " + (reason ?: cause?.message ?: "no reason given"),
       cause,
+      status,
     )
   }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalView
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.AndroidRenderMode
 import org.maplibre.compose.map.RenderBackend
+import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.supportsAndroidSurfaceBuffer
 
 /** The bridges an Android surface can present, in the order the platform default prefers them. */
@@ -38,15 +39,59 @@ internal fun selectAndroidRenderBackend(
   runtimeBackends: Set<MapRenderBackend>,
   requested: RenderBackend?,
   hasVulkan11: Boolean = deviceHasVulkan11(),
-): RenderBackendSelection =
-  selectRenderBackend(
-    runtimeBackends =
-      if (requested == null && !hasVulkan11) runtimeBackends - MapRenderBackend.Vulkan
-      else runtimeBackends,
-    hostBridges = AndroidMapBridges,
-    requested = requested,
-    hostDescription = "the Android surface host",
+): AndroidBackendSelection {
+  val selection =
+    selectRenderBackend(
+      runtimeBackends =
+        if (requested == null && !hasVulkan11) runtimeBackends - MapRenderBackend.Vulkan
+        else runtimeBackends,
+      hostBridges = AndroidMapBridges,
+      requested = requested,
+      hostDescription = "the Android surface host",
+    )
+  val backend = selection.bridge.producer
+  return AndroidBackendSelection(
+    backend,
+    selection.diagnostic,
+    canFallBack =
+      requested == null &&
+        backend == MapRenderBackend.Vulkan &&
+        MapRenderBackend.OpenGl in runtimeBackends,
   )
+}
+
+/** All Android maps using the default backend observe this for the life of the process. */
+internal var androidVulkanFailed by mutableStateOf(false)
+
+internal data class AndroidBackendSelection(
+  val backend: MapRenderBackend,
+  val diagnostic: String? = null,
+  private val canFallBack: Boolean = false,
+) {
+  /** Called on main after the controller exhausted recovery and released its surface. */
+  fun fallBackAfterLoss(error: Throwable): Boolean {
+    if (!canFallBack || error !is RecoverableFrameException || error.status != Status.TARGET_LOST) {
+      return false
+    }
+    // Another map on the same device may already have triggered the switch.
+    if (!androidVulkanFailed) {
+      androidVulkanFailed = true
+      MapLog.w(error) {
+        "Vulkan recovery failed. Switching Android maps using the default backend to OpenGL ES"
+      }
+    }
+    return true
+  }
+}
+
+@Composable
+internal fun rememberAndroidRenderBackend(
+  runtimeBackends: Set<MapRenderBackend>,
+  requested: RenderBackend?,
+): AndroidBackendSelection {
+  val choice = if (requested == null && androidVulkanFailed) RenderBackend.OpenGl else requested
+  return remember(runtimeBackends, choice) { selectAndroidRenderBackend(runtimeBackends, choice) }
+}
 
 /** Whether the device has Vulkan 1.1, which Android 9 introduced, or later. */
 private fun deviceHasVulkan11(): Boolean =
@@ -62,24 +107,20 @@ private const val VulkanApiVersion11 = 0x401000
 /**
  * An Android surface presented through a coordinated [android.view.SurfaceControl] (API 34+) or
  * directly by MapLibre.
- *
- * @param unavailable why [backend] can't render, from [selectAndroidRenderBackend]; the surface
- *   logs it and presents nothing
  */
 @Composable
 internal fun AndroidMapSurface(
   renderer: MapRenderer,
-  backend: MapRenderBackend,
-  unavailable: String?,
+  selection: AndroidBackendSelection,
   renderMode: AndroidRenderMode,
   modifier: Modifier = Modifier,
   maximumFps: Int? = null,
   presentWindow: Boolean = true,
   hasActiveOverlays: () -> Boolean = { true },
 ) {
-  var useFallback by remember(renderer, backend) { mutableStateOf(false) }
+  var useFallback by remember(renderer, selection) { mutableStateOf(false) }
   if (
-    unavailable == null &&
+    selection.diagnostic == null &&
       renderMode == AndroidRenderMode.Surface &&
       Build.VERSION.SDK_INT >= 34 &&
       !useFallback &&
@@ -88,7 +129,7 @@ internal fun AndroidMapSurface(
   ) {
     AndroidSurfaceControlSurface(
       renderer = renderer,
-      backend = backend,
+      selection = selection,
       maximumFps = maximumFps,
       presentWindow = presentWindow,
       hasActiveOverlays = hasActiveOverlays,
@@ -101,8 +142,7 @@ internal fun AndroidMapSurface(
   } else {
     AndroidDirectSurface(
       renderer = renderer,
-      backend = backend,
-      unavailable = unavailable,
+      selection = selection,
       renderMode = renderMode,
       maximumFps = maximumFps,
       presentWindow = presentWindow,
@@ -114,8 +154,7 @@ internal fun AndroidMapSurface(
 @Composable
 private fun AndroidDirectSurface(
   renderer: MapRenderer,
-  backend: MapRenderBackend,
-  unavailable: String?,
+  selection: AndroidBackendSelection,
   renderMode: AndroidRenderMode,
   maximumFps: Int?,
   presentWindow: Boolean,
@@ -123,8 +162,8 @@ private fun AndroidDirectSurface(
 ) {
   val density = LocalDensity.current.density.toDouble()
   val controller =
-    remember(renderer, backend) {
-      AndroidSurfaceController(renderer, backend, maximumFps)
+    remember(renderer, selection) {
+      AndroidSurfaceController(renderer, selection, maximumFps)
     }
 
   SideEffect { controller.setMaximumFps(maximumFps) }
@@ -133,6 +172,7 @@ private fun AndroidDirectSurface(
 
   DisposableEffect(controller) { onDispose { controller.close() } }
 
+  val unavailable = selection.diagnostic
   if (unavailable != null) {
     DisposableEffect(unavailable) {
       MapLog.e { "Android MapLibre Compose cannot present a map\n$unavailable" }

@@ -21,7 +21,7 @@ import org.maplibre.compose.logging.internal.MapLog
  */
 internal class AndroidSurfaceController(
   renderer: MapRenderer,
-  private val backend: MapRenderBackend,
+  private val selection: AndroidBackendSelection,
   maximumFps: Int? = null,
   private val onFailure: (Throwable) -> Unit = {},
 ) : SurfaceController<Surface>(renderer, "Android", maximumFps), AutoCloseable {
@@ -75,9 +75,10 @@ internal class AndroidSurfaceController(
   override fun <T> runAndWait(action: () -> T): T = postToMain(action).get()
 
   override fun renderTarget(surface: Surface, extent: MapExtent, generation: Long) =
-    AndroidSurfaceTarget(surface, backend, extent, generation)
+    AndroidSurfaceTarget(surface, selection.backend, extent, generation)
 
   override fun onTerminalFailure(message: String, error: Throwable, releaseFailure: Throwable?) {
+    if (releaseFailure == null && selection.fallBackAfterLoss(error)) return
     releaseFailure?.let { MapLog.e(it) { "Failed to release the Android map surface" } }
     val _ = runCatching {
       renderer.close()
