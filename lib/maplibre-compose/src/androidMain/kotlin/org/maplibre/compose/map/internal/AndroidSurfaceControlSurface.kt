@@ -212,7 +212,8 @@ internal class AndroidSurfaceControlController(
     val currentView = view ?: return@OnPreDrawListener true
     if (!presentWindow || !currentView.isAttachedToWindow) return@OnPreDrawListener true
     if (hasPendingCommit() || geometryDirty) {
-      commitPending(currentView, onDraw = true)
+      // Pre-draw can run without a window draw. Only overlays need to wait for that draw.
+      commitPending(currentView, onDraw = hasActiveOverlays())
     }
     true
   }
