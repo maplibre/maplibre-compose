@@ -175,7 +175,7 @@ class AndroidRenderRecoveryTest {
       val controller =
         AndroidSurfaceController(
           renderer,
-          MapRenderBackend.OpenGl,
+          AndroidBackendSelection(MapRenderBackend.OpenGl),
           onFailure = {
             renderer.failures.add(it)
             renderer.completed.add(Unit)

@@ -18,34 +18,26 @@ know its limits, or prepare a release.
 
 ## Render backends
 
-Each runtime contains every graphics API that MapLibre Native renders with on
-its platform, and maps use the platform's default unless you choose another:
-
 | Platform       | Graphics APIs     | Default |
 | -------------- | ----------------- | ------- |
 | Android        | Vulkan, OpenGL ES | Vulkan¹ |
 | iOS and macOS  | Metal             | Metal   |
 | Linux, Windows | Vulkan, OpenGL    | Vulkan  |
 
-¹ OpenGL ES on devices without Vulkan 1.1, such as those on Android 8 and
-older.
+¹ Android uses OpenGL ES unless the device supports Vulkan 1.1 or later.
+If Vulkan recovery fails on a map using the default, MapLibre switches the
+default to OpenGL ES for both open and new maps until the app process restarts.
 
-To choose one, set <Api of="RenderOptions.renderBackend" /> in the map's render
-options:
+To require a specific graphics API, set <Api of="RenderOptions.renderBackend" />.
 
 <Code code={region(renderBackends, "render-backend")} lang="kotlin" />
 
-A map doesn't fall back to another graphics API when the device can't use the
-one it renders with. Instead, the map doesn't render, and the map runtime's
-logger reports why.
+If the device can't use that API, the map stays blank and logs the reason.
 
 ## Android
 
 Android apps require Android 7.0 (API 24) or later and must compile with
 `compileSdk` 37.2 or later. The runtime comes with the library.
-
-By default, maps render with Vulkan on devices that have Vulkan 1.1, and with
-OpenGL ES on the others.
 
 ## iOS
 

@@ -40,6 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.junit.Assume.assumeTrue
 import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expression.dsl.const
@@ -48,6 +49,10 @@ import org.maplibre.compose.interaction.mapInput
 import org.maplibre.compose.layer.BackgroundLayer
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.map.internal.FfiTestPlatform
+import org.maplibre.compose.map.internal.MapRenderBackend
+import org.maplibre.compose.map.internal.MaxRenderRecoveryAttempts
+import org.maplibre.compose.map.internal.androidVulkanFailed
+import org.maplibre.compose.map.internal.simulateVulkanLoss
 import org.maplibre.compose.overlay.MapOverlay
 import org.maplibre.compose.overlay.include
 import org.maplibre.compose.source.GeoJsonData
@@ -153,6 +158,53 @@ class AndroidMapPresentationTest {
         }
       }
     }
+
+  @Test
+  fun vulkan_loss_keeps_the_surface_camera_and_style_on_open_gl() = runMapTest {
+    try {
+      withSurfaceMap { fixture ->
+        fixture.withConsumer(256, 192) { consumer ->
+          fixture.onMain { presenter.attachSurface(consumer.surface, 256, 192, 1f) }
+          consumer.awaitColor(Red)
+          val presentation = fixture.onMain {
+            checkNotNull(state.currentMapAttachment).session.presentation
+          }
+          assumeTrue(presentation.backend == MapRenderBackend.Vulkan)
+          val camera = fixture.onMain { state.cameraPosition }
+          repeat(MaxRenderRecoveryAttempts + 1) {
+            val before = presentation.attachCount
+            presentation.simulateVulkanLoss()
+            pollOnMain("the rebuilt session") {
+              presentation.attachCount > before && presentation.isReady
+            }
+          }
+          fixture.onMain {
+            assertEquals(MapRenderBackend.OpenGl, presentation.backend)
+            assertNull(presenter.failure)
+            assertCameraPosition(camera, state.cameraPosition)
+            color = Color.Green
+          }
+          consumer.awaitColor(Green)
+
+          val before = consumer.frames
+          fixture.onMain {
+            presenter.close()
+            presenter = newPresenter()
+            presenter.attachSurface(consumer.surface, 256, 192, 1f)
+          }
+          consumer.awaitColor(Green, after = before)
+          fixture.onMain {
+            assertEquals(
+              MapRenderBackend.OpenGl,
+              state.currentMapAttachment?.session?.presentation?.backend,
+            )
+          }
+        }
+      }
+    } finally {
+      androidVulkanFailed = false
+    }
+  }
 
   @Test
   fun stopping_and_replacing_the_surface_keep_the_render_session() = runMapTest {
