@@ -12,19 +12,16 @@ private constructor(
   public actual val cameraProjection: CameraProjection,
   public actual val placementTransitions: Boolean,
   /**
-   * The graphics API the map renders with, or null for the platform default: Metal on iOS and
-   * macOS, Vulkan on Linux and Windows, and on Android Vulkan where the device has Vulkan 1.1 and
-   * OpenGL ES elsewhere.
+   * The graphics API to use. Changing it recreates the renderer but keeps the map state and camera.
    *
-   * On Android, if a map using the default backend loses its Vulkan target after three render
-   * session rebuilds, all current and future maps using the default switch to OpenGL ES for the
-   * rest of the app process. The switch keeps each map's state and camera.
+   * Leave this null to use Metal on iOS and macOS or Vulkan on Linux and Windows. Android uses
+   * Vulkan by default on devices with Vulkan 1.1 or later and OpenGL ES elsewhere.
    *
-   * An explicit choice never falls back. If the platform or window host can't use the selected
-   * backend, the map doesn't render, `MapLogging.logger` receives the reason, and a presentation
-   * such as `AndroidMapPresentation` records it as its failure.
+   * If an Android map using the default loses its Vulkan target after three render session
+   * rebuilds, OpenGL ES becomes the default for existing and new maps until the process restarts.
    *
-   * Changing this setting re-creates the map's renderer; the map state and its camera are kept.
+   * An explicit choice disables fallback. If the backend is unavailable, the map renders nothing.
+   * `MapLogging.logger` receives the error. `AndroidMapPresentation` also records it in `failure`.
    */
   public val renderBackend: RenderBackend?,
 ) {
