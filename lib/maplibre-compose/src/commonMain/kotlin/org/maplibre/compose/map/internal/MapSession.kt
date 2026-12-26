@@ -1186,6 +1186,9 @@ internal class MapSession(
 
   fun screenLocationFromPosition(position: Position) = viewport.screenLocationFromPosition(position)
 
+  val hasPresentedProjection: Boolean
+    get() = viewport.hasPresentedProjection
+
   /**
    * Projects overlay positions in one batch using the displayed frame's camera when available.
    * Positions with `checkOcclusion[i] == true` yield null when occluded by the globe.

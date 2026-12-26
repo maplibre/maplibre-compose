@@ -83,7 +83,13 @@ internal constructor(
   fun overlayScreenLocations(
     positions: List<Position>,
     checkOcclusion: BooleanArray? = null,
-  ): List<DpOffset?>? = withViewport { it.overlayScreenLocations(positions, checkOcclusion) }
+  ): List<DpOffset?>? =
+    owner.withCurrentOrNull(this) {
+      // Observe the live camera only when placement needs it. A presented frame has its own
+      // projection and invalidates placement when that projection changes.
+      if (!session.hasPresentedProjection && viewportState == null) return@withCurrentOrNull null
+      session.overlayScreenLocations(positions, checkOcclusion)
+    }
 
   internal fun updateViewport(value: Viewport) {
     val first = viewportState == null
@@ -107,9 +113,6 @@ internal constructor(
     cameraMotionState = CameraMotion.Resting
     engagedState = false
   }
-
-  private fun <T> withViewport(block: (MapSession) -> T): T? =
-    owner.withCurrentOrNull(this) { if (viewportState == null) null else block(session) }
 
   /** Runs [block] once this attachment has a viewport, while it stays current. */
   internal suspend fun <T> afterViewport(block: suspend (MapSession) -> T): T {

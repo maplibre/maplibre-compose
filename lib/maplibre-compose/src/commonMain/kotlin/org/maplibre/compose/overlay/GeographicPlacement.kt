@@ -205,7 +205,6 @@ public fun GeographicLayout(
             local != null &&
             map != null &&
             map.isAttached &&
-            mapState.viewport != null &&
             width != 0 &&
             height != 0
         ) {
