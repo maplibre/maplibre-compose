@@ -137,8 +137,7 @@ class ReusableSurfaceActivity : ComponentActivity() {
         DisposableEffect(Unit) { onDispose { surfaceDisposed.countDown() } }
         AndroidMapSurface(
           renderer = renderer,
-          backend = MapRenderBackend.OpenGl,
-          unavailable = null,
+          selection = AndroidBackendSelection(MapRenderBackend.OpenGl),
           renderMode = AndroidRenderMode.Surface,
           modifier = Modifier.fillMaxSize(),
         )

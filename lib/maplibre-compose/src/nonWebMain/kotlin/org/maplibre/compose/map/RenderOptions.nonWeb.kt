@@ -16,9 +16,13 @@ private constructor(
    * macOS, Vulkan on Linux and Windows, and on Android Vulkan where the device has Vulkan 1.1 and
    * OpenGL ES elsewhere.
    *
-   * The map doesn't fall back to another backend. When the platform or the window host can't use
-   * the chosen or default backend, the map doesn't render, `MapLogging.logger` receives the reason,
-   * and a presentation such as `AndroidMapPresentation` records it as its failure.
+   * On Android, if a map using the default backend loses its Vulkan target after three render
+   * session rebuilds, all current and future maps using the default switch to OpenGL ES for the
+   * rest of the app process. The switch keeps each map's state and camera.
+   *
+   * An explicit choice never falls back. If the platform or window host can't use the selected
+   * backend, the map doesn't render, `MapLogging.logger` receives the reason, and a presentation
+   * such as `AndroidMapPresentation` records it as its failure.
    *
    * Changing this setting re-creates the map's renderer; the map state and its camera are kept.
    */

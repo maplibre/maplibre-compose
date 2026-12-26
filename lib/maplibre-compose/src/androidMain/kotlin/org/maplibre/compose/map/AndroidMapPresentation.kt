@@ -29,6 +29,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.map.internal.AndroidBackendSelection
 import org.maplibre.compose.map.internal.AndroidPresentationFrameClock
 import org.maplibre.compose.map.internal.AndroidSurfaceController
 import org.maplibre.compose.map.internal.MapRenderBackend
@@ -38,8 +39,8 @@ import org.maplibre.compose.map.internal.StandaloneComposition
 import org.maplibre.compose.map.internal.StandalonePresentationState
 import org.maplibre.compose.map.internal.loadRuntimeBackends
 import org.maplibre.compose.map.internal.mapPresentation
+import org.maplibre.compose.map.internal.rememberAndroidRenderBackend
 import org.maplibre.compose.map.internal.requirePhysicalExtent
-import org.maplibre.compose.map.internal.selectAndroidRenderBackend
 
 /**
  * Presents [state] on an Android [Surface] that your code owns, without a Compose UI view.
@@ -242,8 +243,7 @@ public class AndroidMapPresentation(
   @Composable
   private fun Content(runtimeBackends: Set<MapRenderBackend>, owner: MapPresentationOwnerToken) {
     val requestedBackend = options.renderOptions.renderBackend
-    val selection =
-      remember(requestedBackend) { selectAndroidRenderBackend(runtimeBackends, requestedBackend) }
+    val selection = rememberAndroidRenderBackend(runtimeBackends, requestedBackend)
     val unavailable = selection.diagnostic
     if (unavailable != null) {
       DisposableEffect(unavailable) {
@@ -252,7 +252,6 @@ public class AndroidMapPresentation(
       }
       return
     }
-    val backend = selection.bridge.producer
     val configuration = configuration
     val density = binding?.density ?: (configuration.densityDpi / 160f)
     val configuredContext =
@@ -267,8 +266,8 @@ public class AndroidMapPresentation(
     ) {
       // A new backend choice re-creates the presentation, even when it selects the same backend.
       key(requestedBackend) {
-        mapPresentation(backend, state, owner, options) { session, _, canPresentFrames ->
-          SurfaceHost(session, backend, canPresentFrames)
+        mapPresentation(selection.backend, state, owner, options) { session, _, canPresentFrames ->
+          SurfaceHost(session, selection, canPresentFrames)
         }
       }
     }
@@ -278,7 +277,7 @@ public class AndroidMapPresentation(
   @Composable
   private fun SurfaceHost(
     session: MapSession,
-    backend: MapRenderBackend,
+    selection: AndroidBackendSelection,
     canPresentFrames: Boolean,
   ) {
     val maximumFps = options.renderOptions.maximumFps
@@ -286,7 +285,7 @@ public class AndroidMapPresentation(
       remember(session) {
         AndroidSurfaceController(
           session,
-          backend,
+          selection,
           maximumFps,
           standalone::postFailure,
         )
