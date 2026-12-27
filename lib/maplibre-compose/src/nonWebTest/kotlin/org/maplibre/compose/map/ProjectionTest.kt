@@ -35,6 +35,7 @@ class ProjectionTest {
     BridgeMapFixture.create().use { fixture ->
       fixture.loadStyle(BaseStyle.Empty)
       val projection = fixture.renderFrameProjection()
+      fixture.state.awaitViewport()
       val destination = MapDestination(0, 0, 512, 512)
       val attachment = assertNotNull(fixture.state.currentMapAttachment)
 
