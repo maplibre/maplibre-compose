@@ -5,8 +5,8 @@ package org.maplibre.compose.map.internal
  * the host allocates, recycles, and frees them.
  */
 internal interface MapRenderTarget {
-  /** The backend MapLibre must render with to use this target. */
-  val backend: MapRenderBackend
+  /** The backend of the target, or null until the runtime chooses its device. */
+  val backend: MapRenderBackend?
 
   val extent: MapExtent
 

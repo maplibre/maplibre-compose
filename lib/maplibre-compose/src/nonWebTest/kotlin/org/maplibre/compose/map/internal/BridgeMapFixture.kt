@@ -93,7 +93,6 @@ private constructor(
     MapSession(
       lifecycleAuthority = state.lifecycle,
       callbacks = recorder,
-      renderBackend = driver.backends.producer,
       scaleFactor = initialExtent.scaleFactor,
       layoutDirection = LayoutDirection.Ltr,
       owner = runtime.engineRuntime,

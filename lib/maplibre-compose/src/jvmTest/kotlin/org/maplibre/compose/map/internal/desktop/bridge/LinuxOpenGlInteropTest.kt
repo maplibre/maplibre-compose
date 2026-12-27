@@ -324,7 +324,6 @@ class LinuxOpenGlInteropTest {
       MapSession(
         lifecycleAuthority = state.lifecycle,
         callbacks = callbacks,
-        renderBackend = host.backends.producer,
         layoutDirection = LayoutDirection.Ltr,
         owner = runtime.engineRuntime,
       )

@@ -32,11 +32,11 @@ import org.maplibre.compose.style.internal.toBaseStyleContext
  * and the session's attachment. [content] receives the session, the click dispatcher, and whether
  * the session can present frames. Returns null while [state] is closed or another map presents it.
  *
- * A change of [renderBackend] recreates the native map.
+ * [renderBackend] keys the presentation. A null choice lets the runtime select the device.
  */
 @Composable
 internal fun <T> mapPresentation(
-  renderBackend: MapRenderBackend,
+  renderBackend: MapRenderBackend?,
   state: MapState,
   presentationOwner: MapPresentationOwnerToken,
   options: MapViewOptions,
@@ -134,7 +134,6 @@ internal fun <T> mapPresentation(
           MapSession(
             lifecycleAuthority = state.lifecycle,
             callbacks = MapStateCallbacks(state),
-            renderBackend = renderBackend,
             scaleFactor = scaleFactor,
             layoutDirection = layoutDirection,
             owner = state.runtime.engineRuntime,
@@ -161,16 +160,13 @@ internal fun <T> mapPresentation(
           applyOptions(session)
           session.setCameraPosition(Snapshot.withoutReadObservation { state.cameraPosition })
         }
-        if (
-          session.beginPresentationAttachment(renderBackend, scaleFactor) &&
-            session.isPresentationPublished
-        ) {
+        if (session.beginPresentationAttachment(scaleFactor) && session.isPresentationPublished) {
           currentPublish.value(session)
         }
       }
       LaunchedEffect(session) {
         try {
-          session.attachPresentation(renderBackend, scaleFactor)
+          session.attachPresentation(scaleFactor)
           if (!session.isPresentationPublished) {
             currentPublish.value(session)
           }

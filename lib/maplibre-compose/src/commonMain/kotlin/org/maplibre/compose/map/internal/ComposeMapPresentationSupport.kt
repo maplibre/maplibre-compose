@@ -19,7 +19,7 @@ internal const val MapLoadPlaceholderTag = "maplibre-map-load-placeholder"
 /** A map rendered by a platform surface that owns its presentation loop. */
 @Composable
 internal fun rememberEngineComposeMapPresentation(
-  renderBackend: MapRenderBackend,
+  renderBackend: MapRenderBackend?,
   surface: @Composable (MapRenderer, Modifier, Boolean) -> Unit,
   state: MapState,
   presentationOwner: MapPresentationOwnerToken,
@@ -52,13 +52,14 @@ internal fun MapSurfaceContent(
   val revealSurface = canPresentFrames
   Box(modifier) {
     surface(Modifier.fillMaxSize(), revealSurface)
-    if (!revealSurface) MapLoadPlaceholder(options, Modifier.matchParentSize())
+    if (!revealSurface) {
+      Box(
+        Modifier.matchParentSize()
+          .background(options.uiOptions.loadColor)
+          .testTag(MapLoadPlaceholderTag),
+      )
+    }
   }
-}
-
-@Composable
-internal fun MapLoadPlaceholder(options: MapViewOptions, modifier: Modifier = Modifier) {
-  Box(modifier.background(options.uiOptions.loadColor).testTag(MapLoadPlaceholderTag))
 }
 
 /**

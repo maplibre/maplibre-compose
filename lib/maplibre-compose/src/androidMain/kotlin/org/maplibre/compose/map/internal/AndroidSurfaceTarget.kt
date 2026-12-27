@@ -15,12 +15,14 @@ import org.maplibre.nativeffi.setAndroidSurfaceTarget
  */
 internal data class AndroidSurfaceTarget(
   val surface: Surface,
-  override val backend: MapRenderBackend,
+  val device: AndroidMapDevice,
   override val extent: MapExtent,
   override val generation: Long,
 ) : PlatformWindowTarget {
-  // One runtime carries both backends, so the device picks the one the map renders with.
-  override fun acquireDevice(): DeviceLease<GpuDeviceHandle> = AndroidMapDevice(backend).acquire()
+  override val backend: MapRenderBackend?
+    get() = device.backend
+
+  override fun acquireDevice(): DeviceLease<GpuDeviceHandle> = device.acquire()
 
   override fun attach(
     map: MapHandle,
@@ -33,36 +35,66 @@ internal data class AndroidSurfaceTarget(
     map.setAndroidSurfaceTarget(surface, extent.toLogicalSize())
 }
 
-/** Acquires either the shared Android Vulkan device or a dedicated OpenGL ES device. */
-internal data class AndroidMapDevice(private val backend: MapRenderBackend) : ExportedRingDevice {
-  override fun acquire(): DeviceLease<GpuDeviceHandle> =
-    if (backend == MapRenderBackend.Vulkan) VulkanDevice.acquire()
-    else DeviceLease(GpuDeviceHandle.create(GpuDeviceOptions(backend = backend.ffi)))
+/** A surface and an exported ring both let the runtime choose when [requested] is null. */
+internal class AndroidMapDevice(private val requested: MapRenderBackend?) : ExportedRingDevice {
+  @Volatile
+  override var backend: MapRenderBackend? = requested
+    private set
+
+  override fun acquire(): DeviceLease<GpuDeviceHandle> {
+    if (requested == MapRenderBackend.OpenGl) {
+      return DeviceLease(GpuDeviceHandle.create(GpuDeviceOptions(backend = requested.ffi)))
+    }
+    val (actual, lease) = devices.acquire(requested)
+    backend = actual
+    return lease
+  }
 }
 
-private val VulkanDevice = SharedVulkanDevice {
-  GpuDeviceHandle.create(GpuDeviceOptions(backend = MapRenderBackend.Vulkan.ffi))
+private val devices = SharedVulkanDevice { requested ->
+  val device = GpuDeviceHandle.create(requested?.let { GpuDeviceOptions(backend = it.ffi) })
+  try {
+    val actual = requested?.ffi ?: device.getCapabilities().backend
+    MapRenderBackend.entries.first { it.ffi == actual } to device
+  } catch (error: Throwable) {
+    device.close()
+    throw error
+  }
 }
 
-/** Thread-safe shared Vulkan device lease across Android map sessions. */
-internal class SharedVulkanDevice<T : AutoCloseable>(private val create: () -> T) {
-  private class Entry<T>(val handle: T, var users: Int = 0)
+/** Share Vulkan across Android maps. Each OpenGL ES map owns its device. */
+internal class SharedVulkanDevice<T : AutoCloseable>(
+  private val create: (MapRenderBackend?) -> Pair<MapRenderBackend, T>,
+) {
+  private class Entry<T>(val handle: T, val automatic: Boolean, var users: Int = 0)
 
   private var current: Entry<T>? = null
 
-  fun acquire(): DeviceLease<T> =
+  fun acquire(requested: MapRenderBackend?): Pair<MapRenderBackend, DeviceLease<T>> =
     synchronized(this) {
-      val entry = current ?: Entry(create()).also { current = it }
-      entry.users++
-      DeviceLease(entry.handle) { lost ->
-        val shouldClose =
-          synchronized(this) {
-            entry.users--
-            // Another session may report the same loss after a replacement is already in use.
-            if (current === entry && (lost || entry.users == 0)) current = null
-            entry.users == 0
-          }
-        if (shouldClose) entry.handle.close()
+      val automatic = requested == null
+      // An explicitly requested Vulkan device says nothing about the GPU's default.
+      val existing = current?.takeIf {
+        requested == MapRenderBackend.Vulkan || (automatic && it.automatic)
       }
+      val entry =
+        existing
+          ?: run {
+            val (actual, device) = create(requested)
+            if (actual != MapRenderBackend.Vulkan) return actual to DeviceLease(device)
+            Entry(device, automatic).also { current = it }
+          }
+      entry.users++
+      MapRenderBackend.Vulkan to
+        DeviceLease(entry.handle) { lost ->
+          val shouldClose =
+            synchronized(this) {
+              entry.users--
+              // Another session may report the same loss after a replacement is already in use.
+              if (current === entry && (lost || entry.users == 0)) current = null
+              entry.users == 0
+            }
+          if (shouldClose) entry.handle.close()
+        }
     }
 }

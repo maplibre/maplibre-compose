@@ -43,14 +43,14 @@ class AndroidVulkanDeviceTest {
         waitUntil(timeoutMillis = 10_000) {
           maps.all { it.currentMapAttachment?.session?.presentation?.hasRenderedAFrame == true }
         }
-        val expected = selectAndroidRenderBackend(loadRuntimeBackends(), null).backend
         runOnUiThread {
           val devices = maps.map {
             val controller = checkNotNull(it.currentMapAttachment).session.presentation
             assertNotNull((controller as NonWebPresentationController).deviceForTest)
           }
-          for (device in devices) assertEquals(expected.ffi, device.getCapabilities().backend)
-          if (expected == MapRenderBackend.Vulkan) assertSame(devices[0], devices[1])
+          val actual = devices.first().getCapabilities().backend
+          assertEquals(actual, devices.last().getCapabilities().backend)
+          if (actual == MapRenderBackend.Vulkan.ffi) assertSame(devices[0], devices[1])
           else assertNotSame(devices[0], devices[1])
         }
       }
@@ -59,8 +59,7 @@ class AndroidVulkanDeviceTest {
 
   @Test
   fun exhausted_vulkan_recovery_switches_only_default_maps_to_open_gl() {
-    val selection = selectAndroidRenderBackend(loadRuntimeBackends(), null)
-    assumeTrue(selection.backend == MapRenderBackend.Vulkan)
+    assumeTrue(selectAndroidRenderBackend(loadRuntimeBackends(), null).backend == null)
     try {
       runFfiComposeUiTest {
         val options = MapRuntimeOptions { cacheFile = cache }
@@ -85,6 +84,7 @@ class AndroidVulkanDeviceTest {
             maps.map { checkNotNull(it.currentMapAttachment).session.presentation }
           }
           val first = presentations.first()
+          assumeTrue(first.backend == MapRenderBackend.Vulkan)
           val explicit = presentations.last()
           val originalHost = explicit.host
           repeat(MaxRenderRecoveryAttempts + 1) {

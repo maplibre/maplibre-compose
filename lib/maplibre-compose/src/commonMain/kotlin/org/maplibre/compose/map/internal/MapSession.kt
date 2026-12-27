@@ -120,7 +120,6 @@ private val HandledMapEvents: RuntimeEventFlag =
 internal class MapSession(
   private val lifecycleAuthority: MapLifecycleAuthority,
   callbacks: MapSessionCallbacks,
-  renderBackend: MapRenderBackend,
   scaleFactor: Double = 1.0,
   internal var layoutDirection: LayoutDirection,
   private val owner: EngineRuntime,
@@ -134,8 +133,6 @@ internal class MapSession(
   private val attachJobs = mutableListOf<Job>()
   private var lastDetach: CompletableDeferred<Result<Unit>>? = null
   @Volatile private var presentationActive = false
-
-  private var backend: MapRenderBackend = renderBackend
 
   internal var scaleFactor: Double = scaleFactor
     private set
@@ -161,7 +158,6 @@ internal class MapSession(
 
   internal val presentation: MapPresentationController =
     createPresentationController(
-      backend = backend,
       isClosing = { lifecycleAuthority.isClosed || isClosing },
       canRender = { !isClosing && presentationActive },
       viewport = viewport,
@@ -326,15 +322,14 @@ internal class MapSession(
     get() = lifecycleAuthority.acceptsPresentation(this)
 
   internal fun beginPresentationAttachment(
-    renderBackend: MapRenderBackend = backend,
     density: Double = scaleFactor,
   ): Boolean {
     if (isClosing || !lifecycleAuthority.selectSessionForPresentation(this)) return false
-    beginAttach(renderBackend, density)
+    beginAttach(density)
     return true
   }
 
-  private fun beginAttach(renderBackend: MapRenderBackend, density: Double) {
+  private fun beginAttach(density: Double) {
     if (attaching != null) return
     val completion = CompletableDeferred<Result<Unit>>()
     attaching = completion
@@ -344,8 +339,6 @@ internal class MapSession(
         runCatching {
           precedingDetach?.await()?.getOrThrow()
           if (isClosing) throw CancellationException("The map state is closed")
-          backend = renderBackend
-          presentation.backend = renderBackend
           setScaleFactor(density)
           if (map == null) createMap()
           presentationActive = true
@@ -365,11 +358,10 @@ internal class MapSession(
   }
 
   suspend fun attachPresentation(
-    renderBackend: MapRenderBackend = backend,
     density: Double = scaleFactor,
   ) {
     if (isClosing) throw CancellationException("The map state is closed")
-    beginAttach(renderBackend, density)
+    beginAttach(density)
     checkNotNull(attaching).await().getOrThrow()
     if (isClosing || !presentationActive) throw CancellationException("The presentation ended")
   }

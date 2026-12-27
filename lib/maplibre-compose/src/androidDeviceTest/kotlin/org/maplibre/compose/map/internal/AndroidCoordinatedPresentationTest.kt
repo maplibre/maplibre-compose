@@ -57,7 +57,7 @@ class AndroidCoordinatedPresentationTest {
   @Test
   fun moving_map_and_overlay_stay_together_on_vulkan() {
     assumeTrue(
-      selectAndroidRenderBackend(loadRuntimeBackends(), null).backend == MapRenderBackend.Vulkan,
+      selectAndroidRenderBackend(loadRuntimeBackends(), null).backend != MapRenderBackend.OpenGl,
     )
     checkMovingMap(RenderBackend.Vulkan)
   }
