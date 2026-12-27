@@ -33,6 +33,10 @@ internal class MapFrame(target: MapRenderTarget) {
   var target: MapRenderTarget = target
     internal set
 
+  /** A pass collecting an earlier render may be too early to request another. */
+  var allowRender: Boolean = true
+  var renderRequested: Boolean = false
+
   /** The index of the texture in [target]'s ring that the acquired frame is in. */
   var slot: Int = 0
 
@@ -98,6 +102,9 @@ internal interface MapHostSession {
 
   /** Asks the host to schedule another frame. Safe to call from any thread; requests coalesce. */
   fun requestFrame()
+
+  /** Wakes the host to collect a render result, even while new renders are capped. */
+  fun frameReady() = requestFrame()
 
   /** Finishes consumer reads and releases held native frames before session teardown. */
   fun completeConsumerAccess() {}

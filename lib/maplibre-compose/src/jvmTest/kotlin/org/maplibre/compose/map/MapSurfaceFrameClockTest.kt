@@ -90,7 +90,7 @@ class MapSurfaceFrameClockTest {
 
     override fun setPresentFrames(value: Boolean) = Unit
 
-    override fun prepare(extent: MapExtent): Boolean {
+    override fun prepare(extent: MapExtent, allowRender: Boolean): Boolean {
       prepared++
       return true
     }

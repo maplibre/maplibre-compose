@@ -56,6 +56,9 @@ internal class TextureSurfaceController(
   override val maximumFps: Int?
     get() = renderer.maximumFps
 
+  override val hasReadyFrame: Boolean
+    get() = session?.hasReadyFrame == true
+
   override fun setPresentFrames(value: Boolean) {
     if (enabled == value) return
     enabled = value
@@ -107,23 +110,29 @@ internal class TextureSurfaceController(
     requestFrame = {}
   }
 
-  override fun prepare(extent: MapExtent): Boolean {
+  override fun prepare(extent: MapExtent, allowRender: Boolean): Boolean {
     val host = host ?: return false
     if (closed || failed.load() || !enabled || extent.isEmpty) return false
     val frameId = nextFrameId++
     try {
-      val acquired = host.acquireFrame(extent)
+      // A collection pass needs the target we rendered, even if layout has since changed.
+      val targetExtent =
+        if (allowRender || presentationExtent.isEmpty) extent else presentationExtent
+      if (targetExtent != extent) requestFrame()
+      val acquired = host.acquireFrame(targetExtent)
       if (acquired == MapFrameAcquisition.NotReady) {
         requestFrame()
         return false
       }
       val frame = (acquired as MapFrameAcquisition.Acquired).frame
+      frame.allowRender = allowRender
       var candidate: CompletedPresentation? = null
       try {
+        val activeSession = checkNotNull(session)
+        // Clear before draining so a completion during the drain wakes the next pass.
+        activeSession.hasReadyFrame = false
         host.withProducerAccess(frame) {
-          when (
-            val result = renderer.render(checkNotNull(session), frame, captureProjection = true)
-          ) {
+          when (val result = renderer.render(activeSession, frame, captureProjection = true)) {
             is FrameResult.Rendered -> {
               candidate =
                 CompletedPresentation(
@@ -131,7 +140,7 @@ internal class TextureSurfaceController(
                   slot = frame.slot,
                   projection = result.projection,
                 )
-              candidate!!.anchor =
+              candidate.anchor =
                 result.projection?.anchor ?: renderer.presentationAnchor(frame.target.extent)
             }
             FrameResult.AwaitUpdate -> Unit
@@ -143,12 +152,12 @@ internal class TextureSurfaceController(
             presentationExtent = extent
           }
         }
-        if (candidate == null) return false
-        host.completeProducerAccess(frame)
-        clearPresentation()
-        presentation = candidate
-        candidate = null
-        return true
+        if (candidate != null) {
+          host.completeProducerAccess(frame)
+          clearPresentation()
+          presentation = candidate
+        }
+        return frame.renderRequested
       } finally {
         host.releaseFrame(frame)
       }
@@ -311,6 +320,13 @@ private class MapHostSessionImpl(
     get() = host.producerSyncKinds
 
   override fun awaitProducerSync(sync: GpuSync) = host.awaitProducerSync(sync)
+
+  @Volatile var hasReadyFrame = false
+
+  override fun frameReady() {
+    hasReadyFrame = true
+    requestFrame()
+  }
 
   override fun requestFrame() {
     if (!retired) onRequestFrame()

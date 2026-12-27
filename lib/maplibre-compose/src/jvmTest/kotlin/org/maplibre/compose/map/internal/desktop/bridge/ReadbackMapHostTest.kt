@@ -5,8 +5,10 @@ import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.jetbrains.skia.Surface
@@ -37,6 +39,45 @@ import org.maplibre.nativeffi.TextureReadbackResult
  * surface with no Compose GPU context.
  */
 class ReadbackMapHostTest {
+
+  @Test
+  fun collecting_while_capped_keeps_a_pending_redraw_scheduled() = runMapTest {
+    val driver = CpuCanvasDriver(ReadbackMapHost(currentBackends()))
+    BridgeMapFixture.create(Extent, createDriver = { driver }).use { fixture ->
+      fixture.loadStyleBeforeRendering(BaseStyle.Empty)
+      fixture.loseSurface()
+      val host = ReadbackMapHost(currentBackends())
+      val controller = TextureSurfaceController(fixture.session, MapHostResult.Created(host))
+      val wake = AtomicBoolean()
+      try {
+        controller.attach { wake.set(true) }
+        fixture.awaitUntil("a render request") {
+          wake.getAndSet(false) && controller.prepare(Extent)
+        }
+        fixture.awaitUntil("the initial frame to settle") {
+          controller.hasReadyFrame && !controller.prepare(Extent)
+        }
+        val map = checkNotNull(fixture.session.mapForTest)
+        wake.set(false)
+        map.requestRepaint()
+        fixture.awaitUntil("the next demand") {
+          wake.getAndSet(false) && controller.prepare(Extent)
+        }
+        fixture.awaitUntil("the completed image") {
+          controller.hasReadyFrame && wake.getAndSet(false)
+        }
+
+        // The image and another redraw are waiting when the capped host gets its next pass.
+        map.requestRepaint()
+        fixture.awaitUntil("the pending redraw") { wake.getAndSet(false) }
+        assertFalse(controller.prepare(Extent, allowRender = false))
+        assertTrue(wake.get(), "The redraw must survive collection")
+        assertTrue(controller.prepare(Extent), "The next allowed pass must request a render")
+      } finally {
+        controller.close()
+      }
+    }
+  }
 
   @Test
   fun renders_colors_with_correct_orientation_and_channels_and_reuses_cached_image_on_redraw() =
@@ -130,6 +171,7 @@ class ReadbackMapHostTest {
           frame: MapFrame,
           captureProjection: Boolean,
         ): org.maplibre.compose.map.internal.FrameResult {
+          frame.renderRequested = true
           frame.readback =
             TextureReadbackResult(
               info = TextureImageInfo(width = 2u, height = 2u, stride = 8u, byteLength = 16uL),

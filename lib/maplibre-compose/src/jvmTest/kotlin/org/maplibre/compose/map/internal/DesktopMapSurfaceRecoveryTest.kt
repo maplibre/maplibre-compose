@@ -45,6 +45,46 @@ class DesktopMapSurfaceRecoveryTest {
   }
 
   @Test
+  fun a_completed_frame_is_presented_before_the_next_capped_render() = runFfiComposeUiTest {
+    mainClock.autoAdvance = false
+    val starts = mutableListOf<Long>()
+    var presentedAt: Long? = null
+    lateinit var session: MapHostSession
+    val renderer =
+      RecordingRenderer(
+        maximumFps = 10,
+        onRender = { host, frame, _ ->
+          session = host
+          if (frame.allowRender) starts += mainClock.currentTime
+        },
+        createProjection = { RecordingProjection(it.target.extent, 1) },
+        onPresent = { if (it != null) presentedAt = mainClock.currentTime },
+      )
+    // The first demand returns before its image is ready.
+    renderer.skipNextRender = true
+    val width = mutableStateOf(64.dp)
+    val factory = FakeMapHostFactory()
+    val result = factory.create(factory.bridges.single())
+    setContent { TextureMapSurface(renderer, result, Modifier.size(width.value, 64.dp)) }
+    waitUntil(timeoutMillis = TimeoutMillis) {
+      mainClock.advanceTimeByFrame()
+      starts.isNotEmpty()
+    }
+    val original = renderer.renderTargets.single().extent
+    width.value = 96.dp
+    mainClock.advanceTimeBy(48)
+    session.frameReady()
+    mainClock.advanceTimeByFrame()
+    assertEquals(mainClock.currentTime, presentedAt)
+    assertEquals(original, renderer.renderTargets.last().extent)
+    assertEquals(1, starts.size)
+    mainClock.advanceTimeBy(48)
+    assertNotEquals(original, renderer.renderTargets.last().extent)
+    assertEquals(2, starts.size)
+    assertTrue(starts[1] - starts[0] >= 90)
+  }
+
+  @Test
   fun resizing_a_desktop_surface_observes_maximum_fps() = runFfiComposeUiTest {
     mainClock.autoAdvance = false
     val starts = mutableListOf<Long>()
@@ -848,6 +888,7 @@ class DesktopMapSurfaceRecoveryTest {
         throw if (unexpectedFailure) IllegalStateException(error)
         else RecoverableFrameException(error, null)
       }
+      frame.renderRequested = frame.allowRender
       renderedFrames++
       renderTargets += frame.target
       if (additionalFrameRequests > 0) {
