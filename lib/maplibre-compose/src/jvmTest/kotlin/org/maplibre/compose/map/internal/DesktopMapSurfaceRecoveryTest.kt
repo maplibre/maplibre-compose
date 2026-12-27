@@ -55,7 +55,7 @@ class DesktopMapSurfaceRecoveryTest {
         maximumFps = 10,
         onRender = { host, frame, _ ->
           session = host
-          if (frame.allowRender) starts += mainClock.currentTime else host.requestFrame()
+          if (frame.allowRender) starts += mainClock.currentTime
         },
         createProjection = { RecordingProjection(it.target.extent, 1) },
         onPresent = { if (it != null) presentedAt = mainClock.currentTime },
