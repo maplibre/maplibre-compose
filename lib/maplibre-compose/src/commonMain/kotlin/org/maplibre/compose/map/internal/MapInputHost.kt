@@ -31,10 +31,14 @@ internal fun MapInputHost(
   }
   val input = rememberMapInput(state, source)
   Box(modifier.then(input.input)) {
-    if (presentation != null)
+    if (presentation != null) {
       key(presentation.target) {
         presentation.surface(Modifier.fillMaxSize().then(input.decoration))
       }
+    } else if (!state.isClosed) {
+      // Android can still be choosing the GPU for the first presentation.
+      MapLoadPlaceholder(options, Modifier.matchParentSize())
+    }
     overlay()
   }
 }

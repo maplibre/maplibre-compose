@@ -9,6 +9,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import org.junit.Assume.assumeTrue
 import org.maplibre.compose.map.MapRuntimeOptions
@@ -29,9 +30,7 @@ class AndroidVulkanDeviceTest {
   }
 
   @Test
-  fun two_surface_maps_render_on_one_vulkan_device() {
-    val selection = selectAndroidRenderBackend(loadRuntimeBackends(), null)
-    assumeTrue(selection.backend == MapRenderBackend.Vulkan)
+  fun default_maps_share_a_vulkan_device_or_use_separate_open_gl_devices() {
     runFfiComposeUiTest {
       val options = MapRuntimeOptions { cacheFile = cache }
       withTestRuntime(options) { runtime ->
@@ -44,12 +43,15 @@ class AndroidVulkanDeviceTest {
         waitUntil(timeoutMillis = 10_000) {
           maps.all { it.currentMapAttachment?.session?.presentation?.hasRenderedAFrame == true }
         }
+        val expected = selectAndroidRenderBackend(loadRuntimeBackends(), null).backend
         runOnUiThread {
           val devices = maps.map {
             val controller = checkNotNull(it.currentMapAttachment).session.presentation
             assertNotNull((controller as NonWebPresentationController).deviceForTest)
           }
-          assertSame(devices[0], devices[1])
+          for (device in devices) assertEquals(expected.ffi, device.getCapabilities().backend)
+          if (expected == MapRenderBackend.Vulkan) assertSame(devices[0], devices[1])
+          else assertNotSame(devices[0], devices[1])
         }
       }
     }

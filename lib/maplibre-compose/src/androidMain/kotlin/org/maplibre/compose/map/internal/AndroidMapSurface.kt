@@ -8,6 +8,7 @@ import androidx.compose.foundation.AndroidExternalSurfaceZOrder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -18,28 +19,52 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.AndroidRenderMode
 import org.maplibre.compose.map.RenderBackend
+import org.maplibre.nativeffi.GpuDeviceHandle
+import org.maplibre.nativeffi.MaplibreException
+import org.maplibre.nativeffi.RenderBackend as FfiRenderBackend
 import org.maplibre.nativeffi.Status
 import org.maplibre.nativeffi.supportsAndroidSurfaceBuffer
 
-/** The bridges an Android surface can present, in the order the platform default prefers them. */
-internal val AndroidMapBridges: List<RenderBackendPair> =
+/** The bridges an Android surface can present. */
+private val AndroidMapBridges: List<RenderBackendPair> =
   listOf(MapRenderBackend.Vulkan, MapRenderBackend.OpenGl).map {
     RenderBackendPair(it, ComposeRenderBackend.OpenGl)
   }
 
-/**
- * Selects the backend an Android map renders with: [requested], or Vulkan before OpenGL ES. Without
- * a request, a device whose Vulkan is older than 1.1, which the runtime's Vulkan backend needs,
- * renders with OpenGL ES.
- */
+// A presentation needs its backend before it can attach a surface. Ask the runtime once per
+// process, keeping only the choice so Vulkan sharing and per-map EGL contexts stay independent.
+private val nativeDefault = lazy {
+  try {
+    GpuDeviceHandle.create().use { it.getCapabilities().backend }
+  } catch (error: MaplibreException) {
+    MapLog.w(error) { "Could not create the default Android GPU device, trying OpenGL ES" }
+    FfiRenderBackend.OPEN_GL
+  }
+}
+
 internal fun selectAndroidRenderBackend(
   runtimeBackends: Set<MapRenderBackend>,
   requested: RenderBackend?,
   hasVulkan11: Boolean = deviceHasVulkan11(),
+  defaultBackend: () -> FfiRenderBackend = { nativeDefault.value },
 ): AndroidBackendSelection {
+  if (
+    requested == null &&
+      hasVulkan11 &&
+      MapRenderBackend.Vulkan in runtimeBackends &&
+      MapRenderBackend.OpenGl in runtimeBackends
+  ) {
+    return if (defaultBackend() == FfiRenderBackend.OPEN_GL) {
+      AndroidBackendSelection(MapRenderBackend.OpenGl)
+    } else {
+      AndroidBackendSelection(MapRenderBackend.Vulkan, canFallBack = true)
+    }
+  }
   val selection =
     selectRenderBackend(
       runtimeBackends =
@@ -49,15 +74,7 @@ internal fun selectAndroidRenderBackend(
       requested = requested,
       hostDescription = "the Android surface host",
     )
-  val backend = selection.bridge.producer
-  return AndroidBackendSelection(
-    backend,
-    selection.diagnostic,
-    canFallBack =
-      requested == null &&
-        backend == MapRenderBackend.Vulkan &&
-        MapRenderBackend.OpenGl in runtimeBackends,
-  )
+  return AndroidBackendSelection(selection.bridge.producer, selection.diagnostic)
 }
 
 /** All Android maps using the default backend observe this for the life of the process. */
@@ -88,9 +105,22 @@ internal data class AndroidBackendSelection(
 internal fun rememberAndroidRenderBackend(
   runtimeBackends: Set<MapRenderBackend>,
   requested: RenderBackend?,
-): AndroidBackendSelection {
+): AndroidBackendSelection? {
   val choice = if (requested == null && androidVulkanFailed) RenderBackend.OpenGl else requested
-  return remember(runtimeBackends, choice) { selectAndroidRenderBackend(runtimeBackends, choice) }
+  val hasVulkan11 = remember { deviceHasVulkan11() }
+  if (choice == null && hasVulkan11 && !nativeDefault.isInitialized()) {
+    var selection by remember(runtimeBackends) { mutableStateOf<AndroidBackendSelection?>(null) }
+    LaunchedEffect(runtimeBackends) {
+      selection =
+        withContext(Dispatchers.Default) {
+          selectAndroidRenderBackend(runtimeBackends, null, hasVulkan11)
+        }
+    }
+    return selection
+  }
+  return remember(runtimeBackends, choice) {
+    selectAndroidRenderBackend(runtimeBackends, choice, hasVulkan11)
+  }
 }
 
 /** Whether the device has Vulkan 1.1, which Android 9 introduced, or later. */

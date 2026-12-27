@@ -243,7 +243,7 @@ public class AndroidMapPresentation(
   @Composable
   private fun Content(runtimeBackends: Set<MapRenderBackend>, owner: MapPresentationOwnerToken) {
     val requestedBackend = options.renderOptions.renderBackend
-    val selection = rememberAndroidRenderBackend(runtimeBackends, requestedBackend)
+    val selection = rememberAndroidRenderBackend(runtimeBackends, requestedBackend) ?: return
     val unavailable = selection.diagnostic
     if (unavailable != null) {
       DisposableEffect(unavailable) {

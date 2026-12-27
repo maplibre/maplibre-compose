@@ -11,7 +11,7 @@ import org.maplibre.compose.map.MapState
 /** Identifies the platform presentation host that owns the current UI surface. */
 @Composable @ReadOnlyComposable internal expect fun mapPresentationHostIdentity(): Any
 
-/** Creates the presentation before composing its input and surface. Null means it has closed. */
+/** Creates the presentation before composing its input and surface. Null while unavailable. */
 @Composable
 internal expect fun rememberComposeMapPresentation(
   state: MapState,

@@ -24,7 +24,8 @@ know its limits, or prepare a release.
 | iOS and macOS  | Metal             | Metal   |
 | Linux, Windows | Vulkan, OpenGL    | Vulkan  |
 
-¹ Android uses OpenGL ES unless the device supports Vulkan 1.1 or later.
+¹ Android prefers Vulkan on devices with Vulkan 1.1 or later. The runtime can
+choose OpenGL ES for compatibility with the device’s GPU.
 If Vulkan recovery fails on a map using the default, MapLibre switches the
 default to OpenGL ES for both open and new maps until the app process restarts.
 

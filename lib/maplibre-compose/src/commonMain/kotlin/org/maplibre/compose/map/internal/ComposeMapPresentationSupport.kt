@@ -52,14 +52,13 @@ internal fun MapSurfaceContent(
   val revealSurface = canPresentFrames
   Box(modifier) {
     surface(Modifier.fillMaxSize(), revealSurface)
-    if (!revealSurface) {
-      Box(
-        Modifier.matchParentSize()
-          .background(options.uiOptions.loadColor)
-          .testTag(MapLoadPlaceholderTag),
-      )
-    }
+    if (!revealSurface) MapLoadPlaceholder(options, Modifier.matchParentSize())
   }
+}
+
+@Composable
+internal fun MapLoadPlaceholder(options: MapViewOptions, modifier: Modifier = Modifier) {
+  Box(modifier.background(options.uiOptions.loadColor).testTag(MapLoadPlaceholderTag))
 }
 
 /**
