@@ -496,6 +496,8 @@ internal class WebPresentationController(
           current.phase = Phase.Ready
           current.ready = true
           current.redrawRequested = true
+          // A new texture needs pixels even when the camera and style are unchanged.
+          current.forceRedraw = true
           retargetCount++
           onAttached()
           if (current.host.drawsFrames) queueDemand(current)

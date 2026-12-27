@@ -2,7 +2,11 @@ package org.maplibre.compose.map
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -11,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import kotlin.js.Date
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.maplibre.compose.camera.CameraPosition
@@ -52,14 +57,23 @@ class WebComposeMapDisplayTest {
         }
       document.body!!.appendChild(container)
       try {
+        var inset by mutableIntStateOf(0)
         ComposeViewport(container) {
-          MaplibreMap(state = state) {
+          MaplibreMap(modifier = Modifier.padding(horizontal = inset.dp), state = state) {
             Box(Modifier.align(Alignment.TopStart).size(16.dp).background(Color.Blue))
           }
         }
         val canvas = awaitWebGlCanvas(container)
         awaitDisplay(canvas, width = 128, height = 96)
 
+        // Resize the map inside a fixed canvas so a cleared canvas cannot hide a missing texture.
+        for (padding in 1..16) {
+          inset = padding
+          yieldToBrowser()
+          val center = readCanvasPixel(canvas, canvas.width / 2, canvas.height / 2)
+          assertTrue(center.isMostly(red = true), "Map disappeared during resize: $center")
+        }
+        inset = 0
         container.style.width = "200px"
         container.style.height = "120px"
         window.dispatchEvent(Event("resize"))
