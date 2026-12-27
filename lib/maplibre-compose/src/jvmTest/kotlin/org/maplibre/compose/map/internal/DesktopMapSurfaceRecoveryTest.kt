@@ -443,6 +443,34 @@ class DesktopMapSurfaceRecoveryTest {
   }
 
   @Test
+  fun a_frame_completed_at_the_previous_size_is_centered_in_the_new_bounds() = runFfiComposeUiTest {
+    val host = FakeMapHost()
+    var previous: MapRenderTarget? = null
+    val renderer =
+      RecordingRenderer(
+        onRender = { _, frame, _ ->
+          val requested = frame.target
+          previous?.let { frame.target = it }
+          previous = requested
+        },
+      )
+    val size = mutableStateOf(64.dp)
+    setContent {
+      TextureMapSurface(renderer, MapHostResult.Created(host), Modifier.size(size.value))
+    }
+    waitUntil(timeoutMillis = TimeoutMillis) { host.drawRecords.isNotEmpty() }
+    val first = host.drawRecords.last().target
+    size.value = 96.dp
+    waitUntil(timeoutMillis = TimeoutMillis) { renderer.renderedFrames >= 2 }
+    waitForIdle()
+
+    val draw = host.drawRecords.last()
+    assertEquals(first, draw.target)
+    assertEquals((draw.scopeWidth - draw.destinationWidth) / 2, draw.destinationLeft)
+    assertEquals((draw.scopeHeight - draw.destinationHeight) / 2, draw.destinationTop)
+  }
+
+  @Test
   fun resize_keeps_presenting_when_the_new_frame_is_skipped() = runFfiComposeUiTest {
     val renderer = RecordingRenderer()
     val factory = FakeMapHostFactory()

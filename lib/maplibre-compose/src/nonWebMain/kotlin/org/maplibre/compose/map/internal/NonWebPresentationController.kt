@@ -488,12 +488,24 @@ internal class NonWebPresentationController(
     if (frame.target.extent.isEmpty) return FrameResult.AwaitUpdate
 
     viewport.captureRenderAnchor()
+    // Resizing an exported ring retires its unacquired textures. Take the completed image
+    // at its original extent before requesting the next size on the same ring.
+    val requested = frame.target
+    val current = attachment.target
+    val resizing =
+      current is ExportedRingTarget &&
+        requested is ExportedRingTarget &&
+        !attachment.targetReleased &&
+        current.generation == requested.generation &&
+        current.extent != requested.extent
+    if (resizing) frame.target = current
     if (!ensureAttached(attachment, map, frame.target)) return FrameResult.AwaitUpdate
     val attachedMap = attachment.map ?: return FrameResult.AwaitUpdate
     val completed = drainCompletedFrame(attachedMap) { attachment.demandPending = false }
     val outcome =
       if (completed == null) FrameResult.AwaitUpdate
       else presentResult(attachment, attachedMap, frame, completed, captureProjection)
+    if (resizing && !ensureAttached(attachment, map, requested)) return outcome
     // After the acquisition, so that a single borrowed texture keeps the completed frame until the
     // host holds it.
     demandAfterRedraw(attachment, attachedMap)

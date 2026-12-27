@@ -131,12 +131,15 @@ internal class TextureSurfaceController(
                   slot = frame.slot,
                   projection = result.projection,
                 )
-              candidate!!.anchor = result.projection?.anchor ?: renderer.presentationAnchor(extent)
+              candidate!!.anchor =
+                result.projection?.anchor ?: renderer.presentationAnchor(frame.target.extent)
             }
             FrameResult.AwaitUpdate -> Unit
           }
           if (presentationExtent != extent || candidate != null) {
-            destinationAnchor = candidate?.anchor ?: renderer.presentationAnchor(extent)
+            destinationAnchor =
+              candidate?.takeIf { it.extent == extent }?.anchor
+                ?: renderer.presentationAnchor(extent)
             presentationExtent = extent
           }
         }

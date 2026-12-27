@@ -6,13 +6,42 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.compose.map.internal.BridgeMapFixture
+import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.map.internal.FrameResult
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.RgbaPixel
 import org.maplibre.compose.testing.runMapTest
+import org.maplibre.nativeffi.FrameDemand
+import org.maplibre.nativeffi.FrameDemandFlag
+import org.maplibre.nativeffi.GpuExportKind
 
 class DesktopGpuBridgeTest {
+  @Test
+  fun a_resize_presents_the_completed_image_from_the_previous_ring_size() = runMapTest {
+    BridgeMapFixture.create().use { fixture ->
+      fixture.loadStyle(background("#ff0000"))
+      fixture.awaitRendered()
+      fixture.renderingPaused = true
+      val map = assertNotNull(fixture.session.mapForTest)
+      if (map.getRenderCapabilities().exportKind == GpuExportKind.NONE) {
+        FfiTestPlatform.skip("This bridge borrows its textures")
+      }
+
+      val previous = fixture.extent
+      val generation = map.getRenderSnapshot().frameGeneration
+      map.demandFrame(FrameDemand(flags = FrameDemandFlag.FORCE))
+      fixture.awaitUntil("an image ready for acquisition") {
+        map.getRenderSnapshot().frameGeneration > generation
+      }
+
+      fixture.extent = MapExtent.fromPhysical(191, 127, 1.0)
+      val frame = fixture.frame(captureProjection = true)
+      assertTrue(frame is FrameResult.Rendered)
+      assertEquals(previous, assertNotNull(frame.projection).extent)
+    }
+  }
+
   @Test
   fun a_replacement_target_becomes_queryable_after_its_first_frame() = runMapTest {
     BridgeMapFixture.create().use { fixture ->
