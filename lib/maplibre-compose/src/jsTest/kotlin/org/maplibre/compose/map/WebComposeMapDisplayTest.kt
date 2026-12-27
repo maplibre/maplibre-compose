@@ -36,7 +36,7 @@ import org.w3c.dom.events.Event
 @OptIn(ExperimentalComposeUiApi::class)
 class WebComposeMapDisplayTest {
   @Test
-  fun the_map_draws_upright_under_its_overlay_before_and_after_a_resize(): MapTestResult =
+  fun the_map_stays_visible_and_at_scale_under_its_overlay_during_resize(): MapTestResult =
     runMapTest {
       val restoreGetContext = preserveWebGlDrawingBuffers()
       val runtime = createMapRuntime()
@@ -66,12 +66,20 @@ class WebComposeMapDisplayTest {
         val canvas = awaitWebGlCanvas(container)
         awaitDisplay(canvas, width = 128, height = 96)
 
-        // Resize the map inside a fixed canvas so a cleared canvas cannot hide a missing texture.
-        for (padding in 1..16) {
+        // Symmetric insets keep the camera center fixed. Stretching a retained frame would
+        // move the red/green boundary towards or away from it.
+        val scale = canvas.width / 128.0
+        fun nearEdge(offset: Int) =
+          readCanvasPixel(
+            canvas,
+            canvas.width / 2 + ((NorthEastEdge + offset) * scale).toInt(),
+            canvas.height * 3 / 4,
+          )
+        for (padding in listOf(16, 12, 8, 4, 0, 4, 8, 12, 16)) {
           inset = padding
           yieldToBrowser()
-          val center = readCanvasPixel(canvas, canvas.width / 2, canvas.height / 2)
-          assertTrue(center.isMostly(red = true), "Map disappeared during resize: $center")
+          assertTrue(nearEdge(-3).isMostly(red = true))
+          assertTrue(nearEdge(3).isMostly(green = true))
         }
         inset = 0
         container.style.width = "200px"
