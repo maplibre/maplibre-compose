@@ -10,9 +10,8 @@ class AndroidRenderBackendSelectionTest {
   private val bothBackends = setOf(MapRenderBackend.Vulkan, MapRenderBackend.OpenGl)
 
   @Test
-  fun the_default_backend_is_vulkan_only_where_the_device_has_vulkan_1_1() {
-    for ((hasVulkan11, expected) in
-      listOf(true to MapRenderBackend.Vulkan, false to MapRenderBackend.OpenGl)) {
+  fun only_devices_with_vulkan_1_1_let_the_runtime_choose() {
+    for ((hasVulkan11, expected) in listOf(true to null, false to MapRenderBackend.OpenGl)) {
       val selection = selectAndroidRenderBackend(bothBackends, null, hasVulkan11)
       assertEquals(expected, selection.backend, "with Vulkan 1.1: $hasVulkan11")
     }
@@ -29,8 +28,14 @@ class AndroidRenderBackendSelectionTest {
     val loss = RecoverableFrameException("Lost", null, Status.TARGET_LOST)
     val requested = selectAndroidRenderBackend(bothBackends, RenderBackend.Vulkan, true)
     val automatic = selectAndroidRenderBackend(bothBackends, null, true)
-    assertFalse(requested.fallBackAfterLoss(loss))
-    assertFalse(automatic.fallBackAfterLoss(RecoverableFrameException("TARGET_LOST", null)))
+    assertFalse(requested.fallBackAfterLoss(loss, MapRenderBackend.Vulkan))
+    assertFalse(automatic.fallBackAfterLoss(loss, MapRenderBackend.OpenGl))
+    assertFalse(
+      automatic.fallBackAfterLoss(
+        RecoverableFrameException("TARGET_LOST", null),
+        MapRenderBackend.Vulkan,
+      ),
+    )
     assertFalse(androidVulkanFailed)
   }
 }

@@ -341,7 +341,6 @@ internal class AndroidSurfaceControlController(
       // pending draw and the next frame for pickup. Leave one slot for the renderer.
       textureCount = RingDepth,
       androidHardwareBufferUsage = HardwareBuffer.USAGE_COMPOSER_OVERLAY.toULong(),
-      backend = selection.backend,
       extent = extent,
       generation = generation,
     )
@@ -399,7 +398,7 @@ internal class AndroidSurfaceControlController(
     releaseFailure?.let { MapLog.e(it) { "Failed to release the Android SurfaceControl surface" } }
     mainHandler.post {
       clearWindowPresentation()
-      if (releaseFailure == null && selection.fallBackAfterLoss(error)) return@post
+      if (releaseFailure == null && selection.fallBackAfterLoss(error, device.backend)) return@post
       // Do not close the renderer: AndroidMapSurface falls back to direct SurfaceView on it.
       onFailure(IllegalStateException(message, error))
     }

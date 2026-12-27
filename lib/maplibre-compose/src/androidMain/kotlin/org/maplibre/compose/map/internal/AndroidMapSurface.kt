@@ -30,11 +30,7 @@ internal val AndroidMapBridges: List<RenderBackendPair> =
     RenderBackendPair(it, ComposeRenderBackend.OpenGl)
   }
 
-/**
- * Selects the backend an Android map renders with: [requested], or Vulkan before OpenGL ES. Without
- * a request, a device whose Vulkan is older than 1.1, which the runtime's Vulkan backend needs,
- * renders with OpenGL ES.
- */
+/** Leave the choice to the runtime when the host can present either backend. */
 internal fun selectAndroidRenderBackend(
   runtimeBackends: Set<MapRenderBackend>,
   requested: RenderBackend?,
@@ -49,14 +45,13 @@ internal fun selectAndroidRenderBackend(
       requested = requested,
       hostDescription = "the Android surface host",
     )
-  val backend = selection.bridge.producer
+  val automatic =
+    requested == null &&
+      selection.bridge.producer == MapRenderBackend.Vulkan &&
+      MapRenderBackend.OpenGl in runtimeBackends
   return AndroidBackendSelection(
-    backend,
+    if (automatic) null else selection.bridge.producer,
     selection.diagnostic,
-    canFallBack =
-      requested == null &&
-        backend == MapRenderBackend.Vulkan &&
-        MapRenderBackend.OpenGl in runtimeBackends,
   )
 }
 
@@ -64,13 +59,17 @@ internal fun selectAndroidRenderBackend(
 internal var androidVulkanFailed by mutableStateOf(false)
 
 internal data class AndroidBackendSelection(
-  val backend: MapRenderBackend,
+  val backend: MapRenderBackend?,
   val diagnostic: String? = null,
-  private val canFallBack: Boolean = false,
 ) {
   /** Called on main after the controller exhausted recovery and released its surface. */
-  fun fallBackAfterLoss(error: Throwable): Boolean {
-    if (!canFallBack || error !is RecoverableFrameException || error.status != Status.TARGET_LOST) {
+  fun fallBackAfterLoss(error: Throwable, actual: MapRenderBackend?): Boolean {
+    if (
+      backend != null ||
+        actual != MapRenderBackend.Vulkan ||
+        error !is RecoverableFrameException ||
+        error.status != Status.TARGET_LOST
+    ) {
       return false
     }
     // Another map on the same device may already have triggered the switch.

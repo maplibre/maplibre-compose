@@ -18,13 +18,15 @@ import org.maplibre.nativeffi.RenderResult
  * here.
  */
 internal abstract class MapPresentationController(
-  var backend: MapRenderBackend,
   protected val isClosing: () -> Boolean,
   protected val canRender: () -> Boolean,
   protected val viewport: MapViewport,
   protected val onAttached: () -> Unit,
 ) {
   abstract val host: MapHostSession?
+
+  /** The backend of the current render target, once attached. */
+  abstract val backend: MapRenderBackend?
 
   /** Renderer-thread state, read by tests. */
   @Volatile
@@ -192,7 +194,6 @@ internal abstract class MapPresentationController(
 }
 
 internal expect fun createPresentationController(
-  backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
   viewport: MapViewport,

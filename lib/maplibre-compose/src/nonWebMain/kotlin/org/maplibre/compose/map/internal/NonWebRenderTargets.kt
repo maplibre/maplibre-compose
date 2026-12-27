@@ -15,15 +15,19 @@ import org.maplibre.nativeffi.VulkanImageOwner
 
 /** How an [ExportedRingTarget] obtains its FFI [GpuDeviceHandle]. */
 internal interface ExportedRingDevice {
+  val backend: MapRenderBackend?
+
   fun acquire(): DeviceLease<GpuDeviceHandle>
 
   /** Wraps a host-owned GPU device (for example, Compose's Metal device on macOS). */
-  data class Wrapped(val descriptor: GpuDeviceDescriptor) : ExportedRingDevice {
+  data class Wrapped(val descriptor: GpuDeviceDescriptor, override val backend: MapRenderBackend) :
+    ExportedRingDevice {
     override fun acquire() = DeviceLease(GpuDeviceHandle.wrap(descriptor))
   }
 
   /** Creates a dedicated FFI GPU device matching the host's backend and adapter. */
-  data class Created(val options: GpuDeviceOptions) : ExportedRingDevice {
+  data class Created(val options: GpuDeviceOptions, override val backend: MapRenderBackend) :
+    ExportedRingDevice {
     override fun acquire() = DeviceLease(GpuDeviceHandle.create(options))
   }
 }
@@ -35,16 +39,17 @@ internal interface ExportedRingDevice {
  * Android hardware buffer, or Vulkan opaque fd) and lets FFI manage ring allocations across resizes
  * and scale-factor changes.
  */
-@Immutable
 internal data class ExportedRingTarget(
   val device: ExportedRingDevice,
   val exportKinds: GpuExportKindFlag,
   val textureCount: UInt = 2u,
   val androidHardwareBufferUsage: ULong = 0uL,
-  override val backend: MapRenderBackend,
   override val extent: MapExtent,
   override val generation: Long,
-) : MapRenderTarget
+) : MapRenderTarget {
+  override val backend: MapRenderBackend?
+    get() = device.backend
+}
 
 /** One session's use of a device. Release it once, reporting whether the device was lost. */
 internal class DeviceLease<T : AutoCloseable>(
@@ -212,7 +217,7 @@ internal data class TextureRingTarget(val slots: List<MapRenderTarget>) : MapRen
     }
   }
 
-  override val backend: MapRenderBackend
+  override val backend: MapRenderBackend?
     get() = slots.first().backend
 
   override val extent: MapExtent

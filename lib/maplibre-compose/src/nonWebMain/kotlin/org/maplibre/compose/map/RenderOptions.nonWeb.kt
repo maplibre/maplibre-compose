@@ -14,8 +14,9 @@ private constructor(
   /**
    * The graphics API to use. Changing it recreates the renderer but keeps the map state and camera.
    *
-   * Leave this null to use Metal on iOS and macOS or Vulkan on Linux and Windows. Android uses
-   * Vulkan by default on devices with Vulkan 1.1 or later and OpenGL ES elsewhere.
+   * Leave this null to use Metal on iOS and macOS or Vulkan on Linux and Windows. On Android, the
+   * runtime chooses between Vulkan and OpenGL ES for the device’s GPU. Devices without Vulkan 1.1
+   * use OpenGL ES.
    *
    * If an Android map using the default loses its Vulkan target after three render session
    * rebuilds, OpenGL ES becomes the default for existing and new maps until the process restarts.

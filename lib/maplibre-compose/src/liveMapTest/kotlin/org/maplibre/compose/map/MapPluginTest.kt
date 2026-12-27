@@ -18,7 +18,6 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.maplibre.compose.DelicateMaplibreComposeApi
 import org.maplibre.compose.map.internal.EmptyMapSessionCallbacks
-import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.testing.MapTestResult
 import org.maplibre.compose.testing.runMapTest
@@ -192,7 +191,6 @@ class MapPluginTest {
                 MapSession(
                   lifecycleAuthority = mapState.lifecycle,
                   callbacks = EmptyMapSessionCallbacks,
-                  renderBackend = MapRenderBackend.entries.first(),
                   layoutDirection = LayoutDirection.Ltr,
                   owner = runtime.engineRuntime,
                 )
@@ -235,7 +233,6 @@ class MapPluginTest {
                   MapSession(
                     lifecycleAuthority = mapState.lifecycle,
                     callbacks = EmptyMapSessionCallbacks,
-                    renderBackend = MapRenderBackend.entries.first(),
                     layoutDirection = LayoutDirection.Ltr,
                     owner = runtime.engineRuntime,
                   )

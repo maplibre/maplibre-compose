@@ -29,6 +29,7 @@ internal class AndroidSurfaceController(
   override val isClosed: Boolean
     get() = closed
 
+  private val device = AndroidMapDevice(selection.backend)
   private val main = Handler(Looper.getMainLooper())
 
   private var preferredFps: Float? = null
@@ -91,10 +92,10 @@ internal class AndroidSurfaceController(
   override fun <T> runAndWait(action: () -> T): T = postToMain(action).get()
 
   override fun renderTarget(surface: Surface, extent: MapExtent, generation: Long) =
-    AndroidSurfaceTarget(surface, selection.backend, extent, generation)
+    AndroidSurfaceTarget(surface, device, extent, generation)
 
   override fun onTerminalFailure(message: String, error: Throwable, releaseFailure: Throwable?) {
-    if (releaseFailure == null && selection.fallBackAfterLoss(error)) return
+    if (releaseFailure == null && selection.fallBackAfterLoss(error, device.backend)) return
     releaseFailure?.let { MapLog.e(it) { "Failed to release the Android map surface" } }
     val _ = runCatching {
       renderer.close()

@@ -25,13 +25,11 @@ import org.maplibre.nativeffi.WebGlContextDescriptor
 import org.maplibre.nativeffi.WebObject
 
 internal actual fun createPresentationController(
-  backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
   viewport: MapViewport,
   onAttached: () -> Unit,
-): MapPresentationController =
-  WebPresentationController(backend, isClosing, canRender, viewport, onAttached)
+): MapPresentationController = WebPresentationController(isClosing, canRender, viewport, onAttached)
 
 /**
  * One host attachment owns its render session on the browser's only thread.
@@ -41,16 +39,18 @@ internal actual fun createPresentationController(
  * a queued task when it arrives outside one.
  */
 internal class WebPresentationController(
-  backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
   viewport: MapViewport,
   onAttached: () -> Unit,
-) : MapPresentationController(backend, isClosing, canRender, viewport, onAttached) {
+) : MapPresentationController(isClosing, canRender, viewport, onAttached) {
   private var attachment: WebAttachment? = null
 
   override val sessionFailureMessage: String
     get() = "The browser MapLibre render session failed"
+
+  override val backend: MapRenderBackend
+    get() = MapRenderBackend.OpenGl
 
   override fun describeRenderer(): String = "WebGL2"
 

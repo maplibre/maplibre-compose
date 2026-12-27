@@ -41,21 +41,19 @@ import org.maplibre.nativeffi.Wake
  * the next surface update gives the session the host's next one.
  */
 internal actual fun createPresentationController(
-  backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
   viewport: MapViewport,
   onAttached: () -> Unit,
 ): MapPresentationController =
-  NonWebPresentationController(backend, isClosing, canRender, viewport, onAttached)
+  NonWebPresentationController(isClosing, canRender, viewport, onAttached)
 
 internal class NonWebPresentationController(
-  backend: MapRenderBackend,
   isClosing: () -> Boolean,
   canRender: () -> Boolean,
   viewport: MapViewport,
   onAttached: () -> Unit,
-) : MapPresentationController(backend, isClosing, canRender, viewport, onAttached) {
+) : MapPresentationController(isClosing, canRender, viewport, onAttached) {
   private val stateLock = reentrantLock()
 
   /** A host and every native borrow of its targets retire together on its renderer thread. */
@@ -329,6 +327,9 @@ internal class NonWebPresentationController(
   }
 
   @Volatile private var rendererAttachment: RendererAttachment? = null
+
+  override val backend: MapRenderBackend?
+    get() = rendererAttachment?.target?.backend
 
   internal val deviceForTest: GpuDeviceHandle?
     get() = rendererAttachment?.device?.handle

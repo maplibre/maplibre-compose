@@ -63,6 +63,7 @@ internal class MetalMapHost(presentationHost: MetalPresentationHost) :
           commandQueue = NativePointer.NULL_POINTER,
         ),
       ),
+      backend = producer,
     )
   }
 

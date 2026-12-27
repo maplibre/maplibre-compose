@@ -113,7 +113,6 @@ internal abstract class ExportedRingMapHost<C : DesktopGpuContext, T : Any>(
               device = device,
               exportKinds = exportKinds,
               textureCount = SharedTextureRingSize.toUInt(),
-              backend = producer,
               extent = extent,
               generation = targetGeneration,
             ),

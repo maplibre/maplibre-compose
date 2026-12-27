@@ -9,6 +9,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import org.junit.Assume.assumeTrue
 import org.maplibre.compose.map.MapRuntimeOptions
@@ -29,9 +30,7 @@ class AndroidVulkanDeviceTest {
   }
 
   @Test
-  fun two_surface_maps_render_on_one_vulkan_device() {
-    val selection = selectAndroidRenderBackend(loadRuntimeBackends(), null)
-    assumeTrue(selection.backend == MapRenderBackend.Vulkan)
+  fun default_maps_share_a_vulkan_device_or_use_separate_open_gl_devices() {
     runFfiComposeUiTest {
       val options = MapRuntimeOptions { cacheFile = cache }
       withTestRuntime(options) { runtime ->
@@ -49,7 +48,10 @@ class AndroidVulkanDeviceTest {
             val controller = checkNotNull(it.currentMapAttachment).session.presentation
             assertNotNull((controller as NonWebPresentationController).deviceForTest)
           }
-          assertSame(devices[0], devices[1])
+          val actual = devices.first().getCapabilities().backend
+          assertEquals(actual, devices.last().getCapabilities().backend)
+          if (actual == MapRenderBackend.Vulkan.ffi) assertSame(devices[0], devices[1])
+          else assertNotSame(devices[0], devices[1])
         }
       }
     }
@@ -57,8 +59,7 @@ class AndroidVulkanDeviceTest {
 
   @Test
   fun exhausted_vulkan_recovery_switches_only_default_maps_to_open_gl() {
-    val selection = selectAndroidRenderBackend(loadRuntimeBackends(), null)
-    assumeTrue(selection.backend == MapRenderBackend.Vulkan)
+    assumeTrue(selectAndroidRenderBackend(loadRuntimeBackends(), null).backend == null)
     try {
       runFfiComposeUiTest {
         val options = MapRuntimeOptions { cacheFile = cache }
@@ -83,6 +84,7 @@ class AndroidVulkanDeviceTest {
             maps.map { checkNotNull(it.currentMapAttachment).session.presentation }
           }
           val first = presentations.first()
+          assumeTrue(first.backend == MapRenderBackend.Vulkan)
           val explicit = presentations.last()
           val originalHost = explicit.host
           repeat(MaxRenderRecoveryAttempts + 1) {

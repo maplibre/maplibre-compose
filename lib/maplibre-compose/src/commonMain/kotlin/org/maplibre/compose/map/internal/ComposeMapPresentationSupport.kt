@@ -19,7 +19,7 @@ internal const val MapLoadPlaceholderTag = "maplibre-map-load-placeholder"
 /** A map rendered by a platform surface that owns its presentation loop. */
 @Composable
 internal fun rememberEngineComposeMapPresentation(
-  renderBackend: MapRenderBackend,
+  renderBackend: MapRenderBackend?,
   surface: @Composable (MapRenderer, Modifier, Boolean) -> Unit,
   state: MapState,
   presentationOwner: MapPresentationOwnerToken,

@@ -101,6 +101,7 @@ private class LinuxVulkanExportedMapHost(presentationHost: OpenGlPresentationHos
                   it.size == GL_UUID_SIZE_EXT
                 },
             ),
+            backend = producer,
           )
           .also { resolvedDevice = it }
       }

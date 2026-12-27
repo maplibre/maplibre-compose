@@ -27,7 +27,6 @@ import org.maplibre.compose.map.internal.FrameResult
 import org.maplibre.compose.map.internal.MapExtent
 import org.maplibre.compose.map.internal.MapFrame
 import org.maplibre.compose.map.internal.MapHostSession
-import org.maplibre.compose.map.internal.MapRenderBackend
 import org.maplibre.compose.map.internal.MapSession
 import org.maplibre.compose.map.internal.MapStateCallbacks
 import org.maplibre.compose.map.internal.WebCanvasRenderTarget
@@ -53,7 +52,6 @@ internal class WebMapFixture(private var extent: MapExtent) : MapFixture {
     MapSession(
       owner = runtime.engineRuntime,
       lifecycleAuthority = state.lifecycle,
-      renderBackend = MapRenderBackend.OpenGl,
       callbacks = recorder,
       layoutDirection = LayoutDirection.Ltr,
     )
