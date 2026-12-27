@@ -5,12 +5,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.webgl.WebGLRenderTarget
 import androidx.compose.ui.platform.webgl.rememberWebGLRenderTarget
@@ -31,21 +35,42 @@ internal fun WebComposeMapSurface(
   presentFrames: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  var physicalSize by remember { mutableStateOf(IntSize.Zero) }
-  val target = rememberWebGLRenderTarget(physicalSize)
+  val sizes = remember(renderer) { WebGlTargetSizes() }
+  // Resizing a WebGLRenderTarget invalidates its painter. Keep the displayed target in
+  // composition until its replacement has a frame, then let Compose dispose it.
+  val target = sizes.active.map { size -> key(size) { rememberWebGLRenderTarget(size) } }.last()
   val controller =
-    remember(renderer, target) {
+    remember(renderer, target?.webGLContext) {
       if (target != null) {
-        WebGlComposeSurfaceController(renderer, target)
+        WebGlComposeSurfaceController(renderer, sizes)
       } else {
         DetachedWebComposeSurfaceController(renderer)
       }
     }
-  if (controller is WebGlComposeSurfaceController) {
-    SideEffect { controller.requestedSize = physicalSize }
+  if (controller is WebGlComposeSurfaceController && target != null) {
+    val size = sizes.active.last()
+    SideEffect { controller.useTarget(target, size) }
   }
   DisposableEffect(controller) { onDispose { controller.close() } }
-  Box(modifier.onSizeChanged { physicalSize = it }.mapSurface(controller, presentFrames))
+  Box(modifier.onSizeChanged(sizes::resize).mapSurface(controller, presentFrames))
+}
+
+/** Finish one replacement before starting another, skipping intervening layout sizes. */
+private class WebGlTargetSizes {
+  private var latest = IntSize.Zero
+  var active by mutableStateOf(listOf(IntSize.Zero))
+    private set
+
+  fun resize(size: IntSize) {
+    if (size.width == 0 || size.height == 0) return
+    latest = size
+    if (active.size == 1 && active.first() != size) active = listOf(active.first(), size)
+  }
+
+  fun prepared(size: IntSize) {
+    if (size != active.last() || size == active.first()) return
+    active = if (size == latest) listOf(size) else listOf(size, latest)
+  }
 }
 
 /** The frame scheduling and host session that both browser surfaces share. */
@@ -108,55 +133,40 @@ private abstract class WebComposeSurfaceController(protected val renderer: MapRe
 @OptIn(ExperimentalComposeUiApi::class)
 private class WebGlComposeSurfaceController(
   renderer: MapRenderer,
-  private val target: WebGLRenderTarget,
+  private val sizes: WebGlTargetSizes,
 ) : WebComposeSurfaceController(renderer) {
   private var failed = false
-  private var preparedGeneration = -1
+  private var target: WebGLRenderTarget? = null
+  private var targetSize = IntSize.Zero
+  private var generation = 0L
+  private var preparedTarget: WebGLRenderTarget? = null
   private var preparedProjection: MapFrameProjection? = null
-  private var preparedExtent: MapExtent = MapExtent.Empty
+  private var preparedExtent = MapExtent.Empty
+  private var destination = MapDestination(0, 0, 0, 0)
   private val deviceKey = Any()
 
-  /**
-   * Mirrors the size last committed to [target] by [rememberWebGLRenderTarget].
-   *
-   * Layout measures a new size a frame before composition commits it, so [prepare] skips that frame
-   * and the commit requests the frame that draws at the new size.
-   */
-  var requestedSize: IntSize = IntSize.Zero
-    set(value) {
-      if (field == value) return
-      field = value
-      requestFrame()
-    }
-
-  init {
-    target.onTextureWillBeInvalidated = { clearPrepared() }
+  fun useTarget(next: WebGLRenderTarget, size: IntSize) {
+    if (target === next || size == IntSize.Zero) return
+    target = next
+    targetSize = size
+    generation++
+    requestFrame()
   }
 
   override fun prepare(extent: MapExtent): Boolean {
+    val target = target ?: return false
     if (failed || closed || extent.isEmpty) return false
-    // target.render needs the target at the size that Compose last committed.
-    if (
-      requestedSize.width != extent.physicalWidth || requestedSize.height != extent.physicalHeight
-    ) {
-      return false
-    }
     return try {
+      val renderExtent =
+        MapExtent.fromPhysical(targetSize.width, targetSize.height, extent.scaleFactor)
       var result: FrameResult = FrameResult.AwaitUpdate
-      var renderedGeneration = -1
       val rendered = target.render {
-        if (
-          target.size.width != extent.physicalWidth || target.size.height != extent.physicalHeight
-        ) {
-          return@render
-        }
-        renderedGeneration = target.generation
         val frameTarget =
           WebGlBorrowedRenderTarget(
             gl = target.webGLContext,
             texture = target.webGlTexture,
-            extent = extent,
-            generation = renderedGeneration.toLong(),
+            extent = renderExtent,
+            generation = generation,
             deviceKey = deviceKey,
             onGlStateMutated = { if (!closed) target.markGLStateStale() },
           )
@@ -168,9 +178,10 @@ private class WebGlComposeSurfaceController(
       }
       when (val outcome = result) {
         is FrameResult.Rendered -> {
+          preparedTarget = target
           preparedProjection = outcome.projection
-          preparedExtent = extent
-          preparedGeneration = renderedGeneration
+          preparedExtent = renderExtent
+          sizes.prepared(targetSize)
           true
         }
         FrameResult.AwaitUpdate -> false
@@ -185,17 +196,19 @@ private class WebGlComposeSurfaceController(
   }
 
   private val hasPreparedFrame: Boolean
-    get() = presentFrames && preparedGeneration > 0 && preparedGeneration == target.generation
+    get() = presentFrames && preparedTarget != null
 
   override fun present(extent: MapExtent) {
     if (closed || failed || extent.isEmpty || !hasPreparedFrame) {
       renderer.presentFrame(null, MapDestination(0, 0, 0, 0), 1.0)
       return
     }
-    val destination =
+    val source = preparedProjection?.anchor ?: preparedExtent.centerPresentationAnchor()
+    val anchor = if (extent == preparedExtent) source else renderer.presentationAnchor(extent)
+    destination =
       MapDestination(
-        left = 0,
-        top = 0,
+        left = anchor.x - source.x,
+        top = anchor.y - source.y,
         width = preparedExtent.physicalWidth,
         height = preparedExtent.physicalHeight,
       )
@@ -203,20 +216,29 @@ private class WebGlComposeSurfaceController(
   }
 
   override fun draw(scope: DrawScope) {
-    if (hasPreparedFrame) with(scope) { with(target.painter) { draw(size) } }
+    val frame = preparedTarget ?: return
+    if (!presentFrames) return
+    with(scope) {
+      clipRect {
+        translate(destination.left.toFloat(), destination.top.toFloat()) {
+          with(frame.painter) {
+            draw(Size(destination.width.toFloat(), destination.height.toFloat()))
+          }
+        }
+      }
+    }
   }
 
   override fun close() {
     if (!markClosed()) return
-    target.onTextureWillBeInvalidated = null
     clearPrepared()
     runCatching { renderer.onSurfaceLost(this) }
       .onFailure { MapLog.e(it) { "The browser map failed to release its surface" } }
-    target.markGLStateStale()
+    target?.markGLStateStale()
   }
 
   private fun clearPrepared() {
-    preparedGeneration = -1
+    preparedTarget = null
     preparedProjection = null
   }
 }
