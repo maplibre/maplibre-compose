@@ -35,10 +35,12 @@ internal interface ComposeMapSurface {
 
   fun setPresentFrames(value: Boolean)
 
-  /**
-   * Returns true only when a new image completed. Requests made here belong to the next attempt.
-   */
-  fun prepare(extent: MapExtent): Boolean
+  /** A completed asynchronous render can be collected before the next render is due. */
+  val hasReadyFrame: Boolean
+    get() = false
+
+  /** Returns true if this pass started a render, charging the frame rate cap. */
+  fun prepare(extent: MapExtent, allowRender: Boolean = true): Boolean
 
   /**
    * Selects the geometry shared by drawing and overlay projection, even when an image is retained.
@@ -54,7 +56,7 @@ internal interface ComposeMapSurface {
 /**
  * Frame rate caps for drivers that follow a display frame clock. Each display frame asks [allows]
  * with its frame time, so a cap never makes a map miss a frame that it could draw on, and calls
- * [rendered] only when a frame actually completes.
+ * [rendered] only when a render starts.
  *
  * Allowed frames fall on a grid of the cap's period, so that over any span the map draws no more
  * than the cap's rate, give or take one frame. A frame up to a tenth of a period early takes the
@@ -73,7 +75,7 @@ internal class FrameClockPacer {
     return frameTimeNanos >= point - period / 10
   }
 
-  /** Records a frame that completed on the display frame at [frameTimeNanos]. */
+  /** Records a render started on the display frame at [frameTimeNanos]. */
   fun rendered(frameTimeNanos: Long, maximumFps: Int?) {
     val fps = maximumFps?.takeIf { it > 0 }
     if (fps == null) {
@@ -164,13 +166,11 @@ private class MapSurfaceNode(
     surface.attach(currentRequests::request)
     wakeJob = coroutineScope.launch {
       while (currentRequests.awaitWake()) {
-        // Draws on the first display frame that the frame rate cap allows.
         while (currentRequests.pending) {
           if (extent.isEmpty) break
           withFrameNanos { frameTimeNanos ->
-            val fps = surface.maximumFps
-            if (currentRequests.pending && pacer.allows(frameTimeNanos, fps) && !extent.isEmpty) {
-              prepareOnFrame(currentRequests, frameTimeNanos, fps)
+            if (currentRequests.pending && !extent.isEmpty) {
+              prepareOnFrame(currentRequests, frameTimeNanos)
             }
           }
         }
@@ -182,10 +182,13 @@ private class MapSurfaceNode(
    * Prepares and presents a frame in the display frame callback, which runs before layout, so
    * overlays placed in this frame read its presentation without measuring the map again.
    */
-  private fun prepareOnFrame(requests: MapFrameRequests, frameTimeNanos: Long, fps: Int?) {
+  private fun prepareOnFrame(requests: MapFrameRequests, frameTimeNanos: Long) {
+    val fps = surface.maximumFps
+    val allowRender = pacer.allows(frameTimeNanos, fps)
+    if (!allowRender && !surface.hasReadyFrame) return
     requests.consume()
     Snapshot.withoutReadObservation {
-      if (surface.prepare(extent)) pacer.rendered(frameTimeNanos, fps)
+      if (surface.prepare(extent, allowRender)) pacer.rendered(frameTimeNanos, fps)
       surface.present(extent)
     }
     Snapshot.sendApplyNotifications()

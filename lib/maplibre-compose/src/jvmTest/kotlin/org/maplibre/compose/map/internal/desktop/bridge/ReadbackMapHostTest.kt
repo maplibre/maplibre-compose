@@ -130,6 +130,7 @@ class ReadbackMapHostTest {
           frame: MapFrame,
           captureProjection: Boolean,
         ): org.maplibre.compose.map.internal.FrameResult {
+          frame.renderRequested = true
           frame.readback =
             TextureReadbackResult(
               info = TextureImageInfo(width = 2u, height = 2u, stride = 8u, byteLength = 16uL),

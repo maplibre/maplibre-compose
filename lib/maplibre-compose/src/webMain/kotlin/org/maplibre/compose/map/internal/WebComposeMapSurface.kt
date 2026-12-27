@@ -153,7 +153,7 @@ private class WebGlComposeSurfaceController(
     requestFrame()
   }
 
-  override fun prepare(extent: MapExtent): Boolean {
+  override fun prepare(extent: MapExtent, allowRender: Boolean): Boolean {
     val target = target ?: return false
     if (failed || closed || extent.isEmpty) return false
     return try {
@@ -253,7 +253,7 @@ private class DetachedWebComposeSurfaceController(
   private var canvas: JsAny? = null
   private var preparedProjection: MapFrameProjection? = null
 
-  override fun prepare(extent: MapExtent): Boolean {
+  override fun prepare(extent: MapExtent, allowRender: Boolean): Boolean {
     if (closed || extent.isEmpty) return false
     val targetCanvas =
       canvas

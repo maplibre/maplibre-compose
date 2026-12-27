@@ -107,7 +107,7 @@ internal class NonWebPresentationController(
           surface?.frameWake { drainSurfaceResults() }
             ?: Wake {
               work.signal()
-              if (!releaseRequested) host.requestFrame()
+              if (!releaseRequested) host.frameReady()
             },
         // A paced target can't have a redraw wake.
         redrawWake =
@@ -508,7 +508,7 @@ internal class NonWebPresentationController(
     if (resizing && !ensureAttached(attachment, map, requested)) return outcome
     // After the acquisition, so that a single borrowed texture keeps the completed frame until the
     // host holds it.
-    demandAfterRedraw(attachment, attachedMap)
+    demandAfterRedraw(attachment, attachedMap, frame)
     return outcome
   }
 
@@ -516,8 +516,15 @@ internal class NonWebPresentationController(
    * Demands a frame once the map has asked for a redraw. One demand at a time keeps rendering at
    * the pace of the host's frame passes.
    */
-  private fun demandAfterRedraw(attachment: RendererAttachment, map: MapHandle) {
-    if (attachment.demandPending || !attachment.redrawRequested.exchange(false)) return
+  private fun demandAfterRedraw(attachment: RendererAttachment, map: MapHandle, frame: MapFrame) {
+    if (attachment.demandPending) return
+    if (!frame.allowRender) {
+      // Collecting the last image consumed the host wake. Keep this redraw for the next slot.
+      if (attachment.redrawRequested.load()) attachment.host.requestFrame()
+      return
+    }
+    if (!attachment.redrawRequested.exchange(false)) return
+    frame.renderRequested = true
     attachment.demandPending = true
     demandFrame(map)
   }
