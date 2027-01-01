@@ -29,7 +29,7 @@ runs:
 
     - name: Install the Vulkan runtime (Windows)
       if: runner.os == 'Windows'
-      uses: jakoch/install-vulkan-sdk-action@a1ad645e5ad5074820eecac037d488aa236da65c # v1.8.2
+      uses: jakoch/install-vulkan-sdk-action@43a0c1de1e1c97899a573078742fc52477f39d60 # v1.8.4
       with:
         vulkan_version: 1.4.363.1
         cache: true
