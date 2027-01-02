@@ -1,7 +1,7 @@
 # https://mise.jdx.dev
 
 monorepo_root = true
-min_version = "2026.12.18"
+min_version = "2026.12.23"
 
 [settings]
 lockfile = true
@@ -40,7 +40,7 @@ android_api_level = "36"
 binaryen_version = "133"
 dprint_version = "0.67.2"
 go_version = "1.27.5"
-hk_version = "2.18.0"
+hk_version = "2.19.0"
 jactionlint_version = "2.7.2"
 java_version = "zulu-25.38.201.0"
 jvl_version = "2026.05.03"
