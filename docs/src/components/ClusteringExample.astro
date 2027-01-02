@@ -115,9 +115,7 @@ const markers = [
 >
   <div class="clustering-example">
     <div class="animated-view">
-      <MapDiagram
-        label="Zooming in separates a cluster of twelve points into two smaller clusters, then twelve individual points"
-      >
+      <MapDiagram label="Zooming in separates a cluster of twelve points into two smaller clusters, then twelve individual points">
         <g
           slot="map"
           style={`transform: ${zoomTransform(1.65)}`}
@@ -125,31 +123,35 @@ const markers = [
         >
           <MapTerrain />
         </g>
-        {markers.map((marker) => <ClusteringMarker {...marker} />)}
+        {markers.map((marker) => (
+          <ClusteringMarker {...marker} />
+        ))}
       </MapDiagram>
     </div>
     <div class="motion-frames">
-      {stages.map((stage) => <ClusteringFrame {...stage} />)}
+      {stages.map((stage) => (
+        <ClusteringFrame {...stage} />
+      ))}
     </div>
   </div>
 </CameraMotion>
 
 <style>
-.clustering-example {
-  max-width: 28rem;
-  margin-inline: auto;
-  --cluster-color: #4fc3f7;
-  --count-color: #172b38;
-}
-
-@media (prefers-reduced-motion: reduce) {
   .clustering-example {
-    max-width: none;
+    max-width: 28rem;
+    margin-inline: auto;
+    --cluster-color: #4fc3f7;
+    --count-color: #172b38;
   }
-}
 
-:global([data-theme="dark"]) .clustering-example {
-  --cluster-color: #73d2ff;
-  --count-color: #142735;
-}
+  @media (prefers-reduced-motion: reduce) {
+    .clustering-example {
+      max-width: none;
+    }
+  }
+
+  :global([data-theme="dark"]) .clustering-example {
+    --cluster-color: #73d2ff;
+    --count-color: #142735;
+  }
 </style>
