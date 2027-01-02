@@ -79,6 +79,10 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
         listOf("layout_fill-extrusion" to "fill-extrusion-roof-shape"),
       ),
       EnumMapping(
+        "HeatmapGeometryMode",
+        listOf("layout_heatmap" to "heatmap-geometry-mode"),
+      ),
+      EnumMapping(
         "HillshadeMethod",
         listOf("paint_hillshade" to "hillshade-method"),
       ),
@@ -213,6 +217,12 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
         docOverride =
           "How the tiles of a [VectorTileSource] encode vector data: the style spec's `encoding` source property.",
       ),
+      EnumMapping(
+        "GeoJsonHeightMode",
+        listOf("source_geojson" to "heightMode"),
+        docOverride =
+          "How a [GeoJsonSource] draws the altitudes of its positions: the style spec's `heightMode` source property.",
+      ),
     )
 
   private val enumBySpecKey: Map<Pair<String, String>, String> =
@@ -296,6 +306,18 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
   }
 
   private fun generateSourceEnums() {
+    // Verify every enum property of a source is mapped.
+    val mapped = sourceEnumMappings.flatMap { it.specLocations }.toSet()
+    for ((section, table) in spec) {
+      if (!section.toString().startsWith("source_") || table !is Map<*, *>) continue
+      for ((propName, entry) in table) {
+        if (propName == "type" || (entry as? Map<*, *>)?.get("type") != "enum") continue
+        check((section.toString() to propName.toString()) in mapped) {
+          "Unmapped style-spec enum property: $section.$propName (values=${entry["values"]})"
+        }
+      }
+    }
+
     for (mapping in sourceEnumMappings) {
       val valuesMap = resolveSharedEnumValues(mapping)
       val firstEntry =
@@ -431,7 +453,7 @@ private class StyleSpecGenerator(private val spec: Map<String, Any?>) {
           hasSourceLayer = true,
           baseBuilder = "VectorLayerBuilder",
           doc =
-            "A heatmap layer draws points from the [sourceLayer] in the given [source] as a heatmap.",
+            "A heatmap layer draws the density of the features from the [sourceLayer] in the given [source] as a heatmap.",
         ),
         LayerSpecConfig(
           specType = "hillshade",

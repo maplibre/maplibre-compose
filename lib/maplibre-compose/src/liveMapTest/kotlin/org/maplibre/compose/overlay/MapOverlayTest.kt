@@ -722,6 +722,37 @@ class MapOverlayTest {
     }
 
   @Test
+  fun a_position_behind_the_camera_hides_placed_at_and_points_placed_towards_away_from_its_mirror() =
+    runComposeUiTest {
+      val runtime = mapRuntimeForTest()
+      val map = runtime.createMapState(BaseStyle.Empty)
+      val behind = Position(200.0, 150.0)
+      map.setViewportForTest(
+        projectingViewport(size = DpSize(300.dp, 300.dp), isInFront = { it != behind }) {
+          DpOffset(it.longitude.dp, it.latitude.dp)
+        },
+      )
+      val towards = PlacedTowardsState()
+      setUnitDensityContent {
+        MapOverlayHost(
+          mapState = map,
+          modifier = Modifier.size(300.dp),
+          overlay = {
+            Box(Modifier.placedAt(behind).size(10.dp).testTag("at"))
+            Box(Modifier.placedTowards(behind, towards).size(10.dp).testTag("towards"))
+          },
+        )
+      }
+      waitForIdle()
+
+      onNodeWithTag("at").assertIsNotDisplayed()
+      onNodeWithTag("towards").assertIsDisplayed()
+      assertEquals(270f, towards.angleDegrees, 1f)
+      map.close()
+      runtime.close()
+    }
+
+  @Test
   fun placed_at_with_match_parent_size_still_enters_the_projection_batch() = runComposeUiTest {
     val runtime = mapRuntimeForTest()
     val map = runtime.createMapState(BaseStyle.Empty)

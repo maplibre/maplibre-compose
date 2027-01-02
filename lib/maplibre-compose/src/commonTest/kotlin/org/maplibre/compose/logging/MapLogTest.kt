@@ -21,7 +21,7 @@ class MapLogTest {
       error("logger exploded")
     }
     MapLog.w { "first" }
-    MapLog.log(MapLogLevel.Error, null, { "engine" }, MapLogSource.Engine, "Style")
+    MapLog.log(MapLogLevel.Error, null, { "engine" }, MapLogSource.Engine)
     assertEquals(2, calls)
   }
 
@@ -34,7 +34,6 @@ class MapLogTest {
       null,
       { "The resource `https://tiles.example.com/14/8185/5448.pbf?key=secret` not found" },
       MapLogSource.Engine,
-      "General",
     )
     assertEquals("The resource `https://tiles.example.com/…` not found", records.single().message)
   }

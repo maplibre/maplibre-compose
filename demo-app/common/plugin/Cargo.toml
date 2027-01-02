@@ -10,8 +10,8 @@ name = "demo_map"
 # The revision is the one gradle/libs.versions.toml pins as maplibre-mlnRs.
 [dependencies]
 bytemuck = { version = "1", features = ["derive"] }
-mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
-mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "b5e919be833693c96375bfe21354b2bbce82c9be" }
+mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "b5e919be833693c96375bfe21354b2bbce82c9be" }
 
 [profile.release]
 opt-level = "z"

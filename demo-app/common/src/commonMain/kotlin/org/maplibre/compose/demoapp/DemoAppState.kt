@@ -150,6 +150,8 @@ internal fun ensureDemoMapRuntimeConfigured() {
     plugins += LocationPuckPlugin
     plugins += ExtraPlugins
     plugins += DemoMapPlugin
+    // The image effects demo draws layers into offscreen targets.
+    experimentalStyle = true
     fallbackFontFaces = demoFallbackFontFaces()
   }
 }

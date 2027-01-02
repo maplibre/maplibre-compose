@@ -6,13 +6,12 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
 import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.camera.ProjectedPosition
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.nativeffi.EdgeInsets
-import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapSnapshot
 import org.maplibre.nativeffi.MapView
-import org.maplibre.nativeffi.ViewLocationInfoField
 import org.maplibre.spatialk.geojson.Position
 
 /** Main-thread snapshot cache, with the projection of the frame that the surface presents. */
@@ -51,10 +50,13 @@ internal class MapViewport {
     val destination: MapDestination,
     val scaleFactor: Double,
   ) {
-    fun toScreen(point: DpOffset): DpOffset =
+    fun project(positions: List<Position>): List<ProjectedPosition>? =
+      frame.project(positions)?.map { it.copy(offset = it.offset.toScreen()) }
+
+    private fun DpOffset.toScreen(): DpOffset =
       DpOffset(
-        ((point.x.value * frame.extent.scaleFactor + destination.left) / scaleFactor).dp,
-        ((point.y.value * frame.extent.scaleFactor + destination.top) / scaleFactor).dp,
+        ((x.value * frame.extent.scaleFactor + destination.left) / scaleFactor).dp,
+        ((y.value * frame.extent.scaleFactor + destination.top) / scaleFactor).dp,
       )
   }
 
@@ -62,19 +64,13 @@ internal class MapViewport {
     override val extent: MapExtent,
     private val map: MapHandle,
     private val view: MapView,
-    private val globeRendering: Boolean,
   ) : MapFrameProjection {
     override val anchor: MapPresentationAnchor
       get() =
         extent.presentationAnchor(view.viewport.padding, view.camera.focus.x, view.camera.focus.y)
 
-    override fun screenLocations(
-      positions: List<Position>,
-      checkOcclusion: BooleanArray?,
-    ): List<DpOffset?> {
-      if (positions.isEmpty()) return emptyList()
-      return map.convertOrNull { projectBatch(view, positions, checkOcclusion, globeRendering) }
-        ?: List(positions.size) { null }
+    override fun project(positions: List<Position>): List<ProjectedPosition>? = map.convertOrNull {
+      project(view, positions)
     }
   }
 
@@ -93,8 +89,7 @@ internal class MapViewport {
     map: MapHandle,
     view: MapView,
     extent: MapExtent,
-    globeRendering: Boolean,
-  ): MapFrameProjection = FrameProjection(extent, map, view, globeRendering)
+  ): MapFrameProjection = FrameProjection(extent, map, view)
 
   fun presentationAnchor(extent: MapExtent): MapPresentationAnchor {
     val rendered = renderedGeometry
@@ -142,7 +137,7 @@ internal class MapViewport {
     }
     val currentSnapshot = snapshot
     val projection = map?.let { m ->
-      currentSnapshot?.let { MapViewProjection(m, it.view, it.globeRendering) }
+      currentSnapshot?.let { MapViewProjection(m, it.view) }
     }
     return Viewport(
         cameraPosition = camera,
@@ -160,29 +155,15 @@ internal class MapViewport {
   }
 
   fun screenLocationFromPosition(position: Position): DpOffset? = withCurrentView { view ->
-    pixelsForLatLngs(view, listOf(position.toLatLng())).single().toDpOffset()
+    project(view, listOf(position)).single().takeIf { it.isInFront }?.offset
   }
 
-  fun overlayScreenLocations(
-    positions: List<Position>,
-    checkOcclusion: BooleanArray? = null,
-  ): List<DpOffset?>? {
-    require(checkOcclusion == null || checkOcclusion.size == positions.size) {
-      "checkOcclusion size (${checkOcclusion?.size}) must match positions size (${positions.size})"
-    }
+  /** Projects through the presented frame, or through the latest snapshot without one. */
+  fun projectOverlay(positions: List<Position>): List<ProjectedPosition>? {
     presentationRevision.longValue
     val presented = presentedProjection
-    if (presented != null) {
-      if (positions.isEmpty()) return emptyList()
-      return presented.frame.screenLocations(positions, checkOcclusion).map { point ->
-        point?.let(presented::toScreen)
-      }
-    }
-    if (positions.isEmpty()) return emptyList()
-    val globeRendering = snapshot?.globeRendering != false
-    return withCurrentView { view ->
-      projectBatch(view, positions, checkOcclusion, globeRendering)
-    }
+    return if (presented != null) presented.project(positions)
+    else withCurrentView { view -> project(view, positions) }
   }
 
   /** Runs [block] in the view of the latest snapshot, or returns null without one. */
@@ -190,36 +171,5 @@ internal class MapViewport {
     val map = map ?: return null
     val view = snapshot?.view ?: return null
     return map.convertOrNull { block(view) }
-  }
-}
-
-private fun MapHandle.projectBatch(
-  view: MapView,
-  positions: List<Position>,
-  checkOcclusion: BooleanArray?,
-  globeRendering: Boolean,
-): List<DpOffset?> {
-  if (positions.isEmpty()) return emptyList()
-  if (!globeRendering || checkOcclusion == null) {
-    return pixelsForLatLngs(view, positions.map { it.toLatLng() }).map { it.toDpOffset() }
-  }
-  val occluded = BooleanArray(positions.size)
-  val visibleLatLngs = ArrayList<LatLng>(positions.size)
-  for (index in positions.indices) {
-    val latLng = positions[index].toLatLng()
-    if (
-      checkOcclusion[index] &&
-        getLocationInfo(view, latLng, ViewLocationInfoField.OCCLUDED).occluded == true
-    ) {
-      occluded[index] = true
-    } else {
-      visibleLatLngs.add(latLng)
-    }
-  }
-  if (visibleLatLngs.isEmpty()) return List(positions.size) { null }
-  val points = pixelsForLatLngs(view, visibleLatLngs)
-  var pointIndex = 0
-  return List(positions.size) { index ->
-    if (occluded[index]) null else points[pointIndex++].toDpOffset()
   }
 }

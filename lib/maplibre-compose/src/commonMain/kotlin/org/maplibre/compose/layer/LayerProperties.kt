@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.compile
+import org.maplibre.compose.expression.internal.MapLiteral
 import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.interaction.FeatureInteractionsBuilder
 import org.maplibre.compose.interaction.internal.FeatureInteractions
@@ -80,6 +81,16 @@ public class LayerProperties internal constructor(private val cache: LayerProper
     units: LayerExpressionContext = DefaultLayerExpressionContext,
   ) {
     putExpression("paint", name, value, units)
+  }
+
+  /** Adds a layout property whose value is an object that maps names to expressions. */
+  public fun layout(name: String, values: Map<String, Expression<*>>) {
+    layout(name, MapLiteral(values.toMap()))
+  }
+
+  /** Adds a paint property whose value is an object that maps names to expressions. */
+  public fun paint(name: String, values: Map<String, Expression<*>>) {
+    paint(name, MapLiteral(values.toMap()))
   }
 
   /**

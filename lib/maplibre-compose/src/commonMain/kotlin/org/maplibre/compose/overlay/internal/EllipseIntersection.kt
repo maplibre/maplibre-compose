@@ -14,13 +14,20 @@ import kotlin.math.sqrt
  * Given an imaginary line drawn from the center of [area] to [target], returns the point and angle
  * at which the line crosses an ellipse inscribed in [area], or null while [target] lies inside the
  * ellipse.
+ *
+ * With [isMirrored], [target] is the mirror image of a position behind the camera. The line then
+ * runs away from [target], and the position itself is never inside the ellipse.
  */
-internal fun findEllipseIntersection(area: Rect, target: Offset): EllipseIntersection? {
-  val delta = target - area.center
+internal fun findEllipseIntersection(
+  area: Rect,
+  target: Offset,
+  isMirrored: Boolean = false,
+): EllipseIntersection? {
+  val delta = if (isMirrored) area.center - target else target - area.center
   val theta = atan2(delta.y, delta.x) + PI / 2
   val radius = ellipseRadius(area.height / 2.0, area.width / 2.0, theta)
   val ellipseDelta = Offset((sin(theta) * radius).toFloat(), (-cos(theta) * radius).toFloat())
-  if (delta.getDistanceSquared() < ellipseDelta.getDistanceSquared()) return null
+  if (!isMirrored && delta.getDistanceSquared() < ellipseDelta.getDistanceSquared()) return null
 
   return EllipseIntersection(ellipseDelta + area.center, theta)
 }

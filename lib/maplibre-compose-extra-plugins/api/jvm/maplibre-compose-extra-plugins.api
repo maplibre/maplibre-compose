@@ -16,7 +16,6 @@ public final class org/maplibre/compose/extraplugins/BackdropGradient$Companion 
 	public fun getEntries ()Ljava/util/List;
 	public final fun getLinear-MKcRl1c ()Ljava/lang/String;
 	public final fun getNone-MKcRl1c ()Ljava/lang/String;
-	public final fun getRadial-MKcRl1c ()Ljava/lang/String;
 }
 
 public final class org/maplibre/compose/extraplugins/BackdropLayerBuilder : org/maplibre/compose/layer/LayerBuilder {
@@ -120,6 +119,8 @@ public final class org/maplibre/compose/extraplugins/GltfLayerBuilder : org/mapl
 	public final fun getFilter ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getHeading ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getHeadingTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getMaterialColors ()Ljava/util/Map;
+	public final fun getMaterialColorsTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getOcclusion ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getOpacity ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getOpacityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
@@ -139,6 +140,8 @@ public final class org/maplibre/compose/extraplugins/GltfLayerBuilder : org/mapl
 	public final fun setFilter (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setHeading (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setHeadingTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setMaterialColors (Ljava/util/Map;)V
+	public final fun setMaterialColorsTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
 	public final fun setOcclusion (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setOpacity (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setOpacityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V

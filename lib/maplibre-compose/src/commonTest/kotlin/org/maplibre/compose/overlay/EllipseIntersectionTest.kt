@@ -36,6 +36,15 @@ class EllipseIntersectionTest {
   }
 
   @Test
+  fun targetBehindTheCameraIntersectsTheEdgeOppositeItsMirrorImage() {
+    val outside = assertNotNull(findEllipseIntersection(square, Offset(300f, 50f), true))
+    assertEquals(0f, outside.position.x, absoluteTolerance = 0.001f)
+    assertEquals(50f, outside.position.y, absoluteTolerance = 0.001f)
+    val inside = assertNotNull(findEllipseIntersection(square, Offset(60f, 50f), true))
+    assertEquals(outside.position.x, inside.position.x, absoluteTolerance = 0.001f)
+  }
+
+  @Test
   fun wideAreaScalesTheIntersectionToTheEllipse() {
     val wide = Rect(0f, 0f, 200f, 100f)
     val intersection = assertNotNull(findEllipseIntersection(wide, Offset(500f, 50f)))

@@ -2384,6 +2384,9 @@ final class org.maplibre.compose.layer/HeatmapLayerBuilder : org.maplibre.compos
     final var color // org.maplibre.compose.layer/HeatmapLayerBuilder.color|{}color[0]
         final fun <get-color>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/ColorValue> // org.maplibre.compose.layer/HeatmapLayerBuilder.color.<get-color>|<get-color>(){}[0]
         final fun <set-color>(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/ColorValue>) // org.maplibre.compose.layer/HeatmapLayerBuilder.color.<set-color>|<set-color>(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.ColorValue>){}[0]
+    final var geometryMode // org.maplibre.compose.layer/HeatmapLayerBuilder.geometryMode|{}geometryMode[0]
+        final fun <get-geometryMode>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/HeatmapGeometryMode> // org.maplibre.compose.layer/HeatmapLayerBuilder.geometryMode.<get-geometryMode>|<get-geometryMode>(){}[0]
+        final fun <set-geometryMode>(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/HeatmapGeometryMode>) // org.maplibre.compose.layer/HeatmapLayerBuilder.geometryMode.<set-geometryMode>|<set-geometryMode>(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.HeatmapGeometryMode>){}[0]
     final var intensity // org.maplibre.compose.layer/HeatmapLayerBuilder.intensity|{}intensity[0]
         final fun <get-intensity>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>> // org.maplibre.compose.layer/HeatmapLayerBuilder.intensity.<get-intensity>|<get-intensity>(){}[0]
         final fun <set-intensity>(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>>) // org.maplibre.compose.layer/HeatmapLayerBuilder.intensity.<set-intensity>|<set-intensity>(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.NumberValue<kotlin.Number>>){}[0]
@@ -2467,8 +2470,10 @@ final class org.maplibre.compose.layer/LayerExpressionContext { // org.maplibre.
 
 final class org.maplibre.compose.layer/LayerProperties { // org.maplibre.compose.layer/LayerProperties|null[0]
     final fun interactions(kotlin/Function1<org.maplibre.compose.interaction/FeatureInteractionsBuilder, kotlin/Unit>) // org.maplibre.compose.layer/LayerProperties.interactions|interactions(kotlin.Function1<org.maplibre.compose.interaction.FeatureInteractionsBuilder,kotlin.Unit>){}[0]
+    final fun layout(kotlin/String, kotlin.collections/Map<kotlin/String, org.maplibre.compose.expression/Expression<*>>) // org.maplibre.compose.layer/LayerProperties.layout|layout(kotlin.String;kotlin.collections.Map<kotlin.String,org.maplibre.compose.expression.Expression<*>>){}[0]
     final fun layout(kotlin/String, kotlinx.serialization.json/JsonElement) // org.maplibre.compose.layer/LayerProperties.layout|layout(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
     final fun layout(kotlin/String, org.maplibre.compose.expression/Expression<*>?, org.maplibre.compose.layer/LayerExpressionContext = ...) // org.maplibre.compose.layer/LayerProperties.layout|layout(kotlin.String;org.maplibre.compose.expression.Expression<*>?;org.maplibre.compose.layer.LayerExpressionContext){}[0]
+    final fun paint(kotlin/String, kotlin.collections/Map<kotlin/String, org.maplibre.compose.expression/Expression<*>>) // org.maplibre.compose.layer/LayerProperties.paint|paint(kotlin.String;kotlin.collections.Map<kotlin.String,org.maplibre.compose.expression.Expression<*>>){}[0]
     final fun paint(kotlin/String, kotlinx.serialization.json/JsonElement) // org.maplibre.compose.layer/LayerProperties.paint|paint(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
     final fun paint(kotlin/String, org.maplibre.compose.expression/Expression<*>?, org.maplibre.compose.layer/LayerExpressionContext = ...) // org.maplibre.compose.layer/LayerProperties.paint|paint(kotlin.String;org.maplibre.compose.expression.Expression<*>?;org.maplibre.compose.layer.LayerExpressionContext){}[0]
     final fun paintTransition(kotlin/String, org.maplibre.compose.style/TransitionOptions?) // org.maplibre.compose.layer/LayerProperties.paintTransition|paintTransition(kotlin.String;org.maplibre.compose.style.TransitionOptions?){}[0]
@@ -2851,8 +2856,6 @@ final class org.maplibre.compose.layer/SymbolLayerBuilder : org.maplibre.compose
 }
 
 final class org.maplibre.compose.logging/MapLogRecord { // org.maplibre.compose.logging/MapLogRecord|null[0]
-    final val category // org.maplibre.compose.logging/MapLogRecord.category|{}category[0]
-        final fun <get-category>(): kotlin/String? // org.maplibre.compose.logging/MapLogRecord.category.<get-category>|<get-category>(){}[0]
     final val level // org.maplibre.compose.logging/MapLogRecord.level|{}level[0]
         final fun <get-level>(): org.maplibre.compose.logging/MapLogLevel // org.maplibre.compose.logging/MapLogRecord.level.<get-level>|<get-level>(){}[0]
     final val message // org.maplibre.compose.logging/MapLogRecord.message|{}message[0]
@@ -2893,6 +2896,8 @@ final class org.maplibre.compose.map/MapRuntime { // org.maplibre.compose.map/Ma
 final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose.map/MapRuntimeOptions|null[0]
     constructor <init>(org.maplibre.compose.map/MapRuntimeOptions = ..., kotlin/Function1<org.maplibre.compose.map/MapRuntimeOptions.Builder, kotlin/Unit>) // org.maplibre.compose.map/MapRuntimeOptions.<init>|<init>(org.maplibre.compose.map.MapRuntimeOptions;kotlin.Function1<org.maplibre.compose.map.MapRuntimeOptions.Builder,kotlin.Unit>){}[0]
 
+    final val experimentalStyle // org.maplibre.compose.map/MapRuntimeOptions.experimentalStyle|{}experimentalStyle[0]
+        final fun <get-experimentalStyle>(): kotlin/Boolean // org.maplibre.compose.map/MapRuntimeOptions.experimentalStyle.<get-experimentalStyle>|<get-experimentalStyle>(){}[0]
     final val fallbackFontFaces // org.maplibre.compose.map/MapRuntimeOptions.fallbackFontFaces|{}fallbackFontFaces[0]
         final fun <get-fallbackFontFaces>(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.fallbackFontFaces.<get-fallbackFontFaces>|<get-fallbackFontFaces>(){}[0]
     final val mainDispatcher // org.maplibre.compose.map/MapRuntimeOptions.mainDispatcher|{}mainDispatcher[0]
@@ -2909,6 +2914,9 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
     final fun toString(): kotlin/String // org.maplibre.compose.map/MapRuntimeOptions.toString|toString(){}[0]
 
     final class Builder { // org.maplibre.compose.map/MapRuntimeOptions.Builder|null[0]
+        final var experimentalStyle // org.maplibre.compose.map/MapRuntimeOptions.Builder.experimentalStyle|{}experimentalStyle[0]
+            final fun <get-experimentalStyle>(): kotlin/Boolean // org.maplibre.compose.map/MapRuntimeOptions.Builder.experimentalStyle.<get-experimentalStyle>|<get-experimentalStyle>(){}[0]
+            final fun <set-experimentalStyle>(kotlin/Boolean) // org.maplibre.compose.map/MapRuntimeOptions.Builder.experimentalStyle.<set-experimentalStyle>|<set-experimentalStyle>(kotlin.Boolean){}[0]
         final var fallbackFontFaces // org.maplibre.compose.map/MapRuntimeOptions.Builder.fallbackFontFaces|{}fallbackFontFaces[0]
             final fun <get-fallbackFontFaces>(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.Builder.fallbackFontFaces.<get-fallbackFontFaces>|<get-fallbackFontFaces>(){}[0]
             final fun <set-fallbackFontFaces>(kotlin.collections/List<org.maplibre.compose.style/FontFace>) // org.maplibre.compose.map/MapRuntimeOptions.Builder.fallbackFontFaces.<set-fallbackFontFaces>|<set-fallbackFontFaces>(kotlin.collections.List<org.maplibre.compose.style.FontFace>){}[0]
@@ -2982,6 +2990,9 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
     // Targets: [apple]
     final fun component8(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.component8|component8(){}[0]
 
+    // Targets: [apple]
+    final fun component9(): kotlin/Boolean // org.maplibre.compose.map/MapRuntimeOptions.component9|component9(){}[0]
+
     // Targets: [js, wasmJs]
     final fun component1(): org.maplibre.compose.network/MapRequestInterceptor? // org.maplibre.compose.map/MapRuntimeOptions.component1|component1(){}[0]
 
@@ -2996,6 +3007,9 @@ final class org.maplibre.compose.map/MapRuntimeOptions { // org.maplibre.compose
 
     // Targets: [js, wasmJs]
     final fun component5(): kotlin.collections/List<org.maplibre.compose.style/FontFace> // org.maplibre.compose.map/MapRuntimeOptions.component5|component5(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun component6(): kotlin/Boolean // org.maplibre.compose.map/MapRuntimeOptions.component6|component6(){}[0]
 }
 
 final class org.maplibre.compose.map/MapSnapshotException : kotlin/RuntimeException // org.maplibre.compose.map/MapSnapshotException|null[0]
@@ -3623,6 +3637,8 @@ final class org.maplibre.compose.source/GeoJsonOptions { // org.maplibre.compose
         final fun <get-filter>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/BooleanValue>? // org.maplibre.compose.source/GeoJsonOptions.filter.<get-filter>|<get-filter>(){}[0]
     final val generateId // org.maplibre.compose.source/GeoJsonOptions.generateId|{}generateId[0]
         final fun <get-generateId>(): kotlin/Boolean // org.maplibre.compose.source/GeoJsonOptions.generateId.<get-generateId>|<get-generateId>(){}[0]
+    final val heightMode // org.maplibre.compose.source/GeoJsonOptions.heightMode|{}heightMode[0]
+        final fun <get-heightMode>(): org.maplibre.compose.source/GeoJsonHeightMode // org.maplibre.compose.source/GeoJsonOptions.heightMode.<get-heightMode>|<get-heightMode>(){}[0]
     final val lineMetrics // org.maplibre.compose.source/GeoJsonOptions.lineMetrics|{}lineMetrics[0]
         final fun <get-lineMetrics>(): kotlin/Boolean // org.maplibre.compose.source/GeoJsonOptions.lineMetrics.<get-lineMetrics>|<get-lineMetrics>(){}[0]
     final val maxZoom // org.maplibre.compose.source/GeoJsonOptions.maxZoom|{}maxZoom[0]
@@ -3643,6 +3659,7 @@ final class org.maplibre.compose.source/GeoJsonOptions { // org.maplibre.compose
     final fun component14(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/BooleanValue>? // org.maplibre.compose.source/GeoJsonOptions.component14|component14(){}[0]
     final fun component15(): kotlin/Boolean // org.maplibre.compose.source/GeoJsonOptions.component15|component15(){}[0]
     final fun component16(): kotlin/String? // org.maplibre.compose.source/GeoJsonOptions.component16|component16(){}[0]
+    final fun component17(): org.maplibre.compose.source/GeoJsonHeightMode // org.maplibre.compose.source/GeoJsonOptions.component17|component17(){}[0]
     final fun component2(): kotlin/Int // org.maplibre.compose.source/GeoJsonOptions.component2|component2(){}[0]
     final fun component3(): kotlin/Int // org.maplibre.compose.source/GeoJsonOptions.component3|component3(){}[0]
     final fun component4(): kotlin/Float // org.maplibre.compose.source/GeoJsonOptions.component4|component4(){}[0]
@@ -3699,6 +3716,9 @@ final class org.maplibre.compose.source/GeoJsonOptions { // org.maplibre.compose
         final var generateId // org.maplibre.compose.source/GeoJsonOptions.Builder.generateId|{}generateId[0]
             final fun <get-generateId>(): kotlin/Boolean // org.maplibre.compose.source/GeoJsonOptions.Builder.generateId.<get-generateId>|<get-generateId>(){}[0]
             final fun <set-generateId>(kotlin/Boolean) // org.maplibre.compose.source/GeoJsonOptions.Builder.generateId.<set-generateId>|<set-generateId>(kotlin.Boolean){}[0]
+        final var heightMode // org.maplibre.compose.source/GeoJsonOptions.Builder.heightMode|{}heightMode[0]
+            final fun <get-heightMode>(): org.maplibre.compose.source/GeoJsonHeightMode // org.maplibre.compose.source/GeoJsonOptions.Builder.heightMode.<get-heightMode>|<get-heightMode>(){}[0]
+            final fun <set-heightMode>(org.maplibre.compose.source/GeoJsonHeightMode) // org.maplibre.compose.source/GeoJsonOptions.Builder.heightMode.<set-heightMode>|<set-heightMode>(org.maplibre.compose.source.GeoJsonHeightMode){}[0]
         final var lineMetrics // org.maplibre.compose.source/GeoJsonOptions.Builder.lineMetrics|{}lineMetrics[0]
             final fun <get-lineMetrics>(): kotlin/Boolean // org.maplibre.compose.source/GeoJsonOptions.Builder.lineMetrics.<get-lineMetrics>|<get-lineMetrics>(){}[0]
             final fun <set-lineMetrics>(kotlin/Boolean) // org.maplibre.compose.source/GeoJsonOptions.Builder.lineMetrics.<set-lineMetrics>|<set-lineMetrics>(kotlin.Boolean){}[0]
@@ -3864,6 +3884,14 @@ final class org.maplibre.compose.style/FontFace { // org.maplibre.compose.style/
 final class org.maplibre.compose.style/Light { // org.maplibre.compose.style/Light|null[0]
     constructor <init>(org.maplibre.compose.style/Light = ..., kotlin/Function1<org.maplibre.compose.style/Light.Builder, kotlin/Unit>) // org.maplibre.compose.style/Light.<init>|<init>(org.maplibre.compose.style.Light;kotlin.Function1<org.maplibre.compose.style.Light.Builder,kotlin.Unit>){}[0]
 
+    final val ambientColor // org.maplibre.compose.style/Light.ambientColor|{}ambientColor[0]
+        final fun <get-ambientColor>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/ColorValue>? // org.maplibre.compose.style/Light.ambientColor.<get-ambientColor>|<get-ambientColor>(){}[0]
+    final val ambientColorTransition // org.maplibre.compose.style/Light.ambientColorTransition|{}ambientColorTransition[0]
+        final fun <get-ambientColorTransition>(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.ambientColorTransition.<get-ambientColorTransition>|<get-ambientColorTransition>(){}[0]
+    final val ambientIntensity // org.maplibre.compose.style/Light.ambientIntensity|{}ambientIntensity[0]
+        final fun <get-ambientIntensity>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>>? // org.maplibre.compose.style/Light.ambientIntensity.<get-ambientIntensity>|<get-ambientIntensity>(){}[0]
+    final val ambientIntensityTransition // org.maplibre.compose.style/Light.ambientIntensityTransition|{}ambientIntensityTransition[0]
+        final fun <get-ambientIntensityTransition>(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.ambientIntensityTransition.<get-ambientIntensityTransition>|<get-ambientIntensityTransition>(){}[0]
     final val anchor // org.maplibre.compose.style/Light.anchor|{}anchor[0]
         final fun <get-anchor>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/IlluminationAnchor>? // org.maplibre.compose.style/Light.anchor.<get-anchor>|<get-anchor>(){}[0]
     final val color // org.maplibre.compose.style/Light.color|{}color[0]
@@ -3884,12 +3912,16 @@ final class org.maplibre.compose.style/Light { // org.maplibre.compose.style/Lig
         final fun <get-shadowIntensityTransition>(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.shadowIntensityTransition.<get-shadowIntensityTransition>|<get-shadowIntensityTransition>(){}[0]
 
     final fun component1(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/IlluminationAnchor>? // org.maplibre.compose.style/Light.component1|component1(){}[0]
+    final fun component10(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component10|component10(){}[0]
+    final fun component11(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component11|component11(){}[0]
+    final fun component12(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component12|component12(){}[0]
+    final fun component13(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component13|component13(){}[0]
     final fun component2(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/VectorValue<kotlin/Number>>? // org.maplibre.compose.style/Light.component2|component2(){}[0]
     final fun component3(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/ColorValue>? // org.maplibre.compose.style/Light.component3|component3(){}[0]
     final fun component4(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>>? // org.maplibre.compose.style/Light.component4|component4(){}[0]
     final fun component5(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>>? // org.maplibre.compose.style/Light.component5|component5(){}[0]
-    final fun component6(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component6|component6(){}[0]
-    final fun component7(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component7|component7(){}[0]
+    final fun component6(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/ColorValue>? // org.maplibre.compose.style/Light.component6|component6(){}[0]
+    final fun component7(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>>? // org.maplibre.compose.style/Light.component7|component7(){}[0]
     final fun component8(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component8|component8(){}[0]
     final fun component9(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.component9|component9(){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.style/Light.equals|equals(kotlin.Any?){}[0]
@@ -3897,6 +3929,18 @@ final class org.maplibre.compose.style/Light { // org.maplibre.compose.style/Lig
     final fun toString(): kotlin/String // org.maplibre.compose.style/Light.toString|toString(){}[0]
 
     final class Builder { // org.maplibre.compose.style/Light.Builder|null[0]
+        final var ambientColor // org.maplibre.compose.style/Light.Builder.ambientColor|{}ambientColor[0]
+            final fun <get-ambientColor>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/ColorValue>? // org.maplibre.compose.style/Light.Builder.ambientColor.<get-ambientColor>|<get-ambientColor>(){}[0]
+            final fun <set-ambientColor>(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/ColorValue>?) // org.maplibre.compose.style/Light.Builder.ambientColor.<set-ambientColor>|<set-ambientColor>(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.ColorValue>?){}[0]
+        final var ambientColorTransition // org.maplibre.compose.style/Light.Builder.ambientColorTransition|{}ambientColorTransition[0]
+            final fun <get-ambientColorTransition>(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.Builder.ambientColorTransition.<get-ambientColorTransition>|<get-ambientColorTransition>(){}[0]
+            final fun <set-ambientColorTransition>(org.maplibre.compose.style/TransitionOptions?) // org.maplibre.compose.style/Light.Builder.ambientColorTransition.<set-ambientColorTransition>|<set-ambientColorTransition>(org.maplibre.compose.style.TransitionOptions?){}[0]
+        final var ambientIntensity // org.maplibre.compose.style/Light.Builder.ambientIntensity|{}ambientIntensity[0]
+            final fun <get-ambientIntensity>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>>? // org.maplibre.compose.style/Light.Builder.ambientIntensity.<get-ambientIntensity>|<get-ambientIntensity>(){}[0]
+            final fun <set-ambientIntensity>(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/NumberValue<kotlin/Number>>?) // org.maplibre.compose.style/Light.Builder.ambientIntensity.<set-ambientIntensity>|<set-ambientIntensity>(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.NumberValue<kotlin.Number>>?){}[0]
+        final var ambientIntensityTransition // org.maplibre.compose.style/Light.Builder.ambientIntensityTransition|{}ambientIntensityTransition[0]
+            final fun <get-ambientIntensityTransition>(): org.maplibre.compose.style/TransitionOptions? // org.maplibre.compose.style/Light.Builder.ambientIntensityTransition.<get-ambientIntensityTransition>|<get-ambientIntensityTransition>(){}[0]
+            final fun <set-ambientIntensityTransition>(org.maplibre.compose.style/TransitionOptions?) // org.maplibre.compose.style/Light.Builder.ambientIntensityTransition.<set-ambientIntensityTransition>|<set-ambientIntensityTransition>(org.maplibre.compose.style.TransitionOptions?){}[0]
         final var anchor // org.maplibre.compose.style/Light.Builder.anchor|{}anchor[0]
             final fun <get-anchor>(): org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/IlluminationAnchor>? // org.maplibre.compose.style/Light.Builder.anchor.<get-anchor>|<get-anchor>(){}[0]
             final fun <set-anchor>(org.maplibre.compose.expression/Expression<org.maplibre.compose.expression.value/IlluminationAnchor>?) // org.maplibre.compose.style/Light.Builder.anchor.<set-anchor>|<set-anchor>(org.maplibre.compose.expression.Expression<org.maplibre.compose.expression.value.IlluminationAnchor>?){}[0]
@@ -4429,6 +4473,26 @@ final value class org.maplibre.compose.expression.value/GeometryType : org.mapli
     }
 }
 
+final value class org.maplibre.compose.expression.value/HeatmapGeometryMode : org.maplibre.compose.expression.value/EnumValue { // org.maplibre.compose.expression.value/HeatmapGeometryMode|null[0]
+    final val value // org.maplibre.compose.expression.value/HeatmapGeometryMode.value|{}value[0]
+        final fun <get-value>(): kotlin/String // org.maplibre.compose.expression.value/HeatmapGeometryMode.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.expression.value/HeatmapGeometryMode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // org.maplibre.compose.expression.value/HeatmapGeometryMode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.expression.value/HeatmapGeometryMode.toString|toString(){}[0]
+
+    final object Companion : org.maplibre.compose.expression.value/EnumType<org.maplibre.compose.expression.value/HeatmapGeometryMode> { // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion|null[0]
+        final val Line // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.Line|{}Line[0]
+            final fun <get-Line>(): org.maplibre.compose.expression.value/HeatmapGeometryMode // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.Line.<get-Line>|<get-Line>(){}[0]
+        final val Point // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.Point|{}Point[0]
+            final fun <get-Point>(): org.maplibre.compose.expression.value/HeatmapGeometryMode // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.Point.<get-Point>|<get-Point>(){}[0]
+        final val Polygon // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.Polygon|{}Polygon[0]
+            final fun <get-Polygon>(): org.maplibre.compose.expression.value/HeatmapGeometryMode // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.Polygon.<get-Polygon>|<get-Polygon>(){}[0]
+        final val entries // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<org.maplibre.compose.expression.value/HeatmapGeometryMode> // org.maplibre.compose.expression.value/HeatmapGeometryMode.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+}
+
 final value class org.maplibre.compose.expression.value/HillshadeMethod : org.maplibre.compose.expression.value/EnumValue { // org.maplibre.compose.expression.value/HillshadeMethod|null[0]
     final val value // org.maplibre.compose.expression.value/HillshadeMethod.value|{}value[0]
         final fun <get-value>(): kotlin/String // org.maplibre.compose.expression.value/HillshadeMethod.value.<get-value>|<get-value>(){}[0]
@@ -4940,6 +5004,24 @@ final value class org.maplibre.compose.network/MapResourceKind { // org.maplibre
             final fun <get-Tile>(): org.maplibre.compose.network/MapResourceKind // org.maplibre.compose.network/MapResourceKind.Companion.Tile.<get-Tile>|<get-Tile>(){}[0]
         final val Unknown // org.maplibre.compose.network/MapResourceKind.Companion.Unknown|{}Unknown[0]
             final fun <get-Unknown>(): org.maplibre.compose.network/MapResourceKind // org.maplibre.compose.network/MapResourceKind.Companion.Unknown.<get-Unknown>|<get-Unknown>(){}[0]
+    }
+}
+
+final value class org.maplibre.compose.source/GeoJsonHeightMode { // org.maplibre.compose.source/GeoJsonHeightMode|null[0]
+    final val value // org.maplibre.compose.source/GeoJsonHeightMode.value|{}value[0]
+        final fun <get-value>(): kotlin/String // org.maplibre.compose.source/GeoJsonHeightMode.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // org.maplibre.compose.source/GeoJsonHeightMode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // org.maplibre.compose.source/GeoJsonHeightMode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // org.maplibre.compose.source/GeoJsonHeightMode.toString|toString(){}[0]
+
+    final object Companion { // org.maplibre.compose.source/GeoJsonHeightMode.Companion|null[0]
+        final val Absolute // org.maplibre.compose.source/GeoJsonHeightMode.Companion.Absolute|{}Absolute[0]
+            final fun <get-Absolute>(): org.maplibre.compose.source/GeoJsonHeightMode // org.maplibre.compose.source/GeoJsonHeightMode.Companion.Absolute.<get-Absolute>|<get-Absolute>(){}[0]
+        final val Ground // org.maplibre.compose.source/GeoJsonHeightMode.Companion.Ground|{}Ground[0]
+            final fun <get-Ground>(): org.maplibre.compose.source/GeoJsonHeightMode // org.maplibre.compose.source/GeoJsonHeightMode.Companion.Ground.<get-Ground>|<get-Ground>(){}[0]
+        final val None // org.maplibre.compose.source/GeoJsonHeightMode.Companion.None|{}None[0]
+            final fun <get-None>(): org.maplibre.compose.source/GeoJsonHeightMode // org.maplibre.compose.source/GeoJsonHeightMode.Companion.None.<get-None>|<get-None>(){}[0]
     }
 }
 

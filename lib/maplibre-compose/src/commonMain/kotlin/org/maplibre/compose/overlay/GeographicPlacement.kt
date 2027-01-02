@@ -37,9 +37,10 @@ import org.maplibre.spatialk.geojson.Position
 @Stable
 public sealed interface MapOverlayScope : BoxScope {
   /**
-   * Places this child at [position]. The child is hidden before a viewport exists or when entirely
-   * outside the layout. Apply this modifier to a direct child; sizing and padding describe the
-   * child itself.
+   * Places this child at [position]. The child is hidden before a viewport exists, while the globe
+   * hides the position or the position is behind the camera, and when the child is entirely outside
+   * the layout. Apply this modifier to a direct child; sizing and padding describe the child
+   * itself.
    *
    * @param alignment Selects the child's anchor point.
    */
@@ -49,10 +50,11 @@ public sealed interface MapOverlayScope : BoxScope {
   ): Modifier
 
   /**
-   * Places this child at the edge of the layout's inscribed ellipse towards [position]. The child
-   * is hidden while the position is inside the ellipse or no viewport exists. The point on the
-   * child's inscribed ellipse facing the target touches the layout's ellipse. Apply this modifier
-   * to a direct child. Size or pad [GeographicLayout] to change the region.
+   * Places this child at the edge of the layout's inscribed ellipse towards [position], including a
+   * position that the globe hides or that is behind the camera. The child is hidden while the
+   * position is inside the ellipse or no viewport exists. The point on the child's inscribed
+   * ellipse facing the target touches the layout's ellipse. Apply this modifier to a direct child.
+   * Size or pad [GeographicLayout] to change the region.
    */
   public fun Modifier.placedTowards(position: Position, state: PlacedTowardsState? = null): Modifier
 }
@@ -164,14 +166,12 @@ public fun GeographicLayout(
     val width = constraints.maxWidth
     val height = constraints.maxHeight
     var geographicPositions: MutableList<Position>? = null
-    var hasPlacedAt = false
     val children = measurables.map { measurable ->
       val data = measurable.parentData as? OverlayChildData ?: OverlayChildData()
       if (data.position != null) {
         val positions =
           geographicPositions ?: ArrayList<Position>().also { geographicPositions = it }
         positions.add(data.position)
-        if (data.alignment != null) hasPlacedAt = true
       }
       val childConstraints =
         when {
@@ -181,25 +181,12 @@ public fun GeographicLayout(
         }
       measurable.measure(childConstraints) to data
     }
-    val checkOcclusion =
-      geographicPositions
-        ?.takeIf { hasPlacedAt }
-        ?.let { positions ->
-          BooleanArray(positions.size).also { flags ->
-            var index = 0
-            for ((_, data) in children) {
-              if (data.position != null) {
-                flags[index++] = data.alignment != null
-              }
-            }
-          }
-        }
     layout(width, height) {
       val local = coordinates
       val map = mapCoordinates.value
       // Observe this layout's root position as well as the source map's coordinates.
       local?.localToRoot(Offset.Zero)
-      val screenLocations =
+      val projected =
         if (
           geographicPositions != null &&
             local != null &&
@@ -208,7 +195,7 @@ public fun GeographicLayout(
             width != 0 &&
             height != 0
         ) {
-          mapState.overlayScreenLocations(geographicPositions, checkOcclusion)
+          mapState.projectOverlay(geographicPositions)
         } else {
           null
         }
@@ -224,33 +211,41 @@ public fun GeographicLayout(
           child.place(offset)
           continue
         }
-        val screen = screenLocations?.get(geographicIndex)
+        val position = projected?.get(geographicIndex)
         geographicIndex++
         fun place(): Boolean {
-          if (screen == null || local == null || map == null) return false
-          val target = local.localPositionOf(map, Offset(screen.x.toPx(), screen.y.toPx()))
+          if (position == null || local == null || map == null) return false
+          val offset = position.offset
+          if (!offset.x.value.isFinite() || !offset.y.value.isFinite()) return false
+          val target = local.localPositionOf(map, Offset(offset.x.toPx(), offset.y.toPx()))
           val topLeft =
             if (data.alignment == null) {
               val intersection =
-                findEllipseIntersection(Rect(0f, 0f, width.toFloat(), height.toFloat()), target)
-                  ?: return false
+                findEllipseIntersection(
+                  area = Rect(0f, 0f, width.toFloat(), height.toFloat()),
+                  target = target,
+                  isMirrored = !position.isInFront,
+                ) ?: return false
               data.state?.angleDegrees = (intersection.angleRadians * 180 / PI).toFloat()
               placedTowardsTopLeft(intersection, child.width, child.height).let {
                 Offset(it.x.toFloat(), it.y.toFloat())
               }
             } else {
-              val offset =
+              if (!position.isDrawn) return false
+              val anchor =
                 data.alignment.align(
                   IntSize(child.width, child.height),
                   IntSize.Zero,
                   layoutDirection,
                 )
-              target + Offset(offset.x.toFloat(), offset.y.toFloat())
+              target + Offset(anchor.x.toFloat(), anchor.y.toFloat())
             }
-          val x = topLeft.x.roundToInt()
-          val y = topLeft.y.roundToInt()
-          if (x + child.width < 0 || y + child.height < 0 || x > width || y > height) return false
-          child.place(x, y)
+          val left = topLeft.x.roundToInt()
+          val top = topLeft.y.roundToInt()
+          if (left + child.width < 0 || top + child.height < 0 || left > width || top > height) {
+            return false
+          }
+          child.place(left, top)
           return true
         }
         val isPlaced = place()

@@ -7,7 +7,7 @@ import org.maplibre.compose.map.MapPlugin
 import org.maplibre.nativeffi.RegistryBuilderHandle
 
 /**
- * MapLibre plugin that registers the `org.maplibre.location-puck` layer type used by
+ * MapLibre plugin that registers the `org.maplibre.mlnrs.plugin.location-puck` layer type used by
  * [LocationPuckLayer].
  *
  * Register this plugin on a [org.maplibre.compose.map.MapRuntime] before rendering a

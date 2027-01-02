@@ -162,7 +162,6 @@ internal class NonWebPresentationController(
                 map = current,
                 view = result.view,
                 extent = renderedExtent,
-                globeRendering = result.frameTransform.globe,
               )
             ready = true
             recordFirstFrame(renderedExtent)

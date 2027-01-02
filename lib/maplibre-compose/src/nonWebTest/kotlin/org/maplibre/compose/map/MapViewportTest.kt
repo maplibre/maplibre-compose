@@ -630,7 +630,11 @@ class MapViewportTest {
             metersPerDp,
           )
           assertEquals(
-            map.pixelsForLatLngs(view, listOf(target.center.toLatLng())).single().toDpOffset(),
+            map
+              .pixelsForLatLngs(view, listOf(target.center.toLatLng()))
+              .single()
+              .point
+              .toDpOffset(),
             projectedCenter,
           )
           assertEquals(

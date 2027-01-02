@@ -612,10 +612,10 @@ private fun parisEiffelShot(): Shot {
         heading = const(180f)
       }
     }
-    Layer(id = "landmarks-clip", type = "org.maplibre.clip", source = clipSource) {
+    Layer(id = "landmarks-clip", type = "org.maplibre.mlnrs.plugin.clip", source = clipSource) {
       root("minzoom", JsonPrimitive(13f))
-      root("org.maplibre:clip-layers", gouacheBuildingLayers)
-      root("org.maplibre:clip-mode", JsonPrimitive("exclude"))
+      root("org.maplibre.mlnrs.plugin:clip-layers", gouacheBuildingLayers)
+      root("org.maplibre.mlnrs.plugin:clip-mode", JsonPrimitive("exclude"))
     }
   }
 }

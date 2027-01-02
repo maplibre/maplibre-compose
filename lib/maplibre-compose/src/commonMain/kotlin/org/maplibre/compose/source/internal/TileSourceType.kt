@@ -38,10 +38,11 @@ internal object TileSourceType {
   private val lock = reentrantLock()
   private var nextKey = 0L
   private val coordinators = mutableMapOf<Long, TileRequestCoordinator<TileRequestHandle, *>>()
-  private val reusableRegistries =
-    mutableMapOf<List<MapPlugin>, CompletableDeferred<RegistryHandle>>()
+  private val reusableRegistries = mutableMapOf<RegistryKey, CompletableDeferred<RegistryHandle>>()
 
-  /** The registry every runtime without plugins shares: the built-ins and this source type. */
+  private data class RegistryKey(val plugins: List<MapPlugin>, val experimentalStyle: Boolean)
+
+  /** The registry every runtime without extras shares: the built-ins and this source type. */
   val registry: RegistryHandle by lazy {
     RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
       registerSourceType(builder)
@@ -51,25 +52,28 @@ internal object TileSourceType {
 
   /**
    * Calls [use] with a registry containing the built-ins, this source type, and every plugin in
-   * [plugins]. Reuses [registry] when [plugins] is empty, and caches and reuses one registry when
-   * every plugin in [plugins] reports [MapPlugin.isReusable]. If any plugin in [plugins] is not
-   * reusable, builds a fresh registry (which re-registers Compose's tile source and any reusable
-   * plugins, retaining their process-lifetime native type descriptors) and releases the handle once
-   * [use] returns (the created runtime holds its own reference).
+   * [plugins], which accepts experimental style members with [experimentalStyle]. Reuses [registry]
+   * without either, and caches and reuses one registry for each set of arguments when every plugin
+   * in [plugins] reports [MapPlugin.isReusable]. If any plugin in [plugins] is not reusable, builds
+   * a fresh registry (which re-registers Compose's tile source and any reusable plugins, retaining
+   * their process-lifetime native type descriptors) and releases the handle once [use] returns (the
+   * created runtime holds its own reference).
    */
   @OptIn(DelicateMaplibreComposeApi::class)
-  suspend fun <R> withRegistry(plugins: List<MapPlugin>, use: (RegistryHandle) -> R): R {
-    if (plugins.isEmpty()) return use(registry)
-    if (plugins.all { it.isReusable }) {
-      val cached = getOrBuildReusableRegistry(plugins.toList())
-      return use(cached)
-    }
-    val built = buildRegistry(plugins)
+  suspend fun <R> withRegistry(
+    plugins: List<MapPlugin>,
+    experimentalStyle: Boolean,
+    use: (RegistryHandle) -> R,
+  ): R {
+    if (plugins.isEmpty() && !experimentalStyle) return use(registry)
+    val key = RegistryKey(plugins.toList(), experimentalStyle)
+    if (plugins.all { it.isReusable }) return use(getOrBuildReusableRegistry(key))
+    val built = buildRegistry(key)
     return built.use(use)
   }
 
   @OptIn(DelicateMaplibreComposeApi::class)
-  private suspend fun getOrBuildReusableRegistry(key: List<MapPlugin>): RegistryHandle {
+  private suspend fun getOrBuildReusableRegistry(key: RegistryKey): RegistryHandle {
     while (true) {
       var owner = false
       val deferred = lock.withLock {
@@ -103,10 +107,11 @@ internal object TileSourceType {
   }
 
   @OptIn(DelicateMaplibreComposeApi::class)
-  private suspend fun buildRegistry(plugins: List<MapPlugin>): RegistryHandle =
+  private suspend fun buildRegistry(key: RegistryKey): RegistryHandle =
     RegistryBuilderHandle.create(includeBuiltins = true).use { builder ->
+      if (key.experimentalStyle) builder.enableExperimentalStyle()
       registerSourceType(builder)
-      for (plugin in plugins) {
+      for (plugin in key.plugins) {
         plugin.install(builder)
       }
       builder.build()

@@ -1,6 +1,6 @@
 package org.maplibre.compose.map.internal
 
-import androidx.compose.ui.unit.DpOffset
+import org.maplibre.compose.camera.ProjectedPosition
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.Status
 import org.maplibre.spatialk.geojson.Position
@@ -98,8 +98,6 @@ internal interface MapFrameProjection {
   val extent: MapExtent
   val anchor: MapPresentationAnchor
 
-  fun screenLocations(
-    positions: List<Position>,
-    checkOcclusion: BooleanArray? = null,
-  ): List<DpOffset?>
+  /** Null once the frame's map is released. */
+  fun project(positions: List<Position>): List<ProjectedPosition>?
 }

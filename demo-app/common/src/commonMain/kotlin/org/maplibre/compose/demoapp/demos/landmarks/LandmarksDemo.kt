@@ -78,7 +78,8 @@ object LandmarksDemo : Demo {
   override val preferredLightStyle = OpenFreeMap.Liberty
 
   // Open Landmarks models use X east / Y up / Z south with heading baked in;
-  // org.maplibre.gltf maps (+X, +Y, +Z) at heading 0 to (West, Up, North), so 180° aligns them.
+  // org.maplibre.mlnrs.plugin.gltf maps (+X, +Y, +Z) at heading 0 to (West, Up, North), so 180°
+  // aligns them.
   private const val OpenLandmarksHeadingDeg = 180f
 
   private val LibertyBuildingLayers =
@@ -394,11 +395,11 @@ object LandmarksDemo : Demo {
     minZoom: Float,
     tier: String?,
   ) {
-    Layer(id = id, type = "org.maplibre.clip", source = source) {
+    Layer(id = id, type = "org.maplibre.mlnrs.plugin.clip", source = source) {
       root("minzoom", JsonPrimitive(minZoom))
       if (tier != null) root("filter", feature["tier"].eq(const(tier)))
-      root("org.maplibre:clip-layers", LibertyBuildingLayers)
-      root("org.maplibre:clip-mode", JsonPrimitive("exclude"))
+      root("org.maplibre.mlnrs.plugin:clip-layers", LibertyBuildingLayers)
+      root("org.maplibre.mlnrs.plugin:clip-mode", JsonPrimitive("exclude"))
     }
   }
 

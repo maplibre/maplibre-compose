@@ -1,0 +1,12 @@
+[package]
+name = "demo-map-shaders"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# The revision is the one gradle/libs.versions.toml pins as maplibre-mlnRs.
+[dependencies]
+demo_map = { package = "demo-map-plugin", path = ".." }
+mln_engine = { package = "mln-rs-engine", git = "https://github.com/maplibre/mln-rs", rev = "b5e919be833693c96375bfe21354b2bbce82c9be", default-features = false }
+mln_glsl = { package = "mln-rs-glsl", git = "https://github.com/maplibre/mln-rs", rev = "b5e919be833693c96375bfe21354b2bbce82c9be" }
+mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "b5e919be833693c96375bfe21354b2bbce82c9be" }

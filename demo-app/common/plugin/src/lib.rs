@@ -1,8 +1,8 @@
 use mln_plugin::PluginRegistrar;
 
-mod atmosphere;
+pub mod atmosphere;
 mod globe;
-mod surface;
+pub mod surface;
 
 mln_plugin_c::export_plugin!(|registrar| {
     registrar.add_layer_plugin(surface::IridescentSurfacePlugin::default())?;

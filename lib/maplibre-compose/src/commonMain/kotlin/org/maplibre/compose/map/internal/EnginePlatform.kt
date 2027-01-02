@@ -18,12 +18,14 @@ internal expect fun normalizeCacheFile(cacheFile: Path?): Path?
 /**
  * Creates a runtime with its cache in [cacheFile], or in memory where the platform has no cache
  * file. [userAgent] names the application in the runtime's HTTP requests outside the browser.
- * [plugins] are installed into the runtime's registry before it opens.
+ * [plugins] are installed into the runtime's registry before it opens, which accepts experimental
+ * style members with [experimentalStyle].
  */
 internal expect suspend fun createEngineRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
   plugins: List<MapPlugin> = emptyList(),
+  experimentalStyle: Boolean = false,
 ): RuntimeHandle
 
 /** Runtimes serve custom tile sources and any configured plugins through [registry]. */

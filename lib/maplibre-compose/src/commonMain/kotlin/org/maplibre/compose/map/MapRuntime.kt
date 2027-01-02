@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.MaplibreComposable
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.LocalViewport
@@ -85,6 +86,13 @@ public expect class MapRuntimeOptions {
    */
   public val fallbackFontFaces: List<FontFace>
 
+  /**
+   * Whether this runtime's styles can use the engine's experimental `org.maplibre.mlnrs:` members,
+   * such as offscreen render targets. They can change or disappear in any release. Without this, a
+   * style's experimental members have no effect. False by default.
+   */
+  @ExperimentalMaplibreComposeApi public val experimentalStyle: Boolean
+
   override fun equals(other: Any?): Boolean
 
   override fun hashCode(): Int
@@ -106,6 +114,9 @@ public expect class MapRuntimeOptions {
 
     /** See [MapRuntimeOptions.fallbackFontFaces]. */
     public var fallbackFontFaces: List<FontFace>
+
+    /** See [MapRuntimeOptions.experimentalStyle]. */
+    @ExperimentalMaplibreComposeApi public var experimentalStyle: Boolean
   }
 
   public companion object {

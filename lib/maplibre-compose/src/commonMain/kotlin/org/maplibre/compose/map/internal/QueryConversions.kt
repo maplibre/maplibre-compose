@@ -20,7 +20,7 @@ internal fun renderedQueryOptions(
   if (layerIds == null && predicate == null) return null
   return RenderedFeatureQueryOptions(
     layerIds = layerIds?.toList(),
-    filter = predicate?.toString().orEmpty(),
+    filter = predicate?.toString(),
   )
 }
 

@@ -95,7 +95,7 @@ private enum class Look(
   override val base = BaseStyle.Json {
     put("version", 8)
     put("glyphs", "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf")
-    putJsonArray("org.maplibre:targets") {
+    putJsonArray("org.maplibre.mlnrs:targets") {
       targets.forEach { target ->
         addJsonObject {
           put("id", target.id)

@@ -44,6 +44,7 @@ internal constructor(
   public actual val mainDispatcher: CoroutineDispatcher,
   public actual val plugins: List<MapPlugin>,
   public actual val fallbackFontFaces: List<FontFace>,
+  @ExperimentalMaplibreComposeApi public actual val experimentalStyle: Boolean,
 ) {
   init {
     userAgent?.let(::requireValidUserAgent)
@@ -65,6 +66,7 @@ internal constructor(
     builder.mainDispatcher,
     builder.plugins.toList(),
     builder.fallbackFontFaces.toList(),
+    builder.experimentalStyle,
   )
 
   @MapOptionsDsl
@@ -84,6 +86,9 @@ internal constructor(
     public actual var mainDispatcher: CoroutineDispatcher = from.mainDispatcher
     public actual var plugins: List<MapPlugin> = from.plugins
     public actual var fallbackFontFaces: List<FontFace> = from.fallbackFontFaces
+
+    @ExperimentalMaplibreComposeApi
+    public actual var experimentalStyle: Boolean = from.experimentalStyle
   }
 
   public actual companion object {
@@ -97,6 +102,7 @@ internal constructor(
         mainDispatcher = Dispatchers.Main,
         plugins = emptyList(),
         fallbackFontFaces = emptyList(),
+        experimentalStyle = false,
       )
   }
 }
@@ -152,6 +158,7 @@ internal fun MapRuntimeOptions.toEngineRuntimeOptions(): EngineRuntimeOptions =
       else mainDispatcher,
     plugins = plugins,
     fallbackFontFaces = fallbackFontFaces,
+    experimentalStyle = experimentalStyle,
   )
 
 public actual fun createMapRuntime(

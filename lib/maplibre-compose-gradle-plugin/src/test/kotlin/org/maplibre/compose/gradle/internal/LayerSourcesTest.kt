@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LayerSourcesTest {
-  /** What `schema-host` prints (wrapping `mln-rs` `LayerDescJson`) for each property type. */
+  /** What `schema-host` prints for each property type. */
   private val schemaJson =
     """
     {"layers":[{"name":"com.example.heat-map","input":"geometry_tiles","properties":[
@@ -21,6 +21,8 @@ class LayerSourcesTest {
       {"name":"heat-label","scope":"layout","default":{"type":"string","value":"a \"b\" ${'$'}c\nline2"}},
       {"name":"heat-bearing","scope":"paint","default":{"type":"rotation_degrees","value":90}},
       {"name":"heat-anchor","scope":"paint","default":{"type":"lat_lng","latitude":48.5,"longitude":-122.25}},
+      {"name":"heat-tints","scope":"paint","default":{"type":"map","value":{"type":"color","r":0,"g":0,"b":0,"a":0,"none":true}}},
+      {"name":"heat-glow","scope":"paint","default":{"type":"color","r":0,"g":0,"b":0,"a":0,"none":true}},
       {"name":"heat-model","scope":"layout","default":{"type":"resource","default_url":""}}
     ]},{"name":"com.example.sky"}]}
     """
@@ -75,6 +77,8 @@ class LayerSourcesTest {
       heat,
     )
     assertTrue("var model: Expression<StringValue> = const(\"\")" in heat, heat)
+    assertTrue("var tints: Map<String, Expression<ColorValue>> = emptyMap()" in heat, heat)
+    assertTrue("var glow: Expression<ColorValue>? = null" in heat, heat)
 
     val pixels = layerSource("com.example.map", layers[0], emptySet())
     assertTrue("var radius: Expression<FloatValue> = const(5f)" in pixels, pixels)
@@ -122,7 +126,9 @@ class LayerSourcesTest {
     assertFalse("filter" in sky, sky)
 
     val data =
-      parseLayerSchemas("""{"layers":[{"name":"org.maplibre.clip","input":"geometry_data"}]}""")
+      parseLayerSchemas(
+        """{"layers":[{"name":"org.maplibre.mlnrs.plugin.clip","input":"geometry_data"}]}""",
+      )
     val clip = layerSource("com.example.map", data[0], emptySet())
     assertTrue("source: Source," in clip, clip)
     assertTrue("sourceLayer: String = \"\"" in clip, clip)

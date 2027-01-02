@@ -12,6 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -44,6 +45,18 @@ class LayerPropertiesTest {
     val second = snapshot()
     assertEquals(JsonPrimitive("first"), first.definition.value["options"]!!.jsonObject["mode"])
     assertEquals(JsonPrimitive("changed"), second.definition.value["options"]!!.jsonObject["mode"])
+  }
+
+  @Test
+  fun a_map_property_compiles_each_expression_under_its_name() {
+    val snapshot =
+      testLayerPropertyCache().snapshot {
+        paint("tints", mapOf("body" to const("red"), "top" to call<ColorValue>("get", const("c"))))
+      }
+    assertEquals(
+      Json.parseToJsonElement("""{"body":"red","top":["get","c"]}"""),
+      snapshot.definition.value["paint"]!!.jsonObject["tints"],
+    )
   }
 
   @Test

@@ -5,6 +5,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -41,10 +43,12 @@ class FontFaceTest {
     assertTrue("https://fonts.example.test" in rendered && "U+0900-097F" in rendered, rendered)
     assertFalse("secret" in rendered || "Noto.ttf" in rendered, rendered)
 
-    assertEquals("", emptyList<FontFace>().toFallbackFontFacesJson())
+    assertNull(emptyList<FontFace>().toFallbackFontFacesJson())
     val array =
       Json.parseToJsonElement(
-          listOf(restricted, FontFace("https://example.test/all.ttf")).toFallbackFontFacesJson(),
+          assertNotNull(
+            listOf(restricted, FontFace("https://example.test/all.ttf")).toFallbackFontFacesJson(),
+          ),
         )
         .jsonArray
     assertEquals(

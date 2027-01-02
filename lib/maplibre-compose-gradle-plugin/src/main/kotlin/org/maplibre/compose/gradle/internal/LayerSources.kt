@@ -1,6 +1,6 @@
 package org.maplibre.compose.gradle.internal
 
-/** `org.maplibre.location-puck` becomes `LocationPuck`. */
+/** `org.maplibre.mlnrs.plugin.location-puck` becomes `LocationPuck`. */
 internal fun layerBaseName(type: String): String = pascalCase(type.substringAfterLast('.'))
 
 private fun words(name: String): List<String> = name.split('-', '_').filter { it.isNotEmpty() }
@@ -122,6 +122,7 @@ private fun propertyCode(
   property: PropertySchema,
   dp: Boolean,
 ): PropertyCode {
+  if (property.map) return mapPropertyCode(layerName, propertyName, property)
   val value = property.default
   val expression = "org.maplibre.compose.expression.value"
   return when (property.type) {
@@ -158,6 +159,14 @@ private fun propertyCode(
         imports = listOf("$expression.BooleanValue"),
       )
     PropertyType.Color -> {
+      if (value == null) {
+        return PropertyCode(
+          "Expression<ColorValue>?",
+          "null",
+          SetExpression,
+          imports = listOf("$expression.ColorValue"),
+        )
+      }
       val (red, green, blue, alpha) = (value as List<*>).map(::floatLiteral)
       PropertyCode(
         "Expression<ColorValue>",
@@ -230,6 +239,25 @@ private fun propertyCode(
   }
 }
 
+/** A property that maps names to the values of [property]'s type, and is empty by default. */
+private fun mapPropertyCode(
+  layerName: String,
+  propertyName: String,
+  property: PropertySchema,
+): PropertyCode {
+  val entry = propertyCode(layerName, propertyName, property.copy(map = false), dp = false)
+  require(property.type != PropertyType.LatLng) {
+    "Property '${property.name}' maps names to locations, which generateLayers { } can't declare."
+  }
+  return PropertyCode(
+    "Map<String, ${entry.type.removeSuffix("?")}>",
+    "emptyMap()",
+    SetExpression,
+    ", by name",
+    entry.imports.filterNot { it.startsWith("androidx.") },
+  )
+}
+
 /** The object that holds an enum property's values: `NgonPitchAlignment` for `pitchAlignment`. */
 private fun enumName(layerName: String, propertyName: String): String =
   layerName + propertyName.trim('`').replaceFirstChar { it.uppercaseChar() }
@@ -278,6 +306,8 @@ internal fun layerSource(
   codes.values.forEach { imports += it.imports }
   if (layer.properties.any { it.type != PropertyType.LatLng }) {
     imports += "org.maplibre.compose.expression.Expression"
+  }
+  if (codes.values.any { it.default.startsWith("const(") }) {
     imports += "org.maplibre.compose.expression.dsl.const"
   }
   if (filters) {

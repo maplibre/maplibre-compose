@@ -69,7 +69,7 @@ class RejectedLayerPropertyTest {
         "the layer should have kept the value MapLibre accepted",
       )
       fixture.awaitUntil("the rejected property warning") {
-        Captured.any { "discarded command failed" in it }
+        Captured.any { "'labels' property 'text-rotation-alignment'" in it && "sideways" in it }
       }
       assertEquals(emptyList(), it.errors, "the map should report nothing")
     }

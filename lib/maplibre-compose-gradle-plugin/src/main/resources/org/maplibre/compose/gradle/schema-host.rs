@@ -1,7 +1,8 @@
 // Loads a compiled MapLibre plugin shared library, invokes its C ABI entry point with a recording
 // host, and writes the registered layer descriptors as `{"layers":[...]}` to the output path.
 //
-// Zero external dependencies: built offline via Cargo by DumpPluginSchemaTask.
+// DumpPluginSchemaTask builds it against the `mln-rs-plugin-abi` crate that the plugin itself
+// resolved, so both sides of the call always speak the same ABI.
 
 use std::collections::HashMap;
 use std::ffi::{CString, OsStr, c_char, c_void};
@@ -11,110 +12,111 @@ use std::path::PathBuf;
 use std::ptr;
 use std::slice;
 
-const ABI_VERSION: u32 = 1;
-const DIAGNOSTIC_MESSAGE_CAPACITY: usize = 4096;
+use mln_plugin_abi::raw::{
+    BufferView, DIAGNOSTIC_MESSAGE_CAPACITY, Diagnostic, PluginHost, RegistrationCallbacks,
+    ReplyWriter, STATUS_INVALID_ARGUMENT, STATUS_OK, STATUS_UNSUPPORTED, UserDataReleaseFn,
+};
+use mln_plugin_abi::wire::{
+    WireLayerDesc, WireLayerInput, WirePropertyDefault, WirePropertyDesc, WirePropertyScope,
+};
+use mln_plugin_abi::{ABI_VERSION, HostOp, decode_wire, encode_wire};
 
-const STATUS_OK: i32 = 0;
-const STATUS_UNSUPPORTED: i32 = -4;
-const STATUS_NATIVE_ERROR: i32 = -5;
+type PluginEntryFn = unsafe extern "C" fn(
+    *const PluginHost,
+    *mut c_void,
+    BufferView,
+    *mut Diagnostic,
+) -> i32;
 
-const HOST_OP_REGISTER_LAYER: u32 = 0x0001;
-// `maplibre_plugin_abi.h` reserves 0x0001..=0x000f for registration ops, which all share the
-// same request/reply contract (return a fresh u64 handle and release any registered user data).
-// Matching the band avoids coupling schema-host to individual non-layer registration opcodes.
-const HOST_OP_REGISTER_MIN: u32 = 0x0001;
-const HOST_OP_REGISTER_MAX: u32 = 0x000f;
-const HOST_OP_CLOCK_NOW_NS: u32 = 0x0010;
-const HOST_OP_PROGRAM_CREATE: u32 = 0x0101;
-const HOST_OP_PROGRAM_RELEASE: u32 = 0x0102;
-const HOST_OP_PROGRAM_BUFFER_ID: u32 = 0x0103;
-const HOST_OP_PROGRAM_TEXTURE_SLOT: u32 = 0x0104;
-const HOST_OP_GROUND_HEIGHTS_CREATE: u32 = 0x0105;
-const HOST_OP_GROUND_HEIGHTS_RELEASE: u32 = 0x0106;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct BufferView {
-    data: *const c_void,
-    size: usize,
+unsafe fn bytes_of<'a>(view: BufferView) -> &'a [u8] {
+    if view.data.is_null() || view.size == 0 {
+        &[]
+    } else {
+        unsafe { slice::from_raw_parts(view.data.cast::<u8>(), view.size) }
+    }
 }
 
-impl BufferView {
-    const EMPTY: Self = Self { data: ptr::null(), size: 0 };
+fn message_of(diagnostic: &Diagnostic) -> String {
+    let bytes: Vec<u8> =
+        diagnostic.message.iter().take_while(|&&b| b != 0).map(|&b| b as u8).collect();
+    String::from_utf8_lossy(&bytes).into_owned()
+}
 
-    fn from_slice(bytes: &[u8]) -> Self {
-        if bytes.is_empty() {
-            Self::EMPTY
-        } else {
-            Self { data: bytes.as_ptr().cast(), size: bytes.len() }
+fn json_string(text: &str) -> String {
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if u32::from(c) < 0x20 => out.push_str(&format!("\\u{:04x}", u32::from(c))),
+            c => out.push(c),
         }
     }
+    out.push('"');
+    out
+}
 
-    unsafe fn as_bytes<'a>(self) -> &'a [u8] {
-        if self.data.is_null() || self.size == 0 {
-            &[]
-        } else {
-            unsafe { slice::from_raw_parts(self.data.cast::<u8>(), self.size) }
+fn layer_json(layer: &WireLayerDesc) -> String {
+    let input = match layer.input {
+        WireLayerInput::Frame => "frame",
+        WireLayerInput::ViewportTiles => "viewport_tiles",
+        WireLayerInput::GeometryTiles => "geometry_tiles",
+        WireLayerInput::GeometryData => "geometry_data",
+        WireLayerInput::RasterTiles => "raster_tiles",
+        WireLayerInput::RasterDemTiles => "raster_dem_tiles",
+        WireLayerInput::SourceTiles => "source_tiles",
+    };
+    let properties: Vec<String> = layer.properties.iter().map(property_json).collect();
+    format!(
+        r#"{{"name":{},"input":"{input}","properties":[{}]}}"#,
+        json_string(&layer.name),
+        properties.join(","),
+    )
+}
+
+fn property_json(property: &WirePropertyDesc) -> String {
+    let scope = match property.scope {
+        WirePropertyScope::Paint => "paint",
+        WirePropertyScope::Layout => "layout",
+    };
+    format!(
+        r#"{{"name":{},"scope":"{scope}","data_driven":{},"transitions":{},"default":{}}}"#,
+        json_string(&property.name),
+        property.data_driven,
+        property.effective_transitions(),
+        default_json(&property.default),
+    )
+}
+
+fn default_json(default: &WirePropertyDefault) -> String {
+    match default {
+        WirePropertyDefault::Float { value } => format!(r#"{{"type":"float","value":{value}}}"#),
+        WirePropertyDefault::Bool { value } => format!(r#"{{"type":"bool","value":{value}}}"#),
+        WirePropertyDefault::Color { r, g, b, a, none } => {
+            format!(r#"{{"type":"color","r":{r},"g":{g},"b":{b},"a":{a},"none":{none}}}"#)
+        }
+        WirePropertyDefault::Vec2 { x, y } => format!(r#"{{"type":"vec2","x":{x},"y":{y}}}"#),
+        WirePropertyDefault::LatLng { latitude, longitude } => {
+            format!(r#"{{"type":"lat_lng","latitude":{latitude},"longitude":{longitude}}}"#)
+        }
+        WirePropertyDefault::RotationDegrees { value } => {
+            format!(r#"{{"type":"rotation_degrees","value":{value}}}"#)
+        }
+        WirePropertyDefault::String { value } => {
+            format!(r#"{{"type":"string","value":{}}}"#, json_string(value))
+        }
+        WirePropertyDefault::Enum { variants, default_index } => {
+            let variants: Vec<String> = variants.iter().map(|v| json_string(v)).collect();
+            let variants = variants.join(",");
+            format!(r#"{{"type":"enum","variants":[{variants}],"default_index":{default_index}}}"#)
+        }
+        WirePropertyDefault::Resource { default_url, .. } => {
+            format!(r#"{{"type":"resource","default_url":{}}}"#, json_string(default_url))
+        }
+        WirePropertyDefault::Map { value } => {
+            format!(r#"{{"type":"map","value":{}}}"#, default_json(value))
         }
     }
-}
-
-#[repr(C)]
-struct Diagnostic {
-    size: u32,
-    message: [c_char; DIAGNOSTIC_MESSAGE_CAPACITY],
-}
-
-impl Diagnostic {
-    fn new() -> Self {
-        Self { size: size_of::<Self>() as u32, message: [0; DIAGNOSTIC_MESSAGE_CAPACITY] }
-    }
-
-    fn message_string(&self) -> String {
-        let len = self.message.iter().position(|&b| b == 0).unwrap_or(self.message.len());
-        let bytes: Vec<u8> = self.message[..len].iter().map(|&b| b as u8).collect();
-        String::from_utf8_lossy(&bytes).into_owned()
-    }
-}
-
-type UserDataReleaseFn = Option<unsafe extern "C" fn(*mut c_void)>;
-type ReplyWriteFn = Option<unsafe extern "C" fn(*mut c_void, BufferView, BufferView) -> i32>;
-type HostCallFn = Option<
-    unsafe extern "C" fn(
-        *mut c_void,
-        u32,
-        u64,
-        BufferView,
-        BufferView,
-        *const ReplyWriter,
-        *mut Diagnostic,
-    ) -> i32,
->;
-type PluginEntryFn =
-    unsafe extern "C" fn(*const PluginHost, *mut c_void, BufferView, *mut Diagnostic) -> i32;
-
-#[repr(C)]
-struct ReplyWriter {
-    context: *mut c_void,
-    write: ReplyWriteFn,
-}
-
-#[repr(C)]
-struct PluginHost {
-    size: u32,
-    abi_version: u32,
-    context: *mut c_void,
-    call: HostCallFn,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct RegistrationCallbacks {
-    size: u32,
-    flags: u32,
-    invoke: Option<unsafe extern "C" fn()>,
-    user_data: *mut c_void,
-    release_user_data: UserDataReleaseFn,
 }
 
 struct HostState {
@@ -148,24 +150,6 @@ unsafe fn write_diagnostic(out_diagnostic: *mut Diagnostic, text: &str) {
     }
 }
 
-/// Encodes an unsigned 32-bit integer as LEB128 varint (postcard / `mln_wire` format).
-fn encode_varint_u32(mut value: u32, buf: &mut [u8; 5]) -> &[u8] {
-    let mut len = 0;
-    loop {
-        let mut byte = (value & 0x7f) as u8;
-        value >>= 7;
-        if value != 0 {
-            byte |= 0x80;
-        }
-        buf[len] = byte;
-        len += 1;
-        if value == 0 {
-            break;
-        }
-    }
-    &buf[..len]
-}
-
 unsafe fn send_reply(out_reply: *const ReplyWriter, bytes: &[u8]) -> i32 {
     if out_reply.is_null() {
         return STATUS_OK;
@@ -187,20 +171,26 @@ unsafe extern "C" fn host_call(
     out_diagnostic: *mut Diagnostic,
 ) -> i32 {
     let state_ptr = host_context.cast::<HostState>();
-    match opcode {
-        HOST_OP_REGISTER_MIN..=HOST_OP_REGISTER_MAX => {
-            let layer_json = if opcode == HOST_OP_REGISTER_LAYER {
-                let bytes = unsafe { request.as_bytes() };
-                match std::str::from_utf8(bytes) {
-                    Ok(json) => Some(json.to_owned()),
+    match HostOp::from_u32(opcode) {
+        Some(
+            op @ (HostOp::RegisterLayer
+            | HostOp::RegisterExpression
+            | HostOp::RegisterProjection
+            | HostOp::RegisterMember
+            | HostOp::RegisterFeatureTransform
+            | HostOp::RegisterSprite),
+        ) => {
+            let layer_json = if op == HostOp::RegisterLayer {
+                match decode_wire::<WireLayerDesc>(unsafe { bytes_of(request) }) {
+                    Ok(layer) => Some(layer_json(&layer)),
                     Err(err) => {
                         unsafe {
                             write_diagnostic(
                                 out_diagnostic,
-                                &format!("layer descriptor is not valid UTF-8: {err}"),
+                                &format!("could not read a layer descriptor: {err}"),
                             );
                         }
-                        return STATUS_NATIVE_ERROR;
+                        return STATUS_INVALID_ARGUMENT;
                     }
                 }
             } else {
@@ -229,8 +219,8 @@ unsafe extern "C" fn host_call(
             }
             STATUS_OK
         }
-        HOST_OP_CLOCK_NOW_NS => unsafe { send_reply(out_reply, &0i64.to_le_bytes()) },
-        HOST_OP_PROGRAM_CREATE | HOST_OP_GROUND_HEIGHTS_CREATE => {
+        Some(HostOp::ClockNowNs) => unsafe { send_reply(out_reply, &0i64.to_le_bytes()) },
+        Some(HostOp::ProgramCreate | HostOp::GroundHeightsCreate) => {
             let id = {
                 let state = unsafe { &mut *state_ptr };
                 state.next_id += 1;
@@ -238,9 +228,9 @@ unsafe extern "C" fn host_call(
             };
             unsafe { send_reply(out_reply, &id.to_le_bytes()) }
         }
-        HOST_OP_PROGRAM_RELEASE | HOST_OP_GROUND_HEIGHTS_RELEASE => STATUS_OK,
-        HOST_OP_PROGRAM_BUFFER_ID | HOST_OP_PROGRAM_TEXTURE_SLOT => {
-            let req_bytes = unsafe { request.as_bytes() }.to_vec();
+        Some(HostOp::ProgramRelease | HostOp::GroundHeightsRelease) => STATUS_OK,
+        Some(HostOp::ProgramBufferId | HostOp::ProgramTextureSlot) => {
+            let req_bytes = unsafe { bytes_of(request) }.to_vec();
             let slot_id = {
                 let state = unsafe { &mut *state_ptr };
                 *state.slots.entry((handle, opcode, req_bytes)).or_insert_with(|| {
@@ -250,9 +240,8 @@ unsafe extern "C" fn host_call(
                     assigned
                 })
             };
-            let mut varint = [0u8; 5];
-            let encoded = encode_varint_u32(slot_id, &mut varint);
-            unsafe { send_reply(out_reply, encoded) }
+            let reply = encode_wire(&slot_id).expect("an integer always encodes");
+            unsafe { send_reply(out_reply, &reply) }
         }
         _ => {
             unsafe {
@@ -400,7 +389,7 @@ fn main() {
     let state = unsafe { Box::from_raw(state_ptr) };
 
     if status != STATUS_OK {
-        let message = diagnostic.message_string();
+        let message = message_of(&diagnostic);
         if message.is_empty() {
             eprintln!("plugin entry symbol '{symbol}' failed with status {status}");
         } else {

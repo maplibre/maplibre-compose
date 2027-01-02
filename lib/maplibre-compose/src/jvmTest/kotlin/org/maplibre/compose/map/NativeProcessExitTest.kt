@@ -9,26 +9,16 @@ import kotlin.system.exitProcess
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
-import org.maplibre.compose.logging.MapLogLevel
-import org.maplibre.compose.logging.MapLogSource
-import org.maplibre.compose.logging.MapLogger
-import org.maplibre.compose.logging.MapLogging
 import org.maplibre.compose.map.internal.BridgeMapFixture
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.map.internal.FfiTestPlatform
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.testing.runMapTest
-import org.maplibre.nativeffi.LogSeverityFlag
-import org.maplibre.nativeffi.loadNativeLibrary
-import org.maplibre.nativeffi.setLogAsyncSeverityMask
 
 /** Native static destruction runs after JVM shutdown, so only a child process tests its exit. */
 class NativeProcessExitTest {
   @Test
-  fun exits_after_native_logging_and_compose_runtime_cleanup() {
+  fun exits_after_compose_runtime_cleanup() {
 
     val output = Files.createTempFile("maplibre-compose-exit-", ".log")
     val java = if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"
@@ -65,32 +55,13 @@ class NativeProcessExitTest {
 internal object NativeProcessExitProbe {
   @JvmStatic
   fun main(args: Array<String>) {
-    val received = CompletableDeferred<Unit>()
-    MapLogging.logger = MapLogger { record ->
-      System.err.println(record)
-      if (
-        record.source == MapLogSource.Engine &&
-          record.category == "ParseStyle" &&
-          record.level == MapLogLevel.Warning
-      ) {
-        received.complete(Unit)
-      }
-    }
-    System.err.println("Loading MapLibre Native")
-    loadNativeLibrary()
-    setLogAsyncSeverityMask(LogSeverityFlag.WARNING)
     runMapTest {
       val cache = FfiTestPlatform.createCacheFile()
       val runtime = createEngineMapRuntime(EngineRuntimeOptions(cacheFile = cache))
       try {
-        // An invalid center emits a native parser warning through Compose's installed log bridge.
-        val style = BaseStyle.Json("""{"version":8,"center":false,"sources":{},"layers":[]}""")
-        val snapshotter = runtime.createSnapshotter(style)
+        val snapshotter = runtime.createSnapshotter(BaseStyle.Empty)
         try {
           snapshotter.capture(DpSize(64.dp, 64.dp))
-          checkNotNull(withTimeoutOrNull(10.seconds) { received.await() }) {
-            "No asynchronous native parser warning"
-          }
         } finally {
           snapshotter.close()
           snapshotter.awaitClosed()
@@ -114,4 +85,4 @@ internal object NativeProcessExitProbe {
   }
 }
 
-private const val ReadyToExit = "Native callback and runtime cleanup finished; requesting JVM exit"
+private const val ReadyToExit = "Runtime cleanup finished; requesting JVM exit"

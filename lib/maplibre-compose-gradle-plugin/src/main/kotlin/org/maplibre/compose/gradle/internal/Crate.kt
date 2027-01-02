@@ -1,6 +1,7 @@
 package org.maplibre.compose.gradle.internal
 
 import groovy.json.JsonSlurper
+import java.io.File
 
 /**
  * The library name Cargo gives the crate with this `Cargo.toml`: the `name` of its `[lib]` table,
@@ -77,4 +78,22 @@ internal fun mlnRsRevisionProblem(
     "revision can fail to load. In Cargo.toml, set rev = \"$expectedRevision\" on each " +
     "mln-rs dependency, then run `cargo update` in $crateDirectory. To build anyway, set " +
     "cargo { checkMlnRsRevision = false } in mapPlugin { }."
+}
+
+/** The crate that defines the protocol between a plugin and the map engine. */
+internal const val PluginAbiPackage: String = "mln-rs-plugin-abi"
+
+/** The [PluginAbiPackage] source that a plugin crate resolved, and the lockfile that pins it. */
+internal class PluginAbiCrate(val directory: String, val lockfile: File)
+
+/** Finds the plugin ABI crate in the output of `cargo metadata`, or null without one. */
+internal fun findPluginAbiCrate(cargoMetadataJson: String): PluginAbiCrate? {
+  val root = JsonSlurper().parseText(cargoMetadataJson) as Map<*, *>
+  val abi =
+    (root["packages"] as List<*>).firstOrNull { (it as Map<*, *>)["name"] == PluginAbiPackage }
+      as Map<*, *>? ?: return null
+  return PluginAbiCrate(
+    directory = File(abi["manifest_path"] as String).parent,
+    lockfile = File(root["workspace_root"] as String, "Cargo.lock"),
+  )
 }

@@ -27,6 +27,7 @@ import org.maplibre.compose.camera.CameraMotion
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.camera.LocalViewport
+import org.maplibre.compose.camera.ProjectedPosition
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.internal.CameraInputAuthority
 import org.maplibre.compose.expression.Expression
@@ -80,15 +81,12 @@ internal constructor(
   val cameraMotion: CameraMotion
     get() = cameraMotionState
 
-  fun overlayScreenLocations(
-    positions: List<Position>,
-    checkOcclusion: BooleanArray? = null,
-  ): List<DpOffset?>? =
+  fun projectOverlay(positions: List<Position>): List<ProjectedPosition>? =
     owner.withCurrentOrNull(this) {
       // Observe the live camera only when placement needs it. A presented frame has its own
       // projection and invalidates placement when that projection changes.
       if (!session.hasPresentedProjection && viewportState == null) return@withCurrentOrNull null
-      session.overlayScreenLocations(positions, checkOcclusion)
+      session.projectOverlay(positions)
     }
 
   internal fun updateViewport(value: Viewport) {
@@ -553,27 +551,14 @@ internal constructor(
       activeGeographicOverlayCount += delta
     }
 
-  internal fun overlayScreenLocations(
-    positions: List<Position>,
-    checkOcclusion: BooleanArray? = null,
-  ): List<DpOffset?>? {
-    val attachment = currentMapAttachment
-    if (attachment == null) {
-      val testViewport = viewportForTest ?: return null
-      return List(positions.size) { index ->
-        val position = positions[index]
-        if (
-          checkOcclusion != null &&
-            checkOcclusion[index] &&
-            testViewport.isPositionOccluded(position)
-        ) {
-          null
-        } else {
-          testViewport.screenLocationFromPosition(position)
+  /** Projects the positions of an overlay's children, or returns null before a viewport exists. */
+  internal fun projectOverlay(positions: List<Position>): List<ProjectedPosition>? {
+    val attachment =
+      currentMapAttachment
+        ?: return viewportForTest?.projection?.let { projection ->
+          positions.map { projection.project(it) ?: return null }
         }
-      }
-    }
-    return attachment.overlayScreenLocations(positions, checkOcclusion)
+    return attachment.projectOverlay(positions)
   }
 
   /**
