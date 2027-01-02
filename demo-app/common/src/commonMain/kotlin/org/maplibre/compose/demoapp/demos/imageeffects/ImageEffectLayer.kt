@@ -23,7 +23,7 @@ import org.maplibre.compose.layer.LayerProperties
 
 /** Draws this layer into the offscreen [target] instead of onto the map. */
 internal fun LayerProperties.drawInto(target: String) {
-  root("org.maplibre:destination-target", JsonPrimitive(target))
+  root("org.maplibre.mlnrs:destination-target", JsonPrimitive(target))
 }
 
 /** Names the vector tile layer that a generic [Layer] reads from its source. */
@@ -37,9 +37,9 @@ internal fun LayerProperties.minZoom(zoom: Number) {
 }
 
 /**
- * An `org.maplibre.image-process` layer: it reads [sourceTarget], or starts from a gradient when
- * [sourceTarget] is null, runs [operations] on the image in order, and draws the result onto the
- * map in its place, or into [destinationTarget].
+ * An `org.maplibre.mlnrs.plugin.image-process` layer: it reads [sourceTarget], or starts from a
+ * gradient when [sourceTarget] is null, runs [operations] on the image in order, and draws the
+ * result onto the map in its place, or into [destinationTarget].
  */
 @Composable
 @MaplibreComposable
@@ -51,18 +51,19 @@ internal fun ImageEffectLayer(
   operations: ImageOperations.() -> Unit,
 ) {
   val ops = ImageOperations().apply(operations).build()
-  Layer(id = id, type = "org.maplibre.image-process") {
-    if (sourceTarget != null) root("org.maplibre:source-target", JsonPrimitive(sourceTarget))
+  Layer(id = id, type = "org.maplibre.mlnrs.plugin.image-process") {
+    if (sourceTarget != null)
+      root("org.maplibre.mlnrs.plugin:source-target", JsonPrimitive(sourceTarget))
     if (destinationTarget != null) drawInto(destinationTarget)
     if (minZoom != null) minZoom(minZoom)
-    root("org.maplibre:operations", ops)
+    root("org.maplibre.mlnrs.plugin:operations", ops)
   }
 }
 
 /**
- * Builds the `org.maplibre:operations` list of an image-process layer. Sizes and offsets are in
- * logical pixels; coverage and factors are in 0–1. Parameters that take a [JsonElement] accept a
- * MapLibre expression such as [zoomCurve].
+ * Builds the `org.maplibre.mlnrs.plugin:operations` list of an image-process layer. Sizes and
+ * offsets are in logical pixels; coverage and factors are in 0–1. Parameters that take a
+ * [JsonElement] accept a MapLibre expression such as [zoomCurve].
  */
 internal class ImageOperations {
   private val operations = mutableListOf<JsonObject>()

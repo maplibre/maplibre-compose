@@ -665,6 +665,10 @@ run = "./gradlew :benchmarks:core:jvmTest"
 [tasks."benchmark:test"]
 run = "python -m unittest discover -s benchmarks"
 
+[tasks."generate:demo-shaders"]
+description = "Compile the demo map plugin's GLSL to the Vulkan modules that it ships. Needs glslc, spirv-opt, and spirv-val."
+run = "cargo run --locked --manifest-path demo-app/common/plugin/shaders/Cargo.toml --target-dir build/demo-shaders"
+
 [tasks."capture:build"]
 description = "Build the offline map capture tool and write its classpath launcher."
 run = "./gradlew -q :tools:capture:writeLauncher"

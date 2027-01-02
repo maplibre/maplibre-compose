@@ -47,14 +47,14 @@ lwjgl = "3.4.2"
 materialKolor = "5.0.1"
 maplibre-android = "13.7.1"
 maplibre-ios = "6.31.0"
-maplibre-nativeFfi = "0.202612.5"
+maplibre-nativeFfi = "0.202701.0"
 # The mln-rs commit that this maplibre-native-ffi release builds (its third_party/mln-rs
 # submodule). The org.maplibre.compose Gradle plugin requires plugin crates to build mln-rs at this commit.
-maplibre-mlnRs = "7c072e8ce2137bcd3f74143bd044ee8569207009"
+maplibre-mlnRs = "b5e919be833693c96375bfe21354b2bbce82c9be"
 # The style-spec commit pinned by the mln-rs revision inside maplibre-native-ffi
 # (tools/style-codegen/v8.json). Gradle fetches v8.json from GitHub at this revision
 # to generate enums, layer builders, and root-object builders.
-maplibre-styleSpec = "f70c33ddff0267ddd0593644f86812f6923d2c4b"
+maplibre-styleSpec = "8924bf13e6c8daf5f2deda658f95f69ff161025c"
 mobilityData = "0.7.2"
 playServices-location = "21.4.0"
 regionalPreferences = "0.1.0"

@@ -568,12 +568,14 @@ internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
     val binary = targetDir.resolve("$hostTarget/release/$binaryName")
     val source = dir.resolve("schema-host.rs")
     if (!source.isFile || source.readText() != SchemaHostSource) source.writeText(SchemaHostSource)
+    val abi = pluginAbiCrate()
     val manifest = dir.resolve("Cargo.toml")
-    if (!manifest.isFile || manifest.readText() != SchemaHostManifest) {
-      manifest.writeText(SchemaHostManifest)
-    }
+    val manifestText = schemaHostManifest(abi.directory)
+    if (!manifest.isFile || manifest.readText() != manifestText) manifest.writeText(manifestText)
+    // The plugin's lockfile pins versions that Cargo has already downloaded to build the plugin.
+    abi.lockfile.copyTo(dir.resolve("Cargo.lock"), overwrite = true)
     // Build via Cargo from the crate directory so `.cargo/config.toml`, `CARGO_TARGET_*_LINKER`,
-    // and incremental caching are all handled by Cargo; zero dependencies means `--offline` works.
+    // and incremental caching are all handled by Cargo.
     execOperations.exec {
       workingDir(crateDirectory.get().asFile)
       executable(cargoExecutable())
@@ -593,8 +595,28 @@ internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
     return binary
   }
 
+  /** Asks Cargo which plugin ABI crate the plugin builds with, and where its source is. */
+  private fun pluginAbiCrate(): PluginAbiCrate {
+    val output = ByteArrayOutputStream()
+    val selectedFeatures = features.get().sorted()
+    execOperations.exec {
+      workingDir(crateDirectory.get().asFile)
+      executable(cargoExecutable())
+      args("metadata", "--format-version", "1", "--offline")
+      if (noDefaultFeatures.get()) args("--no-default-features")
+      if (selectedFeatures.isNotEmpty()) args("--features", selectedFeatures.joinToString(","))
+      environment(cargoEnvironment.get())
+      standardOutput = output
+    }
+    return findPluginAbiCrate(output.toString(Charsets.UTF_8))
+      ?: throw GradleException(
+        "The crate in ${crateDirectory.get().asFile.path} doesn't depend on mln-rs-plugin-c, which " +
+          "connects a plugin to the map engine. Add it to Cargo.toml.",
+      )
+  }
+
   private companion object {
-    val SchemaHostManifest: String =
+    fun schemaHostManifest(abiDirectory: String): String =
       """
       |[package]
       |name = "map-plugin-schema-host"
@@ -607,6 +629,9 @@ internal abstract class DumpPluginSchemaTask : CargoBuildTask() {
       |[[bin]]
       |name = "schema-host"
       |path = "schema-host.rs"
+      |
+      |[dependencies]
+      |mln_plugin_abi = { package = "$PluginAbiPackage", path = '$abiDirectory' }
       |"""
         .trimMargin()
 

@@ -71,10 +71,10 @@ private constructor(
 
 /**
  * Serializes [this] as the JSON array that MapLibre Native's `fallbackFontFaces` option expects, or
- * an empty string when no fallback font faces are configured.
+ * null when no fallback font faces are configured.
  */
-internal fun List<FontFace>.toFallbackFontFacesJson(): String {
-  if (isEmpty()) return ""
+internal fun List<FontFace>.toFallbackFontFacesJson(): String? {
+  if (isEmpty()) return null
   return buildJsonArray {
     for (face in this@toFallbackFontFacesJson) {
       addJsonObject {

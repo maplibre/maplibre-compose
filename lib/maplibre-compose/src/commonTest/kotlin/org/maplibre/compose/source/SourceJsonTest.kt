@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.source.internal.putGeoJsonOptions
 import org.maplibre.compose.source.internal.putTileSetOptions
 import org.maplibre.compose.style.internal.SourceDefinition
@@ -108,6 +109,16 @@ class SourceJsonTest {
     assertFalse("minzoom" in json, "minzoom is not a style-spec key on a GeoJSON source")
     assertFalse("synchronousTiling" in json, "synchronousTiling is a MapLibre Native extension")
     assertFalse("synchronousUpdate" in json, "synchronousUpdate is a MapLibre Native extension")
+    assertFalse("heightMode" in json, "the spec's default height mode")
+  }
+
+  @OptIn(ExperimentalMaplibreComposeApi::class)
+  @Test
+  fun geojson_height_mode_is_written_when_set() {
+    val options = GeoJsonOptions { heightMode = GeoJsonHeightMode.Ground }
+    val json = buildJsonObject { putGeoJsonOptions(options) }
+    assertEquals("ground", json["heightMode"]?.jsonPrimitive?.content)
+    assertEquals(GeoJsonHeightMode.Ground, GeoJsonOptions(options) { maxZoom = 4 }.heightMode)
   }
 
   @Test

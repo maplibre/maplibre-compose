@@ -22,9 +22,5 @@ internal expect fun platformMapLogger(): MapLogger
 
 internal const val MapLogTag: String = "maplibre-compose"
 
-/** The message, prefixed with the category when the engine reported one. */
-internal fun MapLogRecord.categorizedMessage(): String =
-  if (category == null) message else "[$category] $message"
-
-/** The platform log line: the tag and the categorized message. */
-internal fun MapLogRecord.toPlatformLine(): String = "$MapLogTag: ${categorizedMessage()}"
+/** The platform log line: the tag and the message. */
+internal fun MapLogRecord.toPlatformLine(): String = "$MapLogTag: $message"

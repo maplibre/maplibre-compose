@@ -1,9 +1,12 @@
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.source
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
 import kotlinx.serialization.json.JsonObject
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.expression.Expression
 import org.maplibre.compose.expression.value.BooleanValue
 import org.maplibre.compose.expression.value.ExpressionValue
@@ -113,6 +116,8 @@ public sealed interface GeoJsonData {
  * @property generateId Whether each feature's ID is its index in the data, replacing any `id` it
  *   has. Ignored when [promoteId] is set. Defaults to `false`.
  * @property promoteId Property name whose value becomes each feature's ID, or null for none.
+ * @property heightMode Whether to draw the altitudes of positions, and what they are measured from.
+ *   Only line layers draw them so far. A position without an altitude has a height of zero.
  */
 @Immutable
 public data class GeoJsonOptions
@@ -133,6 +138,7 @@ private constructor(
   public val filter: Expression<BooleanValue>? = null,
   public val generateId: Boolean = false,
   public val promoteId: String? = null,
+  @ExperimentalMaplibreComposeApi public val heightMode: GeoJsonHeightMode = GeoJsonHeightMode.None,
 ) {
   private constructor(
     builder: Builder,
@@ -153,6 +159,7 @@ private constructor(
     builder.filter,
     builder.generateId,
     builder.promoteId,
+    builder.heightMode,
   )
 
   /** Edits [from]; omitted settings inherit. */
@@ -179,6 +186,7 @@ private constructor(
       "filter" to filter,
       "generateId" to generateId,
       "promoteId" to promoteId,
+      "heightMode" to heightMode,
     )
 
   /** Mutable builder for [GeoJsonOptions]. */
@@ -220,6 +228,9 @@ private constructor(
     public var generateId: Boolean = from?.generateId ?: false
     /** See [GeoJsonOptions.promoteId]. */
     public var promoteId: String? = from?.promoteId
+    /** See [GeoJsonOptions.heightMode]. */
+    @ExperimentalMaplibreComposeApi
+    public var heightMode: GeoJsonHeightMode = from?.heightMode ?: GeoJsonHeightMode.None
 
     internal var clusterMaxZoomOverride: Int? = from?.clusterMaxZoomOverride
   }

@@ -254,7 +254,7 @@ public fun LocationPuckLayer(
 }
 
 /** The layer type that [LocationPuckPlugin] registers for the puck. */
-internal const val LocationPuckLayerType = "org.maplibre.location-puck"
+internal const val LocationPuckLayerType = "org.maplibre.mlnrs.plugin.location-puck"
 
 @Composable
 @MaplibreComposable
@@ -329,7 +329,7 @@ private fun ComposeLocationPuck(
     paint("puck-shadow-radius", size(style.shadowRadius))
     paint("puck-shadow-color", const(style.shadowColor))
     paint("puck-bearing-radius", size(style.bearingRadius))
-    paint("puck-bearing-arrow-color", const(style.bearingArrowColor))
+    paint("puck-bearing-color", const(style.bearingArrowColor))
     paint("puck-bearing-accuracy-radius", size(style.bearingAccuracyRadius))
     paint("puck-bearing-accuracy-color", const(style.bearingAccuracyColor))
     paint("puck-accuracy-color", const(style.accuracyColor))

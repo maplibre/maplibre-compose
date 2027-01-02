@@ -85,11 +85,12 @@ internal constructor(
    *
    * Longitudes equivalent modulo 360° project onto the world copy nearest the camera center. On a
    * globe, a coordinate on the far side still gets an offset; use [isPositionOccluded] to check
-   * whether the globe hides it. Returns null for a viewport that did not come from the map, or once
+   * whether the globe hides it. Returns null for a position behind the camera, which a pitched map
+   * can have and which no offset describes, for a viewport that did not come from the map, or once
    * the map is released.
    */
   public fun screenLocationFromPosition(position: Position): DpOffset? =
-    projection?.screenLocationFromPosition(position)
+    projection?.project(position)?.takeIf { it.isInFront }?.offset
 
   /**
    * Unprojects a logical-pixel [offset] from the top left of the map into a geographic position, as
@@ -116,7 +117,7 @@ internal constructor(
    * map is released.
    */
   public fun isPositionOccluded(position: Position): Boolean =
-    projection?.isPositionOccluded(position) == true
+    projection?.project(position)?.isOccluded == true
 
   /**
    * Height of the terrain that the map drew at [position], above sea level with terrain
@@ -208,19 +209,35 @@ internal constructor(
   }
 }
 
+/**
+ * Where a position falls on the screen.
+ *
+ * @property offset Where the position draws when it [isDrawn]. Behind the camera, this is the
+ *   position's mirror image through the camera, so the position lies in the direction away from it.
+ *   It is not finite for a position level with the camera.
+ * @property isInFront Whether the position lies in front of the camera.
+ * @property isOccluded Whether the globe hides the position from the camera.
+ */
+internal data class ProjectedPosition(
+  val offset: DpOffset,
+  val isInFront: Boolean = true,
+  val isOccluded: Boolean = false,
+) {
+  val isDrawn: Boolean
+    get() = isInFront && !isOccluded
+}
+
 /** The projection of one transform, independent of later camera changes. */
 internal interface ViewportProjection {
   fun visibleBounds(size: DpSize): VisibleBounds? = null
 
   fun visibleRegion(size: DpSize): VisibleRegion? = null
 
-  fun screenLocationFromPosition(position: Position): DpOffset?
+  fun project(position: Position): ProjectedPosition?
 
   fun positionFromScreenLocation(offset: DpOffset): Position?
 
   fun metersPerDpAtLatitude(latitude: Double): Double?
-
-  fun isPositionOccluded(position: Position): Boolean? = false
 
   fun terrainElevation(position: Position): Length? = null
 

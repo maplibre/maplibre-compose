@@ -20,6 +20,7 @@ import org.maplibre.compose.layer.LayerSummary
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.internal.EngineRuntime
 import org.maplibre.compose.map.internal.clusterIdOrNull
+import org.maplibre.compose.map.internal.isCommandCancelled
 import org.maplibre.compose.map.internal.toGeoJsonFeatures
 import org.maplibre.compose.map.internal.toLatLng
 import org.maplibre.compose.map.internal.toLatLngBounds
@@ -234,16 +235,48 @@ internal class StyleBinding(
     return outcome
   }
 
+  /**
+   * Submits a write whose caller doesn't wait for it. [target] and [value] describe the write for
+   * the report of an engine that rejects it, which runs on main if the style is still loaded.
+   */
   private inline fun write(
-    target: String = "The style",
+    target: String,
     value: JsonElement? = null,
-    start: (MapDiscarding) -> Unit,
+    start: (MapHandle) -> Completion<CommandCompletion>,
   ) {
+    if (!isLoaded) return
+    val submitted =
+      try {
+        start(map)
+      } catch (error: MaplibreException) {
+        reportRejectedStyleWrite(target, value, StyleMutationException(error.message, error))
+        return
+      }
+    reportRejection(submitted, target, value)
+  }
+
+  /** Submits a write that the engine can refuse only at once, so nothing tracks its outcome. */
+  private inline fun post(target: String, start: (MapDiscarding) -> Unit) {
     if (!isLoaded) return
     try {
       start(map.discarding)
     } catch (error: MaplibreException) {
-      reportRejectedStyleWrite(target, value, StyleMutationException(error.message, error))
+      reportRejectedStyleWrite(target, null, StyleMutationException(error.message, error))
+    }
+  }
+
+  private fun reportRejection(
+    submitted: Completion<CommandCompletion>,
+    target: String,
+    value: JsonElement?,
+  ) {
+    submitted.asDeferred().invokeOnCompletion { error ->
+      if (error == null || error.isCommandCancelled) return@invokeOnCompletion
+      owner.completeOnMain {
+        if (isLoaded) {
+          reportRejectedStyleWrite(target, value, StyleMutationException(error.message, error))
+        }
+      }
     }
   }
 
@@ -386,7 +419,9 @@ internal class StyleBinding(
   }
 
   fun setSourceVolatile(sourceId: String, value: Boolean) {
-    write { it.setStyleSourceOptions(sourceId, StyleSourceOptions(isVolatile = value)) }
+    write("Source '$sourceId'") {
+      it.setStyleSourceOptions(sourceId, StyleSourceOptions(isVolatile = value))
+    }
   }
 
   /** Whether the source skips persistent storage writes, or null when it does not exist. */
@@ -513,14 +548,14 @@ internal class StyleBinding(
 
   /** Requests new tiles of a custom source wherever they intersect [bounds]. */
   fun invalidateCustomSourceRegion(sourceId: String, bounds: BoundingBox) {
-    write {
+    write("Source '$sourceId'") {
       it.invalidateSourceTiles(sourceId, SourceTileSelection.Region(bounds.toLatLngBounds()))
     }
   }
 
   /** Requests a new copy of one tile of a custom source. */
   fun invalidateCustomSourceTile(sourceId: String, tile: TileCoordinate) {
-    write {
+    write("Source '$sourceId'") {
       it.invalidateSourceTiles(sourceId, SourceTileSelection.Tile(tile.toCanonicalTileId()))
     }
   }
@@ -646,7 +681,7 @@ internal class StyleBinding(
           it.updateImageSource(sourceId, ImageSourceOptions(image = image.pixels.ffi))
         }
         pending.pendingUpdates.forEach { options ->
-          write { it.updateImageSource(sourceId, options) }
+          write("Source '$sourceId'") { it.updateImageSource(sourceId, options) }
         }
         pending.pendingUpdates.clear()
         uploaded.invokeOnCompletion { uploadError ->
@@ -691,7 +726,7 @@ internal class StyleBinding(
       pending.pendingUpdates += options
       return
     }
-    write { it.updateImageSource(sourceId, options) }
+    write("Source '$sourceId'") { it.updateImageSource(sourceId, options) }
   }
 
   private class PendingImageSource {
@@ -783,8 +818,7 @@ internal class StyleBinding(
       }
     submitted.asDeferred().invokeOnCompletion { error ->
       when {
-        error == null || (error as? MaplibreException)?.status == Status.CANCELLED ->
-          outcome.complete(Unit)
+        error == null || error.isCommandCancelled -> outcome.complete(Unit)
         else -> outcome.completeExceptionally(StyleMutationException(error.message, error))
       }
     }
@@ -913,7 +947,7 @@ internal class StyleBinding(
   ): () -> Unit {
     val json = state.toString()
     val selector = featureStateSelector(sourceId, sourceLayerId, featureId)
-    return { write { it.setFeatureState(selector, json) } }
+    return { post("Feature state in source '$sourceId'") { it.setFeatureState(selector, json) } }
   }
 
   suspend fun featureState(
@@ -932,13 +966,15 @@ internal class StyleBinding(
     featureId: String,
     stateKey: String?,
   ) {
-    write {
+    post("Feature state in source '$sourceId'") {
       it.removeFeatureState(featureStateSelector(sourceId, sourceLayerId, featureId, stateKey))
     }
   }
 
   fun resetFeatureStates(sourceId: String, sourceLayerId: String?) {
-    write { it.removeFeatureState(featureStateSelector(sourceId, sourceLayerId)) }
+    post("Feature state in source '$sourceId'") {
+      it.removeFeatureState(featureStateSelector(sourceId, sourceLayerId))
+    }
   }
 
   /**
@@ -957,7 +993,7 @@ internal class StyleBinding(
     val options =
       SourceFeatureQueryOptions(
         sourceLayerIds = sourceLayerIds.toList(),
-        filter = filter?.toString().orEmpty(),
+        filter = filter?.toString(),
       )
     val ready = readyMap() ?: return emptyList()
     val result =
@@ -1076,28 +1112,8 @@ internal class StyleBinding(
    * previous terrain in place.
    */
   fun setTerrain(terrain: JsonObject?) {
-    if (!isLoaded) return
     val json = (terrain ?: JsonNull).toString()
-    val submitted =
-      try {
-        map.setStyleRootProperty("terrain", json)
-      } catch (error: MaplibreException) {
-        reportRejectedStyleWrite(
-          "The terrain",
-          terrain,
-          StyleMutationException(error.message, error),
-        )
-        return
-      }
-    owner.inEventOrder(submitted).invokeOnCompletion { error ->
-      if (error != null && error !is CancellationException) {
-        reportRejectedStyleWrite(
-          "The terrain",
-          terrain,
-          StyleMutationException(error.message, error),
-        )
-      }
-    }
+    write("The terrain", terrain) { it.setStyleRootProperty("terrain", json) }
   }
 
   /** The engine reads a root object with only the properties it sets. */

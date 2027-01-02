@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.maplibre.compose.camera.ProjectedPosition
 import org.maplibre.compose.camera.Viewport
 import org.maplibre.compose.camera.ViewportProjection
 import org.maplibre.spatialk.geojson.Position
@@ -41,21 +42,23 @@ internal fun mapRuntimeForTest(
 internal fun viewportFor(request: MapSnapshotRequest): Viewport =
   Viewport(cameraPosition = request.cameraPosition, size = request.size)
 
-/** A viewport of [size] that projects each position with [project]. */
+/** A viewport of [size] that projects each position with [toOffset]. */
 internal fun projectingViewport(
   size: DpSize,
+  isInFront: (Position) -> Boolean = { true },
   isOccluded: (Position) -> Boolean = { false },
-  project: (Position) -> DpOffset?,
+  toOffset: (Position) -> DpOffset?,
 ): Viewport =
   viewportFor(MapSnapshotRequest(size))
     .withProjection(
       object : ViewportProjection {
-        override fun screenLocationFromPosition(position: Position): DpOffset? = project(position)
+        override fun project(position: Position): ProjectedPosition? =
+          toOffset(position)?.let {
+            ProjectedPosition(it, isInFront(position), isOccluded(position))
+          }
 
         override fun positionFromScreenLocation(offset: DpOffset): Position? = null
 
         override fun metersPerDpAtLatitude(latitude: Double): Double? = null
-
-        override fun isPositionOccluded(position: Position): Boolean = isOccluded(position)
       },
     )

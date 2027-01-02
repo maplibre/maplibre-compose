@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.concurrent.Volatile
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.NorthDirection
+import org.maplibre.compose.camera.ProjectedPosition
 import org.maplibre.compose.camera.ViewportProjection
 import org.maplibre.compose.camera.VisibleBounds
 import org.maplibre.compose.camera.VisibleRegion
@@ -110,7 +111,6 @@ internal fun MapHandle.unprojectedCorners(view: MapView, size: DpSize): List<Pos
 internal class MapViewProjection(
   private val map: MapHandle,
   private val view: MapView,
-  private val globeRendering: Boolean? = null,
 ) : ViewportProjection {
   @Volatile private var cachedCenterMetersPerDp: Double = Double.NaN
 
@@ -122,8 +122,8 @@ internal class MapViewProjection(
     MapViewportExtents(unprojectedCorners(view, size)).region
   }
 
-  override fun screenLocationFromPosition(position: Position): DpOffset? = map.convertOrNull {
-    pixelsForLatLngs(view, listOf(position.toLatLng())).single().toDpOffset()
+  override fun project(position: Position): ProjectedPosition? = map.convertOrNull {
+    project(view, listOf(position)).single()
   }
 
   override fun positionFromScreenLocation(offset: DpOffset): Position? = map.convertOrNull {
@@ -151,13 +151,6 @@ internal class MapViewProjection(
     return result
   }
 
-  override fun isPositionOccluded(position: Position): Boolean? {
-    if (globeRendering == false) return false
-    return map.convertOrNull {
-      getLocationInfo(view, position.toLatLng(), ViewLocationInfoField.OCCLUDED).occluded
-    }
-  }
-
   override fun terrainElevation(position: Position): Length? = map.convertOrNull {
     getLocationInfo(view, position.toLatLng(), ViewLocationInfoField.TERRAIN_ELEVATION)
       .elevationMeters
@@ -176,6 +169,11 @@ internal class MapViewProjection(
       if (result.hasBearing) result.bearing else null
     }
 }
+
+/** Projects [positions] through [view] in one native call. */
+internal fun MapHandle.project(view: MapView, positions: List<Position>): List<ProjectedPosition> =
+  if (positions.isEmpty()) emptyList()
+  else pixelsForLatLngs(view, positions.map { it.toLatLng() }).map { it.toProjectedPosition() }
 
 /**
  * Runs [block] on this map, or returns null once the map is released, including when it is released

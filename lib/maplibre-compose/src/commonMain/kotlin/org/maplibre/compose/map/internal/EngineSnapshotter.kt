@@ -263,6 +263,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
         error,
       )
     }
+    currentMap.logStyleWarnings()
     val contents = LoadedStyleContents.read(currentMap)
     styleBinding?.invalidate()
     styleBinding =
@@ -300,9 +301,7 @@ internal class EngineSnapshotter(private val owner: EngineRuntime) : EngineRunti
         insets = geometry.insets.toDpPadding(),
         transformKey = snapshot.view,
       )
-      .withProjection(
-        MapViewProjection(currentMap, snapshot.view, globeRendering = snapshot.globeRendering),
-      )
+      .withProjection(MapViewProjection(currentMap, snapshot.view))
   }
 
   private fun readImage(

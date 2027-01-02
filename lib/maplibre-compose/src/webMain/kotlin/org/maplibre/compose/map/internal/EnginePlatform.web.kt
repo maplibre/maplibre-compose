@@ -3,7 +3,6 @@ package org.maplibre.compose.map.internal
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.io.files.Path
-import org.maplibre.compose.logging.internal.EngineLogBridge
 import org.maplibre.compose.map.MapPlugin
 import org.maplibre.compose.network.MapConnectivity
 import org.maplibre.compose.source.internal.TileSourceType
@@ -18,12 +17,12 @@ internal actual suspend fun createEngineRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
   plugins: List<MapPlugin>,
+  experimentalStyle: Boolean,
 ): RuntimeHandle {
   loadWasmModule()
-  EngineLogBridge.ensureInstalled()
   MapConnectivity.syncToEngine()
   // Browsers keep no cache database and send their own User-Agent.
-  return TileSourceType.withRegistry(plugins) { registry ->
+  return TileSourceType.withRegistry(plugins, experimentalStyle) { registry ->
     RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent = null, registry))
   }
 }

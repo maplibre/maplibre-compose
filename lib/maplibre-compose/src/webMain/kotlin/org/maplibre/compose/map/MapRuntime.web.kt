@@ -1,8 +1,11 @@
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.map
 
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.internal.EngineRuntimeOptions
 import org.maplibre.compose.network.MapRequestInterceptor
 import org.maplibre.compose.network.MapResourceProvider
@@ -16,6 +19,7 @@ internal constructor(
   public actual val mainDispatcher: CoroutineDispatcher,
   public actual val plugins: List<MapPlugin>,
   public actual val fallbackFontFaces: List<FontFace>,
+  @ExperimentalMaplibreComposeApi public actual val experimentalStyle: Boolean,
 ) {
   public actual constructor(
     from: MapRuntimeOptions,
@@ -30,6 +34,7 @@ internal constructor(
     builder.mainDispatcher,
     builder.plugins.toList(),
     builder.fallbackFontFaces.toList(),
+    builder.experimentalStyle,
   )
 
   @MapOptionsDsl
@@ -39,6 +44,9 @@ internal constructor(
     public actual var mainDispatcher: CoroutineDispatcher = from.mainDispatcher
     public actual var plugins: List<MapPlugin> = from.plugins
     public actual var fallbackFontFaces: List<FontFace> = from.fallbackFontFaces
+
+    @ExperimentalMaplibreComposeApi
+    public actual var experimentalStyle: Boolean = from.experimentalStyle
   }
 
   public actual companion object {
@@ -49,6 +57,7 @@ internal constructor(
         mainDispatcher = Dispatchers.Main,
         plugins = emptyList(),
         fallbackFontFaces = emptyList(),
+        experimentalStyle = false,
       )
   }
 }
@@ -65,6 +74,7 @@ public actual fun createMapRuntime(
       mainDispatcher = options.mainDispatcher.takeUnless { it === Dispatchers.Main },
       plugins = options.plugins,
       fallbackFontFaces = options.fallbackFontFaces,
+      experimentalStyle = options.experimentalStyle,
     ),
   )
 }

@@ -38,7 +38,6 @@ internal object MapLog {
     throwable: Throwable?,
     message: () -> String,
     source: MapLogSource = MapLogSource.Library,
-    category: String? = null,
   ) {
     val logger = MapLogging.logger ?: return
     val minLevel =
@@ -48,7 +47,7 @@ internal object MapLog {
         return reportLoggerFailure(logger, error)
       }
     if (level < minLevel) return
-    val record = MapLogRecord(level, source, category, message().withRedactedUrls(), throwable)
+    val record = MapLogRecord(level, source, message().withRedactedUrls(), throwable)
     try {
       logger.log(record)
     } catch (error: Exception) {
@@ -68,7 +67,6 @@ internal object MapLog {
         MapLogRecord(
           MapLogLevel.Error,
           MapLogSource.Library,
-          null,
           "MapLogging.logger threw an exception, so its record was dropped. " +
             "Later failures are not reported.",
           error,

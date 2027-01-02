@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import org.maplibre.compose.logging.internal.EngineLogBridge
 import org.maplibre.compose.logging.internal.MapLog
 import org.maplibre.compose.map.MapPlugin
 import org.maplibre.compose.network.MapConnectivity
@@ -26,6 +25,7 @@ internal actual suspend fun createEngineRuntimeHandle(
   cacheFile: Path?,
   userAgent: String?,
   plugins: List<MapPlugin>,
+  experimentalStyle: Boolean,
 ): RuntimeHandle {
   val normalizedFile = cacheFile?.let(::normalizeCachePath)
   if (normalizedFile != null) {
@@ -33,9 +33,8 @@ internal actual suspend fun createEngineRuntimeHandle(
     runCatching { normalizedFile.parent?.let { SystemFileSystem.createDirectories(it) } }
       .onFailure { MapLog.w(it) { "Could not create the MapLibre cache directory" } }
   }
-  EngineLogBridge.ensureInstalled()
   MapConnectivity.syncToEngine()
-  return TileSourceType.withRegistry(plugins) { registry ->
+  return TileSourceType.withRegistry(plugins, experimentalStyle) { registry ->
     if (normalizedFile == null) {
       RuntimeHandle.create(engineRuntimeOptions(cachePath = "", userAgent, registry))
     } else {

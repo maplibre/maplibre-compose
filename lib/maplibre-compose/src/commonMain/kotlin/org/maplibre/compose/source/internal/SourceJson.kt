@@ -1,3 +1,5 @@
+@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+
 package org.maplibre.compose.source.internal
 
 import kotlinx.serialization.json.JsonElement
@@ -13,6 +15,7 @@ import org.maplibre.compose.expression.compile
 import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.internal.ExpressionContext
 import org.maplibre.compose.expression.value.BooleanValue
+import org.maplibre.compose.source.GeoJsonHeightMode
 import org.maplibre.compose.source.GeoJsonOptions
 import org.maplibre.compose.source.GeoJsonSource
 import org.maplibre.compose.source.ImageSource
@@ -77,6 +80,7 @@ internal fun JsonObjectBuilder.putGeoJsonOptions(options: GeoJsonOptions) {
   options.filter?.toFilterJson()?.let { put("filter", it) }
   if (options.generateId) put("generateId", true)
   options.promoteId?.let { put("promoteId", it) }
+  if (options.heightMode != GeoJsonHeightMode.None) put("heightMode", options.heightMode.value)
   options.attributionHtml?.let { put("attribution", it) }
   if (options.clusterProperties.isEmpty()) return
   putJsonObject("clusterProperties") { putClusterProperties(options.clusterProperties) }

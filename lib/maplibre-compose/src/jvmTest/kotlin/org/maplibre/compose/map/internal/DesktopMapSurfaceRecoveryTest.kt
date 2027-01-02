@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,9 +17,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import org.maplibre.compose.camera.ProjectedPosition
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.GpuSyncKindFlag
+import org.maplibre.spatialk.geojson.Position
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopMapSurfaceRecoveryTest {
@@ -821,11 +824,8 @@ class DesktopMapSurfaceRecoveryTest {
   ) : MapFrameProjection {
     override val anchor = extent.centerPresentationAnchor()
 
-    override fun screenLocations(
-      positions: List<org.maplibre.spatialk.geojson.Position>,
-      checkOcclusion: BooleanArray?,
-    ): List<androidx.compose.ui.unit.DpOffset?> =
-      List(positions.size) { androidx.compose.ui.unit.DpOffset.Zero }
+    override fun project(positions: List<Position>): List<ProjectedPosition> =
+      List(positions.size) { ProjectedPosition(DpOffset.Zero) }
   }
 
   private class RecordingRenderer(

@@ -2,7 +2,7 @@ package org.maplibre.compose.gradle.internal
 
 import groovy.json.JsonSlurper
 
-/** How a layer type reads its source, matching `LayerInputJson` in `mln-rs-plugin-abi`. */
+/** How a layer type reads its source, matching `WireLayerInput` in `mln-rs-plugin-abi`. */
 internal enum class LayerInput(
   val id: String,
   val hasSource: Boolean,
@@ -17,7 +17,7 @@ internal enum class LayerInput(
   SourceTiles("source_tiles", hasSource = true),
 }
 
-/** The value type of a layer property, matching `PropertyDefaultJson` in `mln-rs-plugin-abi`. */
+/** The value type of a layer property, matching `WirePropertyDefault` in `mln-rs-plugin-abi`. */
 internal enum class PropertyType(val id: String, val transitionsByDefault: Boolean) {
   Float("float", transitionsByDefault = true),
   Bool("bool", transitionsByDefault = false),
@@ -37,10 +37,15 @@ internal data class PropertySchema(
   val dataDriven: Boolean,
   val transitions: Boolean,
   val type: PropertyType,
-  /** The default: a number, Boolean, or string, or a list of numbers. */
-  val default: Any,
+  /**
+   * The default: a number, Boolean, or string, or a list of numbers. Null for a color that is unset
+   * by default.
+   */
+  val default: Any?,
   /** The values of an [PropertyType.Enum] property. */
   val variants: List<String> = emptyList(),
+  /** Whether the value is a map from names to values of [type], which is empty by default. */
+  val map: Boolean = false,
 )
 
 /** A layer type that a plugin crate registers. */
@@ -51,8 +56,8 @@ internal data class LayerSchema(
 )
 
 /**
- * Reads the `{"layers":[...]}` output of `schema-host`, where each element is an `mln-rs`
- * `LayerDescJson` sent over `HOST_OP_REGISTER_LAYER`.
+ * Reads the `{"layers":[...]}` output of `schema-host`, where each element describes an `mln-rs`
+ * `WireLayerDesc` sent over `HOST_OP_REGISTER_LAYER`.
  */
 internal fun parseLayerSchemas(json: String): List<LayerSchema> {
   val root = JsonSlurper().parseText(json) as Map<*, *>
@@ -78,7 +83,9 @@ private fun parseProperty(layerType: String, property: Map<*, *>): PropertySchem
   val name = property["name"] as String
   val paint = property["scope"] == "paint"
   val dataDriven = (property["data_driven"] as Boolean?) ?: false
-  val defaultObj = property["default"] as Map<*, *>
+  val declaredDefault = property["default"] as Map<*, *>
+  val map = declaredDefault["type"] == "map"
+  val defaultObj = if (map) declaredDefault["value"] as Map<*, *> else declaredDefault
   val typeId = defaultObj["type"] as String
   val type =
     PropertyType.entries.firstOrNull { it.id == typeId }
@@ -91,12 +98,14 @@ private fun parseProperty(layerType: String, property: Map<*, *>): PropertySchem
       PropertyType.Rotation -> ((defaultObj["value"] as Number?) ?: 0.0) to emptyList()
       PropertyType.Bool -> ((defaultObj["value"] as Boolean?) ?: false) to emptyList()
       PropertyType.Color ->
-        listOf(
-          (defaultObj["r"] as Number?) ?: 0.0,
-          (defaultObj["g"] as Number?) ?: 0.0,
-          (defaultObj["b"] as Number?) ?: 0.0,
-          (defaultObj["a"] as Number?) ?: 1.0,
-        ) to emptyList()
+        if (defaultObj["none"] == true) null to emptyList()
+        else
+          listOf(
+            (defaultObj["r"] as Number?) ?: 0.0,
+            (defaultObj["g"] as Number?) ?: 0.0,
+            (defaultObj["b"] as Number?) ?: 0.0,
+            (defaultObj["a"] as Number?) ?: 1.0,
+          ) to emptyList()
       PropertyType.Vec2 ->
         listOf((defaultObj["x"] as Number?) ?: 0.0, (defaultObj["y"] as Number?) ?: 0.0) to
           emptyList()
@@ -132,5 +141,6 @@ private fun parseProperty(layerType: String, property: Map<*, *>): PropertySchem
     type = type,
     default = defaultValue,
     variants = variants,
+    map = map,
   )
 }

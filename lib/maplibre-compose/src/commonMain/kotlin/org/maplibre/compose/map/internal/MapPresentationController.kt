@@ -168,7 +168,6 @@ internal abstract class MapPresentationController(
           map = map,
           view = presentedResult.view,
           extent = frame.target.extent,
-          globeRendering = presentedResult.frameTransform.globe,
         )
       else null,
     )

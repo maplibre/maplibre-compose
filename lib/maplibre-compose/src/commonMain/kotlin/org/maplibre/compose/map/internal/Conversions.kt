@@ -14,6 +14,7 @@ import org.maplibre.compose.camera.DpPadding
 import org.maplibre.compose.camera.NorthDirection
 import org.maplibre.compose.camera.PitchLimit
 import org.maplibre.compose.camera.Pole
+import org.maplibre.compose.camera.ProjectedPosition
 import org.maplibre.compose.camera.UnspecifiedBearingLimit
 import org.maplibre.compose.camera.UnspecifiedCameraProjection
 import org.maplibre.compose.camera.UnspecifiedPitchLimit
@@ -39,6 +40,7 @@ import org.maplibre.nativeffi.ObliqueProjection
 import org.maplibre.nativeffi.PitchLimit as FfiPitchLimit
 import org.maplibre.nativeffi.PitchLimitCurve
 import org.maplibre.nativeffi.Pole as FfiPole
+import org.maplibre.nativeffi.ProjectedPoint
 import org.maplibre.nativeffi.ScreenPoint
 import org.maplibre.nativeffi.UnitBezier
 import org.maplibre.spatialk.geojson.BoundingBox
@@ -52,6 +54,13 @@ internal fun LatLng.toPosition(): Position = Position(longitude = longitude, lat
 internal fun Position.toLatLng(): LatLng = LatLng(latitude = latitude, longitude = longitude)
 
 internal fun ScreenPoint.toDpOffset(): DpOffset = DpOffset(x.dp, y.dp)
+
+internal fun ProjectedPoint.toProjectedPosition(): ProjectedPosition =
+  ProjectedPosition(
+    offset = point.toDpOffset(),
+    isInFront = cameraDistance > 0,
+    isOccluded = occluded,
+  )
 
 internal fun DpOffset.toScreenPoint(): ScreenPoint =
   ScreenPoint(x = x.value.toDouble(), y = y.value.toDouble())

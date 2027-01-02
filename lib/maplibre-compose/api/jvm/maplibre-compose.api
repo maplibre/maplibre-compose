@@ -1033,6 +1033,27 @@ public final class org/maplibre/compose/expression/value/GeometryType$Companion 
 	public final fun getPolygon-mVv_ARI ()Ljava/lang/String;
 }
 
+public final class org/maplibre/compose/expression/value/HeatmapGeometryMode : org/maplibre/compose/expression/value/EnumValue {
+	public static final field Companion Lorg/maplibre/compose/expression/value/HeatmapGeometryMode$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/expression/value/HeatmapGeometryMode;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/expression/value/HeatmapGeometryMode$Companion : org/maplibre/compose/expression/value/EnumType {
+	public fun getEntries ()Ljava/util/List;
+	public final fun getLine-y9_OSqI ()Ljava/lang/String;
+	public final fun getPoint-y9_OSqI ()Ljava/lang/String;
+	public final fun getPolygon-y9_OSqI ()Ljava/lang/String;
+}
+
 public final class org/maplibre/compose/expression/value/HillshadeMethod : org/maplibre/compose/expression/value/EnumValue {
 	public static final field Companion Lorg/maplibre/compose/expression/value/HillshadeMethod$Companion;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/expression/value/HillshadeMethod;
@@ -2516,6 +2537,7 @@ public final class org/maplibre/compose/layer/FillLayerKt {
 public final class org/maplibre/compose/layer/HeatmapLayerBuilder : org/maplibre/compose/layer/VectorLayerBuilder {
 	public static final field $stable I
 	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getGeometryMode ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getIntensity ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getIntensityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getOpacity ()Lorg/maplibre/compose/expression/Expression;
@@ -2524,6 +2546,7 @@ public final class org/maplibre/compose/layer/HeatmapLayerBuilder : org/maplibre
 	public final fun getRadiusTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getWeight ()Lorg/maplibre/compose/expression/Expression;
 	public final fun setColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setGeometryMode (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setIntensity (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setIntensityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
 	public final fun setOpacity (Lorg/maplibre/compose/expression/Expression;)V
@@ -2623,9 +2646,11 @@ public final class org/maplibre/compose/layer/LayerKt {
 public final class org/maplibre/compose/layer/LayerProperties {
 	public static final field $stable I
 	public final fun interactions (Lkotlin/jvm/functions/Function1;)V
+	public final fun layout (Ljava/lang/String;Ljava/util/Map;)V
 	public final fun layout (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
 	public final fun layout (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;)V
 	public static synthetic fun layout$default (Lorg/maplibre/compose/layer/LayerProperties;Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;ILjava/lang/Object;)V
+	public final fun paint (Ljava/lang/String;Ljava/util/Map;)V
 	public final fun paint (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
 	public final fun paint (Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;)V
 	public static synthetic fun paint$default (Lorg/maplibre/compose/layer/LayerProperties;Ljava/lang/String;Lorg/maplibre/compose/expression/Expression;Lorg/maplibre/compose/layer/LayerExpressionContext;ILjava/lang/Object;)V
@@ -2965,7 +2990,6 @@ public final class org/maplibre/compose/logging/MapLogLevel$Warning : org/maplib
 
 public final class org/maplibre/compose/logging/MapLogRecord {
 	public static final field $stable I
-	public final fun getCategory ()Ljava/lang/String;
 	public final fun getLevel ()Lorg/maplibre/compose/logging/MapLogLevel;
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getSource ()Lorg/maplibre/compose/logging/MapLogSource;
@@ -3211,8 +3235,10 @@ public final class org/maplibre/compose/map/MapRuntimeOptions {
 	public final fun component6 ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Z
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
+	public final fun getExperimentalStyle ()Z
 	public final fun getFallbackFontFaces ()Ljava/util/List;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
@@ -3227,6 +3253,7 @@ public final class org/maplibre/compose/map/MapRuntimeOptions {
 public final class org/maplibre/compose/map/MapRuntimeOptions$Builder {
 	public static final field $stable I
 	public final fun getCacheFile ()Lkotlinx/io/files/Path;
+	public final fun getExperimentalStyle ()Z
 	public final fun getFallbackFontFaces ()Ljava/util/List;
 	public final fun getMainDispatcher ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public final fun getMaximumCacheSizeBytes ()Ljava/lang/Long;
@@ -3235,6 +3262,7 @@ public final class org/maplibre/compose/map/MapRuntimeOptions$Builder {
 	public final fun getResourceProvider ()Lorg/maplibre/compose/network/MapResourceProvider;
 	public final fun getUserAgent ()Ljava/lang/String;
 	public final fun setCacheFile (Lkotlinx/io/files/Path;)V
+	public final fun setExperimentalStyle (Z)V
 	public final fun setFallbackFontFaces (Ljava/util/List;)V
 	public final fun setMainDispatcher (Lkotlinx/coroutines/CoroutineDispatcher;)V
 	public final fun setMaximumCacheSizeBytes (Ljava/lang/Long;)V
@@ -4397,6 +4425,26 @@ public final class org/maplibre/compose/source/GeoJsonData$Uri : org/maplibre/co
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/maplibre/compose/source/GeoJsonHeightMode {
+	public static final field Companion Lorg/maplibre/compose/source/GeoJsonHeightMode$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lorg/maplibre/compose/source/GeoJsonHeightMode;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class org/maplibre/compose/source/GeoJsonHeightMode$Companion {
+	public final fun getAbsolute-a86JxYE ()Ljava/lang/String;
+	public final fun getGround-a86JxYE ()Ljava/lang/String;
+	public final fun getNone-a86JxYE ()Ljava/lang/String;
+}
+
 public final class org/maplibre/compose/source/GeoJsonOptions {
 	public static final field $stable I
 	public static final field Companion Lorg/maplibre/compose/source/GeoJsonOptions$Companion;
@@ -4409,6 +4457,7 @@ public final class org/maplibre/compose/source/GeoJsonOptions {
 	public final fun component14 ()Lorg/maplibre/compose/expression/Expression;
 	public final fun component15 ()Z
 	public final fun component16 ()Ljava/lang/String;
+	public final fun component17-a86JxYE ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()I
 	public final fun component4 ()F
@@ -4427,6 +4476,7 @@ public final class org/maplibre/compose/source/GeoJsonOptions {
 	public final fun getClusterRadius ()I
 	public final fun getFilter ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getGenerateId ()Z
+	public final fun getHeightMode-a86JxYE ()Ljava/lang/String;
 	public final fun getLineMetrics ()Z
 	public final fun getMaxZoom ()I
 	public final fun getMinZoom ()I
@@ -4448,6 +4498,7 @@ public final class org/maplibre/compose/source/GeoJsonOptions$Builder {
 	public final fun getClusterRadius ()I
 	public final fun getFilter ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getGenerateId ()Z
+	public final fun getHeightMode-a86JxYE ()Ljava/lang/String;
 	public final fun getLineMetrics ()Z
 	public final fun getMaxZoom ()I
 	public final fun getMinZoom ()I
@@ -4463,6 +4514,7 @@ public final class org/maplibre/compose/source/GeoJsonOptions$Builder {
 	public final fun setClusterRadius (I)V
 	public final fun setFilter (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setGenerateId (Z)V
+	public final fun setHeightMode-bQJyTaw (Ljava/lang/String;)V
 	public final fun setLineMetrics (Z)V
 	public final fun setMaxZoom (I)V
 	public final fun setMinZoom (I)V
@@ -4883,15 +4935,23 @@ public final class org/maplibre/compose/style/Light {
 	public fun <init> (Lorg/maplibre/compose/style/Light;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lorg/maplibre/compose/style/Light;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lorg/maplibre/compose/expression/Expression;
+	public final fun component10 ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun component11 ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun component12 ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun component13 ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun component2 ()Lorg/maplibre/compose/expression/Expression;
 	public final fun component3 ()Lorg/maplibre/compose/expression/Expression;
 	public final fun component4 ()Lorg/maplibre/compose/expression/Expression;
 	public final fun component5 ()Lorg/maplibre/compose/expression/Expression;
-	public final fun component6 ()Lorg/maplibre/compose/style/TransitionOptions;
-	public final fun component7 ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun component6 ()Lorg/maplibre/compose/expression/Expression;
+	public final fun component7 ()Lorg/maplibre/compose/expression/Expression;
 	public final fun component8 ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun component9 ()Lorg/maplibre/compose/style/TransitionOptions;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmbientColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getAmbientColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getAmbientIntensity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getAmbientIntensityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getAnchor ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
@@ -4907,6 +4967,10 @@ public final class org/maplibre/compose/style/Light {
 
 public final class org/maplibre/compose/style/Light$Builder {
 	public static final field $stable I
+	public final fun getAmbientColor ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getAmbientColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun getAmbientIntensity ()Lorg/maplibre/compose/expression/Expression;
+	public final fun getAmbientIntensityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getAnchor ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getColor ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getColorTransition ()Lorg/maplibre/compose/style/TransitionOptions;
@@ -4916,6 +4980,10 @@ public final class org/maplibre/compose/style/Light$Builder {
 	public final fun getPositionTransition ()Lorg/maplibre/compose/style/TransitionOptions;
 	public final fun getShadowIntensity ()Lorg/maplibre/compose/expression/Expression;
 	public final fun getShadowIntensityTransition ()Lorg/maplibre/compose/style/TransitionOptions;
+	public final fun setAmbientColor (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setAmbientColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
+	public final fun setAmbientIntensity (Lorg/maplibre/compose/expression/Expression;)V
+	public final fun setAmbientIntensityTransition (Lorg/maplibre/compose/style/TransitionOptions;)V
 	public final fun setAnchor (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setColor (Lorg/maplibre/compose/expression/Expression;)V
 	public final fun setColorTransition (Lorg/maplibre/compose/style/TransitionOptions;)V

@@ -38,7 +38,7 @@ class ViewportTest {
           return region
         }
 
-        override fun screenLocationFromPosition(position: Position): DpOffset? = null
+        override fun project(position: Position): ProjectedPosition? = null
 
         override fun positionFromScreenLocation(offset: DpOffset): Position? = null
 

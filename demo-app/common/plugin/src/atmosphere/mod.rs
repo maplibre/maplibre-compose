@@ -81,6 +81,7 @@ impl LayerPlugin for GlobeAtmospherePlugin {
             ],
         };
         let shaders = Shaders {
+            spirv: include_bytes!("atmosphere.br"),
             glsl_fragment: include_str!("atmosphere.frag.glsl"),
             wgsl_fragment: include_str!("atmosphere.frag.wgsl"),
             msl: include_str!("atmosphere.metal"),

@@ -11,5 +11,5 @@ internal actual fun platformMapLogger(): MapLogger = MapLogger { record ->
       else -> Log.DEBUG
     }
   val trace = record.throwable?.let { "\n" + Log.getStackTraceString(it) }.orEmpty()
-  Log.println(priority, MapLogTag, record.categorizedMessage() + trace)
+  Log.println(priority, MapLogTag, record.message + trace)
 }

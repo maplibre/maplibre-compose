@@ -109,6 +109,16 @@ mln_plugin_c::export_plugin!(|registrar| {
 Run `cargo generate-lockfile` in the `plugin` directory, and commit the
 `Cargo.lock` file that it writes.
 
+A layer with its own shaders gives each renderer its source in
+`ProgramDesc`, except for Vulkan, which loads modules that you compile ahead of
+time. Compile them from the layer's GLSL with the `mln-rs-glsl` crate, which
+needs `glslc`, `spirv-opt`, and `spirv-val` on the `PATH`, and commit the result
+with the crate. The
+[iridescent globe plugin](https://github.com/maplibre/maplibre-compose/tree/main/demo-app/common/plugin)
+has a small `shaders` crate that does this. Compile the modules again whenever
+the GLSL or the mln-rs revision changes. The layers of mln-rs's own plugin
+crates already include theirs.
+
 ## Build the crate with your module
 
 Apply the Gradle plugin to the module, with the same version as the library.
@@ -156,7 +166,7 @@ maplibreCompose {
 }
 ```
 
-For the `org.maplibre.gltf` layer type, the build generates a `GltfLayer`
+For the `org.maplibre.mlnrs.plugin.gltf` layer type, the build generates a `GltfLayer`
 composable. Its properties have the same types as the properties of the
 library's own layers:
 

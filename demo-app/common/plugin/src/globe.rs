@@ -2,11 +2,12 @@
 
 use std::f64::consts::TAU;
 
+use mln_plugin::program::vulkan_pack;
 use mln_plugin::{
     AttributeDesc, AttributeFormat, BlockDesc, BufferDesc, BufferKind, ColorMode, CullFaceMode,
-    DepthMode, DrawMode, DrawOptions, DrawRange, Draws, Error, Frame, GlslEsMemberPrecision,
-    GlslEsSource, GlslPrecision, GlslSource, Host, Mesh, MeshDesc, MslSource, PrepareCx, Program,
-    ProgramDesc, ProjectionUniforms, ProjectionVariant, Result, ShaderStages, TileId,
+    DepthMode, DrawMode, DrawOptions, DrawRange, DrawTileId, Draws, Error, Frame,
+    GlslEsMemberPrecision, GlslEsSource, GlslPrecision, Host, Mesh, MeshDesc, MslSource, PrepareCx,
+    Program, ProgramDesc, ProjectionUniforms, ProjectionVariant, Result, ShaderStages, TileId,
     TileTransform, Variants, VertexAttribute, VertexBinding, WgslSource,
 };
 
@@ -57,8 +58,8 @@ impl GlobeRays {
         if !frame.view().info().is_globe {
             return Ok(None);
         }
-        let proj =
-            frame.tile_projection(TileId::from_canonical(0, 0, 0), TileTransform::default())?;
+        let world = DrawTileId::new(TileId::from_canonical(0, 0, 0));
+        let proj = frame.tile_projection(world, TileTransform::default())?;
         if proj.projection_transition <= 0.0 {
             return Ok(None);
         }
@@ -144,6 +145,8 @@ impl GlobeRays {
 }
 
 pub(crate) struct Shaders<'a> {
+    /// The Vulkan modules that the `shaders` crate compiles from the GLSL stages.
+    pub spirv: &'a [u8],
     pub glsl_fragment: &'a str,
     pub wgsl_fragment: &'a str,
     pub msl: &'a str,
@@ -171,6 +174,7 @@ pub(crate) fn create_program(
         }],
         paint_params: None,
         projection: ProjectionUniforms::None,
+        clip_layer_depth: false,
         attributes: &[AttributeDesc::new("corner", AttributeFormat::Short2)],
         instance_attributes: &[],
         textures: &[],
@@ -186,10 +190,9 @@ pub(crate) fn create_program(
             source: shaders.msl,
             fast_math: true,
         }),
-        glsl: Some(GlslSource {
-            vertex: glsl_vertex,
-            fragment: shaders.glsl_fragment,
-        }),
+        // MapLibre Compose never renders with Direct3D.
+        hlsl: None,
+        spirv: vulkan_pack(shaders.spirv),
         glsl_es: Some(GlslEsSource {
             vertex: glsl_vertex,
             fragment: shaders.glsl_fragment,

@@ -43,13 +43,14 @@ public sealed interface CameraAnchor {
 internal fun CameraAnchor.resolveScreenPoint(
   size: DpSize,
   centerLongitude: Double,
-  project: (Position) -> DpOffset,
+  project: (Position) -> DpOffset?,
   unproject: (DpOffset) -> Position,
 ): DpOffset {
   val point =
     when (this) {
       is CameraAnchor.Screen -> point
-      is CameraAnchor.Geographic -> project(position)
+      is CameraAnchor.Geographic ->
+        requireNotNull(project(position)) { "The anchor must project onto the map" }
     }
   require(
     point.x.value.isFinite() &&
@@ -71,7 +72,8 @@ internal fun CameraAnchor.resolveScreenPoint(
   if (abs(location.longitude - centerLongitude) <= 180.0) {
     val roundTrip = project(location)
     require(
-      abs(roundTrip.x.value - point.x.value) < 0.5f &&
+      roundTrip != null &&
+        abs(roundTrip.x.value - point.x.value) < 0.5f &&
         abs(roundTrip.y.value - point.y.value) < 0.5f,
     ) {
       "The anchor must project onto the map"

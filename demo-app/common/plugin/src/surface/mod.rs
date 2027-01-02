@@ -77,6 +77,7 @@ impl LayerPlugin for IridescentSurfacePlugin {
             ],
         };
         let shaders = Shaders {
+            spirv: include_bytes!("surface.br"),
             glsl_fragment: include_str!("surface.frag.glsl"),
             wgsl_fragment: include_str!("surface.frag.wgsl"),
             msl: include_str!("surface.metal"),

@@ -110,7 +110,11 @@ private val HandledMapEvents: RuntimeEventFlag =
     RuntimeEventFlag.MAP_CAMERA_DID_CHANGE or
     RuntimeEventFlag.MAP_RENDER_ERROR or
     RuntimeEventFlag.MAP_RENDER_FRAME_FINISHED or
-    RuntimeEventFlag.MAP_STYLE_IMAGE_MISSING
+    RuntimeEventFlag.MAP_STYLE_IMAGE_MISSING or
+    RuntimeEventFlag.MAP_STYLE_LOADED or
+    RuntimeEventFlag.MAP_TILE_ACTION or
+    RuntimeEventFlag.MAP_GLYPHS_ERROR or
+    RuntimeEventFlag.MAP_SPRITE_ERROR
 
 /**
  * One logical MapLibre Native map. Commands and event delivery run on main; native orders the
@@ -593,6 +597,15 @@ internal class MapSession(
         }
       }
 
+      RuntimeEventType.MAP_STYLE_LOADED -> {
+        val loaded = (event.payload as? RuntimeEventPayload.StyleLoaded)?.value ?: return
+        if (loaded.warningCount > 0u) owner.launchOnMain { map.logStyleWarnings() }
+      }
+
+      RuntimeEventType.MAP_TILE_ACTION,
+      RuntimeEventType.MAP_GLYPHS_ERROR,
+      RuntimeEventType.MAP_SPRITE_ERROR -> event.logResourceFailure()
+
       // Event types are open value classes, so an FFI upgrade can add one this build has never
       // seen. Types this session does not select are never queued.
       else -> MapLog.d { "Unrecognized MapLibre event type ${event.type}" }
@@ -696,8 +709,7 @@ internal class MapSession(
           if (error is CancellationException) throw error
           if (loadingStyleRequest === request) loadingStyleRequest = null
           // A cancelled load was superseded by a newer one, or ended with the map.
-          val cancelled = (error as? MaplibreException)?.status == Status.CANCELLED
-          if (!cancelled && isCurrentStyleRequest(request))
+          if (!error.isCommandCancelled && isCurrentStyleRequest(request))
             styleRequestFailed(request, style, error.styleFailureReason(), error)
           return@launchOnMain
         }
@@ -786,7 +798,7 @@ internal class MapSession(
     if (next == viewportInsets) return
     viewportInsets = next
     val map = map ?: return
-    map.discarding.setOptions(MapOptions(padding = next))
+    map.setOptions(MapOptions(padding = next)).logFailure("set the viewport insets")
   }
 
   suspend fun cameraForBounds(boundingBox: BoundingBox, fit: CameraFit): CameraPosition? {
@@ -904,7 +916,9 @@ internal class MapSession(
         anchor.resolveScreenPoint(
           DpSize(size.width.toInt().dp, size.height.toInt().dp),
           centerLongitude = view.camera.center.longitude,
-          project = { map.pixelsForLatLngs(view, listOf(it.toLatLng())).single().toDpOffset() },
+          project = { position ->
+            map.project(view, listOf(position)).single().takeIf { it.isDrawn }?.offset
+          },
           unproject = {
             map
               .latLngsForPixels(view, listOf(it.toScreenPoint()), wrapped = false)
@@ -1016,7 +1030,7 @@ internal class MapSession(
     if (value == cameraConstraints) return
 
     cameraConstraints = value
-    map?.discarding?.setOptions(mapOptions(constraints = value))
+    map?.setOptions(mapOptions(constraints = value))?.logFailure("set the camera constraints")
   }
 
   fun setRenderSettings(value: RenderOptions) {
@@ -1054,7 +1068,7 @@ internal class MapSession(
         refreshViewport(this@applyMapOptions)
       }
     } else {
-      discarding.setOptions(options)
+      setOptions(options).logFailure("set the map options")
     }
   }
 
@@ -1182,13 +1196,9 @@ internal class MapSession(
     get() = viewport.hasPresentedProjection
 
   /**
-   * Projects overlay positions in one batch using the displayed frame's camera when available.
-   * Positions with `checkOcclusion[i] == true` yield null when occluded by the globe.
+   * Projects overlay positions in one batch, through the displayed frame's camera when available.
    */
-  fun overlayScreenLocations(
-    positions: List<Position>,
-    checkOcclusion: BooleanArray? = null,
-  ) = viewport.overlayScreenLocations(positions, checkOcclusion)
+  fun projectOverlay(positions: List<Position>) = viewport.projectOverlay(positions)
 
   // endregion
 
@@ -1230,7 +1240,7 @@ internal class MapSession(
     val options = lifecycleAuthority.gestureCamera.gestureOptions
     if (options != cameraFeelSource) {
       cameraFeelSource = options
-      map.discarding.setOptions(options.toFfiCameraFeel())
+      map.setOptions(options.toFfiCameraFeel()).logFailure("set the gesture options")
     }
     val source = options to gestureSlops
     if (source == gestureOptionsSource) return

@@ -22,5 +22,6 @@ internal data class EngineRuntimeOptions(
   val mainDispatcher: CoroutineDispatcher? = null,
   val plugins: List<MapPlugin> = emptyList(),
   val fallbackFontFaces: List<FontFace> = emptyList(),
+  val experimentalStyle: Boolean = false,
   internal val resourceProviderFactory: EngineResourceProviderFactory = ::EngineResourceProvider,
 )
